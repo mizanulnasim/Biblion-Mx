@@ -278,6 +278,8 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - **Categories** (a list in Setup; S3): checklists such as Opening, Closing and Food safety, and tasks such as General, Events and Accounts.
 - **Checklists inside a task:** each item is a tick, a number (with limits), words or a photo; some are required.
 - **Evidence:** a task can require a photo before, a photo after, or a note.
+- **Taking photos:** on a phone the photo button opens the camera (a saved picture can be chosen instead). Each photo is made smaller and sent as soon as it is taken. Before, after and each photo checklist item take up to 5 photos; any can be removed until Done. Done is refused until every required photo is there.
+- **Instructions with a picture:** whoever gives a task (or a repeating task, copied to each task it makes) can attach up to 3 photos or files showing what to do, for example how the coffee bar should look at closing. The doer opens them from the task ("How it should look").
 - Tasks are made 1 day ahead (`tasks.days_ahead`), only on days the person is meant to work.
 
 **Who sees what**
@@ -295,6 +297,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - The person presses **Done** (after the checklist and evidence the task asks for), or "Can't do it" with a reason, and can comment. Start, Done and comments work offline.
 - **Whether a task needs checking** is set on each task and repeating task ("Needs checking"); new ones start with it on (`tasks.check_default`, on). A task without it is complete when marked done.
 - Every completed task that needs checking waits to be checked, one at a time, by someone more senior than the person who did it, never by themselves. The checker must have the "check tasks" permission, have given the task, or supervise it. The giver (or supervisor) is asked first; Home shows it to everyone who may check it.
+- **Before deciding, the checker sees everything the doer gave:** the photos (tap to enlarge), the checklist answers, the note and any linked record. The doer, and anyone who may see the task, can view them too.
 - The checker approves it or sends it back with a note (the doer is told). Once checked, it leaves everyone else's list.
 - An owner's own tasks need no checking: complete when marked done, and the owner who gave the task is told.
 - Daily checklists are tasks too, so each completed checklist is checked.

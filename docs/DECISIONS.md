@@ -483,3 +483,8 @@ Second look (same day), also added:
 - Part-day availability ("only 15:00–23:00") beside unavailable days.
 - People change their own second phone, skills, languages and computer skills at once (logged).
 
+Task photos (same day):
+- The checker sees the photos, checklist answers and note before deciding.
+- Up to 5 photos per photo slot (before, after, each photo checklist item).
+- Up to 3 instruction photos or files on a task, shown as "How it should look".
+
