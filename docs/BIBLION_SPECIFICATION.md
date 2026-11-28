@@ -96,6 +96,7 @@ Every user has one role. Each role has a level:
 
 ### 2.4 Passwords and sign-in
 - Everyone has a password. Only owners set or reset passwords. A person may change their own only if an owner allows it for them (`auth.self_password`, off).
+- **A new or reset password is temporary.** At the next sign-in the person must choose their own (8 or more characters) before anything else, and can set their punch PIN there too. This applies even when they may not otherwise change their own password.
 - After 5 failed sign-ins the account locks for 15 minutes (`auth.max_failed`, `auth.lock_minutes`).
 - A sign-in lasts 30 days on each device (`auth.session_days`). It ends at sign-out, when the user is disabled, or when the person leaves.
 - **Owners confirm a new device** with a code sent to their email. The code is asked only on a new device or after signing out; the device is then remembered for the sign-in's 30 days.
@@ -290,8 +291,10 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 **Reminders:** a reminder before the due time (each person's hours), and an alert to the doer and the giver when it becomes overdue.
 
 **Doing and checking**
-- The person presses **Done** (after the checklist and evidence the task asks for), or "Can't do it" with a reason, and can comment. Done and comments work offline.
-- Every completed task waits to be checked, one at a time, by someone more senior than the person who did it, never by themselves. The checker must have the "check tasks" permission, have given the task, or supervise it. The giver (or supervisor) is asked first; Home shows it to everyone who may check it.
+- The person can press **Start**: the task shows "In progress" with who and when, and a shared task can't then be started by someone else. Starting is optional.
+- The person presses **Done** (after the checklist and evidence the task asks for), or "Can't do it" with a reason, and can comment. Start, Done and comments work offline.
+- **Whether a task needs checking** is set on each task and repeating task ("Needs checking"); new ones start with it on (`tasks.check_default`, on). A task without it is complete when marked done.
+- Every completed task that needs checking waits to be checked, one at a time, by someone more senior than the person who did it, never by themselves. The checker must have the "check tasks" permission, have given the task, or supervise it. The giver (or supervisor) is asked first; Home shows it to everyone who may check it.
 - The checker approves it or sends it back with a note (the doer is told). Once checked, it leaves everyone else's list.
 - An owner's own tasks need no checking: complete when marked done, and the owner who gave the task is told.
 - Daily checklists are tasks too, so each completed checklist is checked.
@@ -316,7 +319,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 ## 6. Money (accounts)
 
 ### 6.1 Money accounts
-- The account kinds are the cash drawer, bKash, bank, and "Cash with …" (the shop's money a shareholder holds, naming that shareholder). There is **exactly one cash drawer**.
+- The account kinds are the cash drawer, bKash, Nagad, bank, and "Cash with …" (the shop's money a shareholder holds, naming that shareholder). There is **exactly one cash drawer**.
 - The first setup creates the Cash drawer, bKash and Bank, plus one "Cash with …" account for each shareholder (S3).
 - Each account has an opening balance as at the evening before the start date (section 28).
 - **Balance** = the opening balance plus the effect of every entry. The daily shift books any short or over to the drawer, so after each shift the drawer holds exactly what was counted.
@@ -932,7 +935,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - job descriptions (with revisions);
   - the sign-in it is linked to, and a punch PIN for the shop's punch device.
 - **Own details.** People can change their own phone, email and address (`profile.self_edit`, on; can be set per person). The change waits until a manager approves it (a shareholder for a manager's own); the person is told.
-- **Probation** (3 months, `leave.probation_months`) is confirmed by a manager. Home reminds managers of probation dates. Earned leave counts from confirmation.
+- **Probation** (3 months, `leave.probation_months`) is decided by a manager: **Confirm** (earned leave counts from confirmation), **Extend** by a number of months with a reason, or **Not confirmed** with a reason, which opens a termination under Leaving. Each decision is kept on the record with who and when. Home reminds managers of probation dates, including extended ones.
 - **Print staff file:** the CV page plus the person's documents, as one PDF.
 - **Lists made at the first setup** (S3): departments, designations with their responsibilities, employment types, document categories.
 
@@ -945,7 +948,8 @@ These must keep working. Test copies of the documents are redacted or made up: n
 
 ### 16.3 Roster and shifts
 - **Shifts** are named hours (templates made at the first setup: Morning 09:00–17:00, Day 11:00–19:00, Evening 15:00–23:00). Each shift can have **places** (a full shift refuses more people) and be **limited to designations**. Each person can have their **own list of shifts**; choosing others needs a manager.
-- **The roster** is set by managers: a shift, a day off, or usual hours on any person's date. The week starts on Saturday. A roster can be generated, and schedules approved or cancelled.
+- **The roster** is set by managers: a shift, a day off, or usual hours on any person's date. The week starts on Saturday. Schedules can be approved or cancelled.
+- **Filling the roster from a weekly pattern:** a manager chooses dates (up to 62 days) and, for each person, a shift or day off for each weekday (for example Sat–Wed Day shift, Thu Morning, Fri off). The roster is filled; days already set, leave and holidays are left alone, and the skipped days are listed with why. The usual checks apply (places, designations, rest, opening hours).
 - **Opening hours:** 11:00–23:00 (`attendance.shop_open`, `attendance.shop_close`), on the open days (`org.open_days`, every day). A shift outside these hours (opening prep, an evening event) needs approval (`hours.outside_hours_approval`: a manager to start; an owner; or none).
 - **Expected work for a person on a day**, most important first:
   1. approved full-day leave (half-day leave halves the hours);
@@ -1006,7 +1010,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 
 ### 16.6 Payroll
 - **The month** is the accounting month (section 4.4).
-- **Salary structure:** parts (basic, allowances by name), a food allowance rate of the person's own (optional), overtime (on or off for the person, with an hourly rate), the payment method and account (cash, bKash, bank), each change effective from a date. A salary change made by a manager waits for a shareholder.
+- **Salary structure:** parts (basic, allowances by name), a food allowance rate of the person's own (optional), overtime (on or off for the person, with an hourly rate), the payment method and account (cash, bKash, Nagad, bank), each change effective from a date. A salary change made by a manager waits for a shareholder.
 - **Overtime** can be paid only when the shop allows it (`payroll.overtime_paid`, off) and it is on for the person; the hours to pay are chosen when issuing.
 - **A payslip** per person and month:
   - divisor: the days in the period, or 30 (`payroll.unpaid_divisor`; "no adjustment" is a third choice);
@@ -1017,7 +1021,10 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - net = base − cut (never below zero) + overtime + adjustments.
 - **Drafts and issued payslips:** a draft follows attendance and leave, recalculated nightly and on request. Once a shareholder issues it, its figures stay as they were; to change it, cancel it with a reason and issue it again. Nobody issues their own.
 - **Each person's pay account:** what the shop owes them (opening + issued payslips + food allowance earned + settlement − pay given − deductions) and their advance (opening + advances − deductions), worked out when shown.
+- **The month's payroll at once:** someone with payroll permission prepares every active person's payslip for a month in one step, reviews the list (each line opens its payslip), and a shareholder issues them all with one approval. Issuing one person at a time stays possible. A payslip already issued for that month is left as it is; nobody's own payslip is issued by themselves.
 - **Payslips** as PDF and Excel, on the letterhead. **Paying:** once, on the money screen (Pay staff). **My pay** shows each person their payslips, pay account, food weeks and what has been paid, and anything overdue.
+- **Salary payment receipt:** each salary payment makes a one-page receipt (who, the month, the amount, how it was paid, the date) as a PDF on the letterhead, kept in the person's staff file and shown in My pay.
+- **Asking for an advance:** a staff member asks from My pay with the amount, a reason and the suggested instalments. It is decided by the ladder (a manager's own by a shareholder). It can be declined with a note the person sees. Approving it offers the advance payment filled in on the money screen; the instalments are suggested as deductions, as for any advance.
 
 ### 16.7 Performance
 - **Reviews** on a 1–5 scale for each criterion (`performance.criteria`): Punctuality, Task completion, Work quality, Responsibility, Customer interaction, Teamwork, Communication, Policy compliance.
@@ -1049,9 +1056,10 @@ All optional:
 - **People overview:** headcount, who is in today, probation dates, leave, birthdays and alerts.
 - **Former employees:** everyone who left, with their whole history and documents.
 - **HR reports:** daily attendance; working hours, hours short and overtime; leave balances and transactions; weekly holidays and day-off moves; schedules; tasks; performance; payroll; staff list; employment (joins, leavers, headcount).
+- **HR report filters:** besides the person and the dates, every HR report can be narrowed by department, designation, and current or former staff. The filters chosen are named in the report's title, on screen, in Excel and in PDF.
 
 ### 16.11 When a staff member leaves
-- **Starting it.** A manager or owner records a resignation or termination, or the employee resigns from My settings → Resigning (notice date and last day). It is approved up the ladder (a staff member's by a manager or shareholder, a manager's by a shareholder). It can be withdrawn. Accepting sets the last day; pay counts up to it.
+- **Starting it.** A manager or owner records a resignation, termination, end of contract, retirement or other (with a note), or the employee resigns from My settings → Resigning (notice date and last day). Notice not served is deducted for resignations only. It is approved up the ladder (a staff member's by a manager or shareholder, a manager's by a shareholder). It can be withdrawn. Accepting sets the last day; pay counts up to it.
 - **Notice required:** 30 days (`separation.notice_days`).
 - **Step 1: hand over tasks.** Every open and repeating task of the person is listed. Each goes to a person, a role or a team; or is **held for the next person who joins in the same position** (given to them when their onboarding completes); or is cancelled (a repeating one ended) with a reason. The person can't be archived until every task has gone somewhere. Tasks are never made after the last day.
 - **Step 2: final settlement**, from payroll and the money records:
@@ -1072,7 +1080,7 @@ All optional:
 - My schedule (with shift choices, swap and day-off move requests, unavailable days).
 - My attendance (with correction requests).
 - My leave (balance, applications, overall record).
-- My pay (payslips, pay account, food weeks, overdue).
+- My pay (payslips, payment receipts, pay account, food weeks, overdue, asking for an advance).
 - My profile (with detail changes and staff number), my documents, my PIN.
 - My tasks; Notices (announcements, procedures, job description).
 
@@ -1270,6 +1278,7 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 ### 23.1 Backups
 | Backup | When | Kept |
 |---|---|---|
+| Every 6 hours | The tables changed since the last backup (`backup.incremental_hours`) | 2 days |
 | Daily | Every day after 02:00 (`backup.daily_hour`) | Last 14 |
 | Weekly | Every Friday after 03:00 (`backup.weekly_day`) | Last 8 |
 | Monthly | The 11th after 04:00, followed by a restore test | Last 12 |
@@ -1409,7 +1418,8 @@ A restore from a downloaded file is also possible.
   8. leave balances (adjusted with the reason "Opening balance from the earlier HR records");
   9. opening book stock (deliveries of their own kind, approved like a delivery, in parts if needed);
   10. the first café closing count, on the start date's evening;
-  11. staff and salaries, book stock and café items, as needed.
+  11. staff and salaries, book stock and café items, as needed;
+  12. **confirm the shop's policies:** each policy (the GPS radius and outside-the-area rule; earned leave timing and part months; the meaning of the barista's flexibility; breaks; which steps closing requires; the punch device; shifts outside opening hours; public holidays; leaving rules) opens its settings in Setup and is ticked "confirmed" by a shareholder, keeping who and when. Until every policy is confirmed, owners see a reminder on Home.
 - **Opening figures** are taken as at the evening before the start date.
 - **Corrections.** Opening figures and the start date can be corrected until the first new month is closed (with the password), then they lock.
 - **Made at the first setup** (S3): the money accounts, expense categories, shareholders and shares, business details, HR lists, leave types, shift templates, task categories and the routine tasks.
@@ -1561,6 +1571,7 @@ Left out by the owners:
 | Key | Setting | Start | Choices / notes |
 |---|---|---|---|
 | tasks.days_ahead | Make repeating tasks ahead (days) | 1 | |
+| tasks.check_default | New tasks need checking | true | Set on each task |
 | tasks.remind_hours | Remind before a task is due (hours) | 24 | personal |
 
 **Books**
@@ -1621,6 +1632,7 @@ Left out by the owners:
 | auth.max_failed, auth.lock_minutes | Lock after failures, for (minutes) | 5, 15 | |
 | auth.self_password | May change own password | false | personal |
 | profile.self_edit | May change own phone, email, address (approved) | true | personal |
+| backup.incremental_hours | Back up changed tables every (hours) | 6 | Kept 2 days |
 | backup.daily_hour | Daily backup hour | 2 | |
 | backup.weekly_day | Weekly backup on | Friday | |
 | backup.keep_daily / weekly / monthly | Backups kept | 14 / 8 / 12 | |

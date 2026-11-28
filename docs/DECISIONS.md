@@ -453,3 +453,27 @@ Beyond the specification:
 - **Control and security:** a list of active sign-ins, with signing out other devices (owners can sign anyone out); owners confirm a new device with a code sent by email, asked only on a new device (then remembered for the 30-day sign-in).
 - **Robustness:** GitHub kept (Pages for the screens; the code's history); automatic checks (all tests and a browser walk-through) on every update, blocking publishing if anything fails; each closed year moved to archive sheets, and a year downloadable as Excel.
 - Not chosen: undo for 10 seconds; per-page help guides (tooltips instead); receipt photo required above an amount; a second person for a big short/over; a separate test copy; a health page; an offline safety copy.
+
+## Compared with the Biblion HR preview (28 Nov 2026)
+The owner went through the features of the earlier Biblion HR preview that the rulebook didn't have.
+
+Added:
+- The month's payroll prepared for everyone at once and issued with one shareholder approval (one at a time stays possible).
+- Staff ask for a salary advance from My pay; decided by the ladder; it can be declined with a note.
+- A salary payment receipt (PDF on the letterhead) for each salary payment.
+- Confirming the shop's policies as the last step of Getting started, with a reminder on Home until done.
+- A new or reset password is temporary: the person chooses their own at the next sign-in (and can set the punch PIN).
+- "Start" on a task (In progress).
+- Whether a task needs checking is set per task; new tasks need checking to start (`tasks.check_default`).
+- Filling the roster from a weekly pattern for up to 62 days.
+- Probation: confirm, extend by months, or not confirmed (opens a termination).
+- Leaving kinds: also end of contract, retirement and other.
+- A backup of changed tables every 6 hours, kept 2 days.
+- Department, designation and current/former filters on every HR report.
+- Nagad as a money account kind and a staff pay method.
+
+Not added (kept as they are):
+- Signing in with the staff number: username only.
+- Shift choices confirming themselves: every choice is still confirmed by a manager or shareholder.
+- A manager signing in on the shop's punch device: the device only punches.
+
