@@ -921,6 +921,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 
 ### 16.1 Staff records
 - **Register an existing employee**, or hire through recruitment.
+- **A registration can be saved as a draft** while details are still being gathered. Drafts count nowhere (no roster, tasks, attendance or pay). **Activate** lists what is missing: father's and mother's names, date of birth, gender, present and permanent address, phone, designation, department, employment type, joining date, an emergency contact, the NID number and a photograph. Only an owner can activate with items missing, giving a reason that is kept.
 - **Staff numbers** are sequential and never reused: BIB0001 (`staff.number_prefix`, `staff.number_digits`).
 - **A staff record holds:**
   - personal details: name (English and Bangla), father's and mother's names, date of birth, gender, blood group, marital status, present and permanent address, phone, another phone, email, photo;
@@ -934,7 +935,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - documents (versioned, with expiry);
   - job descriptions (with revisions);
   - the sign-in it is linked to, and a punch PIN for the shop's punch device.
-- **Own details.** People can change their own phone, email and address (`profile.self_edit`, on; can be set per person). The change waits until a manager approves it (a shareholder for a manager's own); the person is told.
+- **Own details.** People can change their own phone, email and address (`profile.self_edit`, on; can be set per person). The change waits until a manager approves it (a shareholder for a manager's own); the person is told. Their second phone, skills, languages and computer skills they change themselves, saved at once and logged.
 - **Probation** (3 months, `leave.probation_months`) is decided by a manager: **Confirm** (earned leave counts from confirmation), **Extend** by a number of months with a reason, or **Not confirmed** with a reason, which opens a termination under Leaving. Each decision is kept on the record with who and when. Home reminds managers of probation dates, including extended ones.
 - **Print staff file:** the CV page plus the person's documents, as one PDF.
 - **Lists made at the first setup** (S3): departments, designations with their responsibilities, employment types, document categories.
@@ -962,9 +963,10 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - Staff can choose a shift from tomorrow up to 7 days ahead (`selection.advance_days`), and are asked "Which shift tomorrow?" right after punching out. At 23:30 (`selection.reminder_time`) missing choices are flagged to managers. Staff can be stopped from choosing (`rota.self_select`).
   - **Every choice is confirmed** by a manager or a shareholder (a manager's own by a shareholder); nobody confirms their own.
   - **Short rest** (under 8 hours between shifts, `selection.min_rest_hours`) is a **warning only**, shown to the person choosing, the manager deciding, and a manager setting the roster. Rest counts from the actual punch out, else the planned end, and both sides are checked: before the chosen shift and before the next one.
-  - **Unavailable days:** staff mark days or weekdays they can't work (`rota.self_unavailable`, on; can be set per person); a choice on one needs a manager's OK, and managers see it.
+  - **Unavailable days:** staff mark days or weekdays they can't work, or are available only part of ("only 15:00–23:00"), with a note (`rota.self_unavailable`, on; can be set per person). A choice on one, or a shift outside the available hours, needs a manager's OK, and managers see it.
 - **Shift swaps:** one person asks, the colleague agrees, then a manager decides; both days swap.
 - **Weekly day-off moves:** to a working day in the same week, asked at least 1 day ahead (`exchange.min_notice_days`), decided by someone with the holiday-approval permission. A manager can assign, resolve or override them.
+- **A day off owed:** a manager who puts someone on a shift on their weekly day off gives a reason, and a replacement day off is recorded as owed. The person is told. Managers see every day off owed, and resolve each by giving a replacement day or settling it with a note.
 - **Public holidays:** a list per year (empty to start). On a holiday Biblion is open and only rostered staff work (`holidays.treatment` = open_scheduled); "closed" means nobody is expected and leave doesn't count those days; "normal" is an ordinary day.
 
 ### 16.4 Attendance

@@ -477,3 +477,9 @@ Not added (kept as they are):
 - Shift choices confirming themselves: every choice is still confirmed by a manager or shareholder.
 - A manager signing in on the shop's punch device: the device only punches.
 
+Second look (same day), also added:
+- Staff registration can be a draft; activating needs the listed details, or an owner with a reason.
+- A day off owed when a manager rosters someone on their weekly day off; resolved by a replacement day or a note.
+- Part-day availability ("only 15:00–23:00") beside unavailable days.
+- People change their own second phone, skills, languages and computer skills at once (logged).
+
