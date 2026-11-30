@@ -58,3 +58,9 @@ export function messageText(lang, message) {
   }
   return text(lang, message.t, params);
 }
+
+// "Sat 21 Nov, 14:05" in Bangladesh time, from an ISO time.
+export function whenText(lang, iso) {
+  const local = new Date(Date.parse(iso) + 6 * 3600000).toISOString();
+  return `${dayText(lang, local.slice(0, 10))}, ${digitsFor(lang, local.slice(11, 16))}`;
+}

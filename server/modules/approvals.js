@@ -24,6 +24,9 @@ const SOURCES = [
   // Money entries waiting for a shareholder.
   (ctx, name) => (ctx.can('acc.approve') ? ctx.db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.entered_by !== ctx.user.id)
     .map((e) => ({ key: `Transactions:${e.id}`, area: 'accounts', text: { t: 'ntf.money_waiting', p: { name: name.user(e.entered_by), kind: { k: e.kind }, amount: { m: e.amount } } }, link: '/money?state=waiting' })) : []),
+  // Final entries flagged for a shareholder, until one looks.
+  (ctx, name) => (ctx.can('acc.approve') ? ctx.db.all('Transactions').filter((e) => e.status === 'active' && e.flagged_at && !e.looked_at && e.flagged_by !== ctx.user.id)
+    .map((e) => ({ key: `Transactions:${e.id}:flag`, area: 'accounts', text: { t: 'ntf.money_flagged', p: { name: name.user(e.flagged_by), kind: { k: e.kind }, amount: { m: e.amount }, reason: e.flag_reason } }, link: '/money' })) : []),
   (ctx, name) => (ctx.can('cafe.approve') ? ctx.db.all('Cafe_Orders').filter((o) => o.status === 'waiting' && o.entered_by !== ctx.user.id)
     .map((o) => ({ key: `Cafe_Orders:${o.id}`, area: 'cafe', text: { t: 'ntf.cafe_order', p: { name: name.user(o.entered_by), number: o.number } }, link: '/cafe/orders' })) : []),
   (ctx, name) => {
@@ -54,12 +57,12 @@ export function approvalItems(ctx) {
 }
 
 // Who decided a record that no longer waits, for "Done: approved by …".
-const DECIDER = ['decided_by', 'approved_by', 'checked_by', 'applied_by', 'cancelled_by'];
+const DECIDER = ['looked_by', 'decided_by', 'approved_by', 'checked_by', 'applied_by', 'cancelled_by'];
 
 export function decidedBy(db, key) {
-  const [table, id] = key.split(':');
+  const [table, id, what] = key.split(':');
   const row = db.get(table, id);
-  const by = row && DECIDER.map((c) => row[c]).find(Boolean);
+  const by = row && (what === 'flag' ? row.looked_by : DECIDER.map((c) => row[c]).find(Boolean));
   const user = by ? db.get('Users', by) : null;
   return user ? user.display_name : '';
 }

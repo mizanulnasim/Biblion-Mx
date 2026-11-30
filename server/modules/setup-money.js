@@ -1,6 +1,7 @@
 // Setup → Money: money accounts, expense categories, due contacts and
-// shareholders. These are history, not just configuration, so they are
-// never deleted: they are turned inactive.
+// shareholders. They are history, not just configuration: one no longer
+// used is turned inactive. A shareholder can delete one nothing refers to
+// (it is marked deleted, hidden everywhere and kept in the activity log).
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -10,14 +11,50 @@ const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, 
 
 const byName = (a, b) => a.name.localeCompare(b.name);
 
+const live = (rows) => rows.filter((r) => r.status !== 'deleted');
+
 function list(ctx) {
   const { db } = ctx;
   return {
-    accounts: db.all('Money_Accounts').map(pick).sort(byName),
-    categories: db.all('Expense_Categories').map(pick).sort(byName),
-    contacts: db.all('Due_Contacts').map(pick).sort(byName),
-    shareholders: db.all('Shareholders').map(pick).sort(byName),
+    accounts: live(db.all('Money_Accounts')).map(pick).sort(byName),
+    categories: live(db.all('Expense_Categories')).map(pick).sort(byName),
+    contacts: live(db.all('Due_Contacts')).map(pick).sort(byName),
+    shareholders: live(db.all('Shareholders')).map(pick).sort(byName),
+    can_delete: ctx.level === 3,
   };
+}
+
+// What refers to a setup item: [table, column] pairs (a column holding a
+// list counts any row whose list names it).
+const USED_BY = {
+  Money_Accounts: [['Transactions', 'account_id'], ['Transactions', 'to_account_id'], ['Users', 'accounts']],
+  Expense_Categories: [['Transactions', 'category_id']],
+  Due_Contacts: [['Transactions', 'party_id']],
+  Shareholders: [['Transactions', 'party_id'], ['Money_Accounts', 'shareholder_id'], ['Loans', 'shareholder_id'], ['Users', 'shareholder_id'], ['Share_History', 'shares']],
+  Suppliers: [['Transactions', 'party_id'], ['Deliveries', 'publisher_id'], ['Books', 'publisher_id'], ['Requisitions', 'publisher_id'], ['Cafe_Orders', 'vendor_id']],
+};
+
+function uses(db, table, id) {
+  let n = 0;
+  for (const [other, column] of USED_BY[table]) {
+    for (const row of db.all(other)) {
+      if (row.status === 'deleted') continue;
+      const v = row[column];
+      if (v === id || (Array.isArray(v) && v.some((x) => x === id || (x && x.shareholder_id === id)))) n++;
+    }
+  }
+  return n;
+}
+
+function remove(ctx, { table, id, version }) {
+  const { db } = ctx;
+  if (ctx.level !== 3) throw new AppError('FORBIDDEN');
+  const row = db.get(table, id);
+  if (!row || row.status === 'deleted') throw new AppError('NOT_FOUND');
+  const n = uses(db, table, id);
+  if (n) throw new AppError('IN_USE', { count: n });
+  db.update(table, row, { status: 'deleted' }, version);
+  return saved(id);
 }
 
 function pick(row) {
@@ -97,6 +134,7 @@ function saveShareholder(ctx, input) {
 
 export const SETUP_MONEY_HANDLERS = {
   'setup.money': list,
+  'setup.item.remove': remove,
   'setup.account.save': saveAccount,
   'setup.category.save': saveCategory,
   'setup.contact.save': saveContact,

@@ -15,6 +15,8 @@ export function stateChip(e) {
   if (e.status === 'cancelled') return chip(t('money.state.cancelled'), 'muted');
   if (e.status === 'replaced') return chip(t('money.state.replaced'), 'muted');
   if (e.approval === 'waiting') return chip(t('money.state.waiting'), 'warn');
+  // Final, but flagged for a shareholder who hasn't looked yet.
+  if (e.flagged_at && !e.looked_at) return chip(t('money.state.to_check'), 'warn');
   return chip(t('money.state.final'), 'ok');
 }
 

@@ -82,7 +82,7 @@ function pick(s, owed) {
 
 function list(ctx) {
   const owed = supplierBalances(ctx.db);
-  return { items: ctx.db.all('Suppliers').map((s) => pick(s, owed)).sort((a, b) => a.name.localeCompare(b.name)) };
+  return { items: ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted').map((s) => pick(s, owed)).sort((a, b) => a.name.localeCompare(b.name)), can_delete: ctx.level === 3 };
 }
 
 function save(ctx, input) {

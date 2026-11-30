@@ -19,6 +19,7 @@ import { leaveWaiting } from './leave.js';
 import { rotaWaiting } from './rota.js';
 import { detailsWaiting } from './staff.js';
 import { ctxFor } from './approvals.js';
+import { KINDS } from '../../shared/money/kinds.js';
 
 const LAST_DAY = 'DAILY_EMAIL_DAY';
 const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -32,6 +33,11 @@ function warnings(ctx, date, lang) {
   const profit = profitOverdue(ctx);
   if (profit) say('mail.profit_overdue', { amount: moneyText(lang, profit) });
   for (const p of publishersOverdue(ctx)) say('home.publisher_overdue', { name: p.name, since: dayText(lang, p.since), amount: moneyText(lang, p.owed) });
+  // What managers made final that day (rulebook 3.4).
+  const managers = new Set(db.all('Users').filter((u) => (roleById(u.role_id) || { level: 0 }).level === 2).map((u) => u.id));
+  for (const e of db.all('Transactions').filter((x) => x.status === 'active' && x.approval === 'final' && managers.has(x.entered_by) && dhakaDate(Date.parse(x.created_at)) === date)) {
+    say('mail.made_final', { name: (db.get('Users', e.entered_by) || {}).display_name || '', kind: text(lang, KINDS[e.kind].label), amount: moneyText(lang, e.amount) });
+  }
   const money = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.entered_by !== ctx.user.id).length;
   if (money) say('mail.money_waiting', { count: money });
   const cafe = db.all('Cafe_Orders').filter((o) => o.status === 'waiting' && o.entered_by !== ctx.user.id).length;

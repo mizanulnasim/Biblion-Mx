@@ -242,5 +242,14 @@
   "setup.holder_help": "শেয়ারহোল্ডারের কাছে থাকা টাকার জন্য: কার কাছে আছে। এতে যা আছে, তা তিনি ব্যবসাকে দেবেন।",
   "val.holder_owner_only": "শুধু শেয়ারহোল্ডারের কাছে থাকা টাকায় কার কাছে আছে তা লেখা হয়।",
   "home.profit_overdue": "লাভের ভাগ বকেয়া: {amount}",
-  "sh.profit_overdue": "লাভের ভাগ বকেয়া: {amount}"
+  "sh.profit_overdue": "লাভের ভাগ বকেয়া: {amount}",
+  "money.flag": "শেয়ারহোল্ডারের জন্য চিহ্নিত করুন",
+  "money.flag_reason": "কেন একজন শেয়ারহোল্ডারের দেখা উচিত",
+  "money.flag_help": "এন্ট্রি যেমন আছে তেমনই থাকবে; একজন শেয়ারহোল্ডার জানবেন ও দেখবেন।",
+  "money.flagged": "{name} চিহ্নিত করেছেন, {time}:",
+  "money.looked": "{name} দেখেছেন, {time}",
+  "money.look": "দেখা হয়েছে",
+  "money.looked_done": "দেখা হয়েছে বলে চিহ্নিত।",
+  "money.flagged_done": "শেয়ারহোল্ডারের জন্য চিহ্নিত হয়েছে।",
+  "money.state.to_check": "যাচাই বাকি"
 }

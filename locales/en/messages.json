@@ -41,5 +41,7 @@
   "msg.fix_declined": "Your attendance correction for {date} was not accepted: {note}",
   "msg.review_shared": "Your review for {from} to {to} is ready to read and acknowledge.",
   "msg.task_done": "{name} finished \"{title}\".",
-  "msg.order_arrived": "{title} has arrived for {customer} (order {number}). Call them to collect it."
+  "msg.order_arrived": "{title} has arrived for {customer} (order {number}). Call them to collect it.",
+  "msg.flag_looked": "{name} looked at the {kind} of {amount} you flagged.",
+  "mail.made_final": "{name} made final: {kind}, {amount}"
 }

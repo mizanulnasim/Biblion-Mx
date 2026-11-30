@@ -118,6 +118,9 @@ export const TABLES = Object.freeze({
       'file_id',
       // The month a salary payment is for (YYYY-MM).
       'period',
+      // A final entry flagged for a shareholder (with why), and the
+      // shareholder who looked at it.
+      'flag_reason', 'flagged_by', 'flagged_at', 'looked_by', 'looked_at',
     ],
   },
   // Vendors and publishers. commission: the publisher's discount to the

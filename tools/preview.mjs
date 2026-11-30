@@ -41,7 +41,13 @@ function seed(server, state) {
   const [owner, ...others] = PREVIEW_USERS;
   call(server, 'setup.owner', { code: state.props.SETUP_CODE, display_name: owner.display_name, username: owner.username, password: owner.password });
   const token = call(server, 'auth.login', { username: owner.username, password: owner.password }).data.data.token;
-  for (const u of others) call(server, 'users.save', { ...u, status: 'active' }, token);
+  // Each gets a temporary password and, as at a real first sign-in,
+  // chooses their own (the preview's known one).
+  for (const u of others) {
+    call(server, 'users.save', { ...u, password: `temp-${u.password}`, status: 'active' }, token);
+    const own = call(server, 'auth.login', { username: u.username, password: `temp-${u.password}` }).data.data.token;
+    call(server, 'auth.first_password', { next: u.password }, own);
+  }
   // Sample setup so the money screen can be tried at once (preview only).
   const holders = ['Preview Owner', 'Second Shareholder'].map((name) => call(server, 'setup.shareholder.save', { name, status: 'active' }, token).data.record_id);
   const accounts = [['Cash drawer', 'drawer', 5000], ['bKash', 'bkash', 2000], ['City Bank', 'bank', 50000]];

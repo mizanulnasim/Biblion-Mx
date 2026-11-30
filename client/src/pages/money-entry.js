@@ -39,6 +39,8 @@ function detailsView({ entry: e, history, can }) {
       ${e.status === 'replaced' ? row(t('money.field.corrected_by'), html`<code>${e.replaced_by}</code>`) : ''}
       ${row(t('money.field.id'), html`<code>${e.id}</code>`)}
     </dl>
+    ${e.flagged_at ? html`<div class="notice notice-warn"><div><strong>${t('money.flagged', { name: e.flagged_by, time: dateShortTime(e.flagged_at) })}</strong> ${e.flag_reason}
+      ${e.looked_at ? html`<br><span class="muted">${t('money.looked', { name: e.looked_by, time: dateShortTime(e.looked_at) })}</span>` : ''}</div></div>` : ''}
     ${e.status === 'active' && e.approval === 'waiting' ? html`<div class="notice notice-warn"><div>
       <strong>${t('money.waits_because')}</strong>
       <ul class="reasons">${reasonTexts(e.wait_reasons).map((r) => html`<li>${r}</li>`)}</ul></div></div>` : ''}
@@ -49,6 +51,8 @@ function detailsView({ entry: e, history, can }) {
     <div class="dialog-actions">
       ${can.change ? html`<button type="button" class="btn btn-danger-quiet" data-act="cancel">${t('money.cancel_entry')}</button>
         <a class="btn" href="${e.kind === 'daily_shift' ? `#/daily?date=${e.date}&replaces=${e.id}` : `#/money/new?replaces=${e.id}`}" data-act="correct">${t('money.correct')}</a>` : ''}
+      ${can.flag ? html`<button type="button" class="btn" data-act="flag">${t('money.flag')}</button>` : ''}
+      ${can.look ? html`<button type="button" class="btn btn-primary" data-act="look">${t('money.look')}</button>` : ''}
       ${can.approve ? html`<button type="button" class="btn btn-primary" data-act="approve">${t('money.approve')}</button>` : ''}
     </div>`;
 }
@@ -95,7 +99,35 @@ export function openEntry(id, onChanged) {
     }
   }
 
+  // Flagging asks why; looking at a flag is one tap.
+  const simple = (action, payload, done) => async (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+    try {
+      const reply = await write(action, { id, ...payload });
+      if (reply.status === 'saved') {
+        toast(done);
+        load();
+        onChanged();
+      } else render(body.querySelector('.entry-error'), errorBox(t(errorMessageId(reply.error.code), reply.error.params)));
+    } catch (err) {
+      render(body.querySelector('.entry-error'), errorBox(errorText(err)));
+    }
+  });
   on(body, 'click', {
+    look: simple('money.flag.look', {}, t('money.looked_done')),
+    flag: () => {
+      const ask = formDialog(t('money.flag'), formView({ submit: t('money.flag'), fields: [{ name: 'reason', label: t('money.flag_reason'), type: 'textarea', required: true, help: t('money.flag_help') }] }));
+      bindForm(ask.querySelector('form.form'), {
+        schema: ACTIONS['money.flag'].schema,
+        busyLabel: t('common.saving'),
+        onSubmit: ({ reason }) => write('money.flag', { id, reason }),
+        onSaved: () => {
+          ask.close();
+          toast(t('money.flagged_done'));
+          load();
+          onChanged();
+        },
+      });
+    },
     approve: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
       try {
         const reply = await write('money.approve', { id });

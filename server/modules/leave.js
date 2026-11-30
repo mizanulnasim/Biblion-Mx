@@ -22,7 +22,9 @@ import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
 import { planner } from './rota.js';
 import { moveTasksForLeave } from './tasks.js';
 import { tell } from '../kernel/notify.js';
+import { assertMonthOpen } from '../kernel/locks.js';
 import { leaveType, leaveTypes } from './leave-types.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -107,6 +109,7 @@ function apply(ctx, input) {
   const { db } = ctx;
   const { staff, forSelf } = whose(ctx, input.staff_id);
   if (input.to < input.from) throw fieldError('to', 'val.date_order');
+  assertMonthOpen(db, datesBetween(input.from, input.to), 'from');
   const type = leaveType(db, input.kind);
   if (!type || type.status !== 'active') throw fieldError('kind', 'val.not_found');
   const half = input.half || '';
@@ -130,7 +133,8 @@ function decide(ctx, { id, decision, note }) {
   const { db } = ctx;
   const l = db.get('Leaves', id);
   if (!l) throw new AppError('NOT_FOUND');
-  if (l.status !== 'waiting') throw new AppError('CONFLICT', { by: '' });
+  assertMonthOpen(db, datesBetween(l.from, l.to), 'id');
+  if (l.status !== 'waiting') throw alreadyDecided(ctx, l);
   const staff = db.get('Staff', l.staff_id);
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (!mayDecideFor(ctx, staff, 'leave.approve')) throw new AppError('FORBIDDEN');
@@ -147,6 +151,7 @@ function cancel(ctx, { id, reason }) {
   const { db } = ctx;
   const l = db.get('Leaves', id);
   if (!l) throw new AppError('NOT_FOUND');
+  assertMonthOpen(db, datesBetween(l.from, l.to), 'id');
   if (!OPEN.includes(l.status)) throw new AppError('CONFLICT', { by: '' });
   const staff = db.get('Staff', l.staff_id);
   const own = staff.user_id === ctx.user.id;

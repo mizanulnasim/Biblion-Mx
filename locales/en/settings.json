@@ -44,5 +44,6 @@
   "approvals.same": "Same as other money entries",
   "set.tasks.check_default": "New tasks need checking when done",
   "set.tasks.check_default.help": "Can be changed on each task. A task that doesn't need checking is complete when marked done.",
-  "val.owner_only": "Only an owner can give a task to an owner."
+  "val.owner_only": "Only an owner can give a task to an owner.",
+  "set.approve.waiting_days": "Remind about entries waiting longer than (days)"
 }

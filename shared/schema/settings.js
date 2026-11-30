@@ -67,6 +67,8 @@ export const SETTINGS = Object.freeze({
     area: 'approvals', kind: 'set', start: ['drawer', 'bkash'], label: 'set.acc.limited_account_kinds', help: 'set.acc.limited_account_kinds.help',
     choices: { drawer: 'setup.account.drawer', bkash: 'setup.account.bkash', bank: 'setup.account.bank' },
   },
+  // An entry waiting longer than this many days is reminded to shareholders.
+  'approve.waiting_days': { area: 'approvals', kind: 'int', min: 1, max: 30, required: true, start: 1, label: 'set.approve.waiting_days' },
   'approve.rule.expense': rule('approvals.expense'),
   'approve.rule.income': rule('approvals.income'),
   'approve.rule.transfer': rule('approvals.transfer'),

@@ -39,6 +39,7 @@ const ERRORS = Object.freeze({
   PAYSLIPS_MISSING: 'err.payslips_missing',
   IN_USE: 'err.in_use',
   REAUTH: 'err.reauth',
+  ALREADY_DECIDED: 'err.already_decided',
   MUST_CHANGE: 'err.must_change',
 });
 

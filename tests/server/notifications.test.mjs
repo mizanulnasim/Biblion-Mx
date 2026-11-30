@@ -101,3 +101,34 @@ test('history filters by part and word; mark all read; email once an hour while 
   s.call(s.owner, 'notify.read', {});
   assert.deepEqual(list({ unread: true }), []);
 });
+
+test('a final entry flagged for a shareholder waits for a look; whoever flagged it is told', () => {
+  const s = team();
+  const id = s.call(s.manager, 'money.save', { kind: 'expense', date: today(), amount: 300, account_id: s.ids.cash, category_id: s.ids.milk }).data.record_id;
+  assert.equal(s.call(s.manager, 'money.get', { id }).data.can.flag, true);
+  s.call(s.manager, 'money.flag', { id, reason: 'Milk price jumped' });
+  assert.ok(s.call(s.owner, 'home.get').data.waiting.some((e) => e.id === id && e.flag_reason === 'Milk price jumped'));
+  assert.ok(approvals(s, s.owner).some((n) => n.text.t === 'ntf.money_flagged' && !n.done));
+  s.call(s.owner, 'money.flag.look', { id });
+  assert.ok(messages(s, s.manager).some((m) => m.text.t === 'msg.flag_looked'));
+  // A second look says who looked and when.
+  const again = s.call(s.owner, 'money.flag.look', { id }).data.error;
+  assert.deepEqual([again.code, again.params.name], ['ALREADY_DECIDED', 'Owner']);
+});
+
+test('an entry waiting longer than the set days is reminded to shareholders once a day', () => {
+  const s = team();
+  s.call(s.manager, 'money.save', { kind: 'expense', date: today(), amount: 5000, account_id: s.ids.cash, category_id: s.ids.milk });
+  s.server.job();
+  const count = () => s.call(s.owner, 'notify.list', {}).data.items.filter((n) => n.text.t === 'ntf.money_still_waiting').length;
+  assert.equal(count(), 0);
+  // Two days later.
+  for (const row of Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions.cells.slice(1)) {
+    const header = Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions.cells[0];
+    row[header.indexOf('created_at')] = new Date(Date.now() - 2 * 86400000).toISOString();
+  }
+  s.state.cache = {};
+  s.server.job();
+  s.server.job();
+  assert.equal(count(), 1);
+});

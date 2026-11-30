@@ -24,6 +24,8 @@ import { planner } from './rota.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 import { storeFile } from './files.js';
 import { tell } from '../kernel/notify.js';
+import { assertMonthOpen } from '../kernel/locks.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 const today = (db) => dhakaDate(db.now.getTime());
@@ -386,6 +388,7 @@ function create(ctx, input) {
   }
   checkLink(input.link);
   if (input.due_date < today(db)) throw fieldError('due_date', 'val.not_past');
+  assertMonthOpen(db, input.due_date, 'due_date');
   let due = { due_date: input.due_date, moved_from: '', move_flag: '' };
   if (who.staff_id) {
     const day = workingDayFor(db, db.get('Staff', who.staff_id), input.due_date);
@@ -446,6 +449,7 @@ function reportPrinted(ctx, { report, ref }) {
 function complete(ctx, { id, note, answers: list, record_id: recordId }) {
   const { db } = ctx;
   const { t, me } = ownTask(ctx, id);
+  assertMonthOpen(db, t.due_date, 'id');
   if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
   const answers = {};
   for (const a of list || []) answers[a.item] = a.value ?? '';
@@ -477,6 +481,7 @@ function complete(ctx, { id, note, answers: list, record_id: recordId }) {
 function notDone(ctx, { id, reason }) {
   const { db } = ctx;
   const { t, me } = ownTask(ctx, id);
+  assertMonthOpen(db, t.due_date, 'id');
   if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
   db.setReason(reason);
   db.update('Tasks', t, { ...takenBy(me), status: 'not_done', note: reason, done_at: db.nowIso, done_by: ctx.user.id });
@@ -516,7 +521,8 @@ function verify(ctx, { id, decision, note }) {
   const { db } = ctx;
   const t = db.get('Tasks', id);
   if (!t) throw new AppError('NOT_FOUND');
-  if (t.status !== 'to_check') throw new AppError('CONFLICT', { by: '' });
+  assertMonthOpen(db, t.due_date, 'id');
+  if (t.status !== 'to_check') throw alreadyDecided(ctx, t, 'checked_by', 'checked_at');
   const staff = db.get('Staff', t.staff_id);
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (!mayDecideFor(ctx, staff, 'tasks.verify')) throw new AppError('FORBIDDEN');

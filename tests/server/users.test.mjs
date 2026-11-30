@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { shop } from './shop.mjs';
+import { setSettings, shop } from './shop.mjs';
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const users = (s) => s.call(s.owner, 'users.list', {}).data.items;
@@ -71,4 +71,32 @@ test('managers\' separate due entries are requests a shareholder approves', () =
   const r = s.call(s.manager, 'money.save', { kind: 'due_taken', date: today(), amount: 100, account_id: s.ids.cash, party_id: s.ids.rahim }).data;
   assert.equal(r.data.approval, 'waiting');
   assert.ok(r.data.reasons.some((x) => x.code === 'approve.why.request'));
+});
+
+test('a shareholder deletes a setup item nothing refers to; others are refused with the count', () => {
+  const s = shop();
+  const money = s.call(s.owner, 'setup.money').data;
+  const bank = money.accounts.find((a) => a.name === 'Bank');
+  const remove = (who, table, row) => s.call(who, 'setup.item.remove', { table, id: row.id, version: row.version }).data;
+  // Accounts setup is a shareholder's to start.
+  assert.equal(s.call(s.manager, 'setup.item.remove', { table: 'Money_Accounts', id: bank.id, version: bank.version }).error.code, 'FORBIDDEN');
+  assert.equal(remove(s.owner, 'Money_Accounts', bank).status, 'saved');
+  assert.ok(!s.call(s.owner, 'setup.money').data.accounts.some((a) => a.id === bank.id));
+  // The cash drawer has entries (its opening, the tests' money): refused.
+  s.call(s.owner, 'money.save', { kind: 'expense', date: today(), amount: 10, account_id: s.ids.cash, category_id: s.ids.milk });
+  const drawer = s.call(s.owner, 'setup.money').data.accounts.find((a) => a.id === s.ids.cash);
+  assert.equal(remove(s.owner, 'Money_Accounts', drawer).error.code, 'IN_USE');
+});
+
+test('a closed month locks attendance corrections, leave, the rota, café counts and tasks too', () => {
+  const s = shop();
+  const month = (() => { const d = new Date(Date.now() + 6 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  s.call(s.owner, 'start.date.save', { start_date: `${month}-01` });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  assert.equal(s.call(s.owner, 'month.close', { month, skip_reason: 'Test' }).data.status, 'saved');
+  const day = `${month}-15`;
+  assert.equal(s.call(s.owner, 'cafe.count.save', { date: day, lines: [{ item_id: 'CIT-NONE0001', counted: 1 }] }).data.error.fields.date.code, 'val.month_locked');
+  const staffId = s.call(s.owner, 'staff.save', { name: 'Sumi', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.record_id;
+  assert.equal(s.call(s.owner, 'rota.set', { staff_id: staffId, date: day, value: 'off' }).data.error.fields.date.code, 'val.month_locked');
 });

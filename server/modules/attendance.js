@@ -19,6 +19,8 @@ import { newToken, sameHex, signHex } from '../kernel/crypto.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
 import { planner } from './rota.js';
 import { datesBetween } from '../../shared/hr/plan.js';
+import { assertMonthOpen } from '../kernel/locks.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const DAY_MS = 86400000;
 const MINUTE_MS = 60000;
@@ -234,6 +236,7 @@ function applyFix(ctx, fix) {
 // someone else (final when they may decide it).
 function askFix(ctx, input) {
   const { db } = ctx;
+  assertMonthOpen(ctx.db, input.date, 'date');
   const own = staffOfUser(db, ctx.user.id);
   const staff = input.staff_id ? db.get('Staff', input.staff_id) : own;
   if (!staff) throw new AppError(input.staff_id ? 'NOT_FOUND' : 'NO_STAFF');
@@ -257,7 +260,8 @@ function decide(ctx, { kind, id, decision, note }) {
   const { db } = ctx;
   const row = db.get(kind === 'punch' ? 'Punches' : 'Attendance_Fixes', id);
   if (!row) throw new AppError('NOT_FOUND');
-  if (row.status !== (kind === 'punch' ? 'check' : 'waiting')) throw new AppError('CONFLICT', { by: '' });
+  assertMonthOpen(db, row.date, 'id');
+  if (row.status !== (kind === 'punch' ? 'check' : 'waiting')) throw alreadyDecided(ctx, row);
   const staff = db.get('Staff', row.staff_id);
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (!mayDecide(ctx, staff)) throw new AppError('FORBIDDEN');

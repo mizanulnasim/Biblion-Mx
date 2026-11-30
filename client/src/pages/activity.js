@@ -13,9 +13,10 @@ const ACTION_LABELS = {
   'auth.password': 'activity.do.password',
   'me.settings': 'activity.do.settings',
   'users.save': 'activity.do.user_save',
+  open: 'activity.do.open',
 };
 
-const TABLE_LABELS = { Users: 'activity.table.users' };
+const TABLE_LABELS = { Users: 'activity.table.users', Files: 'activity.table.files', Payslips: 'activity.table.payslips', Staff: 'activity.table.staff' };
 
 const label = (map, key) => (map[key] ? t(map[key]) : key);
 

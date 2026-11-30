@@ -7,6 +7,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
 import { maySeeTask } from './tasks.js';
+import { logOpen } from '../kernel/opened.js';
 
 const BY_PREFIX = {
   TRX: (ctx, row) => ctx.can('acc.view_all') || row.entered_by === ctx.user.id,
@@ -33,6 +34,7 @@ function getFile(ctx, { id }) {
   const f = ctx.db.get('Files', id);
   // Not there and not allowed look the same, so ids can't be probed.
   if (!f || f.status === 'removed' || !mayOpen(ctx, f)) throw new AppError('NOT_FOUND');
+  if (f.sensitive) logOpen(ctx, 'Files', f.id, f.name);
   return { name: f.name, mime: f.mime, data: bytesToBase64(fileBytes(f.drive_id)) };
 }
 

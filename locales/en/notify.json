@@ -26,5 +26,7 @@
   "ntf.unread_only": "Only unread",
   "ntf.search": "Search notifications",
   "ntf.more": "Load more",
-  "me.notify_staff_help": "New notifications are emailed once an hour, while they are unread."
+  "me.notify_staff_help": "New notifications are emailed once an hour, while they are unread.",
+  "ntf.money_flagged": "{name} flagged a {kind} of {amount} for you: {reason}",
+  "ntf.money_still_waiting": "A {kind} of {amount} has waited {days, plural, one {# day} other {# days}} for a shareholder"
 }

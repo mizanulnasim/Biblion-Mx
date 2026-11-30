@@ -41,5 +41,7 @@
   "msg.fix_declined": "{date}-এর হাজিরা সংশোধন গ্রহণ করা হয়নি: {note}",
   "msg.review_shared": "{from} থেকে {to}-এর আপনার মূল্যায়ন পড়া ও স্বীকার করার জন্য প্রস্তুত।",
   "msg.task_done": "{name} \"{title}\" শেষ করেছেন।",
-  "msg.order_arrived": "{customer}-এর জন্য {title} এসেছে (অর্ডার {number})। নিতে আসতে ফোন করুন।"
+  "msg.order_arrived": "{customer}-এর জন্য {title} এসেছে (অর্ডার {number})। নিতে আসতে ফোন করুন।",
+  "msg.flag_looked": "আপনার চিহ্নিত {amount}-এর {kind} {name} দেখেছেন।",
+  "mail.made_final": "{name} চূড়ান্ত করেছেন: {kind}, {amount}"
 }

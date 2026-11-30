@@ -13,7 +13,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { messageText, text } from '../kernel/i18n.js';
-import { personalSettings } from '../kernel/settings.js';
+import { personalSettings, setting } from '../kernel/settings.js';
 import { sendMail } from '../platform.js';
 import { approvalItems, ctxFor, decidedBy } from './approvals.js';
 import { notify } from '../kernel/notify.js';
@@ -83,6 +83,26 @@ function dismiss(ctx, { id }) {
   const n = own(ctx, id);
   ctx.db.update('Notifications', n, { hidden: true, read_at: n.read_at || ctx.db.nowIso });
   return saved(n.id);
+}
+
+// The hourly job: a money entry waiting longer than approve.waiting_days is
+// reminded once a day to each person who may approve it.
+export function remindWaiting(db) {
+  const days = setting(db, 'approve.waiting_days');
+  const today = new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
+  const before = new Date(db.now.getTime() - days * 86400000).toISOString();
+  const old = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.created_at < before);
+  if (!old.length) return 0;
+  const approvers = db.all('Users').filter((u) => u.status === 'active').filter((u) => ctxFor(db, u).can('acc.approve'));
+  let sent = 0;
+  for (const e of old) {
+    const age = Math.floor((db.now.getTime() - Date.parse(e.created_at)) / 86400000);
+    for (const u of approvers.filter((x) => x.id !== e.entered_by)) {
+      notify(db, u.id, { area: 'accounts', key: `remind:${e.id}:${today}`, priority: 'high', text: { t: 'ntf.money_still_waiting', p: { kind: { k: e.kind }, amount: { m: e.amount }, days: age } }, link: '/money?state=waiting' });
+      sent++;
+    }
+  }
+  return sent;
 }
 
 // The hourly job: approvals brought up to date for everyone, then one email

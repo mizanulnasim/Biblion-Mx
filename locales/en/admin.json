@@ -56,5 +56,9 @@
   "me.details_send": "Send for approval",
   "me.details_ask": "Ask a manager to change these.",
   "me.details_sent": "Sent. A manager will check it.",
-  "me.details_queued": "No connection. Saved on this phone and sent when you're online."
+  "me.details_queued": "No connection. Saved on this phone and sent when you're online.",
+  "activity.do.open": "Opened a sensitive record",
+  "activity.table.files": "File",
+  "activity.table.payslips": "Payslip",
+  "activity.table.staff": "Staff records"
 }

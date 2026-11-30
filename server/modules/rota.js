@@ -12,6 +12,8 @@ import { setting } from '../kernel/settings.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 import { leaveTypes } from './leave-types.js';
 import { tell } from '../kernel/notify.js';
+import { assertMonthOpen } from '../kernel/locks.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 const WEEK_DAYS = 7;
@@ -179,6 +181,7 @@ function week(ctx, input) {
 // A manager sets one day: usual hours, a day off, or a shift.
 function setDay(ctx, { staff_id: staffId, date, value }) {
   const { db } = ctx;
+  assertMonthOpen(db, date, 'date');
   if (!db.get('Staff', staffId)) throw new AppError('NOT_FOUND');
   if (value === 'usual' || value === 'off') {
     setRow(db, staffId, date, { mode: value, source: 'manager' });
@@ -296,7 +299,8 @@ function decide(ctx, { id, decision, note }) {
   const { db } = ctx;
   const r = db.get('Rota_Requests', id);
   if (!r) throw new AppError('NOT_FOUND');
-  if (r.status !== 'waiting') throw new AppError('CONFLICT', { by: '' });
+  assertMonthOpen(db, [r.date, r.other_date], 'id');
+  if (r.status !== 'waiting') throw alreadyDecided(ctx, r);
   const people = [db.get('Staff', r.staff_id), r.partner_id ? db.get('Staff', r.partner_id) : null].filter(Boolean);
   if (people.some((s) => s.user_id === ctx.user.id)) throw new AppError('OWN_ENTRY');
   if (!people.every((s) => mayDecideFor(ctx, s, 'schedule.manage'))) throw new AppError('FORBIDDEN');

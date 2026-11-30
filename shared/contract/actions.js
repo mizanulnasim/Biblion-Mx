@@ -194,6 +194,11 @@ export const ACTIONS = Object.freeze({
   'home.get': {},
 
   'setup.money': { perm: 'acc.setup' },
+  // A shareholder deletes a setup item nothing refers to.
+  'setup.item.remove': {
+    write: true, perm: 'acc.setup', area: 'money',
+    schema: { table: { type: 'enum', required: true, values: ['Money_Accounts', 'Expense_Categories', 'Due_Contacts', 'Shareholders', 'Suppliers'] }, id: { type: 'id', required: true }, version: { type: 'int', required: true, min: 1 } },
+  },
   'setup.account.save': {
     write: true, perm: 'acc.setup', area: 'money',
     schema: { ...SETUP_BASE, kind: { type: 'enum', required: true, values: ['drawer', 'bkash', 'bank', 'owner'] }, opening: { type: 'int', min: 0 }, shareholder_id: { type: 'id' } },
@@ -274,6 +279,9 @@ export const ACTIONS = Object.freeze({
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 500 } },
   },
   'money.approve': { write: true, perm: 'acc.approve', area: 'money', schema: { id: { type: 'id', required: true } } },
+  // A final entry flagged for a shareholder, and a shareholder looking at it.
+  'money.flag': { write: true, perm: 'acc.entry', area: 'money', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'money.flag.look': { write: true, perm: 'acc.approve', area: 'money', schema: { id: { type: 'id', required: true } } },
 
   // The daily shift: what the form needs for a date, and saving it (also
   // offline; on sending, the one-per-date rule and the guards run again).

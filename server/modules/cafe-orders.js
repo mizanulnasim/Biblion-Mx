@@ -18,6 +18,7 @@ import { setting } from '../kernel/settings.js';
 import { record } from './money.js';
 import { onHand, putCount, recount } from './cafe.js';
 import { dhakaDate } from './requisitions.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const DAY_MS = 86400000;
 const USE_WINDOW = 28;
@@ -102,6 +103,8 @@ function submit(ctx, { id }) {
 
 function approve(ctx, { id }) {
   const { db } = ctx;
+  const found = db.get('Cafe_Orders', id);
+  if (found && found.status !== 'waiting' && found.approved_by) throw alreadyDecided(ctx, found, 'approved_by', 'approved_at');
   const o = openOrder(db, id, ['waiting']);
   if (o.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (ctx.level < 3) throw new AppError('FORBIDDEN');

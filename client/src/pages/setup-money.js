@@ -11,6 +11,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { errorMessageId } from '../../../shared/contract/errors.js';
 import { ACCOUNT_KINDS } from './money-common.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
@@ -103,9 +104,30 @@ function sectionView(section, rows, data) {
   </section>`;
 }
 
+// The table each section's records are in, for deleting one.
+const TABLES = { accounts: 'Money_Accounts', categories: 'Expense_Categories', contacts: 'Due_Contacts', shareholders: 'Shareholders' };
+
 function openRecord(section, record, data, onSaved) {
   const values = record ? { ...record } : { ...section.defaults };
-  const dialog = formDialog(t(section.add), formView({ fields: section.fields(data), values, submit: t('common.save') }));
+  const remove = record && data.can_delete ? html`<button type="button" class="btn" data-act="remove">${t('lists.delete')}</button>` : '';
+  const dialog = formDialog(record ? record.name : t(section.add), formView({ fields: section.fields(data), values, submit: t('common.save'), extra: remove }));
+  // A shareholder deletes a record nothing refers to.
+  const off = on(dialog, 'click', {
+    remove: async () => {
+      if (!await confirmDialog({ title: t('lists.delete_title'), body: t('lists.delete_body', { name: record.name }), ok: t('lists.delete'), tone: 'danger' })) return;
+      try {
+        const reply = await write('setup.item.remove', { table: TABLES[section.key], id: record.id, version: record.version });
+        if (reply.status === 'saved') {
+          dialog.close();
+          toast(t('lists.deleted'));
+          onSaved();
+        } else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+      } catch (err) {
+        toast(errorText(err), 'error');
+      }
+    },
+  });
+  dialog.addEventListener('close', off, { once: true });
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS[section.action].schema,
     busyLabel: t('common.saving'),

@@ -8,11 +8,13 @@ import { decide } from '../../shared/rules/approval.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { page } from '../kernel/paging.js';
 import { approvalSettings, setting } from '../kernel/settings.js';
-import { isDayClosed, isMonthClosed } from './closing.js';
+import { isDayClosed } from './closing.js';
+import { isMonthClosed } from '../kernel/locks.js';
 import { supplierBalances } from './suppliers.js';
 import { payAccount } from './payroll.js';
 import { planner } from './rota.js';
 import { tell } from '../kernel/notify.js';
+import { alreadyDecided } from '../kernel/decided.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -95,6 +97,8 @@ export function view(entry, names) {
     cancel_reason: entry.cancel_reason,
     cancelled_by: name(entry.cancelled_by),
     cancelled_at: entry.cancelled_at,
+    flag_reason: entry.flag_reason || '', flagged_by: name(entry.flagged_by), flagged_at: entry.flagged_at || '',
+    looked_by: name(entry.looked_by), looked_at: entry.looked_at || '',
     entered_by: entry.entered_by,
     entered_by_name: name(entry.entered_by),
     created_at: entry.created_at,
@@ -219,8 +223,40 @@ function get(ctx, { id }) {
     can: {
       change: entry.status === 'active' && canChange(ctx, entry),
       approve: entry.status === 'active' && entry.approval === 'waiting' && ctx.can('acc.approve') && entry.entered_by !== ctx.user.id,
+      flag: mayFlag(ctx, entry),
+      look: entry.status === 'active' && Boolean(entry.flagged_at) && !entry.looked_at && ctx.can('acc.approve') && entry.flagged_by !== ctx.user.id,
     },
   };
+}
+
+// A final entry a manager made can be flagged for a shareholder, with why
+// (rulebook 3.4): by its maker or anyone who sees every entry, but not by
+// a shareholder (who would look at it themselves). Nothing about it changes.
+function mayFlag(ctx, entry) {
+  return entry.status === 'active' && entry.approval === 'final' && !entry.flagged_at && ctx.level < 3
+    && (entry.entered_by === ctx.user.id || ctx.can('acc.view_all'));
+}
+
+function flag(ctx, { id, reason }) {
+  const { db } = ctx;
+  const entry = db.get('Transactions', id);
+  if (!entry || (!ctx.can('acc.view_all') && entry.entered_by !== ctx.user.id)) throw new AppError('NOT_FOUND');
+  if (!mayFlag(ctx, entry)) throw new AppError('CONFLICT', { by: '' });
+  db.setReason(reason);
+  db.update('Transactions', entry, { flag_reason: reason, flagged_by: ctx.user.id, flagged_at: db.nowIso });
+  return saved(entry.id);
+}
+
+// A shareholder has looked at a flagged entry; whoever flagged it is told.
+function look(ctx, { id }) {
+  const { db } = ctx;
+  const entry = db.get('Transactions', id);
+  if (!entry || !entry.flagged_at) throw new AppError('NOT_FOUND');
+  if (entry.looked_at) throw alreadyDecided(ctx, entry, 'looked_by', 'looked_at');
+  if (entry.flagged_by === ctx.user.id) throw new AppError('OWN_ENTRY');
+  db.update('Transactions', entry, { looked_by: ctx.user.id, looked_at: db.nowIso });
+  tell(ctx, entry.flagged_by, 'accounts', 'msg.flag_looked', { kind: { k: entry.kind }, amount: { m: entry.amount }, name: ctx.user.display_name }, '/money');
+  return saved(entry.id);
 }
 
 // ---- Save ----------------------------------------------------------------
@@ -413,7 +449,7 @@ function approve(ctx, input) {
   const { db } = ctx;
   const entry = db.get('Transactions', input.id);
   if (!entry) throw new AppError('NOT_FOUND');
-  if (entry.status !== 'active' || entry.approval !== 'waiting') throw new AppError('CONFLICT', { by: '' });
+  if (entry.status !== 'active' || entry.approval !== 'waiting') throw alreadyDecided(ctx, entry, entry.approved_by ? 'approved_by' : 'cancelled_by', entry.approved_by ? 'approved_at' : 'cancelled_at');
   // Nobody approves their own entry.
   if (entry.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
   db.update('Transactions', entry, { approval: 'final', approved_by: ctx.user.id, approved_at: db.nowIso });
@@ -434,9 +470,11 @@ function home(ctx) {
   } : null;
   const names = lookups(db);
   const waiting = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting');
+  // Flagged entries wait for a look, beside those waiting for approval.
+  const flagged = db.all('Transactions').filter((e) => e.status === 'active' && e.flagged_at && !e.looked_at && e.flagged_by !== ctx.user.id);
   return {
     waiting: ctx.can('acc.approve')
-      ? waiting.filter((e) => e.entered_by !== ctx.user.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((e) => view(e, names))
+      ? [...waiting.filter((e) => e.entered_by !== ctx.user.id), ...flagged].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((e) => view(e, names))
       : [],
     mine_waiting: waiting.filter((e) => e.entered_by === ctx.user.id).length,
     today,
@@ -447,6 +485,8 @@ export const MONEY_HANDLERS = {
   'money.boot': boot,
   'money.list': list,
   'money.get': get,
+  'money.flag': flag,
+  'money.flag.look': look,
   'money.save': save,
   'money.cancel': cancel,
   'money.approve': approve,

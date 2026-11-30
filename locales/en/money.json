@@ -84,7 +84,7 @@
   "money.state.final": "Checked",
   "money.state.waiting": "Waiting for a shareholder",
   "money.state.cancelled": "Cancelled",
-  "money.state.replaced": "Corrected",
+  "money.state.replaced": "Replaced",
   "money.entry_title": "Money entry",
   "money.by_at": "{name}, {time}",
   "money.by_name": "by {name}",
@@ -242,5 +242,14 @@
   "setup.holder_help": "For money held by a shareholder: who holds it. What it holds is owed by them to the business.",
   "val.holder_owner_only": "Only money held by a shareholder names who holds it.",
   "home.profit_overdue": "Profit shares overdue: {amount}",
-  "sh.profit_overdue": "Profit share overdue: {amount}"
+  "sh.profit_overdue": "Profit share overdue: {amount}",
+  "money.flag": "Flag for a shareholder",
+  "money.flag_reason": "Why a shareholder should look at it",
+  "money.flag_help": "The entry stays as it is; a shareholder is told and looks at it.",
+  "money.flagged": "Flagged by {name}, {time}:",
+  "money.looked": "Looked at by {name}, {time}",
+  "money.look": "Mark as looked at",
+  "money.looked_done": "Marked as looked at.",
+  "money.flagged_done": "Flagged for a shareholder.",
+  "money.state.to_check": "To check"
 }

@@ -11,7 +11,7 @@ import { autoRequisitions } from '../modules/requisitions.js';
 import { makeTasks, recheckTasks } from '../modules/tasks.js';
 import { syncSalaries } from '../modules/payroll.js';
 import { dailyEmail } from '../modules/daily-email.js';
-import { emailNotifications } from '../modules/notifications.js';
+import { emailNotifications, remindWaiting } from '../modules/notifications.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
@@ -19,6 +19,7 @@ const JOBS = [
   { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
   { id: 'salaries', area: 'hr', run: syncSalaries },
   { id: 'daily_email', area: 'core', run: dailyEmail },
+  { id: 'remind_waiting', area: 'core', run: remindWaiting },
   { id: 'notify_email', area: 'core', run: emailNotifications },
 ];
 

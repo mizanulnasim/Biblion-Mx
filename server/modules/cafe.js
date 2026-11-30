@@ -7,6 +7,7 @@ import { STARTER_ITEMS } from '../../shared/cafe/starter.js';
 import { usedBetween } from '../../shared/cafe/forecast.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
+import { assertMonthOpen } from '../kernel/locks.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -127,6 +128,7 @@ function countSheet(ctx, { date }) {
 
 function saveCount(ctx, { date, lines }) {
   const { db } = ctx;
+  assertMonthOpen(db, date, 'date');
   const fields = {};
   if (!lines.length) fields.lines = { code: 'val.no_lines', params: {} };
   lines.forEach((l, i) => {

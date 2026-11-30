@@ -15,6 +15,8 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { salaryOn } from '../../shared/hr/pay.js';
 import { setting } from '../kernel/settings.js';
 import { tell } from '../kernel/notify.js';
+import { alreadyDecided } from '../kernel/decided.js';
+import { logOpen } from '../kernel/opened.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
@@ -77,6 +79,9 @@ function list(ctx, query) {
   const items = rows.map((s) => ({ ...staffView(ctx, s, users), _row: s._row, created_at: s.created_at }));
   const result = page(items, query, (s) => `${s.number} ${s.name} ${s.name_bn} ${s.phone} ${s.position}`, (s) => s.name.toLowerCase(), true);
   const linked = new Set(ctx.db.all('Staff').filter((s) => s.user_id).map((s) => s.user_id));
+  // Showing NID or family details is opening sensitive records: logged.
+  const sensitive = ['staff.identity', 'staff.family'].filter((p) => ctx.can(p));
+  if (sensitive.length && result.items.length) logOpen(ctx, 'Staff', result.items.length === 1 ? result.items[0].id : '', result.items.map((s) => s.name).join(', ').slice(0, 300));
   return {
     ...result,
     items: result.items.map(({ _row, created_at, ...s }) => s),
@@ -177,7 +182,7 @@ function decideDetails(ctx, { id, decision, note }) {
   const { db } = ctx;
   const c = db.get('Detail_Changes', id);
   if (!c) throw new AppError('NOT_FOUND');
-  if (c.status !== 'waiting') throw new AppError('CONFLICT', { by: '' });
+  if (c.status !== 'waiting') throw alreadyDecided(ctx, c);
   const staff = db.get('Staff', c.staff_id);
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (!mayDecideFor(ctx, staff, 'staff.edit')) throw new AppError('FORBIDDEN');

@@ -31,6 +31,7 @@ import { attendanceMonth } from './attendance.js';
 import { planner } from './rota.js';
 import { joinedOn, staffOfUser } from './staff.js';
 import { tell } from '../kernel/notify.js';
+import { logOpen } from '../kernel/opened.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 // The weeks of food allowance shown on a pay account.
@@ -289,12 +290,16 @@ export function salaryOverdue(ctx) {
   return db.all('Staff').filter((s) => s.status === 'active' || s.left_on).reduce((n, s) => n + overdueFor(db, s, p).length, 0);
 }
 
+// A closed month's payslips are locked too (rulebook 4.4).
+const monthClosed = (db, month) => db.all('Month_Closings').some((c) => c.month === month && c.status === 'closed');
+
 function issue(ctx, input) {
   const { db } = ctx;
   const staff = db.get('Staff', input.staff_id);
   if (!staff) throw new AppError('NOT_FOUND');
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (input.month > thisPeriod(db)) throw fieldError('month', 'val.not_future');
+  if (monthClosed(db, input.month)) throw fieldError('month', 'val.month_locked', { date: input.month });
   if (!salaryChanges(db, staff).length) throw fieldError('staff_id', 'val.no_salary');
   if (db.all('Payslips').some((s) => s.staff_id === staff.id && s.month === input.month && s.status === 'issued')) throw new AppError('CONFLICT', { by: '' });
   const found = draft(db, staff, input.month);
@@ -316,6 +321,7 @@ function cancel(ctx, { id, reason }) {
   const slip = db.get('Payslips', id);
   if (!slip) throw new AppError('NOT_FOUND');
   if (slip.status !== 'issued') throw new AppError('CONFLICT', { by: '' });
+  if (monthClosed(db, slip.month)) throw fieldError('id', 'val.month_locked', { date: slip.month });
   db.setReason(reason);
   db.update('Payslips', slip, { status: 'cancelled', cancel_reason: reason });
   return saved(slip.id);
@@ -328,6 +334,8 @@ function payslip(ctx, { id }) {
   if (!slip) throw new AppError('NOT_FOUND');
   const staff = db.get('Staff', slip.staff_id);
   if (staff.user_id !== ctx.user.id && !ctx.can('payroll.view')) throw new AppError('FORBIDDEN');
+  // Someone else's payslip is a sensitive record.
+  if (staff.user_id !== ctx.user.id) logOpen(ctx, 'Payslips', slip.id, staff.name);
   const inPeriod = (date) => date >= slip.period_from && date <= slip.period_to;
   const inMonth = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id
     && (e.kind === 'salary_paid' ? e.period === slip.month : inPeriod(e.date) && ['staff_deduction', 'bonus_paid', 'food_paid', 'staff_advance'].includes(e.kind)));
