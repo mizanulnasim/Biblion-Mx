@@ -57,6 +57,8 @@ const entry = (kind) => ({ table: 'Transactions', counts: (r) => r.kind === kind
 const notCancelled = (table) => ({ table, counts: (r) => r.status !== 'cancelled' });
 export const TASK_LINKS = Object.freeze({
   'money:expense': { path: '/money/new?kind=expense', perm: 'acc.entry', label: 'tasks.link.expense', record: entry('expense'), receipt: true },
+  // A utility bill: an expense, in the Utilities category when there is one.
+  'money:utility': { path: '/money/new?kind=expense&category_name=Utilities', perm: 'acc.entry', label: 'tasks.link.utility', record: entry('expense'), receipt: true },
   'money:vendor_payment': { path: '/money/new?kind=vendor_payment', perm: 'acc.entry', label: 'tasks.link.vendor_payment', record: entry('vendor_payment'), receipt: true },
   'money:vendor_purchase_credit': { path: '/money/new?kind=vendor_purchase_credit', perm: 'acc.entry', label: 'tasks.link.vendor_purchase', record: entry('vendor_purchase_credit'), receipt: true },
   'money:publisher_payment': { path: '/money/new?kind=publisher_payment', perm: 'acc.entry', label: 'tasks.link.publisher_payment', record: entry('publisher_payment'), receipt: true },
@@ -64,6 +66,7 @@ export const TASK_LINKS = Object.freeze({
   'page:cafe_count': { path: '/cafe/count', perm: 'cafe.count', label: 'tasks.link.cafe_count', record: { table: 'Cafe_Counts', counts: () => true } },
   'page:cafe_orders': { path: '/cafe/orders', perm: 'cafe.view', label: 'tasks.link.cafe_orders', record: notCancelled('Cafe_Orders') },
   'page:requisitions': { path: '/books/reqs', perm: 'books.requisition', label: 'tasks.link.requisitions', record: notCancelled('Requisitions') },
+  'page:delivery': { path: '/books/delivery', perm: 'books.receive', label: 'tasks.link.delivery', record: { table: 'Deliveries', counts: () => true }, receipt: true },
   'page:stocktake': { path: '/books/stocktake', perm: 'books.adjust', label: 'tasks.link.stocktake', record: notCancelled('Stock_Takes') },
   'page:closing': { path: '/closing', perm: 'closing.day', label: 'tasks.link.closing', record: { table: 'Day_Closings', counts: (r) => r.status === 'closed' } },
   'page:month_closing': { path: '/closing/month', perm: 'closing.month', label: 'tasks.link.month_closing', record: { table: 'Month_Closings', counts: (r) => r.status === 'closed' } },

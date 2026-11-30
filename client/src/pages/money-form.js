@@ -303,6 +303,9 @@ export const moneyFormPage = {
     (async () => {
       try {
         boot = (await read('money.boot')).data;
+        // A utility-bill task names its category.
+        const named = query.category_name && boot.categories.find((c) => c.name.toLowerCase() === query.category_name.toLowerCase());
+        if (named && !values.category_id) values.category_id = named.id;
         if (replaces) {
           const { data } = await read('money.get', { id: replaces });
           values = fromEntry(data.entry);

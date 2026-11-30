@@ -261,3 +261,22 @@ test('up to five photos in a slot, each removable until done; pictures of what t
   assert.deepEqual(made.guide, [guide]);
   assert.equal(Buffer.from(s.call(s.staff, 'files.get', { id: guide }).data.data, 'base64').toString(), 'how');
 });
+
+test('every hour, a task now on a day the person doesn\'t work moves earlier, and both are told', () => {
+  const s = team();
+  const day = plus(today(), 2);
+  const id = s.call(s.manager, 'tasks.create', { title: 'Count the cups', staff_id: s.ids.sumi, due_date: day }).data.record_id;
+  // The rota changes afterwards: that day becomes a day off.
+  s.call(s.manager, 'rota.set', { staff_id: s.ids.sumi, date: day, value: 'off' });
+  s.server.job();
+  const t = mine(s, s.staff).find((x) => x.id === id);
+  assert.deepEqual([t.due_date, t.moved_from], [plus(day, -1), day]);
+  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.task_moved'));
+});
+
+test('tasks can open the utility bill and delivery forms', () => {
+  const s = team();
+  const id = s.call(s.owner, 'tasks.create', { title: 'Receive the Pathak delivery', staff_id: s.ids.rafi, due_date: today(), link: 'page:delivery' }).data.record_id;
+  assert.equal(mine(s, s.manager).find((x) => x.id === id).link, 'page:delivery');
+  assert.equal(s.call(s.owner, 'tasks.create', { title: 'Pay electricity', staff_id: s.ids.rafi, due_date: today(), link: 'money:utility' }).data.status, 'saved');
+});

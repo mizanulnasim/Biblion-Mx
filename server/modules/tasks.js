@@ -153,6 +153,35 @@ export function moveTasksForLeave(ctx, leave) {
   }
 }
 
+// The hourly recheck: a person's open task now on a day they don't work
+// (the rota changed, a holiday was added, leave approved) moves to their
+// nearest earlier working day, and both they and the giver are told; with
+// none it is flagged. A repeating task's copy on such a day is skipped.
+// Returns how many changed.
+export function recheckTasks(db) {
+  const ctx = { db, user: { id: 'SYSTEM' } };
+  const p = planner(db);
+  const now = today(db);
+  let changed = 0;
+  for (const t of db.all('Tasks')) {
+    if (t.status !== 'open' || !t.staff_id || t.due_date < now || t.move_flag) continue;
+    const staff = db.get('Staff', t.staff_id);
+    if (!staff || staff.status !== 'active' || p.plan(staff, t.due_date).kind === 'work') continue;
+    changed++;
+    if (t.template_id) {
+      db.update('Tasks', t, { status: 'skipped', skip_reason: 'off' });
+      continue;
+    }
+    const day = workingDayFor(db, staff, addDays(t.due_date, -1), p);
+    if (!day) db.update('Tasks', t, { move_flag: 'no_day' });
+    else {
+      db.update('Tasks', t, { due_date: day, moved_from: t.moved_from || t.due_date });
+      toldMoved(ctx, t, staff, t.due_date, day);
+    }
+  }
+  return changed;
+}
+
 // The doer and the giver are told when a task moves to an earlier day.
 function toldMoved(ctx, t, staff, from, to) {
   const params = { title: t.title, from: { d: from }, to: { d: to } };

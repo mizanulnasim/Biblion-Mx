@@ -29,7 +29,7 @@ const LEAVE_TYPES = [
 const ROUTINES = [
   { title: 'Café closing count', role: 'staff', repeat: 'daily', link: 'page:cafe_count' },
   { title: 'Day closing', role: 'manager', repeat: 'daily', link: 'page:closing' },
-  { title: 'Electricity bill', role: 'manager', repeat: 'monthly', day_of_month: 1, link: 'money:expense' },
+  { title: 'Electricity bill', role: 'manager', repeat: 'monthly', day_of_month: 1, link: 'money:utility' },
   { title: 'Print the monthly accounts', role: 'owner', repeat: 'monthly', day_of_month: 12, link: 'report:monthly' },
   { title: 'Month closing', role: 'owner', repeat: 'monthly', day_of_month: 12, link: 'page:month_closing' },
 ];

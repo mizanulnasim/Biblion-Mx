@@ -251,9 +251,11 @@ export const deliveryPage = {
           return out;
         },
         onSubmit: (payload) => write('books.delivery.save', payload, { opId }),
-        onSaved: (reply) => {
+        onSaved: async (reply) => {
           toast(t('books.delivery_saved', { cost: money(reply.data.total_cost) }));
-          location.hash = '#/books/deliveries';
+          // A delivery task is done with this delivery.
+          if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
+          location.hash = query.task ? '#/tasks' : '#/books/deliveries';
         },
       });
     }

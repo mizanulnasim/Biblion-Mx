@@ -157,5 +157,8 @@
   "tasks.repeat.weekdays": "দোকান খোলা থাকার দিনগুলোতে",
   "tasks.repeat.every_n_weeks": "কয়েক সপ্তাহ পরপর",
   "tasks.repeat.every_n_weeks_on": "প্রতি {n} সপ্তাহে {days}",
-  "set.org.open_days": "দোকান খোলা থাকার দিন"
+  "set.org.open_days": "দোকান খোলা থাকার দিন",
+  "tasks.link.utility": "ইউটিলিটি বিল লিখুন",
+  "tasks.link.delivery": "ডেলিভারি গ্রহণ করুন",
+  "tasks.skip_off": "তাঁর কাজের দিন নয়"
 }

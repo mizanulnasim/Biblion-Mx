@@ -7,7 +7,7 @@ import { isInitialized, openDb } from '../store/db.js';
 import { withLock } from '../platform.js';
 import { bumpArea } from './areas.js';
 import { autoRequisitions } from '../modules/requisitions.js';
-import { makeTasks } from '../modules/tasks.js';
+import { makeTasks, recheckTasks } from '../modules/tasks.js';
 import { syncSalaries } from '../modules/payroll.js';
 import { dailyEmail } from '../modules/daily-email.js';
 import { emailNotifications } from '../modules/notifications.js';
@@ -15,6 +15,7 @@ import { emailNotifications } from '../modules/notifications.js';
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'tasks', area: 'hr', run: makeTasks },
+  { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
   { id: 'salaries', area: 'hr', run: syncSalaries },
   { id: 'daily_email', area: 'core', run: dailyEmail },
   { id: 'notify_email', area: 'core', run: emailNotifications },

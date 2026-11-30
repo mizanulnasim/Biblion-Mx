@@ -157,5 +157,8 @@
   "tasks.repeat.weekdays": "On the days the shop is open",
   "tasks.repeat.every_n_weeks": "Every few weeks",
   "tasks.repeat.every_n_weeks_on": "Every {n} weeks on {days}",
-  "set.org.open_days": "Days the shop is open"
+  "set.org.open_days": "Days the shop is open",
+  "tasks.link.utility": "Enter the utility bill",
+  "tasks.link.delivery": "Receive the delivery",
+  "tasks.skip_off": "not a working day for them"
 }
