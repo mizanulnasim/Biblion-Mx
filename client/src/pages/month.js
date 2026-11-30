@@ -16,7 +16,7 @@ import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { dataUrl } from '../ui/files.js';
+import { openStoredFile } from '../ui/open-file.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -89,17 +89,7 @@ export const monthClosingPage = {
         const reply = await write('reports.printed', { report: 'monthly', ref: month });
         if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
       },
-      file: async (e, btn) => {
-        // Opened in a new tab; the browser shows the PDF or saves the Excel file.
-        const tab = window.open('', '_blank');
-        try {
-          const { data: f } = await read('files.get', { id: btn.dataset.id });
-          tab.location.href = dataUrl(f.mime, f.data);
-        } catch (err) {
-          tab.close();
-          toast(errorText(err), 'error');
-        }
-      },
+      file: (e, btn) => openStoredFile(btn.dataset.id),
       tick: (e, btn) => onTick(btn, load),
       close: () => ask(t('month.close'), [{ name: 'note', label: t('pay.note'), type: 'textarea' }, ...skipField(data.steps.filter((s) => s.required && s.state === 'todo').length)], 'month.close', t('month.closed_done')),
       reopen: () => ask(t('month.reopen'), [{ name: 'reason', label: t('hr.fix_reason'), type: 'textarea', required: true }], 'month.reopen', t('month.reopened')),

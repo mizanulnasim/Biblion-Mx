@@ -97,6 +97,8 @@ test('special orders arrive with the delivery and are followed up; staff take or
   s.call(s.manager, 'books.delivery.save', { date: today, publisher_id: s.ids.pathak, requisition_id: req.id, lines: [{ book_id: s.ids.other, printed_price: 200, qty: 1, req_line: lal.key }] });
   const order = s.call(s.manager, 'books.orders', { status: 'arrived' }).data.items[0];
   assert.deepEqual([order.customer_name, order.phone, order.status], ['Mitu', '01711222333', 'arrived']);
+  // The staff member who took it is told, to call the customer.
+  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.order_arrived' && n.text.p.customer === 'Mitu'));
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'told' }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'cancel' }).data.error.fields.reason.code, 'val.required');
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'collected' }).data.status, 'saved');

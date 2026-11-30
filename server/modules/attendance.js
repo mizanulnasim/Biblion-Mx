@@ -14,6 +14,7 @@ import {
   COUNTED, OFFLINE_AFTER_MS, daySummary, dhakaDate, dhakaIso, dhakaMinutes, distanceM, nextTypes, outsideHours, punchMoment, punchText, timeMinutes,
 } from '../../shared/hr/attendance.js';
 import { setting } from '../kernel/settings.js';
+import { tell } from '../kernel/notify.js';
 import { newToken, sameHex, signHex } from '../kernel/crypto.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
 import { planner } from './rota.js';
@@ -266,6 +267,8 @@ function decide(ctx, { kind, id, decision, note }) {
   if (kind === 'punch') db.update('Punches', row, { ...stamp, status: decision === 'accept' ? 'ok' : 'rejected' });
   else if (decision === 'accept') applyFix(ctx, db.update('Attendance_Fixes', row, stamp));
   else db.update('Attendance_Fixes', row, { ...stamp, status: 'declined' });
+  const message = kind === 'punch' ? (decision === 'accept' ? 'msg.punch_accepted' : 'msg.punch_rejected') : (decision === 'accept' ? 'msg.fix_approved' : 'msg.fix_declined');
+  tell(ctx, staff.user_id, 'hr', message, { date: { d: row.date }, note: note || '' }, '/me/attendance');
   return saved(row.id);
 }
 

@@ -218,11 +218,6 @@ function list(ctx, query) {
   return { ...result, items: result.items.map(({ _row, ...d }) => d) };
 }
 
-function getFile(ctx, { id }) {
-  const f = ctx.db.get('Files', id);
-  if (!f || f.status === 'removed') throw new AppError('NOT_FOUND');
-  return { name: f.name, mime: f.mime, data: bytesToBase64(fileBytes(f.drive_id)) };
-}
 
 // ---- Confirm, attach, discard -------------------------------------------------------
 
@@ -290,5 +285,4 @@ export const INTAKE_HANDLERS = {
   'intake.confirm': confirm,
   'intake.attach': attach,
   'intake.discard': discard,
-  'files.get': getFile,
 };

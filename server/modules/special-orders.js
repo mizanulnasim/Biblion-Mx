@@ -7,6 +7,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
+import { notify } from '../kernel/notify.js';
 import { page } from '../kernel/paging.js';
 import { dhakaDate } from './requisitions.js';
 
@@ -80,6 +81,8 @@ export function ordersArrived(db, book, copies) {
     if (left < o.qty) break;
     left -= o.qty;
     db.update('Special_Orders', o, { status: 'arrived', arrived_at: db.nowIso, book_id: book.id });
+    // The person who took the order is told, to call the customer.
+    notify(db, o.taken_by, { area: 'books', text: { t: 'msg.order_arrived', p: { title: book.title, customer: o.customer_name, number: o.number } }, link: '/books/orders' });
   }
 }
 

@@ -54,7 +54,11 @@ test('a manager sets the rota; staff see only their own row', () => {
 
 test('choosing a shift: within the days ahead, always confirmed by a manager; short rest is only a warning', () => {
   const s = team();
-  const d = nextWeekday(2, 2);
+  // A day soon enough that it and the next are both inside the 7 days
+  // ahead, neither of them the Friday off.
+  const wd = (x) => new Date(`${x}T00:00:00Z`).getUTCDay();
+  let d = plus(today(), 1);
+  while (wd(d) === 5 || wd(plus(d, 1)) === 5) d = plus(d, 1);
   // Every choice waits for a manager.
   const late = s.call(s.staff, 'rota.request', { kind: 'shift', date: d, shift_id: s.ids.late }).data;
   assert.equal(late.data.final, false);

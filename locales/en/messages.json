@@ -34,5 +34,12 @@
   "hr.email_after_help": "The shareholders' email goes this long after the shop closes, so the day can be closed first.",
   "month.files": "Kept in Drive, and emailed to shareholders who set an address:",
   "mail.month_subject": "{shop}: month {month} closed, its reports",
-  "mail.month_body": "Month {month} is closed. Its monthly, shareholders' and salary reports are attached as PDF and Excel; they are also kept in Drive."
+  "mail.month_body": "Month {month} is closed. Its monthly, shareholders' and salary reports are attached as PDF and Excel; they are also kept in Drive.",
+  "msg.punch_accepted": "Your punch on {date} was accepted.",
+  "msg.punch_rejected": "Your punch on {date} was not accepted: {note}",
+  "msg.fix_approved": "Your attendance correction for {date} was approved.",
+  "msg.fix_declined": "Your attendance correction for {date} was not accepted: {note}",
+  "msg.review_shared": "Your review for {from} to {to} is ready to read and acknowledge.",
+  "msg.task_done": "{name} finished \"{title}\".",
+  "msg.order_arrived": "{title} has arrived for {customer} (order {number}). Call them to collect it."
 }

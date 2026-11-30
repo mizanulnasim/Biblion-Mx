@@ -1,0 +1,36 @@
+// Opening a stored file. Who sees a file is who may see a record it is
+// filed on (rulebook 15): an upload by those who handle uploads, a money
+// entry by those who see all entries or its maker, a task by those who see
+// the task, a delivery by those who see books, a month's reports by those
+// who close months. The person who uploaded it may always open it.
+
+import { AppError } from '../../shared/contract/errors.js';
+import { bytesToBase64, fileBytes } from '../platform.js';
+import { maySeeTask } from './tasks.js';
+
+const BY_PREFIX = {
+  TRX: (ctx, row) => ctx.can('acc.view_all') || row.entered_by === ctx.user.id,
+  TSK: (ctx, row) => maySeeTask(ctx, row),
+  DLV: (ctx) => ctx.can('books.view'),
+  MCL: (ctx) => ctx.can('closing.month'),
+};
+const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings' };
+
+function mayOpen(ctx, file) {
+  if (file.uploaded_by === ctx.user.id) return true;
+  if (ctx.can('intake.upload') && ctx.db.all('Intake_Docs').some((d) => d.file_id === file.id)) return true;
+  return (file.record_ids || []).some((id) => {
+    const prefix = id.split('-')[0];
+    const row = TABLE[prefix] ? ctx.db.get(TABLE[prefix], id) : null;
+    return Boolean(row && BY_PREFIX[prefix](ctx, row));
+  });
+}
+
+function getFile(ctx, { id }) {
+  const f = ctx.db.get('Files', id);
+  // Not there and not allowed look the same, so ids can't be probed.
+  if (!f || f.status === 'removed' || !mayOpen(ctx, f)) throw new AppError('NOT_FOUND');
+  return { name: f.name, mime: f.mime, data: bytesToBase64(fileBytes(f.drive_id)) };
+}
+
+export const FILE_HANDLERS = { 'files.get': getFile };

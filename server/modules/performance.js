@@ -9,6 +9,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { saveSetting, setting } from '../kernel/settings.js';
+import { tell } from '../kernel/notify.js';
 import { attendanceMonth } from './attendance.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 
@@ -123,6 +124,7 @@ function score(ctx, { id, version, lines, summary, share }) {
   const fields = { criteria, summary: summary || '' };
   if (share) Object.assign(fields, { status: 'shared', facts: factsFor(db, staff, r.from, r.to), shared_by: ctx.user.id, shared_at: db.nowIso });
   db.update('Reviews', r, fields, version || undefined);
+  if (share) tell(ctx, staff.user_id, 'hr', 'msg.review_shared', { from: { d: r.from }, to: { d: r.to } }, '/reviews');
   return saved(r.id);
 }
 

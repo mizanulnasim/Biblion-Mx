@@ -120,6 +120,12 @@ test('a payment task is tied to the entry made from it and needs the receipt, wh
   assert.equal(s.call(s.manager, 'tasks.complete', { id }).data.status, 'saved');
   // The receipt is now filed on the entry itself.
   assert.equal(s.call(s.manager, 'tasks.records', { id }).data.items.find((r) => r.id === entry).has_receipt, true);
+  // Who may open it follows the records it is filed on: the owner who gave
+  // the task and the manager who did it may; the staff member may not.
+  const fileId = s.call(s.manager, 'tasks.mine').data.items.find((x) => x.id === id).files.find((f) => f.slot === 'receipt').file_id;
+  assert.equal(Buffer.from(s.call(s.owner, 'files.get', { id: fileId }).data.data, 'base64').toString(), 'a bill');
+  assert.equal(s.call(s.manager, 'files.get', { id: fileId }).ok, true);
+  assert.equal(s.call(s.staff, 'files.get', { id: fileId }).error.code, 'NOT_FOUND');
 });
 
 test('approved leave skips repeating tasks and moves one-off tasks to the working day before it', () => {

@@ -1,8 +1,8 @@
 // Recruitment: applicants by stage (adding one, moving them on, hiring),
 // the onboarding checklists of new people, and Settings → Onboarding.
 
-import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { html, render } from '../ui/html.js';
+import { chip, errorBox } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';

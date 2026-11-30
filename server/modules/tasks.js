@@ -362,6 +362,8 @@ function complete(ctx, { id, note, answers: list, record_id: recordId }) {
   // Checked by someone more senior; a shareholder's own is final.
   const status = roleKey(ctx.user) === 'owner' ? 'done' : 'to_check';
   db.update('Tasks', db.get('Tasks', t.id), { staff_id: me.id, status, answers, note: note || '', done_at: db.nowIso, done_by: ctx.user.id });
+  // An owner's task is done at once: the owner who gave it is told.
+  if (status === 'done') tell(ctx, t.created_by, 'tasks', 'msg.task_done', { title: t.title, name: ctx.user.display_name }, '/tasks');
   return saved(t.id, { status });
 }
 
@@ -374,12 +376,18 @@ function notDone(ctx, { id, reason }) {
   return saved(t.id);
 }
 
+// Whether the person may see a task: theirs, given by them, or anyone's
+// with tasks.view_all.
+export function maySeeTask(ctx, t) {
+  const me = staffOfUser(ctx.db, ctx.user.id);
+  return Boolean((me && isFor(ctx.db, t, me)) || t.created_by === ctx.user.id || ctx.can('tasks.view_all'));
+}
+
 function comment(ctx, { id, text }) {
   const { db } = ctx;
   const t = db.get('Tasks', id);
   if (!t) throw new AppError('NOT_FOUND');
-  const me = staffOfUser(db, ctx.user.id);
-  if (!(me && isFor(db, t, me)) && !ctx.can('tasks.view_all')) throw new AppError('NOT_FOUND');
+  if (!maySeeTask(ctx, t)) throw new AppError('NOT_FOUND');
   const comments = [...(t.comments || []), { by: ctx.user.id, name: ctx.user.display_name, at: db.nowIso, text }];
   db.update('Tasks', t, { comments });
   return saved(t.id);

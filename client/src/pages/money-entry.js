@@ -6,10 +6,10 @@ import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { dataUrl } from '../ui/files.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { dateShort, dateShortTime, money } from '../core/format.js';
+import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { details, kindLabel, reasonTexts, stateChip } from './money-common.js';
@@ -76,18 +76,6 @@ function askReason(entry) {
   });
 }
 
-// The document filed on an entry, in a new tab.
-async function openFile(fileId) {
-  const tab = window.open('', '_blank');
-  try {
-    const { data } = await read('files.get', { id: fileId });
-    tab.location.href = dataUrl(data.mime, data.data);
-  } catch (err) {
-    tab.close();
-    toast(errorText(err), 'error');
-  }
-}
-
 // Opens the entry; onChanged runs after it was approved or cancelled.
 export function openEntry(id, onChanged) {
   const dialog = formDialog(t('money.entry_title'), html`<div class="entry-body" aria-busy="true"></div>`);
@@ -130,7 +118,7 @@ export function openEntry(id, onChanged) {
       }
     },
     correct: () => dialog.close(),
-    file: () => openFile(current.entry.file_id),
+    file: () => openStoredFile(current.entry.file_id),
   });
   load();
 }

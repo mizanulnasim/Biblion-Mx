@@ -177,6 +177,10 @@ test('checks: nobody decides their own, and a manager\'s waits for a shareholder
   assert.equal(s.call(s.manager, 'attendance.decide', { kind: 'punch', id: staffPunch, decision: 'reject' }).data.error.fields.note.code, 'val.required');
   assert.equal(s.call(s.manager, 'attendance.decide', { kind: 'punch', id: staffPunch, decision: 'accept' }).data.status, 'saved');
   assert.equal(s.call(s.owner, 'attendance.decide', { kind: 'punch', id: managerPunch, decision: 'reject', note: 'Not agreed' }).data.status, 'saved');
+  // Each is told the decision, with the note.
+  const told = (who) => s.call(who, 'people.waiting').data.notifications.filter((n) => n.text.t.startsWith('msg.punch')).map((n) => [n.text.t, n.text.p.note]);
+  assert.deepEqual(told(s.staff), [['msg.punch_accepted', '']]);
+  assert.deepEqual(told(s.manager), [['msg.punch_rejected', 'Not agreed']]);
   assert.ok(['not_in', 'absent'].includes(s.call(s.manager, 'attendance.today').data.day.state));
 });
 

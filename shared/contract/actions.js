@@ -465,7 +465,8 @@ export const ACTIONS = Object.freeze({
   },
   'intake.attach': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, record_id: { type: 'id', required: true } } },
   'intake.discard': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
-  'files.get': { perm: 'intake.upload', schema: { id: { type: 'id', required: true } } },
+  // Who may open it is decided by the records it is filed on.
+  'files.get': { schema: { id: { type: 'id', required: true } } },
 
   // Café: items, the daily count, expiry, and orders.
   'cafe.items': { perm: 'cafe.view', cache: true },

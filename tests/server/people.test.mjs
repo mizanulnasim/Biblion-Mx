@@ -69,6 +69,7 @@ test('a review: own view first, scored, shared with the facts, acknowledged; nob
   assert.deepEqual([mine.status, mine.criteria[0].score, mine.summary], ['shared', 4, 'Good month.']);
   assert.ok('worked_days' in mine.facts && 'tasks_done' in mine.facts);
   assert.equal(s.call(s.staff, 'people.waiting').data.reviews, 1);
+  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.review_shared'));
   s.call(s.staff, 'reviews.ack', { id, comment: 'Thank you' });
   assert.equal(s.call(s.manager, 'reviews.list').data.theirs[0].staff_comment, 'Thank you');
   assert.equal(s.call(s.manager, 'reviews.score', { id, lines: lines(1) }).data.error.code, 'CONFLICT');

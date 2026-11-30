@@ -1,6 +1,6 @@
 // Hygiene check. Fails (exit 1) on:
 //   - a source file that no build reaches (dead file)
-//   - an export nothing imports (dead code)
+//   - an export nothing imports, or an import nothing uses (dead code)
 //   - console.* or debugger in shipped code (one operational error log in
 //     the server router is allowed)
 //   - colour values outside client/styles/tokens.css
@@ -182,6 +182,15 @@ const BUDGETS = [
   [/^pages\//, 15000, 'page'],
 ];
 
+// A name imported but never used (dead code).
+function checkImports(files) {
+  for (const { file, code } of files) {
+    const names = [...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(' as ').pop()).filter(Boolean));
+    const body = code.replace(/^import [\s\S]*?;$/gm, '');
+    for (const name of names) if (!new RegExp(`\\b${name}\\b`).test(body)) problems.push(`Unused import ${name} in ${rel(file)}`);
+  }
+}
+
 function checkSizes(result) {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
   for (const file of walk(result.web)) {
@@ -198,6 +207,7 @@ export async function check() {
   const result = build();
   const files = checkModules(result);
   checkCode(files);
+  checkImports(files);
   checkMessages(files);
   checkSizes(result);
   await checkActions();

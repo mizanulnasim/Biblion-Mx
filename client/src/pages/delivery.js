@@ -17,6 +17,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
+import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 
@@ -312,6 +313,7 @@ function openDelivery(id) {
         ${d.paid ? html`<dt>${t('books.paid')}</dt><dd>${money(d.paid)} <code>${d.payment_id}</code></dd>` : ''}
         ${d.note ? html`<dt>${t('money.field.note')}</dt><dd>${d.note}</dd>` : ''}
       </dl>
+      ${d.file_id ? html`<p><button type="button" class="btn btn-small" data-act="file">${t('books.open_document')}</button></p>` : ''}
       <div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('books.copies')}</th><th scope="col">${t('books.damaged')}</th><th scope="col">${t('books.unit_cost')}</th></tr></thead>
         <tbody>${d.lines.map((l) => html`<tr>
@@ -320,6 +322,7 @@ function openDelivery(id) {
           <td data-label="${t('books.damaged')}" class="num"><span>${l.damaged}</span></td>
           <td data-label="${t('books.unit_cost')}" class="num nowrap"><span>${money(l.unit_cost)}</span></td></tr>`)}</tbody>
       </table></div>`);
+    body.querySelector('[data-act="file"]')?.addEventListener('click', () => openStoredFile(d.file_id));
   }).catch((err) => render(body, errorBox(errorText(err)))).finally(() => body.removeAttribute('aria-busy'));
 }
 

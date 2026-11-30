@@ -138,5 +138,6 @@
   "suppliers.covers": "{date} পর্যন্ত বিক্রি শোধ",
   "suppliers.line.receive": "ডেলিভারি: {title} × {qty}",
   "suppliers.line.returned": "ফেরত: {title} × {qty}",
-  "suppliers.line.sale": "বিক্রি: {title} × {qty}"
+  "suppliers.line.sale": "বিক্রি: {title} × {qty}",
+  "books.open_document": "চালান বা বিল খুলুন"
 }
