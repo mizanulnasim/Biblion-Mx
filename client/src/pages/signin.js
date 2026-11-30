@@ -35,6 +35,26 @@ export function showSignIn(root, { onSignedIn }) {
   });
 }
 
+// A temporary password (set by an owner) is replaced before anything else;
+// someone with a staff record can set their punch PIN here too.
+export function showFirstPassword(root, { meta, onDone }) {
+  render(root, frame(t('first.title'), t('first.intro'), formView({
+    submit: t('first.submit'),
+    fields: [
+      { name: 'next', label: t('me.new_password'), type: 'password', help: t('setup.password_help'), autocomplete: 'new-password', required: true },
+      ...(meta.staff ? [{ name: 'pin', label: t('first.pin'), type: 'password', inputmode: 'numeric', autocomplete: 'off', help: t('first.pin_help') }] : []),
+    ],
+  })));
+  bindForm(root.querySelector('form'), {
+    schema: ACTIONS['auth.first_password'].schema,
+    busyLabel: t('common.saving'),
+    guard: false,
+    mapValues: (v) => ({ next: v.next, pin: v.pin || null }),
+    onSubmit: (values) => write('auth.first_password', values),
+    onSaved: () => onDone(),
+  });
+}
+
 export function showSetup(root, { onDone }) {
   render(root, frame(t('setup.title'), t('setup.intro'), formView({
     submit: t('setup.submit'),

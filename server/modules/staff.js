@@ -94,7 +94,10 @@ function save(ctx, input) {
   if (input.id && !current) throw new AppError('NOT_FOUND');
   if (current && !input.version) throw fieldError('version', 'val.required');
   if (input.user_id) {
-    if (!db.get('Users', input.user_id)) throw fieldError('user_id', 'val.not_found');
+    const user = db.get('Users', input.user_id);
+    if (!user) throw fieldError('user_id', 'val.not_found');
+    // Shareholders are not staff (rulebook 2.1): no staff record, punch card or staff pay.
+    if ((roleById(user.role_id) || { level: 0 }).level === 3) throw fieldError('user_id', 'val.owner_not_staff');
     if (all.some((s) => s.user_id === input.user_id && s.id !== input.id)) throw fieldError('user_id', 'val.taken');
   }
   if ((input.work_start && !input.work_end) || (!input.work_start && input.work_end)) {
@@ -212,11 +215,15 @@ function recordSalary(db, staff, amount, actor) {
 }
 
 // The person's own PIN, for punching on a shop device.
-function ownPin(ctx, { pin }) {
+export function setOwnPin(ctx, pin) {
   const mine = staffOfUser(ctx.db, ctx.user.id);
   if (!mine) throw new AppError('NO_STAFF');
   ctx.db.update('Staff', mine, pinFields(pin));
-  return saved(mine.id);
+  return mine;
+}
+
+function ownPin(ctx, { pin }) {
+  return saved(setOwnPin(ctx, pin).id);
 }
 
 export const STAFF_HANDLERS = {

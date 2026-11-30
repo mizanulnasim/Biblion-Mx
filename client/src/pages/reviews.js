@@ -192,7 +192,7 @@ const CRITERIA_ROWS = 10;
 export const settingsReviewsPage = {
   path: '/settings/reviews',
   title: 'nav.settings_reviews',
-  perm: 'settings.manage',
+  perm: 'setup.hr',
   mount(el) {
     render(el, html`<div aria-busy="true"></div>`);
     read('settings.reviews').then(({ data }) => {

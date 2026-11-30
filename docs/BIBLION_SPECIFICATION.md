@@ -1727,6 +1727,7 @@ Left out by the owners:
 | events.manage | Event bookings | Customers | manage | | ✓ |
 | intake.upload | Upload a document | Administration | create | | ✓ |
 | settings.manage | Setup: business | Administration | manage | | |
+| me.password | Change their own password | Administration | edit | | |
 | setup.hr | Setup: HR policies, attendance, shifts, HR lists | Administration | manage | | |
 | setup.books | Setup: books | Administration | manage | | |
 | setup.tasks | Setup: task categories and rules | Administration | manage | | |

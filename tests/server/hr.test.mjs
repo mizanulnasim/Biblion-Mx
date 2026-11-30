@@ -18,7 +18,8 @@ function hr() {
   const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', ...fields }).data.record_id;
   s.ids.staff_rec = add({ name: 'Sumi', user_id: userId('staff'), work_start: '10:00', work_end: '18:00', pin: '2468', salary: 12000, nid: '1990123456' });
   s.ids.manager_rec = add({ name: 'Rafi', user_id: userId('manager'), work_start: '10:00', work_end: '18:00' });
-  s.ids.owner_rec = add({ name: 'Owner', user_id: userId('owner') });
+  // Shareholders are not staff: an owner's sign-in can't have a staff record.
+  assert.equal(s.call(s.owner, 'staff.save', { name: 'Owner', user_id: userId('owner'), status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.error.fields.user_id.code, 'val.owner_not_staff');
   // Tests punch at the real time of day: the shop is open all day here (the
   // hours check has its own test).
   setSettings(s, 'attendance', { 'gps.lat': SHOP.lat, 'gps.lng': SHOP.lng, 'attendance.shop_open': '00:00', 'attendance.shop_close': '23:59' });
@@ -239,7 +240,7 @@ test('the board shows everyone\'s day; staff set their own PIN', () => {
   const s = hr();
   punch(s, s.staff, {});
   const rows = s.call(s.manager, 'attendance.board', {}).data.rows;
-  assert.deepEqual(rows.map((r) => [r.staff.name, ['in', 'incomplete'].includes(r.state)]), [['Owner', false], ['Rafi', false], ['Sumi', true]]);
+  assert.deepEqual(rows.map((r) => [r.staff.name, ['in', 'incomplete'].includes(r.state)]), [['Rafi', false], ['Sumi', true]]);
   assert.equal(s.call(s.staff, 'attendance.board', {}).error.code, 'FORBIDDEN');
   assert.equal(s.call(s.staff, 'attendance.pin', { pin: '12' }).data.error.fields.pin.code, 'val.pin');
   assert.equal(s.call(s.staff, 'attendance.pin', { pin: '1357' }).data.status, 'saved');
@@ -248,7 +249,7 @@ test('the board shows everyone\'s day; staff set their own PIN', () => {
 test('staff numbers are given in order; people change their own contact details, approved by a manager', () => {
   const s = hr();
   const numbers = s.call(s.owner, 'staff.list', {}).data.items.map((x) => x.number).sort();
-  assert.deepEqual(numbers, ['BIB0001', 'BIB0002', 'BIB0003']);
+  assert.deepEqual(numbers, ['BIB0001', 'BIB0002']);
   assert.equal(s.call(s.staff, 'staff.my_details').data.number, 'BIB0001');
   assert.equal(s.call(s.staff, 'staff.my_details.save', { phone: '', email: 'not-an-email', address: '' }).data.error.fields.email.code, 'val.email');
   const asked = s.call(s.staff, 'staff.my_details.save', { phone: '01711111111', email: 'sumi@example.com', address: 'Mirpur' }).data;

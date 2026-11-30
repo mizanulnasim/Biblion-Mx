@@ -7,9 +7,9 @@ import { startRouter, stopRouter } from './core/router.js';
 import { startLive, stopLive } from './core/live.js';
 import { applyLook } from './core/look.js';
 import { mountShell } from './ui/shell.js';
-import { confirmDialog } from './ui/dialog.js';
+import { confirmDialog, passwordDialog } from './ui/dialog.js';
 import { toast } from './ui/toast.js';
-import { showSetup, showSignIn } from './pages/signin.js';
+import { showFirstPassword, showSetup, showSignIn } from './pages/signin.js';
 import { mountKiosk } from './pages/kiosk.js';
 import { NAV, NAV_GROUPS } from './pages/nav.js';
 import { pageRoutes } from './core/pages.js';
@@ -69,6 +69,11 @@ function signedOutScreen() {
 
 async function startSession({ token, meta }) {
   if (token) device.set('token', token);
+  // A temporary password is replaced first; then the app starts afresh.
+  if (meta.user.must_change) {
+    showFirstPassword(root, { meta, onDone: async () => startSession({ meta: (await read('meta.get')).data }) });
+    return;
+  }
   setState({ meta });
   applyLook(meta.settings);
   if (meta.settings.lang !== device.get('lang')) {
@@ -99,6 +104,7 @@ async function boot() {
     if (getState().meta) endSession();
   });
   onApiEvent('updateNeeded', () => toast(t('err.update_app'), 'error'));
+  onApiEvent('askPassword', passwordDialog);
 
   if (device.get('token')) {
     // The person's details saved at sign-in let the app start without a

@@ -121,5 +121,17 @@
   "nav.group.people": "People",
   "nav.group.settings": "Settings",
   "val.email": "Enter an email address like name@example.com.",
-  "val.unchanged": "Nothing has changed."
+  "val.unchanged": "Nothing has changed.",
+  "first.title": "Choose your own password",
+  "first.intro": "Your password was set by an owner. Choose one only you know before going on.",
+  "first.submit": "Save and continue",
+  "first.pin": "Your punch PIN (4–6 digits)",
+  "first.pin_help": "For punching on the shop's device. You can set it later in My settings.",
+  "reauth.title": "Enter your password again",
+  "reauth.body": "This change needs your password, to be sure it's you.",
+  "reauth.wrong": "That password didn't match. Try again.",
+  "reauth.ok": "Confirm",
+  "err.reauth": "Your password is needed for this.",
+  "err.must_change": "Choose your own password first.",
+  "val.same_password": "Choose a password different from the one you were given."
 }

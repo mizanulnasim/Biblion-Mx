@@ -6,6 +6,7 @@
 import { isInitialized, openDb } from '../store/db.js';
 import { withLock } from '../platform.js';
 import { bumpArea } from './areas.js';
+import { useCustomRoles } from '../../shared/schema/permissions.js';
 import { autoRequisitions } from '../modules/requisitions.js';
 import { makeTasks, recheckTasks } from '../modules/tasks.js';
 import { syncSalaries } from '../modules/payroll.js';
@@ -27,6 +28,7 @@ export function runJobs() {
     const results = {};
     for (const job of JOBS) {
       const db = openDb(new Date());
+      useCustomRoles(db.all('Roles'));
       db.setActor({ id: 'SYSTEM', display_name: 'Biblion' });
       db.setContext({ action: `job.${job.id}`, op_id: '' });
       results[job.id] = job.run(db);

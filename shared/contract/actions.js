@@ -2,6 +2,7 @@
 // and the hygiene check all read it.
 //   write    changes data; needs an op_id and is applied once per op_id
 //   replay   false for writes whose reply must never be stored (sessions)
+//   reauth   the person's password is asked again first (rulebook 2.4)
 //   public   needs no sign-in
 //   perm     permission the router checks before the handler runs
 //   offline  may be queued on the phone when there is no connection
@@ -9,7 +10,7 @@
 //   area     live-update area whose change number the write moves
 //   schema   payload rules (shared/lib/validate.js)
 
-import { ROLES } from '../schema/permissions.js';
+import { PERMISSIONS } from '../schema/permissions.js';
 import { KINDS, SCREEN_KINDS } from '../money/kinds.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../intake/kinds.js';
 import { LETTER_KINDS } from '../hr/letters.js';
@@ -134,6 +135,8 @@ export const ACTIONS = Object.freeze({
     schema: { username: { type: 'username', required: true, max: 40 }, password: { type: 'text', required: true } },
   },
   'auth.logout': { write: true, replay: false },
+  // Replacing a temporary password; the punch PIN can be set with it.
+  'auth.first_password': { write: true, replay: false, schema: { next: { type: 'password', required: true }, pin: { type: 'pin' } } },
   'auth.password': {
     write: true, replay: false, perm: 'me.password',
     schema: { current: { type: 'text', required: true }, next: { type: 'password', required: true } },
@@ -164,10 +167,26 @@ export const ACTIONS = Object.freeze({
       version: { type: 'int', min: 1 },
       display_name: NAME,
       username: USERNAME,
-      role_id: { type: 'enum', required: true, values: ROLES.map((r) => r.id) },
+      // A built-in or custom role (custom roles are checked on the server).
+      role_id: { type: 'id', required: true },
       status: { type: 'enum', required: true, values: ['active', 'inactive'] },
       password: { type: 'password' },
       own_password: { type: 'bool' },
+      // Extra permissions given, and permissions taken away.
+      grants: { type: 'list', max: 80, of: { perm: { type: 'enum', required: true, values: PERMISSIONS } } },
+      denies: { type: 'list', max: 80, of: { perm: { type: 'enum', required: true, values: PERMISSIONS } } },
+      // The money accounts the person may use (none chosen: by the setting).
+      accounts: { type: 'list', max: 30, of: { id: { type: 'id', required: true } } },
+      shareholder_id: { type: 'id' },
+    },
+  },
+  'users.options': { perm: 'users.manage' },
+  'roles.save': {
+    write: true, perm: 'users.manage', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, name: NAME, level: { type: 'int', required: true, min: 1, max: 2 },
+      permissions: { type: 'list', max: 80, of: { perm: { type: 'enum', required: true, values: PERMISSIONS } } },
+      status: { type: 'enum', required: true, values: ['active', 'inactive'] },
     },
   },
   'audit.list': { perm: 'audit.view', schema: PAGED },
@@ -200,10 +219,10 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'closing.month', area: 'money',
     schema: { month: { type: 'month', required: true }, note: { type: 'text', max: 300 }, skip_reason: { type: 'text', max: 300 } },
   },
-  'month.reopen': { write: true, perm: 'closing.month', area: 'money', schema: { month: { type: 'month', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'month.reopen': { write: true, reauth: true, perm: 'closing.month', area: 'money', schema: { month: { type: 'month', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'shareholders.view': { perm: 'acc.shareholders' },
   'shareholders.shares.save': {
-    write: true, perm: 'closing.month', area: 'money',
+    write: true, reauth: true, perm: 'closing.month', area: 'money',
     schema: {
       from: { type: 'date', required: true },
       shares: { type: 'list', required: true, max: 20, of: { shareholder_id: { type: 'id', required: true }, percent: { type: 'number', required: true, min: 0, max: 100 } } },
@@ -432,7 +451,7 @@ export const ACTIONS = Object.freeze({
   },
   // Getting started: the start date and the opening-figures checklist.
   'start.view': { perm: 'acc.setup' },
-  'start.date.save': { write: true, perm: 'acc.setup', area: 'money', schema: { start_date: { type: 'date', required: true } } },
+  'start.date.save': { write: true, reauth: true, perm: 'acc.setup', area: 'money', schema: { start_date: { type: 'date', required: true } } },
 
   // Uploads: a document comes in, is read, is told what it is, and its
   // entries are checked and confirmed in one go (or it is filed on an
@@ -704,9 +723,9 @@ export const ACTIONS = Object.freeze({
   'rota.answer': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, answer: { type: 'enum', required: true, values: ['accept', 'decline'] } } },
   'rota.decide': { write: true, perm: 'schedule.manage', area: 'hr', schema: DECISION },
   'rota.withdraw': { write: true, area: 'hr', schema: { id: { type: 'id', required: true } } },
-  'holidays.list': { perm: 'settings.manage', schema: { year: { type: 'int', min: 2000, max: 2100 } } },
+  'holidays.list': { perm: 'setup.hr', schema: { year: { type: 'int', min: 2000, max: 2100 } } },
   'holidays.save': {
-    write: true, perm: 'settings.manage', area: 'hr',
+    write: true, perm: 'setup.hr', area: 'hr',
     schema: { id: { type: 'id' }, version: { type: 'int', min: 1 }, date: { type: 'date', required: true }, name: NAME, name_bn: { type: 'text', max: 80 }, status: STATUS },
   },
   'leave.mine': { cache: true },
@@ -730,9 +749,9 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'leave.adjust', area: 'hr',
     schema: { staff_id: { type: 'id', required: true }, days: { type: 'number', required: true, min: -365, max: 365 }, reason: { type: 'text', required: true, max: 200 } },
   },
-  'leave.types': { perm: 'settings.manage' },
+  'leave.types': { perm: 'setup.hr' },
   'leave.type.save': {
-    write: true, perm: 'settings.manage', area: 'hr',
+    write: true, perm: 'setup.hr', area: 'hr',
     schema: {
       id: { type: 'id' },
       version: { type: 'int', min: 1 },
@@ -775,7 +794,7 @@ export const ACTIONS = Object.freeze({
   'payroll.payslip': { cache: true, schema: { id: { type: 'id', required: true } } },
   'payroll.mine': { cache: true },
   'payroll.opening.save': {
-    write: true, perm: 'payroll.manage', area: 'hr',
+    write: true, reauth: true, perm: 'payroll.manage', area: 'hr',
     schema: { staff_id: { type: 'id', required: true }, owed: { type: 'money', zero: true }, advance: { type: 'money', zero: true } },
   },
   // ---- Tasks ----
@@ -866,9 +885,9 @@ export const ACTIONS = Object.freeze({
     schema: { staff_id: { type: 'id', required: true }, kind: { type: 'enum', required: true, values: LETTER_KINDS } },
   },
   'letters.get': { cache: true, schema: { id: { type: 'id', required: true } } },
-  'settings.letters': { perm: 'settings.manage' },
+  'settings.letters': { perm: 'setup.hr' },
   'settings.letters.save': {
-    write: true, perm: 'settings.manage', area: 'hr',
+    write: true, perm: 'setup.hr', area: 'hr',
     schema: {
       offer: LETTER_TEXT, appointment: LETTER_TEXT, experience: LETTER_TEXT, release: LETTER_TEXT,
       conduct: { type: 'text', max: 500 },
@@ -906,9 +925,9 @@ export const ACTIONS = Object.freeze({
     schema: { id: { type: 'id', required: true }, version: { type: 'int', min: 1 }, lines: SCORE_LINES, summary: { type: 'text', max: 2000 }, share: { type: 'bool' } },
   },
   'reviews.ack': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, comment: { type: 'text', max: 1000 } } },
-  'settings.reviews': { perm: 'settings.manage' },
+  'settings.reviews': { perm: 'setup.hr' },
   'settings.reviews.save': {
-    write: true, perm: 'settings.manage', area: 'hr',
+    write: true, perm: 'setup.hr', area: 'hr',
     schema: { criteria: { type: 'list', max: 12, of: { name: { type: 'text', max: 60 } } }, self_assessment: { type: 'bool' } },
   },
   // ---- Recruitment and onboarding ----
@@ -937,9 +956,9 @@ export const ACTIONS = Object.freeze({
     },
   },
   'onboarding.list': { perm: 'recruitment.manage' },
-  'settings.onboarding': { perm: 'settings.manage' },
+  'settings.onboarding': { perm: 'setup.hr' },
   'settings.onboarding.save': {
-    write: true, perm: 'settings.manage', area: 'hr',
+    write: true, perm: 'setup.hr', area: 'hr',
     schema: { steps: { type: 'list', max: 20, of: { label: { type: 'text', max: 120 } } } },
   },
 });

@@ -91,7 +91,7 @@ function editHoliday(h, onDone) {
 export const settingsLeavePage = {
   path: '/settings/leave',
   title: 'nav.leave_types',
-  perm: 'settings.manage',
+  perm: 'setup.hr',
   mount(el) {
     let year = Number(today().slice(0, 4));
     let holidays = null;

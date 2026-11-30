@@ -78,6 +78,12 @@ test('permissions are checked on the server', () => {
   const env = setUp();
   env.call('users.save', { display_name: 'S', username: 'staff1', role_id: 'ROL-STAFF', status: 'active', password: 'staff-pass' }, { token: env.ownerToken });
   const staffToken = env.login('staff1', 'staff-pass').data.token;
+  // A password someone else set is temporary: nothing else works until the
+  // person chooses their own.
+  assert.equal(env.call('meta.get', {}, { token: staffToken }).data.user.must_change, true);
+  assert.equal(env.call('users.list', {}, { token: staffToken }).error.code, 'MUST_CHANGE');
+  assert.equal(env.call('auth.first_password', { next: 'staff-pass' }, { token: staffToken }).data.error.fields.next.code, 'val.same_password');
+  assert.equal(env.call('auth.first_password', { next: 'my-own-pass' }, { token: staffToken }).data.status, 'saved');
   assert.equal(env.call('users.list', {}, { token: staffToken }).error.code, 'FORBIDDEN');
   assert.equal(env.call('audit.list', {}, { token: staffToken }).error.code, 'FORBIDDEN');
   // Staff may see the catalogue, take a customer's special order, and count the café.

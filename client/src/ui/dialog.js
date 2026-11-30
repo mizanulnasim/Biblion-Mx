@@ -43,6 +43,28 @@ export function confirmDialog({ title, body, ok, tone = 'primary' }) {
   });
 }
 
+// "Enter your password again" before a risky action. Resolves to the
+// password, or null when cancelled. wrong: the last one didn't match.
+export function passwordDialog(wrong) {
+  return new Promise((resolve) => {
+    let typed = null;
+    const dialog = openDialog(html`
+      <form method="dialog" class="dialog-body">
+        <h2 class="dialog-title">${t('reauth.title')}</h2>
+        <p>${t(wrong ? 'reauth.wrong' : 'reauth.body')}</p>
+        <div class="field"><label for="reauth-pw">${t('signin.password')}</label>
+          <input id="reauth-pw" type="password" autocomplete="current-password" required></div>
+        <div class="dialog-actions">
+          <button class="btn" value="cancel" formnovalidate>${t('common.cancel')}</button>
+          <button class="btn btn-primary" value="ok">${t('reauth.ok')}</button>
+        </div>
+      </form>`, { onClose: (value) => resolve(value === 'ok' ? typed : null) });
+    const input = dialog.querySelector('#reauth-pw');
+    input.addEventListener('input', () => { typed = input.value; });
+    input.focus();
+  });
+}
+
 // A dialog holding a form: title, the form, and a close button.
 export function formDialog(title, formContent) {
   const dialog = openDialog(html`

@@ -98,6 +98,8 @@ function save(ctx, input) {
     area: input.kind === 'vendor' ? input.area || 'shared' : '',
     opening_due: input.opening_due || 0,
   };
+  const current = input.id ? db.get('Suppliers', input.id) : null;
+  if (current && fields.opening_due !== (current.opening_due || 0)) ctx.confirm();
   let row;
   if (!input.id) {
     row = db.insert('Suppliers', fields);

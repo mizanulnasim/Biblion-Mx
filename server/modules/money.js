@@ -7,7 +7,7 @@ import { KINDS, cashEffect, dueEffect, kindAccess, loanEffect, payEffect } from 
 import { decide } from '../../shared/rules/approval.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { page } from '../kernel/paging.js';
-import { approvalSettings } from '../kernel/settings.js';
+import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed, isMonthClosed } from './closing.js';
 import { supplierBalances } from './suppliers.js';
 import { payAccount } from './payroll.js';
@@ -143,7 +143,7 @@ function boot(ctx) {
     kinds,
     approval: approvalSettings(db),
     actor: actorOf(ctx),
-    accounts: active(db.all('Money_Accounts')).map((a) => ({
+    accounts: usableAccounts(ctx).map((a) => ({
       id: a.id, name: a.name, kind: a.kind,
       balance: ctx.can('acc.view_all') ? sums.accounts.find((s) => s.id === a.id).balance : null,
     })),
@@ -181,8 +181,13 @@ function list(ctx, query) {
   const { db } = ctx;
   const names = lookups(db);
   let rows = db.all('Transactions');
-  // Without acc.view_all, a person sees only what they entered.
+  // Without acc.view_all, a person sees only what they entered; staff only
+  // the last 7 days of it.
   if (!ctx.can('acc.view_all')) rows = rows.filter((e) => e.entered_by === ctx.user.id);
+  if (ctx.level < 2) {
+    const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
+    rows = rows.filter((e) => e.date >= since);
+  }
   if (query.kind) rows = rows.filter((e) => e.kind === query.kind);
   if (query.state) rows = rows.filter(STATE_FILTERS[query.state]);
   const items = rows.map((e) => ({ ...view(e, names), _row: e._row }));
@@ -366,10 +371,28 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   return saved(row.id, { approval: row.approval, reasons: decision.reasons });
 }
 
+// The accounts a person may use (rulebook 2.3): anyone with full money
+// access, any account; anyone else, those set for them, or else the kinds
+// in the setting. A shareholder's "Cash with …" account is only theirs.
+function usableAccounts(ctx) {
+  const { db } = ctx;
+  const mine = (a) => a.kind !== 'owner' || (ctx.user.shareholder_id && a.shareholder_id === ctx.user.shareholder_id);
+  const all = db.all('Money_Accounts').filter((a) => a.status === 'active');
+  if (ctx.can('acc.view_all')) return all.filter((a) => a.kind !== 'owner' || mine(a) || !db.all('Users').some((u) => u.shareholder_id === a.shareholder_id));
+  const set = ctx.user.accounts || [];
+  const kinds = setting(db, 'acc.limited_account_kinds');
+  return all.filter((a) => (set.length ? set.includes(a.id) : kinds.includes(a.kind)) && mine(a));
+}
+
 // A money entry checked and ready for record(), without saving it.
 export function prepareEntry(ctx, input) {
   if (kindAccess(permissionsOf(ctx), input.kind) === 'none') throw new AppError('FORBIDDEN');
-  return shape(ctx.db, input);
+  const entry = shape(ctx.db, input);
+  const usable = new Set(usableAccounts(ctx).map((a) => a.id));
+  for (const field of ['account_id', 'to_account_id']) {
+    if (input[field] && !usable.has(input[field])) throw new AppError('VALIDATION', {}, { [field]: { code: 'val.account_not_yours', params: {} } });
+  }
+  return entry;
 }
 
 function save(ctx, input) {

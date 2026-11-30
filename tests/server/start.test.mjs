@@ -15,6 +15,7 @@ function withBooks() {
   s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Nodir Gaan', publisher_id: s.ids.pub, printed_price: 400, status: 'active' }));
   s.call(s.owner, 'users.save', { display_name: 'Second owner', username: 'owner2', role_id: 'ROL-OWNER', status: 'active', password: 'owner2-pass' });
   s.owner2 = s.call(null, 'auth.login', { username: 'owner2', password: 'owner2-pass' }).data.data.token;
+  s.call(s.owner2, 'auth.first_password', { next: 'owner2-own-pass' });
   return s;
 }
 

@@ -15,8 +15,21 @@ export const TABLES = Object.freeze({
     columns: [
       'username', 'display_name', 'role_id', 'status', 'perm_grants:j', 'perm_denies:j', 'settings:j',
       'pass_hash', 'kdf_salt', 'kdf_iter:n', 'failed_attempts:n', 'locked_until', 'last_login_at',
+      // A password set by someone else is temporary: the person chooses
+      // their own at the next sign-in before anything else.
+      'must_change:b',
+      // The money accounts the person may use (empty: by the setting), and
+      // for an owner, their shareholder record.
+      'accounts:j', 'shareholder_id',
     ],
     secret: ['pass_hash', 'kdf_salt', 'kdf_iter'],
+  },
+  // Custom roles: level 1 (like staff) or 2 (like a manager), with their
+  // own permissions.
+  Roles: {
+    group: 'core',
+    prefix: 'ROL',
+    columns: ['name', 'level:n', 'permissions:j', 'status'],
   },
   Sessions: {
     group: 'core',

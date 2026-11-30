@@ -7,16 +7,17 @@ import { ACTIONS, CONTRACT } from '../../shared/contract/actions.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { SAVED, rejected } from '../../shared/contract/reply.js';
 import { validate } from '../../shared/lib/validate.js';
-import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
+import { effectivePermissions, roleById, useCustomRoles } from '../../shared/schema/permissions.js';
 import { isInitialized, openDb } from '../store/db.js';
 import { withLock } from '../platform.js';
 import { bumpArea } from './areas.js';
-import { resolveSession } from '../modules/auth.js';
+import { passwordMatches, resolveSession } from '../modules/auth.js';
 import { HANDLERS } from '../modules/index.js';
 
 const fail = (code, params = {}, fields = null) => ({ ok: false, error: { code, params, fields } });
 
 const SETUP_ACTIONS = new Set(['ping', 'setup.status', 'setup.owner']);
+const FIRST_PASSWORD_ACTIONS = new Set(['auth.first_password', 'auth.logout', 'meta.get', 'sync.version']);
 
 function runWrite(def, req, ctx, handler, input) {
   const { db } = ctx;
@@ -29,6 +30,7 @@ function runWrite(def, req, ctx, handler, input) {
   // Nothing is half-saved: a write that fails part-way is undone.
   db.begin();
   try {
+    if (def.reauth) ctx.confirm();
     reply = handler(ctx, input);
   } catch (err) {
     db.rollback();
@@ -55,6 +57,7 @@ function dispatch(req) {
   if (!SETUP_ACTIONS.has(req.action) && !isInitialized()) return fail('NOT_INITIALIZED');
 
   const db = openDb(new Date(), { cache: true });
+  if (isInitialized()) useCustomRoles(db.all('Roles'));
   db.setContext({ action: req.action, op_id: req.op_id || '' });
   // What the phone's clock showed when it sent the request (to correct punch times).
   const clientNow = typeof req.client_now === 'string' && !Number.isNaN(Date.parse(req.client_now)) ? req.client_now : null;
@@ -68,7 +71,15 @@ function dispatch(req) {
     ctx.session = found.session;
     ctx.level = roleById(found.user.role_id).level;
     ctx.can = (perm) => permissions.has(perm);
+    // Risky actions ask for the person's password again (rulebook 2.4): sent
+    // beside the payload as `reauth`, never stored or logged.
+    ctx.confirm = () => {
+      if (typeof req.reauth !== 'string' || !req.reauth) throw new AppError('REAUTH');
+      if (!passwordMatches(found.user, req.reauth)) throw new AppError('REAUTH', { wrong: true });
+    };
     db.setActor(found.user);
+    // Until a temporary password is replaced, nothing else can be done.
+    if (found.user.must_change && !FIRST_PASSWORD_ACTIONS.has(req.action)) return fail('MUST_CHANGE');
     if (def.perm && !ctx.can(def.perm)) return fail('FORBIDDEN');
   }
 

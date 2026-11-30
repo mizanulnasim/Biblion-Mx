@@ -163,7 +163,7 @@ const STEP_ROWS = 15;
 export const settingsOnboardingPage = {
   path: '/settings/onboarding',
   title: 'nav.settings_onboarding',
-  perm: 'settings.manage',
+  perm: 'setup.hr',
   mount(el) {
     render(el, html`<div aria-busy="true"></div>`);
     read('settings.onboarding').then(({ data }) => {

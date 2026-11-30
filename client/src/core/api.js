@@ -24,7 +24,9 @@ const TIMEOUT_MS = 20000;
 
 const cache = idbStore('cache');
 const queue = idbStore('queue');
-const handlers = { authLost: () => {}, updateNeeded: () => {}, areaChanged: () => {} };
+// askPassword: shows the "enter your password again" prompt; resolves to
+// the password, or null when the person cancels.
+const handlers = { authLost: () => {}, updateNeeded: () => {}, areaChanged: () => {}, askPassword: async () => null };
 
 export function onApiEvent(name, fn) {
   handlers[name] = fn;
@@ -38,11 +40,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One POST. Resolves to the reply envelope; a failed connection resolves to
 // {ok:false, error:{code:'NETWORK'}} so callers handle every outcome alike.
-async function post(action, payload, opId) {
+async function post(action, payload, opId, reauth = undefined) {
   const url = (window.BIBLION_CONFIG || {}).API_URL;
   for (let attempt = 0; ; attempt++) {
     // Sent again on each try, so the server can correct the phone's clock.
-    const body = JSON.stringify({ action, payload, token: device.get('token'), op_id: opId, contract: CONTRACT, client_now: new Date().toISOString() });
+    const body = JSON.stringify({ action, payload, token: device.get('token'), op_id: opId, contract: CONTRACT, client_now: new Date().toISOString(), reauth });
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -97,7 +99,13 @@ export async function read(action, payload = {}) {
 // punch device ('device:<id>').
 export async function write(action, payload = {}, { opId = newOpId(), label = '', owner = userId() } = {}) {
   const def = ACTIONS[action];
-  const reply = await post(action, payload, opId);
+  let reply = await post(action, payload, opId);
+  // A risky action asks for the password again; the same op_id is sent.
+  while (reply.ok && reply.data.status === 'rejected' && reply.data.error.code === 'REAUTH') {
+    const password = await handlers.askPassword(Boolean(reply.data.error.params.wrong));
+    if (!password) return reply.data;
+    reply = await post(action, payload, opId, password);
+  }
   if (reply.ok) {
     if (reply.data.status === 'saved' && def.area) handlers.areaChanged(def.area);
     return reply.data;

@@ -513,3 +513,8 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .photo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .guide { display: inline-flex; flex-direction: column; gap: var(--space-1); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.perm-groups { display: flex; flex-direction: column; gap: var(--space-2); }
+.perm-area summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
+.perm-area .field-inline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-1) 0; }
+.perm-area .field-inline select { min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
+.checks .field-check { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; }

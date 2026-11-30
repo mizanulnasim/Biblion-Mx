@@ -5,6 +5,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { KDF_ITERATIONS, hashPassword, newSalt, newToken, sameHex, tokenHash } from '../kernel/crypto.js';
 import { setting } from '../kernel/settings.js';
 import { metaFor } from './meta.js';
+import { setOwnPin } from './staff.js';
 
 const DAY_MS = 86400000;
 const MINUTE_MS = 60000;
@@ -14,7 +15,7 @@ export function passwordFields(password) {
   return { pass_hash: hashPassword(password, salt, KDF_ITERATIONS), kdf_salt: salt, kdf_iter: KDF_ITERATIONS };
 }
 
-function passwordMatches(user, password) {
+export function passwordMatches(user, password) {
   return sameHex(hashPassword(password, user.kdf_salt, user.kdf_iter), user.pass_hash);
 }
 
@@ -71,7 +72,19 @@ function changePassword(ctx, input) {
   return saved(ctx.user.id);
 }
 
+// A temporary password replaced by the person's own (needs no
+// permission), with their punch PIN if they have a staff record.
+function firstPassword(ctx, { next, pin }) {
+  const { db } = ctx;
+  if (!ctx.user.must_change) throw new AppError('CONFLICT', { by: '' });
+  if (passwordMatches(ctx.user, next)) throw new AppError('VALIDATION', {}, { next: { code: 'val.same_password', params: {} } });
+  db.update('Users', ctx.user, { ...passwordFields(next), must_change: false });
+  if (pin) setOwnPin(ctx, pin);
+  return saved(ctx.user.id);
+}
+
 export const AUTH_HANDLERS = {
+  'auth.first_password': firstPassword,
   'auth.login': login,
   'auth.logout': logout,
   'auth.password': changePassword,

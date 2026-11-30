@@ -101,9 +101,8 @@ test('people see their own payslips, and only those with payroll.view see others
   assert.deepEqual(slip.entries.map((e) => [e.kind, e.amount]), [['salary_paid', 12000]]);
   assert.equal(s.call(s.manager, 'payroll.payslip', { id }).error.code, 'FORBIDDEN');
   assert.equal(s.call(s.manager, 'payroll.month', {}).error.code, 'FORBIDDEN');
-  // A shareholder can't issue their own payslip.
-  const own = s.call(s.owner, 'staff.save', { name: 'Owner', status: 'active', user_id: s.call(s.owner, 'meta.get').data.user.id, salary: 1 }).data.record_id;
-  assert.equal(s.call(s.owner, 'payroll.issue', { staff_id: own, month, unpaid_absent_days: 0 }).data.error.code, 'OWN_ENTRY');
+  // Shareholders have no staff record, so no staff payslip of their own.
+  assert.equal(s.call(s.owner, 'staff.save', { name: 'Owner', status: 'active', user_id: s.call(s.owner, 'meta.get').data.user.id, salary: 1 }).data.error.fields.user_id.code, 'val.owner_not_staff');
 });
 
 test('a shareholder\'s advance is recovered by a salary deduction', () => {

@@ -38,6 +38,8 @@ const ERRORS = Object.freeze({
   NO_DAYS: 'err.no_days',
   PAYSLIPS_MISSING: 'err.payslips_missing',
   IN_USE: 'err.in_use',
+  REAUTH: 'err.reauth',
+  MUST_CHANGE: 'err.must_change',
 });
 
 export class AppError extends Error {

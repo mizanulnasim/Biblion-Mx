@@ -30,6 +30,7 @@ export function metaFor(user, db) {
       display_name: user.display_name,
       role_id: user.role_id,
       level: role ? role.level : 0,
+      must_change: Boolean(user.must_change),
     },
     staff: staff ? { id: staff.id, name: staff.name } : null,
     permissions: effectivePermissions(user),

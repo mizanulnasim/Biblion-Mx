@@ -76,7 +76,7 @@ export const letterPage = {
 export const settingsLettersPage = {
   path: '/settings/letters',
   title: 'nav.settings_letters',
-  perm: 'settings.manage',
+  perm: 'setup.hr',
   mount(el) {
     render(el, html`<div aria-busy="true"></div>`);
     read('settings.letters').then(({ data }) => {

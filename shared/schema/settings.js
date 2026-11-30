@@ -22,12 +22,12 @@ export const SETTING_AREAS = Object.freeze({
   shop: { title: 'set.area.shop', perm: 'settings.manage' },
   approvals: { title: 'nav.approvals', perm: 'settings.manage', intro: 'approvals.intro' },
   closing: { title: 'set.area.closing', perm: 'settings.manage', intro: 'set.area.closing_intro' },
-  payroll: { title: 'set.area.payroll', perm: 'settings.manage' },
-  attendance: { title: 'set.area.attendance', perm: 'settings.manage' },
-  leave: { title: 'set.area.leave', perm: 'settings.manage' },
-  leaving: { title: 'set.area.leaving', perm: 'settings.manage' },
+  payroll: { title: 'set.area.payroll', perm: 'setup.hr' },
+  attendance: { title: 'set.area.attendance', perm: 'setup.hr' },
+  leave: { title: 'set.area.leave', perm: 'setup.hr' },
+  leaving: { title: 'set.area.leaving', perm: 'setup.hr' },
   cafe: { title: 'set.area.cafe', perm: 'settings.manage' },
-  books: { title: 'set.area.books', perm: 'settings.books' },
+  books: { title: 'set.area.books', perm: 'setup.books' },
   tasks: { title: 'set.area.tasks', perm: 'setup.tasks' },
   reading: { title: 'set.area.reading', perm: 'settings.manage', intro: 'settings.intake_intro' },
   security: { title: 'set.area.security', perm: 'settings.manage' },
@@ -61,6 +61,12 @@ export const SETTINGS = Object.freeze({
   // shareholder; each kind is final for a manager or a shareholder confirms,
   // and to start follows "other money entries", which a shareholder confirms.
   'approve.money_limit': { area: 'approvals', kind: 'money', required: true, start: 2000, label: 'approvals.limit', help: 'approvals.limit_help' },
+  // The money accounts people without full money access may use, unless
+  // set for the person in Users.
+  'acc.limited_account_kinds': {
+    area: 'approvals', kind: 'set', start: ['drawer', 'bkash'], label: 'set.acc.limited_account_kinds', help: 'set.acc.limited_account_kinds.help',
+    choices: { drawer: 'setup.account.drawer', bkash: 'setup.account.bkash', bank: 'setup.account.bank' },
+  },
   'approve.rule.expense': rule('approvals.expense'),
   'approve.rule.income': rule('approvals.income'),
   'approve.rule.transfer': rule('approvals.transfer'),
