@@ -10,14 +10,14 @@ import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { can } from '../core/state.js';
+import { can, getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, dateShortTime, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { TASK_LINKS, TASK_ROLES } from '../../../shared/tasks/tasks.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
-import { decideRequest } from './rota.js';
+import { openTask } from './task-view.js';
 
 const STATUS = {
   open: null,
@@ -30,6 +30,9 @@ const STATUS = {
 const ROLE_ANYONE = { owner: 'tasks.anyone_owner', manager: 'tasks.anyone_manager', staff: 'tasks.anyone_staff' };
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
+const isOwner = () => getState().meta.user.level >= 3;
+// People with their own tasks: staff (by their record) and owners.
+const hasOwn = () => can('self.staff') || isOwner();
 
 function whenText(task) {
   const day = task.due_date === today() ? t('tasks.today') : shortDate(task.due_date);
@@ -51,8 +54,10 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
   const status = STATUS[task.status];
   const open = task.status === 'open';
   return html`<li class="check-item task ${task.overdue ? 'is-overdue' : ''}">
-    <span><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong>
+    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button>
       ${status ? chip(t(status[0]), status[1]) : ''}
+      ${open && task.started_at ? chip(t('tasks.in_progress', { name: task.started_by }), 'warn') : ''}
+      ${task.guide.length ? chip(t('tasks.has_guide'), 'muted') : ''}
       ${PRIORITY[task.priority] ? chip(t(PRIORITY[task.priority][0]), PRIORITY[task.priority][1]) : ''}
       ${task.overdue ? chip(t('tasks.overdue'), 'danger') : ''}
       ${task.move_flag === 'no_day' && open ? chip(t('tasks.no_earlier_day'), 'warn') : ''}
@@ -67,6 +72,7 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       <ul>${task.comments.map((c) => html`<li><strong>${c.name}</strong> <span class="muted">${dateShortTime(c.at)}</span><br>${c.text}</li>`)}</ul></details>` : ''}
     <span class="check-actions">
       ${link && task.status === 'open' && can(link.perm) && mine ? html`<a class="btn btn-small" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
+      ${mine && open && !task.started_at ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
       ${mine && task.status === 'open' ? html`
         <button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>
         <button type="button" class="btn btn-small" data-act="not-done" data-id="${task.id}">${t('tasks.not_done')}</button>` : ''}
@@ -75,9 +81,7 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       ${manage && open ? html`
         <button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>
         <button type="button" class="btn btn-small" data-act="cancel" data-id="${task.id}">${t('tasks.cancel')}</button>` : ''}
-      ${check ? html`
-        <button type="button" class="btn btn-small btn-primary" data-act="verify" data-id="${task.id}" data-decision="accept">${t('hr.accept')}</button>
-        <button type="button" class="btn btn-small" data-act="verify" data-id="${task.id}" data-decision="reject">${t('tasks.send_back')}</button>` : ''}
+      ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
     </span>
   </li>`;
 }
@@ -102,11 +106,15 @@ function doneToast(reply) {
   else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
 }
 
-// A photo field: the photo is made smaller and sent as soon as it is chosen.
-function photoField(slot, label, has, required) {
-  return html`<div class="field"><label for="ph-${slot}">${label}${required ? '' : html` <span class="muted">${t('form.optional')}</span>`}</label>
-    <input id="ph-${slot}" type="file" accept="image/*" capture="environment" data-slot="${slot}" aria-describedby="ph-${slot}-state">
-    <p class="help" id="ph-${slot}-state">${has ? t('tasks.photo_added') : ''}</p>
+// A photo field: each photo is made smaller and sent as soon as it is
+// taken; up to PHOTOS_PER_SLOT, each removable until the task is done.
+const PHOTOS_PER_SLOT = 5;
+
+function photoField(slot, label, files, required) {
+  return html`<div class="field" data-photos="${slot}"><label for="ph-${slot}">${label}${required ? '' : html` <span class="muted">${t('form.optional')}</span>`}</label>
+    <ul class="photo-list">${files.map((f, i) => html`<li>${t('tasks.photo_n', { n: i + 1 })} <button type="button" class="btn btn-small" data-act="photo-remove" data-file="${f.file_id}">${t('tasks.remove')}</button></li>`)}</ul>
+    ${files.length < PHOTOS_PER_SLOT ? html`<input id="ph-${slot}" type="file" accept="image/*" capture="environment" data-slot="${slot}" aria-describedby="ph-${slot}-state">` : ''}
+    <p class="help" id="ph-${slot}-state"></p>
     <p class="field-error" id="f-${['before', 'after', 'receipt'].includes(slot) ? slot : `answers.${slot}`}-err"></p></div>`;
 }
 
@@ -114,7 +122,8 @@ function photoField(slot, label, has, required) {
 // was done with (if not already tied), the receipt, the answers, the
 // photos (sent when chosen), and the note.
 async function doTask(task, onDone) {
-  const has = (slot) => task.files.some((f) => f.slot === slot);
+  const files = task.files.slice();
+  const of = (slot) => files.filter((f) => f.slot === slot);
   let records = { items: [], receipt: false };
   if (task.link) {
     try {
@@ -137,26 +146,53 @@ async function doTask(task, onDone) {
     ...(c.type === 'check' ? { type: 'checkbox' } : c.type === 'number' ? { inputmode: 'decimal' } : {}),
   })));
   fields.push({ name: 'note', label: t('tasks.note'), type: 'textarea', required: Boolean(task.evidence.note) });
-  const photos = html`${records.receipt ? photoField('receipt', t('tasks.receipt'), has('receipt'), true) : ''}
-    ${task.checklist.filter((c) => c.type === 'photo').map((c) => photoField(c.id, c.label, has(c.id), c.required))}
-    ${task.evidence.before ? photoField('before', t('tasks.photo_before'), has('before'), true) : ''}
-    ${task.evidence.after ? photoField('after', t('tasks.photo_after'), has('after'), true) : ''}`;
+  const slots = [
+    ...(records.receipt ? [['receipt', t('tasks.receipt'), true]] : []),
+    ...task.checklist.filter((c) => c.type === 'photo').map((c) => [c.id, c.label, c.required]),
+    ...(task.evidence.before ? [['before', t('tasks.photo_before'), true]] : []),
+    ...(task.evidence.after ? [['after', t('tasks.photo_after'), true]] : []),
+  ];
+  const photos = html`<div data-role="photos">${slots.map(([slot, label, req]) => photoField(slot, label, of(slot), req))}</div>`;
   const values = {};
   for (const c of task.checklist) values[`answers.${c.id}`] = c.type === 'check' ? task.answers[c.id] === 'yes' : task.answers[c.id] || '';
   const dialog = formDialog(task.title, formView({ submit: t('tasks.done'), values, fields, extra: photos }));
   const form = dialog.querySelector('form.form');
+  const redrawSlot = (slot) => {
+    const [, label, req] = slots.find((x) => x[0] === slot);
+    form.querySelector(`[data-photos="${slot}"]`).outerHTML = photoField(slot, label, of(slot), req).text;
+  };
   form.addEventListener('change', async (e) => {
     const input = e.target;
     if (!input.dataset.slot || !input.files[0]) return;
-    const state = form.querySelector(`#ph-${input.dataset.slot}-state`);
+    const slot = input.dataset.slot;
+    const state = form.querySelector(`#ph-${slot}-state`);
     state.textContent = t('tasks.photo_sending');
     try {
       const photo = await shrinkPhoto(input.files[0]);
-      const reply = await write('tasks.attach', { id: task.id, slot: input.dataset.slot, name: 'photo.jpg', mime: 'image/jpeg', data: toBase64(photo.bytes) }, { label: task.title });
-      state.textContent = reply.status === 'saved' ? t('tasks.photo_added') : t(errorMessageId(reply.error ? reply.error.code : 'NETWORK'));
+      const reply = await write('tasks.attach', { id: task.id, slot, name: 'photo.jpg', mime: 'image/jpeg', data: toBase64(photo.bytes) }, { label: task.title });
+      if (reply.status !== 'saved') {
+        state.textContent = t(errorMessageId(reply.error ? reply.error.code : 'NETWORK'), reply.error ? reply.error.params : {});
+        return;
+      }
+      files.push({ slot, file_id: reply.data.file_id });
+      redrawSlot(slot);
     } catch (err) {
       state.textContent = errorText(err);
     }
+  });
+  form.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act="photo-remove"]');
+    if (!btn) return;
+    btn.disabled = true;
+    const reply = await write('tasks.photo.remove', { id: task.id, file_id: btn.dataset.file }).catch(() => null);
+    if (!reply || reply.status !== 'saved') {
+      btn.disabled = false;
+      return;
+    }
+    const gone = files.findIndex((f) => f.file_id === btn.dataset.file);
+    const { slot } = files[gone];
+    files.splice(gone, 1);
+    redrawSlot(slot);
   });
   bindForm(form, {
     schema: { note: ACTIONS['tasks.complete'].schema.note },
@@ -177,6 +213,16 @@ async function doTask(task, onDone) {
 // The buttons on a task, shared with Home.
 export function taskActions(findTask, onDone) {
   return {
+    view: (e, btn) => openTask(findTask(btn.dataset.id), { onDone }),
+    check: (e, btn) => openTask(findTask(btn.dataset.id), { check: true, onDone }),
+    start: async (e, btn) => {
+      btn.disabled = true;
+      const task = findTask(btn.dataset.id);
+      const reply = await write('tasks.start', { id: task.id }, { label: task.title });
+      if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+      else toast(reply.status === 'queued' ? t('tasks.queued') : t('tasks.started'));
+      onDone();
+    },
     done: async (e, btn) => {
       const task = findTask(btn.dataset.id);
       const ev = task.evidence || {};
@@ -202,14 +248,17 @@ export function taskActions(findTask, onDone) {
 
 // "Given to": a person, or anyone of a role. Sent as staff_id or role.
 // lists: {staff, positions, teams} from the server.
+// Only an owner gives a task to an owner.
 const whoOptions = (lists) => [
   ...lists.staff.map((s) => ({ value: `staff:${s.id}`, label: s.name })),
-  ...TASK_ROLES.map((r) => ({ value: `role:${r}`, label: t(ROLE_ANYONE[r]) })),
+  ...(isOwner() ? lists.owners.map((u) => ({ value: `user:${u.id}`, label: u.name })) : []),
+  ...TASK_ROLES.filter((r) => r !== 'owner' || isOwner()).map((r) => ({ value: `role:${r}`, label: t(ROLE_ANYONE[r]) })),
   ...lists.positions.map((p) => ({ value: `position:${p}`, label: t('tasks.anyone_in', { group: p }) })),
   ...lists.teams.filter((x) => x.status === 'active').map((x) => ({ value: `team:${x.id}`, label: t('tasks.anyone_in', { group: x.name }) })),
 ];
 const whoValue = (x) => {
   if (x.staff_id) return `staff:${x.staff_id}`;
+  if (x.user_id) return `user:${x.user_id}`;
   if (x.role) return `role:${x.role}`;
   return x.position ? `position:${x.position}` : `team:${x.team_id}`;
 };
@@ -221,7 +270,7 @@ function fromWho(who) {
   const kind = who.slice(0, at);
   const value = who.slice(at + 1);
   const pick = (k) => (kind === k ? value : null);
-  return { staff_id: pick('staff'), role: pick('role'), position: pick('position'), team_id: pick('team') };
+  return { staff_id: pick('staff'), user_id: pick('user'), role: pick('role'), position: pick('position'), team_id: pick('team') };
 }
 
 // The checklist and evidence fields of the give and repeating-task forms.
@@ -238,13 +287,18 @@ function doingFields() {
   }
   return [
     ...rows,
+    { name: 'needs_check', label: t('tasks.needs_check'), type: 'checkbox', help: t('tasks.needs_check_help') },
     { name: 'evidence_before', label: t('tasks.evidence_before'), type: 'checkbox' },
     { name: 'evidence_after', label: t('tasks.evidence_after'), type: 'checkbox' },
     { name: 'evidence_note', label: t('tasks.evidence_note'), type: 'checkbox' },
   ];
 }
-function doingValues(x) {
-  const values = { evidence_before: Boolean(x && x.evidence.before), evidence_after: Boolean(x && x.evidence.after), evidence_note: Boolean(x && x.evidence.note) };
+// checkDefault: whether a new task needs checking (the setting).
+function doingValues(x, checkDefault) {
+  const values = {
+    evidence_before: Boolean(x && x.evidence.before), evidence_after: Boolean(x && x.evidence.after), evidence_note: Boolean(x && x.evidence.note),
+    needs_check: x ? x.needs_check : checkDefault,
+  };
   for (let i = 0; i < CHECK_ROWS; i++) values[`c_type_${i}`] = 'check';
   (x ? x.checklist : []).forEach((c, i) => {
     values[`c_label_${i}`] = c.label;
@@ -256,7 +310,7 @@ function doingValues(x) {
 function doingPayload(v) {
   const checklist = [];
   for (let i = 0; i < CHECK_ROWS; i++) if (v[`c_label_${i}`]) checklist.push({ label: v[`c_label_${i}`], type: v[`c_type_${i}`], required: v[`c_req_${i}`] });
-  return { checklist, evidence_before: v.evidence_before, evidence_after: v.evidence_after, evidence_note: v.evidence_note };
+  return { checklist, evidence_before: v.evidence_before, evidence_after: v.evidence_after, evidence_note: v.evidence_note, needs_check: v.needs_check };
 }
 
 const linkOptions = () => [{ value: '', label: t('tasks.link.none') }, ...Object.keys(TASK_LINKS).map((k) => ({ value: k, label: t(TASK_LINKS[k].label) }))];
@@ -264,7 +318,7 @@ const linkOptions = () => [{ value: '', label: t('tasks.link.none') }, ...Object
 function giveTask(lists, onDone) {
   const dialog = formDialog(t('tasks.give'), formView({
     submit: t('tasks.give'),
-    values: { due_date: today(), priority: 'normal', ...doingValues(null) },
+    values: { due_date: today(), priority: 'normal', ...doingValues(null, lists.check_default) },
     fields: [
       { name: 'title', label: t('tasks.title'), required: true },
       { name: 'details', label: t('tasks.details'), type: 'textarea' },
@@ -331,7 +385,7 @@ export const tasksPage = {
     async function load() {
       try {
         const [m, a] = await Promise.all([
-          can('self.staff') ? read('tasks.mine') : null,
+          hasOwn() ? read('tasks.mine') : null,
           can('tasks.view_all') ? read('tasks.list', { date }).then((r) => r.data) : null,
         ]);
         mine = m;
@@ -355,7 +409,6 @@ export const tasksPage = {
     const find = (id) => [...(mine ? mine.data.items : []), ...(all ? [...all.items, ...all.to_check] : [])].find((x) => x.id === id);
     const offClick = on(el, 'click', {
       ...taskActions(find, load),
-      verify: (e, btn) => decideRequest('tasks.verify', btn, load),
       give: () => giveTask(all, load),
       allow: (e, btn) => textDialog({
         title: t('tasks.allow'), label: t('tasks.allow_reason'), action: 'tasks.allow', payload: { id: btn.dataset.id }, field: 'reason',
@@ -388,6 +441,8 @@ function repeatText(tpl) {
   const days = tpl.days.map((d) => t(WEEKDAYS[d])).join(', ');
   switch (tpl.repeat) {
     case 'daily': return t('tasks.repeat.daily');
+    case 'weekdays': return t('tasks.repeat.weekdays');
+    case 'every_n_weeks': return t('tasks.repeat.every_n_weeks_on', { n: tpl.every, days });
     case 'every_n_days': return t('tasks.repeat.every_n_days_on', { n: tpl.every });
     case 'weekly': return t('tasks.repeat.weekly_on', { days });
     case 'fortnightly': return t('tasks.repeat.fortnightly_on', { days });
@@ -397,9 +452,10 @@ function repeatText(tpl) {
     default: return t('tasks.repeat.dates_on', { count: tpl.dates.length });
   }
 }
-const REPEAT_OPTIONS = ['daily', 'every_n_days', 'weekly', 'fortnightly', 'monthly', 'every_n_months', 'monthly_last', 'dates'];
+const REPEAT_OPTIONS = ['daily', 'weekdays', 'every_n_days', 'weekly', 'fortnightly', 'every_n_weeks', 'monthly', 'every_n_months', 'monthly_last', 'dates'];
 const REPEAT_LABEL = {
-  daily: 'tasks.repeat.daily', every_n_days: 'tasks.repeat.every_n_days', weekly: 'tasks.repeat.weekly', fortnightly: 'tasks.repeat.fortnightly',
+  daily: 'tasks.repeat.daily', weekdays: 'tasks.repeat.weekdays', every_n_days: 'tasks.repeat.every_n_days', weekly: 'tasks.repeat.weekly',
+  fortnightly: 'tasks.repeat.fortnightly', every_n_weeks: 'tasks.repeat.every_n_weeks',
   monthly: 'tasks.repeat.monthly', every_n_months: 'tasks.repeat.every_n_months', monthly_last: 'tasks.repeat.monthly_last', dates: 'tasks.repeat.dates',
 };
 
@@ -408,7 +464,7 @@ const TEMPLATE_STATUS = { active: ['users.active', 'ok'], paused: ['tasks.paused
 function editTemplate(tpl, lists, onDone) {
   const values = tpl ? { ...tpl, who: whoValue(tpl), day_of_month: tpl.day_of_month ? String(tpl.day_of_month) : '', every: tpl.every ? String(tpl.every) : '', dates: tpl.dates.join(', ') }
     : { repeat: 'daily', start_date: today(), status: 'active', priority: 'normal' };
-  Object.assign(values, doingValues(tpl));
+  Object.assign(values, doingValues(tpl, lists.check_default));
   if (tpl) for (const d of tpl.days) values[`day_${d}`] = true;
   const dialog = formDialog(tpl ? tpl.title : t('tasks.add_repeating'), formView({
     submit: t('common.save'),
@@ -437,9 +493,9 @@ function editTemplate(tpl, lists, onDone) {
   const showRepeat = () => {
     const repeat = form.elements.repeat.value;
     const show = (name, on) => { form.elements[name].closest('.field').hidden = !on; };
-    for (let d = 0; d < 7; d++) show(`day_${d}`, repeat === 'weekly' || repeat === 'fortnightly');
+    for (let d = 0; d < 7; d++) show(`day_${d}`, ['weekly', 'fortnightly', 'every_n_weeks'].includes(repeat));
     show('day_of_month', repeat === 'monthly' || repeat === 'every_n_months');
-    show('every', repeat === 'every_n_days' || repeat === 'every_n_months');
+    show('every', ['every_n_days', 'every_n_weeks', 'every_n_months'].includes(repeat));
     show('dates', repeat === 'dates');
   };
   form.elements.repeat.addEventListener('change', showRepeat);

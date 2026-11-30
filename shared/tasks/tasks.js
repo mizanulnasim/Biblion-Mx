@@ -6,25 +6,30 @@ const DAY_MS = 86400000;
 const daysApart = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
 // How a task repeats (counted from its start date):
-//   daily; every_n_days (`every` days); weekly or fortnightly (on `days`, 0
-//   Sunday … 6 Saturday; fortnightly in the start date's week and every
-//   other week after); monthly (on `day_of_month`; a day the month doesn't
+//   daily; weekdays (the shop's open days); every_n_days (`every` days);
+//   weekly, fortnightly or every_n_weeks (on `days`, 0 Sunday … 6 Saturday;
+//   in the start date's week and every 2 or `every` weeks after); monthly (on `day_of_month`; a day the month doesn't
 //   have means its last day) or every_n_months (the same, every `every`
 //   months); monthly_last (the last day of each month); dates (on `dates`).
-export const REPEATS = Object.freeze(['daily', 'every_n_days', 'weekly', 'fortnightly', 'monthly', 'every_n_months', 'monthly_last', 'dates']);
+export const REPEATS = Object.freeze(['daily', 'weekdays', 'every_n_days', 'weekly', 'fortnightly', 'every_n_weeks', 'monthly', 'every_n_months', 'monthly_last', 'dates']);
 
-export function occursOn(template, date) {
+const weekOf = (x) => Math.floor((Date.parse(`${x}T00:00:00Z`) / DAY_MS + 4) / 7);
+
+// openDays: the shop's open weekdays (org.open_days), for `weekdays`.
+export function occursOn(template, date, openDays = [0, 1, 2, 3, 4, 5, 6]) {
   if (date < template.start_date || (template.end_date && date > template.end_date)) return false;
   const d = new Date(`${date}T00:00:00Z`);
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   const start = new Date(`${template.start_date}T00:00:00Z`);
   switch (template.repeat) {
     case 'daily': return true;
+    case 'weekdays': return openDays.includes(d.getUTCDay());
     case 'every_n_days': return daysApart(template.start_date, date) % template.every === 0;
     case 'weekly': return (template.days || []).includes(d.getUTCDay());
-    case 'fortnightly': {
-      const weekOf = (x) => Math.floor((Date.parse(`${x}T00:00:00Z`) / DAY_MS + 4) / 7);
-      return (template.days || []).includes(d.getUTCDay()) && (weekOf(date) - weekOf(template.start_date)) % 2 === 0;
+    case 'fortnightly':
+    case 'every_n_weeks': {
+      const n = template.repeat === 'fortnightly' ? 2 : template.every;
+      return (template.days || []).includes(d.getUTCDay()) && (weekOf(date) - weekOf(template.start_date)) % n === 0;
     }
     case 'monthly': return d.getUTCDate() === Math.min(template.day_of_month, last);
     case 'every_n_months': {

@@ -51,9 +51,11 @@ const LETTER_TEXT = { type: 'text', required: true, max: 4000 };
 const TASK_FIELDS = {
   title: { type: 'text', required: true, max: 120 },
   details: { type: 'text', max: 1000 },
-  // Exactly one: a person, a role, a position or a team; each: a task for
-  // every person of the role, position or team.
+  // Exactly one: a person (staff, or an owner by user_id), a role, a
+  // position or a team; each: a task for every person of the role,
+  // position or team.
   staff_id: { type: 'id' },
+  user_id: { type: 'id' },
   role: { type: 'enum', values: TASK_ROLES },
   position: { type: 'text', max: 60 },
   team_id: { type: 'id' },
@@ -73,6 +75,12 @@ const TASK_FIELDS = {
   evidence_before: { type: 'bool' },
   evidence_after: { type: 'bool' },
   evidence_note: { type: 'bool' },
+  // Whether it waits to be checked once done (empty: tasks.check_default).
+  needs_check: { type: 'bool' },
+};
+const FILE_UPLOAD = {
+  name: { type: 'text', required: true, max: 120 }, mime: { type: 'enum', required: true, values: UPLOAD_TYPES },
+  data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
 };
 const DECISION = {
   id: { type: 'id', required: true },
@@ -795,14 +803,12 @@ export const ACTIONS = Object.freeze({
     },
   },
   // A photo for a task: before, after, a receipt, or a checklist item's.
-  'tasks.attach': {
-    write: true, area: 'hr',
-    schema: {
-      id: { type: 'id', required: true }, slot: { type: 'text', required: true, max: 20 },
-      name: { type: 'text', required: true, max: 120 }, mime: { type: 'enum', required: true, values: UPLOAD_TYPES },
-      data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
-    },
-  },
+  'tasks.attach': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, slot: { type: 'text', required: true, max: 20 }, ...FILE_UPLOAD } },
+  'tasks.photo.remove': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, file_id: { type: 'id', required: true } } },
+  // Pictures or files showing what to do, on a task or a repeating task.
+  'tasks.guide.add': { write: true, perm: 'tasks.manage', area: 'hr', schema: { id: { type: 'id' }, template_id: { type: 'id' }, ...FILE_UPLOAD } },
+  'tasks.guide.remove': { write: true, perm: 'tasks.manage', area: 'hr', schema: { id: { type: 'id' }, template_id: { type: 'id' }, file_id: { type: 'id', required: true } } },
+  'tasks.start': { write: true, offline: true, area: 'hr', schema: { id: { type: 'id', required: true } } },
   'tasks.not_done': { write: true, offline: true, area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'tasks.comment': { write: true, offline: true, area: 'hr', schema: { id: { type: 'id', required: true }, text: { type: 'text', required: true, max: 500 } } },
   'tasks.verify': { write: true, perm: 'tasks.verify', area: 'hr', schema: DECISION },

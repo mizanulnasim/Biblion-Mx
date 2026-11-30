@@ -13,12 +13,15 @@ const BY_PREFIX = {
   TSK: (ctx, row) => maySeeTask(ctx, row),
   DLV: (ctx) => ctx.can('books.view'),
   MCL: (ctx) => ctx.can('closing.month'),
+  TTP: (ctx) => ctx.can('tasks.manage'),
 };
-const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings' };
+const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates' };
 
 function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;
   if (ctx.can('intake.upload') && ctx.db.all('Intake_Docs').some((d) => d.file_id === file.id)) return true;
+  // A repeating task's picture of what to do, copied to the tasks it made.
+  if (ctx.db.all('Tasks').some((t) => (t.guide || []).includes(file.id) && maySeeTask(ctx, t))) return true;
   return (file.record_ids || []).some((id) => {
     const prefix = id.split('-')[0];
     const row = TABLE[prefix] ? ctx.db.get(TABLE[prefix], id) : null;

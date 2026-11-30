@@ -386,8 +386,8 @@ export const TABLES = Object.freeze({
     group: 'hr',
     prefix: 'TTP',
     columns: [
-      'title', 'details', 'staff_id', 'role', 'position', 'team_id', 'each:b', 'priority', 'repeat', 'every:n', 'days:j', 'day_of_month:n',
-      'dates:j', 'due_time', 'link', 'checklist:j', 'evidence:j', 'start_date', 'end_date', 'status',
+      'title', 'details', 'staff_id', 'user_id', 'role', 'position', 'team_id', 'each:b', 'priority', 'repeat', 'every:n', 'days:j', 'day_of_month:n',
+      'dates:j', 'due_time', 'link', 'checklist:j', 'evidence:j', 'start_date', 'end_date', 'status', 'needs_check:b', 'guide:j',
     ],
   },
   // Tasks, one-off or made from a template for one date. Given to a person
@@ -404,9 +404,9 @@ export const TABLES = Object.freeze({
     group: 'hr',
     prefix: 'TSK',
     columns: [
-      'template_id', 'each_of', 'title', 'details', 'staff_id', 'role', 'position', 'team_id', 'priority', 'due_date', 'due_time', 'link', 'status', 'record_id', 'override_reason',
+      'template_id', 'each_of', 'title', 'details', 'staff_id', 'user_id', 'role', 'position', 'team_id', 'priority', 'due_date', 'due_time', 'link', 'status', 'record_id', 'override_reason',
       'checklist:j', 'evidence:j', 'answers:j', 'files:j',
-      'note', 'done_at', 'done_by', 'checked_by', 'checked_at', 'check_note', 'skip_reason', 'moved_from', 'move_flag', 'comments:j', 'created_by',
+      'note', 'done_at', 'done_by', 'checked_by', 'checked_at', 'check_note', 'skip_reason', 'moved_from', 'move_flag', 'comments:j', 'created_by', 'needs_check:b', 'started_at', 'started_by', 'guide:j',
     ],
   },
   // A named group of people tasks can be given to. member_ids:j staff ids.

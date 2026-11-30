@@ -214,3 +214,50 @@ test('a report-printing task is done once the report is printed from it', () => 
   s.call(s.owner, 'tasks.record', { id, record_id: printed });
   assert.equal(s.call(s.owner, 'tasks.complete', { id }).data.data.status, 'done');
 });
+
+test('an owner without a staff record gets tasks by their sign-in, or as "any owner"; only an owner gives them', () => {
+  const s = shop();
+  const owner = s.call(s.owner, 'users.list', {}).data.items.find((u) => u.username === 'owner').id;
+  assert.equal(s.call(s.manager, 'tasks.create', { title: 'Sign the lease', user_id: owner, due_date: today() }).data.error.fields.user_id.code, 'val.owner_only');
+  const id = s.call(s.owner, 'tasks.create', { title: 'Sign the lease', user_id: owner, due_date: today() }).data.record_id;
+  s.call(s.owner, 'tasks.template.save', { title: 'Look over the day', role: 'owner', repeat: 'daily', start_date: today(), status: 'active' });
+  assert.deepEqual(mine(s, s.owner).map((t) => t.title).sort(), ['Look over the day', 'Look over the day', 'Sign the lease']);
+  assert.equal(s.call(s.owner, 'tasks.complete', { id }).data.data.status, 'done');
+});
+
+test('a task that needs no checking is done when marked; the setting gives the start', () => {
+  const s = team();
+  const quick = s.call(s.manager, 'tasks.create', { title: 'Wipe the tables', staff_id: s.ids.sumi, due_date: today(), needs_check: false }).data.record_id;
+  const usual = s.call(s.manager, 'tasks.create', { title: 'Fridge temperature', staff_id: s.ids.sumi, due_date: today() }).data.record_id;
+  assert.equal(s.call(s.staff, 'tasks.complete', { id: quick }).data.data.status, 'done');
+  assert.equal(s.call(s.staff, 'tasks.complete', { id: usual }).data.data.status, 'to_check');
+});
+
+test('starting a shared task makes it the person\'s, so nobody else starts it', () => {
+  const s = team();
+  const id = s.call(s.owner, 'tasks.create', { title: 'Restock cups', role: 'staff', due_date: today() }).data.record_id;
+  assert.equal(s.call(s.staff, 'tasks.start', { id }).data.status, 'saved');
+  const t = mine(s, s.staff).find((x) => x.id === id);
+  assert.deepEqual([t.staff_name, t.started_by, Boolean(t.started_at)], ['Sumi', 'Staff', true]);
+});
+
+test('up to five photos in a slot, each removable until done; pictures of what to do reach the doer', () => {
+  const s = team();
+  const photo = { name: 'p.jpg', mime: 'image/jpeg', data: Buffer.from('photo').toString('base64') };
+  const id = s.call(s.manager, 'tasks.create', { title: 'Clean the shelves', staff_id: s.ids.sumi, due_date: today(), evidence_after: true }).data.record_id;
+  const ids = [];
+  for (let i = 0; i < 5; i++) ids.push(s.call(s.staff, 'tasks.attach', { id, slot: 'after', ...photo }).data.data.file_id);
+  assert.equal(s.call(s.staff, 'tasks.attach', { id, slot: 'after', ...photo }).data.error.fields.slot.code, 'val.max');
+  s.call(s.staff, 'tasks.photo.remove', { id, file_id: ids[0] });
+  assert.equal(mine(s, s.staff).find((x) => x.id === id).files.length, 4);
+  // The checker opens what was sent.
+  s.call(s.staff, 'tasks.complete', { id });
+  assert.equal(s.call(s.manager, 'files.get', { id: ids[1] }).ok, true);
+  // A repeating task's guide picture is on each task it makes, for the doer.
+  const tpl = s.call(s.manager, 'tasks.template.save', { title: 'Close the coffee bar', staff_id: s.ids.sumi, repeat: 'daily', start_date: plus(today(), 1), status: 'active' }).data.record_id;
+  const guide = s.call(s.manager, 'tasks.guide.add', { template_id: tpl, name: 'bar.jpg', mime: 'image/jpeg', data: Buffer.from('how').toString('base64') }).data.data.file_id;
+  s.server.job();
+  const made = mine(s, s.staff).find((x) => x.title === 'Close the coffee bar');
+  assert.deepEqual(made.guide, [guide]);
+  assert.equal(Buffer.from(s.call(s.staff, 'files.get', { id: guide }).data.data, 'base64').toString(), 'how');
+});

@@ -41,5 +41,8 @@
   "settings.ai_always": "For every receipt and bill",
   "settings.ai_never": "Never",
   "settings.ai_help": "Gemini needs the key below. It never reads staff papers.",
-  "approvals.same": "Same as other money entries"
+  "approvals.same": "Same as other money entries",
+  "set.tasks.check_default": "New tasks need checking when done",
+  "set.tasks.check_default.help": "Can be changed on each task. A task that doesn't need checking is complete when marked done.",
+  "val.owner_only": "Only an owner can give a task to an owner."
 }

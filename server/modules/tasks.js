@@ -1,10 +1,11 @@
 // Tasks: one-off tasks and repeating tasks made each day by the hourly job
-// (only on days someone is meant to work), given to a person, or to a role,
-// a position or a team: one task anyone of it may do, or (each) a task for
-// every person of it. People do their own tasks without a
-// permission: mark them done (or not done, with a reason) and comment, also
-// offline. Every task done is checked by someone more senior, who can send
-// it back; a shareholder's own task is final. A task linked to a screen
+// (only on days someone is meant to work), given to a person (an owner, who
+// has no staff record, by their sign-in), or to a role, a position or a
+// team: one task anyone of it may do, or (each) a task for every person of
+// it. People do their own tasks without a permission: start them, mark them
+// done (or not done, with a reason) and comment, also offline. A task done
+// that needs checking (set per task) is checked by someone more senior, who
+// can send it back; a shareholder's own task is final. A task linked to a screen
 // needs its record (an entry, a count …) before it can be done, unless a
 // manager allows it without one, with a reason. Approved leave skips
 // repeating tasks on those days and moves one-off tasks to the working day
@@ -32,7 +33,8 @@ function hhmmNow(db) {
   return new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(11, 16);
 }
 
-const names = (db) => new Map(db.all('Staff').map((s) => [s.id, s.name]));
+// Names by staff id and by user id (owners are named by their sign-in).
+const names = (db) => new Map([...db.all('Users').map((u) => [u.id, u.display_name]), ...db.all('Staff').map((s) => [s.id, s.name])]);
 
 // The role key of a user (owner, manager, staff), or ''.
 function roleKey(user) {
@@ -40,14 +42,18 @@ function roleKey(user) {
   return role ? role.key : '';
 }
 
-function roleOfStaff(db, staff) {
-  return staff.user_id ? roleKey(db.get('Users', staff.user_id)) : '';
-}
+// A person tasks can be for: their staff record (owners have none) and
+// their sign-in (people without one have none).
+const personOf = (ctx) => ({ staff: staffOfUser(ctx.db, ctx.user.id), user: ctx.user });
+const personOfStaff = (db, staff) => ({ staff, user: staff.user_id ? db.get('Users', staff.user_id) : null });
 
 // Whether a person is one of those a task (or template) is given to.
-function isFor(db, t, staff) {
-  if (t.staff_id) return t.staff_id === staff.id;
-  if (t.role) return roleOfStaff(db, staff) === t.role;
+function isFor(db, t, person) {
+  const { staff, user } = person;
+  if (t.user_id) return Boolean(user && user.id === t.user_id);
+  if (t.staff_id) return Boolean(staff && t.staff_id === staff.id);
+  if (t.role) return roleKey(user) === t.role;
+  if (!staff) return false;
   if (t.position) return (staff.position || '').toLowerCase() === t.position.toLowerCase();
   const team = t.team_id ? db.get('Teams', t.team_id) : null;
   return Boolean(team && team.status === 'active' && team.member_ids.includes(staff.id));
@@ -61,28 +67,30 @@ function taskView(db, t, n) {
   const now = today(db);
   const late = t.status === 'open' && (t.due_date < now || (t.due_date === now && t.due_time && t.due_time < hhmmNow(db)));
   return {
-    id: t.id, template_id: t.template_id, title: t.title, details: t.details, staff_id: t.staff_id, staff_name: n.get(t.staff_id) || '',
+    id: t.id, template_id: t.template_id, title: t.title, details: t.details, staff_id: t.staff_id, user_id: t.user_id,
+    staff_name: n.get(t.staff_id) || n.get(t.user_id) || '',
     role: t.role, position: t.position, team: teamName(db, t), priority: t.priority || 'normal',
     due_date: t.due_date, due_time: t.due_time, link: t.link, status: t.status, overdue: late,
     record_id: t.record_id, override_reason: t.override_reason, move_flag: t.move_flag,
     checklist: t.checklist || [], evidence: t.evidence || {}, answers: t.answers || {}, files: t.files || [],
     note: t.note, done_at: t.done_at, check_note: t.check_note, skip_reason: t.skip_reason, moved_from: t.moved_from,
-    comments: t.comments || [], version: t.version,
+    comments: t.comments || [], version: t.version, needs_check: t.needs_check !== false, guide: t.guide || [],
+    started_at: t.started_at, started_by: n.get(t.started_by) || '', done_by: n.get(t.done_by) || '', checked_by: n.get(t.checked_by) || '',
   };
 }
 
 function newTask(db, fields) {
   return db.insert('Tasks', {
-    template_id: '', details: '', staff_id: '', role: '', position: '', team_id: '', priority: 'normal', due_time: '', link: '', status: 'open',
-    checklist: [], evidence: {}, answers: {}, files: [], record_id: '', override_reason: '',
+    template_id: '', details: '', staff_id: '', user_id: '', role: '', position: '', team_id: '', priority: 'normal', due_time: '', link: '', status: 'open',
+    checklist: [], evidence: {}, answers: {}, files: [], record_id: '', override_reason: '', needs_check: true, started_at: '', started_by: '', guide: [],
     note: '', done_at: '', done_by: '', checked_by: '', checked_at: '', check_note: '', skip_reason: '', moved_from: '', move_flag: '',
     comments: [], ...fields,
   });
 }
 
 // The fields saying who a task is for. For `each`, a person's own copy.
-const whoFields = (t, staffId = '') => (staffId ? { staff_id: staffId, role: '', position: '', team_id: '' }
-  : { staff_id: t.staff_id || '', role: t.role || '', position: t.position || '', team_id: t.team_id || '' });
+const whoFields = (t, staffId = '') => (staffId ? { staff_id: staffId, user_id: '', role: '', position: '', team_id: '' }
+  : { staff_id: t.staff_id || '', user_id: t.user_id || '', role: t.role || '', position: t.position || '', team_id: t.team_id || '' });
 
 // Makes the tasks of active templates for today and the days ahead, once
 // each: a person's on the days they are meant to work (and not after their
@@ -98,15 +106,21 @@ export function makeTasks(db) {
   const make = (tpl, date, staffId) => {
     newTask(db, {
       template_id: tpl.id, each_of: staffId, title: tpl.title, details: tpl.details, ...whoFields(tpl, staffId), priority: tpl.priority || 'normal',
-      checklist: tpl.checklist || [], evidence: tpl.evidence || {},
+      checklist: tpl.checklist || [], evidence: tpl.evidence || {}, needs_check: tpl.needs_check !== false, guide: tpl.guide || [],
       due_date: date, due_time: tpl.due_time, link: tpl.link, created_by: 'SYSTEM',
     });
     made++;
   };
+  const openDays = setting(db, 'org.open_days').map(Number);
   for (const tpl of db.all('Task_Templates').filter((x) => x.status === 'active')) {
-    const people = active.filter((s) => isFor(db, tpl, s));
+    // Owners have no roster: theirs are made on every day the task repeats.
+    if (tpl.user_id || tpl.role === 'owner') {
+      for (const date of dates) if (occursOn(tpl, date, openDays) && !have.has(`${tpl.id}|${date}|`)) make(tpl, date, '');
+      continue;
+    }
+    const people = active.filter((s) => isFor(db, tpl, personOfStaff(db, s)));
     for (const date of dates) {
-      if (!occursOn(tpl, date)) continue;
+      if (!occursOn(tpl, date, openDays)) continue;
       const working = people.filter((s) => works(s, date));
       if (tpl.each && !tpl.staff_id) {
         for (const s of working) if (!have.has(`${tpl.id}|${date}|${s.id}`)) make(tpl, date, s.id);
@@ -150,17 +164,20 @@ function toldMoved(ctx, t, staff, from, to) {
 // with others (their role, position or team).
 function ownTask(ctx, id) {
   const t = ctx.db.get('Tasks', id);
-  const me = staffOfUser(ctx.db, ctx.user.id);
-  if (!t || !me || !isFor(ctx.db, t, me)) throw new AppError('NOT_FOUND');
+  const me = personOf(ctx);
+  if (!t || !isFor(ctx.db, t, me)) throw new AppError('NOT_FOUND');
   return { t, me };
 }
+
+// Whose a shared task becomes when someone starts or does it.
+const takenBy = (me) => (me.staff ? { staff_id: me.staff.id, user_id: '' } : { staff_id: '', user_id: me.user.id });
 
 // The person's own tasks (and their role's open ones): overdue, today, the
 // days ahead, and the last week done.
 function mine(ctx) {
   const { db } = ctx;
-  const me = staffOfUser(db, ctx.user.id);
-  if (!me) throw new AppError('NO_STAFF');
+  const me = personOf(ctx);
+  if (!me.staff && ctx.level < 3) throw new AppError('NO_STAFF');
   const now = today(db);
   const ahead = addDays(now, setting(db, 'tasks.days_ahead'));
   const week = addDays(now, -7);
@@ -202,6 +219,9 @@ function activeStaff(db, id) {
   return staff;
 }
 
+// Whether a task done waits to be checked: as given, else the setting.
+const needsCheck = (db, input) => (input.needs_check === null || input.needs_check === undefined ? setting(db, 'tasks.check_default') : input.needs_check);
+
 // The checklist (each item with an id) and the evidence asked for.
 function doing(input) {
   return {
@@ -234,23 +254,79 @@ function missing(t, answers, note) {
 }
 
 // A photo for a task the person may do: before, after, a receipt, or a
-// checklist item's. A new one replaces the slot's earlier one.
+// checklist item's; up to PHOTOS_PER_SLOT in each, any of them removable
+// until the task is done.
+const PHOTOS_PER_SLOT = 5;
+
 function attach(ctx, input) {
   const { db } = ctx;
   const { t } = ownTask(ctx, input.id);
   if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
   const slots = ['before', 'after', 'receipt', ...(t.checklist || []).filter((c) => c.type === 'photo').map((c) => c.id)];
   if (!slots.includes(input.slot)) throw fieldError('slot', 'val.choice');
+  if ((t.files || []).filter((f) => f.slot === input.slot).length >= PHOTOS_PER_SLOT) throw fieldError('slot', 'val.max', { max: PHOTOS_PER_SLOT });
   const file = storeFile(ctx, input, 'tasks', [t.id]);
-  db.update('Tasks', t, { files: [...(t.files || []).filter((f) => f.slot !== input.slot), { slot: input.slot, file_id: file.id }] });
+  db.update('Tasks', t, { files: [...(t.files || []), { slot: input.slot, file_id: file.id }] });
   return saved(t.id, { file_id: file.id });
 }
 
+function removePhoto(ctx, { id, file_id: fileId }) {
+  const { db } = ctx;
+  const { t } = ownTask(ctx, id);
+  if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
+  if (!(t.files || []).some((f) => f.file_id === fileId)) throw new AppError('NOT_FOUND');
+  db.update('Tasks', t, { files: t.files.filter((f) => f.file_id !== fileId) });
+  db.update('Files', db.get('Files', fileId), { status: 'removed' });
+  return saved(t.id);
+}
+
+// Pictures or files showing what to do, on a task or a repeating task (its
+// tasks get a copy of the list), added by someone who manages tasks.
+const GUIDES = 3;
+
+function guideRow(db, input) {
+  const table = input.template_id ? 'Task_Templates' : 'Tasks';
+  const row = db.get(table, input.template_id || input.id);
+  if (!row) throw new AppError('NOT_FOUND');
+  return { table, row };
+}
+
+// A repeating task's open tasks follow its pictures.
+function setGuide(db, table, row, guide) {
+  db.update(table, row, { guide });
+  if (table !== 'Task_Templates') return;
+  for (const t of db.all('Tasks').filter((x) => x.template_id === row.id && x.status === 'open')) db.update('Tasks', t, { guide });
+}
+
+function addGuide(ctx, input) {
+  const { db } = ctx;
+  const { table, row } = guideRow(db, input);
+  if ((row.guide || []).length >= GUIDES) throw fieldError('data', 'val.max', { max: GUIDES });
+  const file = storeFile(ctx, input, 'tasks', [row.id]);
+  setGuide(db, table, row, [...(row.guide || []), file.id]);
+  return saved(row.id, { file_id: file.id });
+}
+
+function removeGuide(ctx, input) {
+  const { db } = ctx;
+  const { table, row } = guideRow(db, input);
+  if (!(row.guide || []).includes(input.file_id)) throw new AppError('NOT_FOUND');
+  setGuide(db, table, row, row.guide.filter((f) => f !== input.file_id));
+  return saved(row.id);
+}
+
 // A person, a role, a position or a team: exactly one.
-function assignee(db, input) {
-  const given = ['staff_id', 'role', 'position', 'team_id'].filter((k) => input[k]);
+// Only an owner gives a task to an owner (by their sign-in, or the role).
+function assignee(ctx, input) {
+  const { db } = ctx;
+  const given = ['staff_id', 'user_id', 'role', 'position', 'team_id'].filter((k) => input[k]);
   if (given.length !== 1) throw fieldError('staff_id', 'val.required');
   if (input.staff_id) activeStaff(db, input.staff_id);
+  if (input.user_id || input.role === 'owner') {
+    if (ctx.level < 3) throw fieldError(input.user_id ? 'user_id' : 'role', 'val.owner_only');
+    const user = input.user_id ? db.get('Users', input.user_id) : null;
+    if (input.user_id && (!user || user.status !== 'active' || roleKey(user) !== 'owner')) throw fieldError('user_id', 'val.not_found');
+  }
   if (input.team_id) {
     const team = db.get('Teams', input.team_id);
     if (!team || team.status !== 'active') throw fieldError('team_id', 'val.not_found');
@@ -271,10 +347,10 @@ function workingDayFor(db, staff, date, p = planner(db)) {
 // flagged.
 function create(ctx, input) {
   const { db } = ctx;
-  const who = assignee(db, input);
+  const who = assignee(ctx, input);
   // A copy each: one task for every person it is for.
   if (input.each && !who.staff_id) {
-    const people = db.all('Staff').filter((s) => s.status === 'active' && isFor(db, who, s));
+    const people = db.all('Staff').filter((s) => s.status === 'active' && isFor(db, who, personOfStaff(db, s)));
     if (!people.length) throw fieldError('staff_id', 'val.nobody');
     const ids = people.map((s) => create(ctx, { ...input, ...whoFields(who, s.id), each: false }).record_id);
     return saved(ids[0], { count: ids.length });
@@ -289,7 +365,7 @@ function create(ctx, input) {
   }
   const row = newTask(db, {
     title: input.title, details: input.details || '', ...who, ...due, priority: input.priority || 'normal', due_time: input.due_time || '', link: input.link || '',
-    ...doing(input), created_by: ctx.user.id,
+    ...doing(input), needs_check: needsCheck(db, input), created_by: ctx.user.id,
   });
   if (row.moved_from) toldMoved(ctx, row, db.get('Staff', row.staff_id), row.moved_from, row.due_date);
   return saved(row.id, { due_date: row.due_date, moved_from: row.moved_from, move_flag: row.move_flag });
@@ -359,11 +435,13 @@ function complete(ctx, { id, note, answers: list, record_id: recordId }) {
       db.update('Files', file, { record_ids: [...new Set([...(file.record_ids || []), tied])] });
     }
   }
-  // Checked by someone more senior; a shareholder's own is final.
-  const status = roleKey(ctx.user) === 'owner' ? 'done' : 'to_check';
-  db.update('Tasks', db.get('Tasks', t.id), { staff_id: me.id, status, answers, note: note || '', done_at: db.nowIso, done_by: ctx.user.id });
+  // Checked by someone more senior when it needs checking; a shareholder's
+  // own is final.
+  const owner = roleKey(ctx.user) === 'owner';
+  const status = owner || t.needs_check === false ? 'done' : 'to_check';
+  db.update('Tasks', db.get('Tasks', t.id), { ...takenBy(me), status, answers, note: note || '', done_at: db.nowIso, done_by: ctx.user.id });
   // An owner's task is done at once: the owner who gave it is told.
-  if (status === 'done') tell(ctx, t.created_by, 'tasks', 'msg.task_done', { title: t.title, name: ctx.user.display_name }, '/tasks');
+  if (owner) tell(ctx, t.created_by, 'tasks', 'msg.task_done', { title: t.title, name: ctx.user.display_name }, '/tasks');
   return saved(t.id, { status });
 }
 
@@ -372,15 +450,26 @@ function notDone(ctx, { id, reason }) {
   const { t, me } = ownTask(ctx, id);
   if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
   db.setReason(reason);
-  db.update('Tasks', t, { staff_id: me.id, status: 'not_done', note: reason, done_at: db.nowIso, done_by: ctx.user.id });
+  db.update('Tasks', t, { ...takenBy(me), status: 'not_done', note: reason, done_at: db.nowIso, done_by: ctx.user.id });
+  return saved(t.id);
+}
+
+// Starting a task shows it in progress; a shared one becomes the person's,
+// so nobody else starts it.
+function start(ctx, { id }) {
+  const { db } = ctx;
+  const { t, me } = ownTask(ctx, id);
+  if (t.status !== 'open') throw new AppError('CONFLICT', { by: '' });
+  if (t.started_by && t.started_by !== ctx.user.id) throw new AppError('CONFLICT', { by: t.started_by });
+  const shared = !t.staff_id && !t.user_id;
+  db.update('Tasks', t, { ...(shared ? takenBy(me) : {}), started_at: db.nowIso, started_by: ctx.user.id });
   return saved(t.id);
 }
 
 // Whether the person may see a task: theirs, given by them, or anyone's
 // with tasks.view_all.
 export function maySeeTask(ctx, t) {
-  const me = staffOfUser(ctx.db, ctx.user.id);
-  return Boolean((me && isFor(ctx.db, t, me)) || t.created_by === ctx.user.id || ctx.can('tasks.view_all'));
+  return Boolean(isFor(ctx.db, t, personOf(ctx)) || t.created_by === ctx.user.id || ctx.can('tasks.view_all'));
 }
 
 function comment(ctx, { id, text }) {
@@ -427,8 +516,7 @@ function allow(ctx, { id, reason }) {
     if (level(roleKey(ctx.user)) <= level(t.role)) throw new AppError('FORBIDDEN');
   } else {
     // A position's or team's task: not by one of those it is for.
-    const me = staffOfUser(db, ctx.user.id);
-    if (!ctx.can('tasks.manage') || (me && isFor(db, t, me))) throw new AppError('FORBIDDEN');
+    if (!ctx.can('tasks.manage') || isFor(db, t, personOf(ctx))) throw new AppError('FORBIDDEN');
   }
   db.setReason(reason);
   db.update('Tasks', t, { override_reason: reason });
@@ -462,7 +550,8 @@ function templates(ctx) {
   const n = names(db);
   return {
     items: db.all('Task_Templates').sort((a, b) => a.title.localeCompare(b.title)).map((t) => ({
-      id: t.id, version: t.version, title: t.title, details: t.details, staff_id: t.staff_id, staff_name: n.get(t.staff_id) || '', role: t.role,
+      id: t.id, version: t.version, title: t.title, details: t.details, staff_id: t.staff_id, user_id: t.user_id,
+      staff_name: n.get(t.staff_id) || n.get(t.user_id) || '', role: t.role, needs_check: t.needs_check !== false, guide: t.guide || [],
       position: t.position, team_id: t.team_id, team: teamName(db, t), each: t.each, priority: t.priority || 'normal',
       checklist: t.checklist || [], evidence: t.evidence || {},
       repeat: t.repeat, every: t.every, days: t.days || [], day_of_month: t.day_of_month, dates: t.dates || [], due_time: t.due_time, link: t.link,
@@ -474,20 +563,21 @@ function templates(ctx) {
 
 function saveTemplate(ctx, input) {
   const { db } = ctx;
-  const who = assignee(db, input);
+  const who = assignee(ctx, input);
   checkLink(input.link);
   const days = [...new Set(input.days.map((d) => d.day))].sort();
   const dates = [...new Set((input.dates || []).map((d) => d.date))].sort();
-  const weekly = input.repeat === 'weekly' || input.repeat === 'fortnightly';
+  const weekly = ['weekly', 'fortnightly', 'every_n_weeks'].includes(input.repeat);
   const monthly = input.repeat === 'monthly' || input.repeat === 'every_n_months';
-  const every = input.repeat === 'every_n_days' || input.repeat === 'every_n_months';
+  const every = ['every_n_days', 'every_n_weeks', 'every_n_months'].includes(input.repeat);
   if (weekly && !days.length) throw fieldError('days', 'val.required');
   if (monthly && !input.day_of_month) throw fieldError('day_of_month', 'val.required');
   if (every && !input.every) throw fieldError('every', 'val.required');
   if (input.repeat === 'dates' && !dates.length) throw fieldError('dates', 'val.required');
   if (input.end_date && input.end_date < input.start_date) throw fieldError('end_date', 'val.date_order');
   const fields = {
-    title: input.title, details: input.details || '', ...who, each: Boolean(input.each) && !who.staff_id, priority: input.priority || 'normal', ...doing(input),
+    title: input.title, details: input.details || '', ...who, each: Boolean(input.each) && !who.staff_id && !who.user_id, priority: input.priority || 'normal', ...doing(input),
+    needs_check: needsCheck(db, input),
     repeat: input.repeat, every: every ? input.every : null, days: weekly ? days : [], day_of_month: monthly ? input.day_of_month : null,
     dates: input.repeat === 'dates' ? dates : [], due_time: input.due_time || '', link: input.link || '',
     start_date: input.start_date, end_date: input.end_date || '', status: input.status,
@@ -502,7 +592,7 @@ function saveTemplate(ctx, input) {
     // or ended template's future tasks are skipped.
     for (const t of db.all('Tasks').filter((x) => x.template_id === id && x.status === 'open' && x.due_date >= today(db))) {
       if (input.status !== 'active') db.update('Tasks', t, { status: 'skipped', skip_reason: input.status });
-      else if (!t.each_of && ['staff_id', 'role', 'position', 'team_id'].some((k) => t[k] !== who[k])) db.update('Tasks', t, who);
+      else if (!t.each_of && ['staff_id', 'user_id', 'role', 'position', 'team_id'].some((k) => t[k] !== who[k])) db.update('Tasks', t, who);
     }
   }
   makeTasks(db);
@@ -514,6 +604,8 @@ function pickLists(db) {
   const active = db.all('Staff').filter((s) => s.status === 'active');
   return {
     staff: active.map((s) => ({ id: s.id, name: s.name })),
+    check_default: setting(db, 'tasks.check_default'),
+    owners: db.all('Users').filter((u) => u.status === 'active' && roleKey(u) === 'owner').map((u) => ({ id: u.id, name: u.display_name })),
     positions: [...new Set(active.map((s) => s.position).filter(Boolean))].sort(),
     teams: db.all('Teams').map((t) => ({ id: t.id, version: t.version, name: t.name, members: t.member_ids, status: t.status })),
   };
@@ -547,6 +639,10 @@ export const TASK_HANDLERS = {
   'tasks.create': create,
   'tasks.complete': complete,
   'tasks.attach': attach,
+  'tasks.photo.remove': removePhoto,
+  'tasks.guide.add': addGuide,
+  'tasks.guide.remove': removeGuide,
+  'tasks.start': start,
   'tasks.record': linkRecord,
   'reports.printed': reportPrinted,
   'tasks.records': taskRecords,

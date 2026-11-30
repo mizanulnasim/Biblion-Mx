@@ -504,3 +504,12 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .notify-item .notify-text { flex: 1 1 16rem; }
 .checks { display: flex; flex-direction: column; gap: var(--space-1); }
 .check-item [data-act="tick"] { align-self: flex-start; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.link-btn:hover strong { text-decoration: underline; }
+.thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.thumb { padding: 0; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-2); width: 88px; height: 88px; overflow: hidden; cursor: zoom-in; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-slot { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-2) 0; }
+.photo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.guide { display: inline-flex; flex-direction: column; gap: var(--space-1); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

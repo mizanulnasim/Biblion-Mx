@@ -47,6 +47,12 @@ export const SETTINGS = Object.freeze({
   'shop.address': { area: 'shop', kind: 'long', max: 300, start: 'House# 1/2, Block# A (Ja), Avenue# 5, Section# 6, Mirpur, Dhaka 1216', label: 'shop.address' },
   'shop.phone': { area: 'shop', kind: 'text', max: 40, start: '+880 1339-697905', label: 'shop.phone' },
   'shop.email': { area: 'shop', kind: 'email', start: 'biblion.bacc@gmail.com', label: 'shop.email' },
+  // The days the shop is open (0 Sunday … 6 Saturday): repeating tasks set
+  // to "weekdays" fall on these.
+  'org.open_days': {
+    area: 'shop', kind: 'set', start: ['0', '1', '2', '3', '4', '5', '6'], label: 'set.org.open_days',
+    choices: { 6: 'date.wd.sat', 0: 'date.wd.sun', 1: 'date.wd.mon', 2: 'date.wd.tue', 3: 'date.wd.wed', 4: 'date.wd.thu', 5: 'date.wd.fri' },
+  },
   'staff.number_prefix': { area: 'shop', kind: 'text', max: 6, required: true, start: 'BIB', label: 'shop.number_prefix', help: 'shop.number_help' },
   'staff.number_digits': { area: 'shop', kind: 'int', min: 1, max: 8, required: true, start: 4, label: 'shop.number_digits' },
   'staff.self_edit': { area: 'shop', kind: 'bool', personal: true, start: true, label: 'shop.self_edit', help: 'shop.self_edit_help' },
@@ -184,6 +190,8 @@ export const SETTINGS = Object.freeze({
 
   // ---- Repeating tasks are made this many days ahead (besides today).
   'tasks.days_ahead': { area: 'tasks', kind: 'int', min: 0, max: 14, required: true, start: 1, label: 'set.tasks.days_ahead' },
+  // Whether a new task waits to be checked once done (set on each task).
+  'tasks.check_default': { area: 'tasks', kind: 'bool', start: true, label: 'set.tasks.check_default', help: 'set.tasks.check_default.help' },
 
   // ---- Reading documents: the optional Gemini key reads a receipt or bill
   // when the free reading left something unsure ('hard'), every one, or none.
