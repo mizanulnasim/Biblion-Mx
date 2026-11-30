@@ -43,5 +43,9 @@
   "msg.task_done": "{name} \"{title}\" শেষ করেছেন।",
   "msg.order_arrived": "{customer}-এর জন্য {title} এসেছে (অর্ডার {number})। নিতে আসতে ফোন করুন।",
   "msg.flag_looked": "আপনার চিহ্নিত {amount}-এর {kind} {name} দেখেছেন।",
-  "mail.made_final": "{name} চূড়ান্ত করেছেন: {kind}, {amount}"
+  "mail.made_final": "{name} চূড়ান্ত করেছেন: {kind}, {amount}",
+  "msg.task_due": "আপনার কাজ “{title}” {date} {time}-এ করার কথা।",
+  "msg.task_due_day": "আপনার কাজ “{title}” {date}-এ করার কথা।",
+  "msg.task_late": "আপনার কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।",
+  "msg.task_late_given": "আপনার দেওয়া কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।"
 }

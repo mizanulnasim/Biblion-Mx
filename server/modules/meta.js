@@ -46,10 +46,15 @@ function saveSettings(ctx, input) {
   return saved(user.id, metaFor(user, ctx.db));
 }
 
-// Email on or off, and the address.
-function saveNotify(ctx, { email, enabled }) {
+// Email on or off and the address, the muted parts of the app, and how
+// many hours before a task is due to be reminded (left as they are when
+// not given).
+function saveNotify(ctx, { email, enabled, muted, remind_hours: hours }) {
   if (enabled && !email) throw new AppError('VALIDATION', {}, { email: { code: 'val.required', params: {} } });
-  const user = ctx.db.update('Users', ctx.user, { settings: { ...(ctx.user.settings || {}), 'notify.email': email || '', 'notify.email_enabled': enabled } });
+  const mine = { 'notify.email': email || '', 'notify.email_enabled': enabled };
+  if (muted) mine['notify.muted'] = muted;
+  if (hours !== null) mine['tasks.remind_hours'] = hours;
+  const user = ctx.db.update('Users', ctx.user, { settings: { ...(ctx.user.settings || {}), ...mine } });
   return saved(user.id, metaFor(user, ctx.db));
 }
 

@@ -1,7 +1,8 @@
 // Home: a greeting, what waits for this person (entries to approve, their
 // own entries waiting for a shareholder, anything saved on this phone), and
 // their shortcuts. People with a staff record punch in and out here, and
-// managers see attendance checks waiting for them.
+// managers see attendance checks waiting for them. Each person can hide
+// parts of it, and the punch buttons, in My settings.
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
@@ -48,11 +49,18 @@ function notificationsView(list) {
   return html`<ul class="notify-list">${list.map((n) => notificationItem(n, html`<button type="button" class="btn btn-small" data-act="dismiss" data-id="${n.id}">${t('msg.dismiss')}</button>`))}</ul>`;
 }
 
-function attendanceView(att) {
+// shows(part): whether the person keeps that part of Home (My settings).
+function attendanceView(att, shows, punch) {
   if (!att) return '';
   if (att.error) return errorBox(att.error);
-  return html`${notificationsView(att.notifications)}${att.staff && att.day ? punchCard(att) : ''}
-    ${att.checks ? html`<a class="notice notice-warn" href="#/attendance">${icon('clock')}<span>${t('home.attendance_checks', { count: att.checks })}</span></a>` : ''}
+  return html`${shows('notifications') ? notificationsView(att.notifications) : ''}${punch && att.staff && att.day ? punchCard(att) : ''}
+    ${shows('waiting') ? waitingNotices(att) : ''}
+    ${shows('start') && att.start ? html`<a class="notice" href="#/start">${icon('check')}<span>${t('home.start_left', { count: att.start })}</span></a>` : ''}`;
+}
+
+// What waits for the person in the people, books and shareholder parts.
+function waitingNotices(att) {
+  return html`${att.checks ? html`<a class="notice notice-warn" href="#/attendance">${icon('clock')}<span>${t('home.attendance_checks', { count: att.checks })}</span></a>` : ''}
     ${att.rota ? html`<a class="notice notice-warn" href="#/rota">${icon('daily')}<span>${t('home.rota_waiting', { count: att.rota })}</span></a>` : ''}
     ${att.leave ? html`<a class="notice notice-warn" href="#/leave">${icon('badge')}<span>${t('home.leave_waiting', { count: att.leave })}</span></a>` : ''}
     ${att.tasks ? html`<a class="notice notice-warn" href="#/tasks">${icon('check')}<span>${t('home.tasks_to_check', { count: att.tasks })}</span></a>` : ''}
@@ -66,7 +74,6 @@ function attendanceView(att) {
     return can('acc.view_all') ? html`<a class="notice notice-warn" href="#/reports?report=tracker">${text}</a>` : html`<p class="notice notice-warn">${text}</p>`;
   })}
     ${att.profit_overdue ? html`<a class="notice notice-warn" href="#/shareholders">${icon('money')}<span>${t('home.profit_overdue', { amount: money(att.profit_overdue) })}</span></a>` : ''}
-    ${att.start ? html`<a class="notice" href="#/start">${icon('check')}<span>${t('home.start_left', { count: att.start })}</span></a>` : ''}
     ${att.docs ? html`
       ${att.docs.pinned.map((d) => html`<a class="notice ${d.read ? '' : 'notice-warn'}" href="#/notices">${icon('log')}<span><strong>${d.title}</strong></span></a>`)}
       ${att.docs.unread ? html`<a class="notice" href="#/notices">${icon('log')}<span>${t('home.unread', { count: att.docs.unread })}</span></a>` : ''}
@@ -86,26 +93,27 @@ function tasksView(tasks) {
 function view(state, home, att, tasks) {
   const now = Date.now();
   const shortcuts = NAV.filter((item) => item.path !== '/' && (!item.perm || can(item.perm)));
+  const shows = (part) => !(state.meta.settings['home.hidden'] || []).includes(part);
   return html`
     <section class="hero">
       <p class="hero-date">${dateShort(new Date(now).toISOString())}</p>
       <h2 class="hero-title">${t(GREETINGS[partOfDay(now)], { name: state.meta.user.display_name })}</h2>
     </section>
-    ${attendanceView(att)}
-    ${tasksView(tasks)}
-    ${waitingView(home)}
+    ${attendanceView(att, shows, state.meta.settings['attendance.home_controls'] !== false)}
+    ${shows('tasks') ? tasksView(tasks) : ''}
+    ${shows('waiting') ? waitingView(home) : ''}
     ${state.queued || state.attention ? html`
       <a class="notice ${state.attention ? 'notice-warn' : ''}" href="#/saved">
         ${icon('phone')}
         <span>${state.attention ? t('home.saved_attention', { count: state.attention }) : t('home.saved_waiting', { count: state.queued })}</span>
       </a>` : ''}
-    ${NAV_GROUPS.map((g) => {
+    ${shows('shortcuts') ? NAV_GROUPS.map((g) => {
       const mine = shortcuts.filter((item) => item.group === g.id);
       return mine.length ? html`<h3 class="section-title">${t(g.label)}</h3>
         <ul class="tiles">${mine.map((item) => html`
           <li><a class="tile" href="#${item.path}">${icon(item.icon)}<span class="tile-title">${t(item.title)}</span><span class="tile-text">${t(item.hint)}</span></a></li>`)}
         </ul>` : '';
-    })}`;
+    }) : ''}`;
 }
 
 export const homePage = {

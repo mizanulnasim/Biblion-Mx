@@ -43,5 +43,9 @@
   "msg.task_done": "{name} finished \"{title}\".",
   "msg.order_arrived": "{title} has arrived for {customer} (order {number}). Call them to collect it.",
   "msg.flag_looked": "{name} looked at the {kind} of {amount} you flagged.",
-  "mail.made_final": "{name} made final: {kind}, {amount}"
+  "mail.made_final": "{name} made final: {kind}, {amount}",
+  "msg.task_due": "Your task “{title}” is due {date} at {time}.",
+  "msg.task_due_day": "Your task “{title}” is due {date}.",
+  "msg.task_late": "Your task “{title}” was due {date} and isn't done yet.",
+  "msg.task_late_given": "The task “{title}” you gave was due {date} and isn't done yet."
 }

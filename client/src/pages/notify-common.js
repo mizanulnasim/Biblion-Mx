@@ -3,6 +3,7 @@
 
 import { html } from '../ui/html.js';
 import { t } from '../core/i18n.js';
+import { chip } from '../ui/feedback.js';
 import { dateShort, dateShortTime, monthLabel, money } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 
@@ -27,7 +28,7 @@ function messageText(text) {
 export function notificationItem(n, actions) {
   const words = messageText(n.text);
   return html`<li class="notify-item ${n.read ? '' : 'is-unread'}">
-    <span class="notify-text">${n.link ? html`<a href="#${n.link}" data-act="seen" data-id="${n.id}">${words}</a>` : words}
+    <span class="notify-text">${n.priority === 'urgent' ? html`${chip(t('ntf.urgent'), 'danger')} ` : ''}${n.link ? html`<a href="#${n.link}" data-act="seen" data-id="${n.id}">${words}</a>` : words}
       <span class="muted"> · ${dateShortTime(n.at)}</span>
       ${n.done ? html`<span class="muted"> · ${messageText(n.done)}</span>` : ''}</span>
     ${actions}

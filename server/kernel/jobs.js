@@ -5,10 +5,11 @@
 
 import { isInitialized, openDb } from '../store/db.js';
 import { withLock } from '../platform.js';
+import { alertOwners } from './notify.js';
 import { bumpArea } from './areas.js';
 import { useCustomRoles } from '../../shared/schema/permissions.js';
 import { autoRequisitions } from '../modules/requisitions.js';
-import { makeTasks, recheckTasks } from '../modules/tasks.js';
+import { makeTasks, recheckTasks, remindTasks } from '../modules/tasks.js';
 import { syncSalaries } from '../modules/payroll.js';
 import { dailyEmail } from '../modules/daily-email.js';
 import { emailNotifications, remindWaiting } from '../modules/notifications.js';
@@ -17,6 +18,7 @@ const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'tasks', area: 'hr', run: makeTasks },
   { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
+  { id: 'tasks_remind', area: 'core', run: remindTasks },
   { id: 'salaries', area: 'hr', run: syncSalaries },
   { id: 'daily_email', area: 'core', run: dailyEmail },
   { id: 'remind_waiting', area: 'core', run: remindWaiting },
@@ -27,14 +29,27 @@ export function runJobs() {
   if (!isInitialized()) return {};
   const done = withLock(() => {
     const results = {};
-    for (const job of JOBS) {
+    const open = (id) => {
       const db = openDb(new Date());
       useCustomRoles(db.all('Roles'));
       db.setActor({ id: 'SYSTEM', display_name: 'Biblion' });
-      db.setContext({ action: `job.${job.id}`, op_id: '' });
-      results[job.id] = job.run(db);
-      db.flush();
-      if (results[job.id]) bumpArea(job.area);
+      db.setContext({ action: `job.${id}`, op_id: '' });
+      return db;
+    };
+    for (const job of JOBS) {
+      // A job that fails changes nothing, and shareholders are alerted once
+      // a day; the other jobs still run.
+      try {
+        const db = open(job.id);
+        results[job.id] = job.run(db);
+        db.flush();
+        if (results[job.id]) bumpArea(job.area);
+      } catch (err) {
+        const db = open('alert');
+        alertOwners(db, { key: `job:${job.id}:${db.nowIso.slice(0, 10)}`, id: 'ntf.job_failed', params: { job: job.id, error: String(err && err.message || err).slice(0, 200) } });
+        db.flush();
+        results[job.id] = 'failed';
+      }
     }
     return results;
   });

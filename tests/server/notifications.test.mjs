@@ -132,3 +132,58 @@ test('an entry waiting longer than the set days is reminded to shareholders once
   s.server.job();
   assert.equal(count(), 1);
 });
+
+test('a muted part makes no notifications, but what waits for the person still arrives', () => {
+  const s = team();
+  assert.equal(s.call(s.staff, 'me.notify', { email: null, enabled: false, muted: ['hr'], remind_hours: 24 }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'me.notify', { email: null, enabled: false, muted: ['hr'], remind_hours: 24 }).data.status, 'saved');
+  const from = plus(today(), 20);
+  const id = s.call(s.staff, 'leave.apply', { kind: 'unpaid', from, to: from, reason: 'Exam' }).data.record_id;
+  assert.equal(approvals(s, s.manager).length, 1);
+  s.call(s.manager, 'leave.decide', { id, decision: 'reject', note: 'Busy' });
+  assert.deepEqual(messages(s, s.staff), []);
+  assert.equal(s.call(s.staff, 'me.notify', { email: null, enabled: false, muted: ['nope'], remind_hours: 24 }).data.error.fields.muted.code, 'val.choice');
+});
+
+test('a task is reminded the chosen hours before it is due; a late one tells the doer and the giver', () => {
+  const s = team();
+  const local = (ms) => new Date(ms + 6 * 3600000).toISOString();
+  const soon = local(Date.now() + 3 * 3600000);
+  const id = s.call(s.manager, 'tasks.create', { title: 'Dust the shelves', staff_id: s.ids.sumi, due_date: soon.slice(0, 10), due_time: soon.slice(11, 16) }).data.record_id;
+  const told = (who, key) => messages(s, who).filter((m) => m.text.t === key);
+  // Two hours ahead is too early to be reminded.
+  s.call(s.staff, 'me.notify', { email: null, enabled: false, remind_hours: 2 });
+  s.server.job();
+  assert.equal(told(s.staff, 'msg.task_due').length, 0);
+  s.call(s.staff, 'me.notify', { email: null, enabled: false, muted: [], remind_hours: 24 });
+  s.server.job();
+  s.server.job();
+  assert.deepEqual(told(s.staff, 'msg.task_due').map((m) => m.text.p.title), ['Dust the shelves']);
+  // Done: the reminder closes.
+  s.call(s.staff, 'tasks.complete', { id });
+  s.server.job();
+  assert.equal(s.call(s.staff, 'notify.list', {}).data.items.find((n) => n.text.t === 'msg.task_due').done.t, 'ntf.done');
+  // Late: the doer and the manager who gave it.
+  const late = local(Date.now() - 3600000);
+  s.call(s.manager, 'tasks.create', { title: 'Wipe the counter', staff_id: s.ids.sumi, due_date: late.slice(0, 10), due_time: late.slice(11, 16) });
+  s.server.job();
+  assert.deepEqual(told(s.staff, 'msg.task_late').map((m) => m.text.p.title), ['Wipe the counter']);
+  assert.deepEqual(told(s.manager, 'msg.task_late_given').map((m) => m.text.p.title), ['Wipe the counter']);
+});
+
+test('a task allowed without its record alerts shareholders, urgently and by email to the alert address', () => {
+  const s = team();
+  s.call(s.owner, 'settings.shop.save', { ...Object.fromEntries(s.call(s.owner, 'settings.view').data.areas.shop.map((i) => [i.key, i.value === '' ? null : i.value])), 'notify.owner_email': 'alerts@example.com' });
+  const id = s.call(s.manager, 'tasks.create', { title: 'Count the café', staff_id: s.ids.sumi, due_date: today(), link: 'page:cafe_count' }).data.record_id;
+  s.call(s.manager, 'tasks.allow', { id, reason: 'The scale was broken' });
+  const [alert] = s.call(s.owner, 'notify.list', {}).data.items.filter((n) => n.text.t === 'ntf.task_override');
+  assert.deepEqual([alert.priority, alert.area, alert.text.p.reason], ['urgent', 'core', 'The scale was broken']);
+  const mail = s.state.mails.find((m) => m.to === 'alerts@example.com');
+  assert.match(mail.body, /Manager allowed “Count the café” to be done without its record/);
+});
+
+test('Home parts hidden and the punch buttons are kept with the person', () => {
+  const s = team();
+  const meta = s.call(s.staff, 'me.settings', { 'home.hidden': ['shortcuts', 'tasks'], 'attendance.home_controls': false }).data.data;
+  assert.deepEqual([meta.settings['home.hidden'], meta.settings['attendance.home_controls'], meta.settings.lang], [['tasks', 'shortcuts'], false, 'en']);
+});

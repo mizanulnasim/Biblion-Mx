@@ -28,5 +28,22 @@
   "ntf.more": "Load more",
   "me.notify_staff_help": "New notifications are emailed once an hour, while they are unread.",
   "ntf.money_flagged": "{name} flagged a {kind} of {amount} for you: {reason}",
-  "ntf.money_still_waiting": "A {kind} of {amount} has waited {days, plural, one {# day} other {# days}} for a shareholder"
+  "ntf.money_still_waiting": "A {kind} of {amount} has waited {days, plural, one {# day} other {# days}} for a shareholder",
+  "ntf.area.core": "System",
+  "ntf.alert_subject": "Biblion: urgent alert",
+  "ntf.job_failed": "The hourly job “{job}” failed and changed nothing: {error}",
+  "ntf.task_override": "{name} allowed “{title}” to be done without its record: {reason}",
+  "ntf.urgent": "Urgent",
+  "me.notify_muted": "Don't notify me about",
+  "me.notify_muted_help": "What waits for you and urgent alerts always arrive.",
+  "me.remind_hours": "Remind me before a task is due (hours)",
+  "me.remind_hours_help": "0 for no reminders. Late tasks are always told.",
+  "me.home": "Home",
+  "me.home_hidden": "Hide on Home",
+  "me.home_controls": "Punch in and out on Home",
+  "home.part.notifications": "Notifications",
+  "home.part.tasks": "My tasks",
+  "home.part.waiting": "What waits for me",
+  "home.part.start": "Getting started",
+  "home.part.shortcuts": "Shortcuts"
 }

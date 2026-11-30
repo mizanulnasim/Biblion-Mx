@@ -56,6 +56,8 @@ export const SETTINGS = Object.freeze({
   'staff.number_prefix': { area: 'shop', kind: 'text', max: 6, required: true, start: 'BIB', label: 'shop.number_prefix', help: 'shop.number_help' },
   'staff.number_digits': { area: 'shop', kind: 'int', min: 1, max: 8, required: true, start: 4, label: 'shop.number_digits' },
   'staff.self_edit': { area: 'shop', kind: 'bool', personal: true, start: true, label: 'shop.self_edit', help: 'shop.self_edit_help' },
+  // Urgent system alerts (a job that failed, an override) by email at once.
+  'notify.owner_email': { area: 'shop', kind: 'email', start: '', label: 'set.notify.owner_email', help: 'set.notify.owner_email.help' },
 
   // ---- Money approvals: a manager's entry above the limit waits for a
   // shareholder; each kind is final for a manager or a shareholder confirms,
@@ -224,6 +226,14 @@ export const SETTINGS = Object.freeze({
   // hour, and for shareholders the daily warnings and the month's reports.
   'notify.email_enabled': { kind: 'bool', personal: true, start: false },
   'notify.email': { kind: 'email', personal: true, start: '' },
+  // Parts of the app whose notifications are not made (what waits for the
+  // person and urgent alerts always arrive).
+  'notify.muted': { kind: 'set', personal: true, start: [], choices: { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks' } },
+  // Hours before a task is due to be reminded (0: never).
+  'tasks.remind_hours': { kind: 'int', personal: true, min: 0, max: 168, start: 24 },
+  // Home: the sections a person hides, and the punch buttons.
+  'home.hidden': { kind: 'set', personal: true, start: [], choices: { notifications: 'home.part.notifications', tasks: 'home.part.tasks', waiting: 'home.part.waiting', start: 'home.part.start', shortcuts: 'home.part.shortcuts' } },
+  'attendance.home_controls': { kind: 'bool', personal: true, start: true },
 
   // ---- Changed on their own pages ----
   // Performance reviews: what each person is scored on (1–5), and whether

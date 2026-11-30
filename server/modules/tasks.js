@@ -23,7 +23,7 @@ import { setting } from '../kernel/settings.js';
 import { planner } from './rota.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 import { storeFile } from './files.js';
-import { tell } from '../kernel/notify.js';
+import { alertOwners, notify, tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { alreadyDecided } from '../kernel/decided.js';
 
@@ -182,6 +182,42 @@ export function recheckTasks(db) {
     }
   }
   return changed;
+}
+
+// The hourly job: each person a task is for is reminded the hours before it
+// is due that they chose (tasks.remind_hours; 0 for never). Once it is late
+// (within the last week, so an old backlog doesn't flood anyone) they and
+// whoever gave it are told. Both close once it isn't open.
+export function remindTasks(db) {
+  const now = db.now.getTime();
+  const notes = db.all('Notifications').filter((n) => !n.done && /^task_(due|late):/.test(n.key));
+  for (const n of notes) {
+    const t = db.get('Tasks', n.key.split(':')[1]);
+    if (!t || t.status !== 'open') db.update('Notifications', n, { done: { t: 'ntf.done', p: {} }, read_at: n.read_at || db.nowIso });
+  }
+  const people = db.all('Users').filter((u) => u.status === 'active').map((user) => ({ user, staff: staffOfUser(db, user.id) }));
+  let sent = 0;
+  const weekAgo = addDays(today(db), -7);
+  for (const t of db.all('Tasks').filter((x) => x.status === 'open' && x.due_date >= weekAgo)) {
+    const due = Date.parse(`${t.due_date}T${t.due_time || '23:59'}:00+06:00`);
+    const doers = people.filter((p) => isFor(db, t, p)).map((p) => p.user);
+    const when = { date: { d: t.due_date }, time: t.due_time };
+    const say = (user, kind, id) => {
+      notify(db, user.id, { area: 'tasks', key: `task_${kind}:${t.id}`, text: { t: id, p: { title: t.title, ...when } }, link: '/tasks' });
+      sent++;
+    };
+    if (now > due) {
+      for (const user of doers) say(user, 'late', 'msg.task_late');
+      const giver = db.get('Users', t.created_by);
+      if (giver && giver.status === 'active' && !doers.includes(giver)) say(giver, 'late', 'msg.task_late_given');
+      continue;
+    }
+    for (const user of doers) {
+      const hours = setting(db, 'tasks.remind_hours', user);
+      if (hours && now >= due - hours * 3600000) say(user, 'due', t.due_time ? 'msg.task_due' : 'msg.task_due_day');
+    }
+  }
+  return sent;
 }
 
 // The doer and the giver are told when a task moves to an earlier day.
@@ -555,6 +591,8 @@ function allow(ctx, { id, reason }) {
   }
   db.setReason(reason);
   db.update('Tasks', t, { override_reason: reason });
+  // Shareholders are alerted when someone else allows it.
+  if (ctx.level < 3) alertOwners(db, { key: `override:${t.id}`, id: 'ntf.task_override', params: { title: t.title, name: ctx.user.display_name, reason }, link: '/tasks' });
   return saved(t.id);
 }
 

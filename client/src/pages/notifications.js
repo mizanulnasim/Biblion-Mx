@@ -14,7 +14,7 @@ import { dateShort } from '../core/format.js';
 import { NOTIFY_AREAS } from '../../../shared/contract/actions.js';
 import { notificationItem } from './notify-common.js';
 
-const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks' };
+const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks', core: 'ntf.area.core' };
 const SEARCH_WAIT_MS = 300;
 
 // The day a notification came, in Bangladesh.

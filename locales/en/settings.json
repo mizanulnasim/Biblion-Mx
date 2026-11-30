@@ -45,5 +45,7 @@
   "set.tasks.check_default": "New tasks need checking when done",
   "set.tasks.check_default.help": "Can be changed on each task. A task that doesn't need checking is complete when marked done.",
   "val.owner_only": "Only an owner can give a task to an owner.",
-  "set.approve.waiting_days": "Remind about entries waiting longer than (days)"
+  "set.approve.waiting_days": "Remind about entries waiting longer than (days)",
+  "set.notify.owner_email": "Owner alert address",
+  "set.notify.owner_email.help": "Urgent alerts (a failed hourly job, an override) are emailed here at once. Leave empty for none."
 }

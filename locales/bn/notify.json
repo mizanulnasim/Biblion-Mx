@@ -28,5 +28,22 @@
   "ntf.more": "আরও দেখুন",
   "me.notify_staff_help": "না-পড়া নতুন নোটিফিকেশন ঘণ্টায় একবার ইমেইলে যায়।",
   "ntf.money_flagged": "{name} আপনার জন্য {amount}-এর একটি {kind} চিহ্নিত করেছেন: {reason}",
-  "ntf.money_still_waiting": "{amount}-এর একটি {kind} {days, plural, one {#} other {#}} দিন ধরে শেয়ারহোল্ডারের অপেক্ষায়"
+  "ntf.money_still_waiting": "{amount}-এর একটি {kind} {days, plural, one {#} other {#}} দিন ধরে শেয়ারহোল্ডারের অপেক্ষায়",
+  "ntf.area.core": "সিস্টেম",
+  "ntf.alert_subject": "বিবলিওন: জরুরি সতর্কতা",
+  "ntf.job_failed": "ঘণ্টার কাজ “{job}” ব্যর্থ হয়েছে, কিছু বদলায়নি: {error}",
+  "ntf.task_override": "{name} “{title}” রেকর্ড ছাড়াই শেষ করার অনুমতি দিয়েছেন: {reason}",
+  "ntf.urgent": "জরুরি",
+  "me.notify_muted": "এগুলোর নোটিফিকেশন চাই না",
+  "me.notify_muted_help": "আপনার জন্য অপেক্ষমাণ বিষয় আর জরুরি সতর্কতা সবসময় আসবে।",
+  "me.remind_hours": "কাজের সময়ের কত ঘণ্টা আগে মনে করাবে",
+  "me.remind_hours_help": "০ দিলে মনে করাবে না। দেরি হওয়া কাজ সবসময় জানানো হয়।",
+  "me.home": "হোম",
+  "me.home_hidden": "হোমে লুকান",
+  "me.home_controls": "হোম থেকে পাঞ্চ ইন ও আউট",
+  "home.part.notifications": "নোটিফিকেশন",
+  "home.part.tasks": "আমার কাজ",
+  "home.part.waiting": "আমার জন্য অপেক্ষমাণ",
+  "home.part.start": "শুরু করা",
+  "home.part.shortcuts": "শর্টকাট"
 }

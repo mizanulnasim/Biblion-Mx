@@ -18,10 +18,10 @@ import { PUNCH_TYPES } from '../hr/attendance.js';
 import { PRIORITIES, REPEATS, TASK_ROLES } from '../tasks/tasks.js';
 import { REPORTS } from '../reports/reports.js';
 import { LISTS, listSchema } from '../lists/lists.js';
-import { PERSONAL_KEYS, SETTINGS, SETTING_AREAS, areaSchema } from '../schema/settings.js';
+import { PERSONAL_KEYS, SETTINGS, SETTING_AREAS, areaSchema, settingRule } from '../schema/settings.js';
 
 // The parts of the app a notification belongs to.
-export const NOTIFY_AREAS = Object.freeze(['accounts', 'books', 'cafe', 'hr', 'tasks']);
+export const NOTIFY_AREAS = Object.freeze(['accounts', 'books', 'cafe', 'hr', 'tasks', 'core']);
 
 // Bumped whenever a request or reply changes shape. A client built for another
 // contract is told to update itself (v1 bug S10).
@@ -148,11 +148,16 @@ export const ACTIONS = Object.freeze({
       lang: { type: 'enum', values: ['en', 'bn'] },
       theme: { type: 'enum', values: ['light', 'dark', 'system'] },
       accent: { type: 'color' },
+      'home.hidden': settingRule('home.hidden'),
+      'attendance.home_controls': { type: 'bool' },
     },
   },
   'sync.version': {},
-  // Email on or off, and the address.
-  'me.notify': { write: true, area: 'core', schema: { email: { type: 'email' }, enabled: { type: 'bool' } } },
+  // Email on or off and the address, muted parts and task reminders.
+  'me.notify': {
+    write: true, area: 'core',
+    schema: { email: { type: 'email' }, enabled: { type: 'bool' }, muted: settingRule('notify.muted'), remind_hours: settingRule('tasks.remind_hours') },
+  },
   // Notifications: history (newest first, 30 at a time), the unread count,
   // marking read (one, or all with no id), and dismissing one.
   'notify.list': { schema: { offset: { type: 'int', min: 0 }, area: { type: 'enum', values: NOTIFY_AREAS }, unread: { type: 'bool' }, q: { type: 'text', max: 100 } } },

@@ -1,5 +1,6 @@
-// My settings: language, theme and accent colour (kept with the person, so
-// they follow them to any device), and changing the password.
+// My settings: language, theme and accent colour, notifications and
+// reminders, and what Home shows (kept with the person, so they follow them
+// to any device), and changing the password.
 
 import { html, render } from '../ui/html.js';
 import { bindForm, formView } from '../ui/form.js';
@@ -9,6 +10,7 @@ import { read, write } from '../core/api.js';
 import { can, device, getState, setState } from '../core/state.js';
 import { applyLook } from '../core/look.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { SETTINGS } from '../../../shared/schema/settings.js';
 
 function displayForm(settings) {
   return formView({
@@ -29,15 +31,31 @@ function displayForm(settings) {
   });
 }
 
-// Email: new notifications every hour, and for shareholders the daily
-// warnings and the month's reports.
+const choicesOf = (key) => Object.entries(SETTINGS[key].choices).map(([value, label]) => ({ value, label: t(label) }));
+
+// Email (new notifications every hour, and for shareholders the daily
+// warnings and the month's reports), the parts muted, and task reminders.
 function notifyForm(settings) {
   return formView({
     submit: t('common.save'),
-    values: { email: settings['notify.email'], enabled: settings['notify.email_enabled'] },
+    values: { email: settings['notify.email'], enabled: settings['notify.email_enabled'], muted: settings['notify.muted'], remind_hours: String(settings['tasks.remind_hours']) },
     fields: [
       { name: 'enabled', label: t('me.notify_daily'), type: 'checkbox', help: t(getState().meta.user.level >= 3 ? 'me.notify_email_help' : 'me.notify_staff_help') },
       { name: 'email', label: t('me.notify_email'), inputmode: 'email' },
+      { name: 'muted', label: t('me.notify_muted'), type: 'checks', options: choicesOf('notify.muted'), help: t('me.notify_muted_help') },
+      { name: 'remind_hours', label: t('me.remind_hours'), inputmode: 'numeric', help: t('me.remind_hours_help') },
+    ],
+  });
+}
+
+// Home: the sections hidden, and the punch buttons (for people who punch).
+function homeForm(settings) {
+  return formView({
+    submit: t('common.save'),
+    values: { hidden: settings['home.hidden'], controls: settings['attendance.home_controls'] },
+    fields: [
+      { name: 'hidden', label: t('me.home_hidden'), type: 'checks', options: choicesOf('home.hidden') },
+      ...(getState().meta.staff ? [{ name: 'controls', label: t('me.home_controls'), type: 'checkbox' }] : []),
     ],
   });
 }
@@ -93,10 +111,16 @@ export const mePage = {
   path: '/me',
   title: 'nav.me',
   mount(el) {
+    const keep = (reply) => {
+      setState({ meta: reply.data });
+      device.set('meta', reply.data);
+      toast(t('me.saved'));
+    };
     const draw = () => {
       render(el, html`
         <section class="panel"><h2 class="section-title">${t('me.display')}</h2><div data-slot="display">${displayForm(getState().meta.settings)}</div></section>
         <section class="panel"><h2 class="section-title">${t('me.notify')}</h2><div data-slot="notify">${notifyForm(getState().meta.settings)}</div></section>
+        <section class="panel"><h2 class="section-title">${t('me.home')}</h2><div data-slot="home">${homeForm(getState().meta.settings)}</div></section>
         ${can('self.staff') ? html`<div data-slot="details"></div>` : ''}
         <section class="panel"><h2 class="section-title">${t('me.password')}</h2>
           ${can('me.password') ? html`<div data-slot="password">${passwordForm()}</div>` : html`<p>${t('me.password_ask')}</p>`}</section>`);
@@ -123,13 +147,17 @@ export const mePage = {
       bindForm(el.querySelector('[data-slot="notify"] form'), {
         schema: ACTIONS['me.notify'].schema,
         busyLabel: t('common.saving'),
-        mapValues: (v) => ({ email: v.email || null, enabled: Boolean(v.enabled) }),
+        mapValues: (v) => ({ email: v.email || null, enabled: Boolean(v.enabled), muted: v.muted || [], remind_hours: v.remind_hours || null }),
         onSubmit: (values) => write('me.notify', values),
-        onSaved: (reply) => {
-          setState({ meta: reply.data });
-          device.set('meta', reply.data);
-          toast(t('me.saved'));
-        },
+        onSaved: keep,
+      });
+
+      bindForm(el.querySelector('[data-slot="home"] form'), {
+        schema: ACTIONS['me.settings'].schema,
+        busyLabel: t('common.saving'),
+        mapValues: (v) => ({ 'home.hidden': v.hidden || [], 'attendance.home_controls': getState().meta.staff ? Boolean(v.controls) : null }),
+        onSubmit: (values) => write('me.settings', values),
+        onSaved: keep,
       });
 
       if (can('self.staff')) mountDetails(el.querySelector('[data-slot="details"]'));
