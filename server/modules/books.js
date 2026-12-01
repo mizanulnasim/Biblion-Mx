@@ -574,9 +574,16 @@ function lateReason(db, book, date) {
   return sent ? 'ordered' : '';
 }
 
+// Whether a day's book sales came from a Loyverse upload.
+const uploadedDay = (db, date) => db.all('Stock_Movements').some((m) => m.kind === 'sale' && m.ref_type === 'loyverse' && m.date === date && (m.status === 'active' || m.status === 'waiting'));
+
 function saveSales(ctx, input) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
+  // A day already uploaded from Loyverse: typing more needs a reason, and the lines are flagged.
+  const afterUpload = uploadedDay(db, input.date);
+  if (afterUpload && !input.reason) throw fieldError({ reason: { code: 'val.loyverse_day', params: {} } });
+  if (afterUpload) db.setReason(input.reason);
   const fields = {};
   if (!input.lines.length) fields.lines = { code: 'val.no_lines', params: {} };
   input.lines.forEach((l, i) => {
@@ -590,7 +597,7 @@ function saveSales(ctx, input) {
   for (const l of input.lines) {
     if (l.alias) learnAlias(db, db.get('Books', l.book_id), l.alias);
     const printed = outPrice(byPrice, db.get('Books', l.book_id), l.printed_price);
-    const reason = lateReason(db, db.get('Books', l.book_id), input.date);
+    const reason = afterUpload ? 'after_upload' : lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
     move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status, printed_price: printed });
   }
@@ -647,7 +654,57 @@ function salesDay(ctx, { date }) {
   // Waiting sales are shown, marked, but not in the total.
   const items = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && m.date === date && (m.status === 'active' || m.status === 'waiting'))
     .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, discount: m.discount || 0, late: m.late || '', waiting: m.status === 'waiting' }));
-  return { date, items, total: round(items.filter((m) => !m.waiting).reduce((s, m) => s + m.amount, 0)) };
+  return { date, items, total: round(items.filter((m) => !m.waiting).reduce((s, m) => s + m.amount, 0)), uploaded: uploadedDay(db, date) };
+}
+
+// ---- Loyverse uploads ------------------------------------------------------------
+
+// Sales from Loyverse's "Receipts by item" (lines: {date, book_id, qty,
+// amount, discount, alias}, one per title and day). Each replaces the sales
+// already there for that title and day (typed, or an earlier upload), which
+// are cancelled with the reason. Same approval switch as typed sales.
+export function importSales(ctx, lines, docId) {
+  const { db } = ctx;
+  for (const date of new Set(lines.map((l) => l.date))) assertDayOpen(ctx, date, 'lines');
+  const status = moveStatus(ctx, 'sale');
+  const byPrice = stockByPrice(db);
+  const reason = 'Replaced by the Loyverse upload';
+  const keys = new Set(lines.map((l) => `${l.date}|${l.book_id}`));
+  let replaced = 0;
+  for (const m of db.all('Stock_Movements').filter((x) => x.kind === 'sale' && (x.status === 'active' || x.status === 'waiting') && keys.has(`${x.date}|${x.book_id}`))) {
+    db.update('Stock_Movements', m, { status: 'cancelled', cancel_reason: reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
+    replaced++;
+  }
+  if (replaced) db.setReason(reason);
+  for (const l of lines) {
+    const book = db.get('Books', l.book_id);
+    if (l.alias) learnAlias(db, book, l.alias);
+    move(ctx, {
+      date: l.date, book_id: book.id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'loyverse', ref_id: docId,
+      late: lateReason(db, book, l.date), status, printed_price: outPrice(byPrice, book, null),
+    });
+  }
+  return { added: lines.length, replaced, status };
+}
+
+// The Loyverse item list (lines: {book_id, item, sku, price}): each title
+// keeps its Loyverse name, SKU and price; titles whose Loyverse price is
+// more than books.price_check_pct off what they should sell at are listed
+// ("change in Loyverse").
+export function importItemList(ctx, lines) {
+  const { db } = ctx;
+  const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x]));
+  const pct = setting(db, 'books.price_check_pct');
+  const shopDiscount = setting(db, 'books.sell_discount');
+  const changes = [];
+  for (const l of lines) {
+    const book = db.get('Books', l.book_id);
+    db.update('Books', book, { loyverse_name: l.item, loyverse_sku: l.sku || book.loyverse_sku, loyverse_price: l.price });
+    if (l.item !== book.title) learnAlias(db, db.get('Books', book.id), l.item);
+    const should = sellingPrice(book, pubs.get(book.publisher_id), shopDiscount);
+    if (should && Math.abs(l.price - should) / should * 100 > pct) changes.push({ book_id: book.id, title: book.title, loyverse: l.price, should });
+  }
+  return { updated: lines.length, changes };
 }
 
 export const BOOK_HANDLERS = {

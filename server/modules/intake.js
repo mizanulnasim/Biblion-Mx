@@ -17,18 +17,22 @@ import {
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
 import { storeFile } from './files.js';
-import { createDelivery } from './books.js';
+import { createDelivery, importItemList, importSales } from './books.js';
+import { isBookCategory, loyverseKind, readItemList, readReceipts } from '../../shared/intake/loyverse.js';
 import { dhakaDate } from './requisitions.js';
 import { createTask } from './tasks.js';
 import { text } from '../kernel/i18n.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
+const round = (n) => Math.round(n * 100) / 100;
 const required = (name) => fieldError({ [name]: { code: 'val.required', params: {} } });
 const GEMINI = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 // Tried when the chosen model doesn't answer (renamed, or busy).
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 // Uploads left unconfirmed this long are set aside by the hourly job.
 const SET_ASIDE_DAYS = 30;
+
+const LOYVERSE_GUESS = { receipts: 'loyverse_receipts', items: 'loyverse_items' };
 
 // ---- Upload ------------------------------------------------------------------
 
@@ -50,7 +54,7 @@ function upload(ctx, { name, mime, data }) {
     // A file Drive can't read is still kept; the person fills the entries in.
   }
   const doc = db.insert('Intake_Docs', {
-    file_id: file.id, status: 'needs_kind', kind: '', guess: guessKind(text), text, proposal: null, ai_used: false,
+    file_id: file.id, status: 'needs_kind', kind: '', guess: LOYVERSE_GUESS[loyverseKind(text)] || guessKind(text), text, proposal: null, ai_used: false,
     result: null, discard_reason: '', confirmed_by: '', confirmed_at: '', uploaded_by: ctx.user.id,
   });
   return saved(doc.id, { guess: doc.guess });
@@ -137,8 +141,78 @@ function moneyProposal(db, kind, found, date) {
   };
 }
 
-function prepare(db, doc, kind) {
+// The title a Loyverse line is: by its SKU, its Loyverse name, else its name.
+function loyverseBook(books, sku, name) {
+  return (sku && books.find((b) => b.loyverse_sku && b.loyverse_sku === sku))
+    || books.find((b) => b.loyverse_name && norm(b.loyverse_name) === norm(name))
+    || matchBook(books, name);
+}
+
+// Book sales by title and day (what typed sales they replace), and café
+// items sold beside their use from the daily counts over the same days.
+function prepareReceipts(db, doc, columns) {
+  const read = readReceipts(doc.text, { dateOrder: setting(db, 'pos.date_order'), columns });
+  const cats = setting(db, 'pos.book_categories');
+  const books = db.all('Books').filter((b) => b.status === 'active');
+  const hasCategory = read.col.category !== undefined;
+  const sold = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && (m.status === 'active' || m.status === 'waiting'));
+  const byKey = new Map();
+  const cafe = new Map();
+  for (const r of read.rows) {
+    const book = hasCategory && !isBookCategory(r.category, cats) ? null : loyverseBook(books, r.sku, r.item);
+    if (hasCategory ? isBookCategory(r.category, cats) : book) {
+      const key = `${r.date}|${r.item}`;
+      const line = byKey.get(key) || { date: r.date, item: r.item, sku: r.sku, qty: 0, amount: 0, discount: 0, book_id: book ? book.id : '' };
+      Object.assign(line, { qty: line.qty + r.qty, amount: round(line.amount + r.net), discount: round(line.discount + r.discount) });
+      byKey.set(key, line);
+    } else {
+      const c = cafe.get(r.item) || { name: r.item, sold: 0 };
+      c.sold += r.qty;
+      cafe.set(r.item, c);
+    }
+  }
+  const lines = [...byKey.values()].filter((l) => l.qty !== 0).sort((a, b) => (a.date + a.item < b.date + b.item ? -1 : 1)).map((l) => ({
+    ...l, typed: l.book_id ? -sold.filter((m) => m.book_id === l.book_id && m.date === l.date).reduce((s, m) => s + m.qty, 0) : 0,
+  }));
+  // Café: what Loyverse sold beside what the counts say was used, those days.
+  const items = db.all('Cafe_Items').filter((i) => i.status === 'active');
+  const counts = db.all('Cafe_Counts').filter((c) => c.date >= read.from && c.date <= read.to);
+  const compare = [];
+  for (const c of cafe.values()) {
+    const item = items.find((i) => [i.loyverse_name, i.name, i.name_bn, ...String(i.aliases || '').split(',')].some((n) => n && norm(n) === norm(c.name)));
+    if (!item) continue;
+    const mine = counts.filter((x) => x.item_id === item.id);
+    const used = round(mine.reduce((s, x) => s + (x.used || 0), 0));
+    // A gap: more than 2 apart and more than a fifth of the larger.
+    const gap = mine.length > 0 && Math.abs(c.sold - used) > Math.max(2, Math.max(c.sold, used) * 0.2);
+    compare.push({ item_id: item.id, name: item.name, sold: c.sold, used, counted: mine.length > 0, gap });
+  }
+  const unsure = [];
+  if (read.missing.length) unsure.push('columns');
+  if (lines.some((l) => !l.book_id)) unsure.push('new_titles');
+  return {
+    target: 'loyverse_sales', header: read.header, col: read.col, missing: read.missing, from: read.from, to: read.to, lines,
+    cafe: compare.sort((a, b) => Number(b.gap) - Number(a.gap) || a.name.localeCompare(b.name)), cafe_unknown: cafe.size - compare.length, unsure,
+  };
+}
+
+// The item list's book lines, each matched to a title where it can be.
+function prepareItems(db, doc, columns) {
+  const read = readItemList(doc.text, { columns });
+  const cats = setting(db, 'pos.book_categories');
+  const books = db.all('Books').filter((b) => b.status === 'active');
+  const hasCategory = read.col.category !== undefined;
+  const lines = read.rows.filter((r) => !hasCategory || isBookCategory(r.category, cats)).map((r) => {
+    const book = loyverseBook(books, r.sku, r.item);
+    return { item: r.item, sku: r.sku, price: r.price, book_id: book ? book.id : '' };
+  });
+  return { target: 'loyverse_items', header: read.header, col: read.col, missing: read.missing, lines, unsure: read.missing.length ? ['columns'] : [] };
+}
+
+function prepare(db, doc, kind, columns = {}) {
   const def = INTAKE_KINDS[kind];
+  if (def.target === 'loyverse_sales') return { aiUsed: false, proposal: prepareReceipts(db, doc, columns) };
+  if (def.target === 'loyverse_items') return { aiUsed: false, proposal: prepareItems(db, doc, columns) };
   const supplierKind = kind === 'book_delivery' ? 'publisher' : kind === 'vendor_bill' ? 'vendor' : null;
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active' && (!supplierKind || s.kind === supplierKind));
   const found = { ...extract(doc.text, kind, suppliers), text: doc.text };
@@ -182,10 +256,12 @@ function prepare(db, doc, kind) {
   return { aiUsed, proposal: { target: 'file', file: { doc_date: found.date || '', doc_no: found.bill_no || '', amount: found.amount || null, party_id: found.party_id || '' }, unsure: [] } };
 }
 
-function setKind(ctx, { id, kind }) {
+// columns: for a Loyverse file, which column is which ({field, index}),
+// where its header wasn't recognised.
+function setKind(ctx, { id, kind, columns }) {
   const { db } = ctx;
   const doc = openDoc(db, id, ['needs_kind', 'ready']);
-  const { proposal, aiUsed } = prepare(db, doc, kind);
+  const { proposal, aiUsed } = prepare(db, doc, kind, Object.fromEntries((columns || []).map((c) => [c.field, c.index])));
   db.update('Intake_Docs', doc, { kind, status: 'ready', proposal, ai_used: aiUsed });
   return saved(doc.id);
 }
@@ -263,6 +339,23 @@ function confirm(ctx, input) {
     }, doc.file_id);
     fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });
+  }
+  if (def.target === 'loyverse_sales') {
+    if (!ctx.can('books.sell')) throw new AppError('FORBIDDEN');
+    // Amounts follow the sign of the copies (refunds outweighing sales).
+    const lines = (input.sales || []).filter((l) => l.qty).map((l) => ({ ...l, amount: Math.sign(l.qty) * (l.amount || 0), discount: Math.sign(l.qty) * (l.discount || 0) }));
+    if (!lines.length) throw fieldError({ sales: { code: 'val.no_lines', params: {} } });
+    const done = importSales(ctx, lines, doc.id);
+    fileOn(ctx, doc, [], 'confirmed', null);
+    db.update('Intake_Docs', db.get('Intake_Docs', doc.id), { result: { records: [], sales: done } });
+    return saved(doc.id, done);
+  }
+  if (def.target === 'loyverse_items') {
+    if (!ctx.can('books.catalog')) throw new AppError('FORBIDDEN');
+    const done = importItemList(ctx, (input.items || []).filter((l) => l.book_id));
+    fileOn(ctx, doc, [], 'confirmed', null);
+    db.update('Intake_Docs', db.get('Intake_Docs', doc.id), { result: { records: [], items: done } });
+    return saved(doc.id, done);
   }
   return fileDoc(ctx, doc, def, input);
 }

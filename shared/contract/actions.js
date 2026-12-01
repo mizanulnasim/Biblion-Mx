@@ -48,6 +48,8 @@ const PLACE = {
   accuracy: { type: 'number', min: 0, max: 100000 },
 };
 const SIGNATURE = { type: 'text', required: true, max: 64 };
+// The columns of a Loyverse file that can be pointed out by hand.
+const LOYVERSE_FIELDS = ['date', 'item', 'qty', 'net', 'category', 'sku', 'discount', 'type', 'price'];
 // Who a promotional email goes to.
 const AUDIENCE = {
   audience: { type: 'enum', required: true, values: ['all', 'members', 'members_ending', 'members_expired', 'loyalty', 'event', 'event_type', 'orders', 'picked'] },
@@ -495,6 +497,8 @@ export const ACTIONS = Object.freeze({
       date: { type: 'date', required: true },
       // alias: what was typed for a title matched by hand, learnt as another name.
       lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 }, printed_price: { type: 'money' } } },
+      // Why sales are typed for a day already uploaded from Loyverse.
+      reason: { type: 'text', max: 300 },
     },
   },
   // A customer's return: copies back, the refund from an account or set against a new sale.
@@ -580,7 +584,14 @@ export const ACTIONS = Object.freeze({
       data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
     },
   },
-  'intake.kind': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, kind: { type: 'enum', required: true, values: Object.keys(INTAKE_KINDS) } } },
+  'intake.kind': {
+    write: true, perm: 'intake.upload', area: 'intake',
+    schema: {
+      id: { type: 'id', required: true }, kind: { type: 'enum', required: true, values: Object.keys(INTAKE_KINDS) },
+      // A Loyverse file's columns, where its headers weren't recognised.
+      columns: { type: 'list', max: 20, of: { field: { type: 'enum', required: true, values: LOYVERSE_FIELDS }, index: { type: 'int', required: true, min: 0, max: 100 } } },
+    },
+  },
   'intake.get': { perm: 'intake.upload', schema: { id: { type: 'id', required: true } } },
   'intake.list': { perm: 'intake.upload', schema: { ...PAGED, status: { type: 'enum', values: ['open', 'done', 'set_aside'] } } },
   'intake.confirm': {
@@ -607,6 +618,10 @@ export const ACTIONS = Object.freeze({
       // … or a paper for the library (the date is the paper's own, ref its number).
       staff_id: { type: 'id' }, category_id: { type: 'id' }, leave_id: { type: 'id' }, applicant_id: { type: 'id' },
       expires_on: { type: 'date' }, title: { type: 'text', max: 120 }, make_task: { type: 'bool' },
+      // … or Loyverse book sales (a title a day; more refunded than sold: a
+      // negative qty, the amounts as they are), or its item list's book lines.
+      sales: { type: 'list', max: 3000, of: { date: { type: 'date', required: true }, book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: -10000, max: 10000 }, amount: { type: 'money', zero: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 } } },
+      items: { type: 'list', max: 3000, of: { book_id: { type: 'id' }, item: { type: 'text', required: true, max: 200 }, sku: { type: 'text', max: 60 }, price: { type: 'money', zero: true, required: true } } },
     },
   },
   'intake.file_choices': { perm: 'intake.upload' },

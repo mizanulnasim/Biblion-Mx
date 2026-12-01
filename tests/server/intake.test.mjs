@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { setSettings, shop } from './shop.mjs';
 
 const b64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 
@@ -105,9 +105,10 @@ test('a discarded upload lets the same file come again; the same bKash TrxID is 
 test('the optional Gemini reading fills what the text didn\'t; the key is never shown', () => {
   const s = withSuppliers();
   assert.equal(s.call(s.manager, 'settings.reading.save', { 'intake.ai': 'always' }).error.code, 'FORBIDDEN');
-  s.call(s.owner, 'settings.reading.save', { 'intake.ai': 'always', 'intake.gemini_key': 'secret-key-123', 'intake.gemini_model': 'gemini-old-name' });
+  setSettings(s, 'reading', { 'intake.ai': 'always', 'intake.gemini_key': 'secret-key-123', 'intake.gemini_model': 'gemini-old-name' });
   const shown = s.call(s.owner, 'settings.view');
-  assert.deepEqual(shown.data.areas.reading.map((i) => i.value), ['always', true, 'gemini-old-name']);
+  const reading = Object.fromEntries(shown.data.areas.reading.map((i) => [i.key, i.value]));
+  assert.deepEqual([reading['intake.ai'], reading['intake.gemini_key'], reading['intake.gemini_model']], ['always', true, 'gemini-old-name']);
   assert.ok(!JSON.stringify(shown).includes('secret-key-123'));
   // The chosen model doesn't answer (no reply set up for it): the lighter one is asked.
   s.state.fetch['https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:'] = {

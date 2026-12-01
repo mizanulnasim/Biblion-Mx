@@ -10,6 +10,7 @@
 
 import { findDate } from '../intake/extract.js';
 import { latinDigits } from '../lib/search.js';
+import { csvCells as cells } from '../intake/loyverse.js';
 
 const COLUMNS = {
   date: /date|তারিখ/i,
@@ -19,26 +20,6 @@ const COLUMNS = {
   note: /detail|description|narration|particular|remark|বিবরণ/i,
   ref: /ref|trx|transaction id|cheque|রেফ/i,
 };
-
-// One CSV line into cells: quoted cells may hold commas and doubled quotes.
-function cells(line) {
-  const out = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted && c === '"' && line[i + 1] === '"') {
-      cell += '"';
-      i++;
-    } else if (c === '"') quoted = !quoted;
-    else if (c === ',' && !quoted) {
-      out.push(cell.trim());
-      cell = '';
-    } else cell += c;
-  }
-  out.push(cell.trim());
-  return out;
-}
 
 const number = (text) => {
   const t = latinDigits(String(text || '')).replace(/[,\s৳]|tk|bdt/gi, '');

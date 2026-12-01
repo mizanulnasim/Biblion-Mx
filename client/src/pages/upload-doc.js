@@ -19,6 +19,7 @@ import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
 import { fileForm } from './upload-file.js';
+import { loyverseForm, loyverseResult } from './upload-loyverse.js';
 import { approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
@@ -28,7 +29,7 @@ import { intakeChip } from './upload-common.js';
 const UNSURE = {
   date: 'intake.unsure.date', amount: 'intake.unsure.amount', party: 'intake.unsure.party', ref: 'intake.unsure.ref',
   lines: 'intake.unsure.lines', new_titles: 'intake.unsure.new_titles',
-  net_sales: 'intake.unsure.net_sales', cash: 'intake.unsure.cash', actual_cash: 'intake.unsure.actual_cash',
+  net_sales: 'intake.unsure.net_sales', cash: 'intake.unsure.cash', actual_cash: 'intake.unsure.actual_cash', columns: 'intake.unsure.columns',
 };
 const PAID = { now: 'intake.paid_now', later: 'intake.paid_later' };
 const MONEY_FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'ref', 'note'];
@@ -80,8 +81,9 @@ function resultView(doc) {
     ${records.length ? html`<ul class="moves">${records.map((r) => html`<li><span>${t(MADE[r.type])} <code>${r.id}</code></span>
       ${r.type === 'money' ? html`<button type="button" class="btn btn-small" data-act="open-entry" data-id="${r.id}">${t('shift.open')}</button>` : ''}
       ${r.type === 'delivery' ? html`<a class="btn btn-small" href="#/books/deliveries">${t('nav.deliveries')}</a>` : ''}</li>`)}</ul>` : ''}
+    ${doc.result ? loyverseResult(doc.result) : ''}
     ${next ? html`<p class="notice">${can(next.perm) ? html`<a href="#${next.to}">${t(next.text)}</a>` : html`${t(next.text)} ${t('intake.next.not_yours')}`}</p>` : ''}
-    ${doc.status === 'confirmed' && !records.length ? html`<p>${t('intake.kept_only')}</p>` : ''}
+    ${doc.status === 'confirmed' && !records.length && !(doc.result || {}).sales && !(doc.result || {}).items ? html`<p>${t('intake.kept_only')}</p>` : ''}
     <div class="form-actions">${gone ? html`<button type="button" class="btn" data-act="bring-back">${t('intake.bring_back')}</button>` : ''}
       <a class="btn btn-primary" href="#/upload">${t('intake.another')}</a></div>
   </section>`;
@@ -319,6 +321,8 @@ export const uploadDocPage = {
           }),
         };
         deliveryForm(slot);
+      } else if (target === 'loyverse_sales' || target === 'loyverse_items') {
+        loyverseForm(slot, doc, books, load);
       } else if (target === 'shift') {
         render(slot, shiftView(doc));
       } else {

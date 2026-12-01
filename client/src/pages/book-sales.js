@@ -4,7 +4,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, whileBusy } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -17,7 +17,7 @@ import { bookLabel, bookList, findBook, forecastText as lineForecast } from './b
 const forecastText = (book) => (book ? lineForecast(book.forecast) : '');
 
 // A sale entered for a day already paid for, or already ordered.
-const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered' };
+const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered', after_upload: 'books.late.after_upload' };
 
 // The book when it has copies at more than one printed price, else null.
 const several = (book) => (book && book.prices.some((p) => p.price !== book.printed_price) ? book : null);
@@ -75,6 +75,12 @@ export const bookSalesPage = {
       const slot = el.querySelector('.day-sales');
       try {
         const { data } = await read('books.sales.day', { date });
+        // A day already uploaded from Loyverse: typing more needs a reason.
+        const reasonSlot = el.querySelector('.upload-reason');
+        if (data.uploaded && reasonSlot && !reasonSlot.firstChild) {
+          render(reasonSlot, html`<p class="notice notice-warn">${t('books.uploaded_day')}</p>
+            ${fieldView({ name: 'reason', label: t('books.reason'), type: 'textarea', required: true })}`);
+        }
         render(slot, data.items.length ? html`
           <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
           <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day')));
@@ -133,6 +139,7 @@ export const bookSalesPage = {
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
           <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
           <p class="sales-total"></p>
+          <div class="upload-reason"></div>
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_sales')}</button></div>
         </form>
@@ -199,6 +206,7 @@ export const bookSalesPage = {
           const unknown = typed.find((l) => !findBook(l.book, boot.books, boot.publishers));
           return {
             date,
+            reason: form.elements.reason ? form.elements.reason.value || null : null,
             unknown: unknown ? unknown.book : '',
             lines: typed.filter((l) => l !== unknown).map((l) => ({
               book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount, discount: l.discount || null, alias: l.alias || null,

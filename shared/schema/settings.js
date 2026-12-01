@@ -256,6 +256,8 @@ export const SETTINGS = Object.freeze({
   'books.low_stock': { area: 'books', kind: 'int', min: 0, max: 100, required: true, start: 1, label: 'settings.low_stock' },
   'books.slow_days': { area: 'books', kind: 'int', min: 7, max: 730, required: true, start: 90, label: 'settings.slow_days' },
   'books.sell_discount': { area: 'books', kind: 'int', min: 0, max: 100, required: true, start: 0, label: 'settings.sell_discount', help: 'settings.sell_discount_help' },
+  // A title's Loyverse price more than this % off what it should sell at is listed to change.
+  'books.price_check_pct': { area: 'books', kind: 'int', min: 0, max: 50, required: true, start: 2, label: 'set.books.price_check_pct' },
   'books.req_days': { area: 'books', kind: 'int', min: 7, max: 365, required: true, start: 30, label: 'settings.req_days', help: 'settings.req_days_help' },
 
   // ---- Repeating tasks are made this many days ahead (besides today).
@@ -270,6 +272,13 @@ export const SETTINGS = Object.freeze({
     choices: { hard: 'settings.ai_hard', always: 'settings.ai_always', never: 'settings.ai_never' },
   },
   'intake.gemini_key': { area: 'reading', kind: 'secret', max: 200, prop: 'GEMINI_KEY', start: '', label: 'settings.ai_key', help: 'settings.ai_key_help' },
+  // Loyverse files: which categories are books, and the order of day and
+  // month in their dates (worked out from the file when 'auto').
+  'pos.book_categories': { area: 'reading', kind: 'text', max: 200, required: true, start: 'Books, Book', label: 'set.pos.book_categories', help: 'set.pos.book_categories.help' },
+  'pos.date_order': {
+    area: 'reading', kind: 'choice', start: 'auto', label: 'set.pos.date_order',
+    choices: { auto: 'set.pos.date_auto', dmy: 'set.pos.date_dmy', mdy: 'set.pos.date_mdy' },
+  },
   // The Gemini model asked first (a lighter one is tried when it doesn't answer).
   'intake.gemini_model': { area: 'reading', kind: 'text', max: 60, required: true, start: 'gemini-flash-latest', label: 'settings.ai_model', help: 'settings.ai_model_help' },
 

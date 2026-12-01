@@ -600,3 +600,8 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 }
 .page-find input { width: min(40vw, 16rem); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: inherit; font: inherit; }
 .find-hidden { display: none !important; }
+
+/* A Loyverse line on the check screen: what the file says | its title. */
+.lv-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-3); align-items: center; }
+.lv-line .field { margin: 0; }
+@media (max-width: 560px) { .lv-line { grid-template-columns: minmax(0, 1fr); } }
