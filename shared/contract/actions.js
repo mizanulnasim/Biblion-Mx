@@ -486,7 +486,8 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'books.sell', offline: true, area: 'books',
     schema: {
       date: { type: 'date', required: true },
-      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true } } },
+      // alias: what was typed for a title matched by hand, learnt as another name.
+      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 } } },
     },
   },
   // A customer's return: copies back, the refund from an account or set against a new sale.

@@ -349,3 +349,11 @@ test('web look-ups fill an empty ISBN, marked from the web until edited by hand'
   book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
   assert.deepEqual(book.web, []);
 });
+
+test('a typed name matched to a title by hand is learnt as another name for it', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'Podma Nodir Majhi' }] });
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-13', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'podma nodir majhi ' }] });
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].aliases, 'Podma Nodir Majhi');
+});

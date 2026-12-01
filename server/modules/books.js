@@ -130,6 +130,15 @@ function saveBook(ctx, input) {
   return saved(row.id);
 }
 
+// Another name a title is known by, learnt when someone matches a typed or
+// read name to it (rulebook M57); a name it already has is left.
+function learnAlias(db, book, name) {
+  const norm = (x) => String(x || '').trim().toLowerCase();
+  const known = [book.title, ...String(book.aliases || '').split(',')].map(norm);
+  if (!norm(name) || known.includes(norm(name))) return;
+  db.update('Books', book, { aliases: [book.aliases, String(name).trim().replace(/,/g, ' ')].filter(Boolean).join(', ') });
+}
+
 // ---- Stock ---------------------------------------------------------------
 
 function move(ctx, fields) {
@@ -501,6 +510,7 @@ function saveSales(ctx, input) {
   const status = moveStatus(ctx, 'sale');
   let late = 0;
   for (const l of input.lines) {
+    if (l.alias) learnAlias(db, db.get('Books', l.book_id), l.alias);
     const reason = lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
     move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status });

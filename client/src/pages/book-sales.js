@@ -4,20 +4,21 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
-import { bookList, findBook } from './books-common.js';
+import { bookLabel, bookList, findBook } from './books-common.js';
 
 // A sale entered for a day already paid for, or already ordered.
 const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered' };
 
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
-const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '' });
+const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '' });
 
 function lineRow(l, i) {
   const id = (f) => `f-lines.${i}.${f}`;
@@ -30,6 +31,7 @@ function lineRow(l, i) {
       <input id="${id('discount')}" name="lines.${i}.discount" inputmode="decimal" value="${l.discount}"></div>
     <div class="field"><label for="${id('amount')}">${t('books.amount')}</label>
       <input id="${id('amount')}" name="lines.${i}.amount" inputmode="decimal" value="${l.amount}" aria-describedby="${id('amount')}-err"><p class="field-error" id="${id('amount')}-err"></p></div>
+    <input type="hidden" name="lines.${i}.alias" value="${l.alias}">
     <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
   </div>`;
 }
@@ -66,6 +68,37 @@ export const bookSalesPage = {
       } catch (err) {
         render(slot, errorBox(errorText(err)));
       }
+    }
+
+    // A typed name not in the catalogue: the person picks the title it is,
+    // and the name is learnt as another name for it when the sales save.
+    function matchUnknown(name) {
+      const names = new Map(boot.publishers.map((p) => [p.id, p.name]));
+      const dialog = formDialog(t('books.which_title', { name }), formView({
+        submit: t('books.use_title'),
+        fields: [{ name: 'book', label: t('books.title'), required: true, help: t('books.which_title_help') }],
+      }));
+      // Suggestions as on the page (the page's list is outside the dialog).
+      const form = dialog.querySelector('form.form');
+      render(form.appendChild(document.createElement('div')), bookList(boot.books, boot.publishers));
+      form.querySelector('datalist').id = 'match-titles';
+      Object.assign(form.elements.book, { autocomplete: 'off' }).setAttribute('list', 'match-titles');
+      bindForm(form, {
+        schema: {},
+        busyLabel: t('common.saving'),
+        onSubmit: async (v) => {
+          const book = findBook(v.book, boot.books, boot.publishers);
+          if (!book) return { status: 'rejected', error: { code: 'VALIDATION', params: {}, fields: { book: { code: 'books.unknown_title', params: { title: v.book } } } } };
+          const line = lines.find((l) => l.book === name);
+          Object.assign(line, { book: bookLabel({ ...book, publisher: names.get(book.publisher_id) }), alias: name });
+          return { status: 'saved', data: {} };
+        },
+        onSaved: () => {
+          dialog.close();
+          draw();
+          markDirty(el.querySelector('form'), true);
+        },
+      });
     }
 
     // Titles sold with no stock recorded: offered as opening stock.
@@ -146,11 +179,15 @@ export const bookSalesPage = {
           return {
             date,
             unknown: unknown ? unknown.book : '',
-            lines: typed.filter((l) => l !== unknown).map((l) => ({ book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount, discount: l.discount || null })),
+            lines: typed.filter((l) => l !== unknown).map((l) => ({ book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount, discount: l.discount || null, alias: l.alias || null })),
           };
         },
         onSubmit: async ({ unknown, ...payload }) => {
-          if (unknown) return { status: 'rejected', error: { code: 'VALIDATION', params: {}, fields: { lines: { code: 'books.unknown_title', params: { title: unknown } } } } };
+          if (unknown) {
+            lines = collect(form);
+            matchUnknown(unknown);
+            return { status: 'cancelled' };
+          }
           return write('books.sales.save', payload, { opId, label: t('books.sales_label', { date: dateShort(date) }) });
         },
         onSaved: (reply) => {

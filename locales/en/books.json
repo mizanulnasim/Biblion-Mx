@@ -215,5 +215,8 @@
   "books.web_filled": "Filled from the web.",
   "books.web_none": "Nothing found on the web.",
   "set.books.web_lookup": "Fill empty authors and ISBNs from the web",
-  "set.books.web_lookup.help": "Open Library and Google Books, a few titles each hour; what is filled is marked."
+  "set.books.web_lookup.help": "Open Library and Google Books, a few titles each hour; what is filled is marked.",
+  "books.which_title": "Which title is “{name}”?",
+  "books.which_title_help": "Pick it from the catalogue; this name is then known as another name for it.",
+  "books.use_title": "Use this title"
 }
