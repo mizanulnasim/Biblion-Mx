@@ -160,6 +160,13 @@ export async function retryItem(opId, payload) {
   await sendQueue();
 }
 
+// Saves an edit to a waiting entry's details, without sending it yet.
+export async function editItem(opId, payload) {
+  const item = await queue.get(opId);
+  if (!item || item.status === 'sending') return;
+  await queue.put({ ...item, payload, status: item.status === 'needs_input' ? 'pending' : item.status, prompt: null });
+}
+
 export async function removeItem(opId) {
   await queue.remove(opId);
   await refreshQueueCount();

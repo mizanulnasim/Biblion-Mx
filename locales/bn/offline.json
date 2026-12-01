@@ -15,5 +15,8 @@
   "saved.reason": "কারণ",
   "saved.reason_help": "এন্ট্রিটি কেন এভাবেই সেভ হওয়া উচিত লিখুন।",
   "saved.remove_title": "এই এন্ট্রি মুছে ফেলবেন?",
-  "saved.remove_body": "\"{label}\" এই ফোন থেকে মুছে যাবে, কখনো পাঠানো হবে না।"
+  "saved.remove_body": "\"{label}\" এই ফোন থেকে মুছে যাবে, কখনো পাঠানো হবে না।",
+  "saved.edit": "বদলান",
+  "saved.edit_title": "পাঠানোর আগে বদলান",
+  "saved.edited": "বদলানো হলো। অন্যগুলোর সাথে যাবে।"
 }

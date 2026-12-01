@@ -15,5 +15,8 @@
   "saved.reason": "Reason",
   "saved.reason_help": "Say why this entry should be saved as it is.",
   "saved.remove_title": "Remove this entry?",
-  "saved.remove_body": "\"{label}\" will be deleted from this phone and never sent."
+  "saved.remove_body": "\"{label}\" will be deleted from this phone and never sent.",
+  "saved.edit": "Change",
+  "saved.edit_title": "Change before sending",
+  "saved.edited": "Changed. It goes with the others."
 }
