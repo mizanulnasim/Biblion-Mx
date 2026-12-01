@@ -64,7 +64,8 @@ export const deliveryPage = {
     let boot = null;
     let money_ = null;
     let reqs = [];
-    let values = { date: today(), lines: [emptyLine()] };
+    // Bought with cash (from the money screen): paid in full on the spot.
+    let values = { date: today(), lines: [emptyLine()], paid_in_full: query.cash === '1' };
     const opId = crypto.randomUUID();
 
     const publisher = () => boot.publishers.find((p) => p.id === values.publisher_id);
@@ -168,8 +169,9 @@ export const deliveryPage = {
           </section>
           <section class="panel">
             <h2 class="section-title">${t('books.paid_on_delivery')}</h2>
+            ${f({ name: 'paid_in_full', label: t('books.paid_in_full'), type: 'checkbox', help: t('books.paid_in_full_help') })}
             <div class="pair">
-              ${f({ name: 'paid', label: t('books.paid'), inputmode: 'decimal' })}
+              ${values.paid_in_full ? '' : f({ name: 'paid', label: t('books.paid'), inputmode: 'decimal' })}
               ${f({ name: 'paid_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: money_.accounts.map((a) => ({ value: a.id, label: a.name })) })}
             </div>
           </section>
@@ -195,6 +197,10 @@ export const deliveryPage = {
         }
         if (e.target.name === 'requisition_id') {
           useRequisition(values.requisition_id);
+          return;
+        }
+        if (e.target.name === 'paid_in_full') {
+          draw();
           return;
         }
         // A title picked from the catalogue brings its printed price.
@@ -246,7 +252,8 @@ export const deliveryPage = {
           });
           const out = { publisher_id: v.publisher_id, date: v.date, lines };
           for (const k of ['challan', 'note', 'paid_account_id', 'requisition_id', 'charge_account_id', 'charge_category_id']) if (v[k]) out[k] = v[k];
-          if (v.paid) out.paid = v.paid;
+          if (v.paid_in_full) out.paid_in_full = true;
+          else if (v.paid) out.paid = v.paid;
           if (v.charge) out.charge = v.charge;
           return out;
         },

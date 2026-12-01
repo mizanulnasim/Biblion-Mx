@@ -170,7 +170,7 @@ function checkDelivery(db, input) {
     if (l.damaged_action === 'keep_lower' && (l.damaged_cost === null || l.damaged_cost === undefined)) fields[`lines.${i}.damaged_cost`] = { code: 'val.required', params: {} };
     if (l.req_line && !(req && req.lines.some((x) => x.key === l.req_line))) fields[`lines.${i}.req_line`] = { code: 'val.not_found', params: {} };
   });
-  if ((input.paid || 0) > 0 && !input.paid_account_id) fields.paid_account_id = { code: 'val.required', params: {} };
+  if (((input.paid || 0) > 0 || input.paid_in_full) && !input.paid_account_id) fields.paid_account_id = { code: 'val.required', params: {} };
   if ((input.charge || 0) > 0) {
     if (!input.charge_account_id) fields.charge_account_id = { code: 'val.required', params: {} };
     if (!input.charge_category_id) fields.charge_category_id = { code: 'val.required', params: {} };
@@ -239,10 +239,12 @@ export function createDelivery(ctx, input, fileId) {
     db.update('Requisitions', req, { lines: reqLines, status: done ? 'received' : 'part' });
   }
 
+  // Bought with cash: the whole cost paid on the spot, so nothing is owed.
+  const paid = input.paid_in_full ? total : input.paid || 0;
   let paymentId = '';
-  if ((input.paid || 0) > 0) {
+  if (paid > 0) {
     paymentId = record(ctx, {
-      ...plainEntry, kind: 'publisher_payment', date: input.date, amount: input.paid, account_id: input.paid_account_id,
+      ...plainEntry, kind: 'publisher_payment', date: input.date, amount: paid, account_id: input.paid_account_id,
       party_id: publisher.id, note: '', ref: input.challan || '',
     }, {}, { checkDuplicates: false }).record_id;
   }
@@ -257,7 +259,7 @@ export function createDelivery(ctx, input, fileId) {
   }
   db.insert('Deliveries', {
     id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', lines: stored, total_cost: total,
-    paid: input.paid || 0, payment_id: paymentId, note: input.note || '', entered_by: ctx.user.id,
+    paid, payment_id: paymentId, note: input.note || '', entered_by: ctx.user.id,
     requisition_id: req ? req.id : '', charge: input.charge || 0, charge_id: chargeId, file_id: fileId,
   });
   return saved(id, { total_cost: total, payment_id: paymentId, charge_id: chargeId });

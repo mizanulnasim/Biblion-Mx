@@ -140,3 +140,15 @@ test('suppliers are set up by shareholders; the catalogue reads A to Z', () => {
   assert.deepEqual(s.call(s.manager, 'books.list').data.items.map((b) => b.title), ['Aranyak', 'Padma Nadir Majhi']);
   assert.equal(s.call(s.manager, 'books.list', { stock: 'in' }).data.total, 0);
 });
+
+test('bought with cash: the copies and the whole payment together, so nothing is owed', () => {
+  const s = bookshop();
+  const owedOf = (id) => s.call(s.owner, 'suppliers.list').data.items.find((x) => x.id === id).owed;
+  const payload = { date: '2026-11-10', publisher_id: s.ids.prothoma, lines: [{ title: 'Stall find', printed_price: 250, qty: 8 }], paid_in_full: true };
+  assert.equal(s.call(s.owner, 'books.delivery.save', payload).data.error.fields.paid_account_id.code, 'val.required');
+  const d = s.call(s.owner, 'books.delivery.save', { ...payload, paid_account_id: s.ids.cash }).data;
+  assert.equal(d.data.total_cost, 1600);
+  assert.equal(owedOf(s.ids.prothoma), 0);
+  const payment = s.call(s.owner, 'money.list', { kind: 'publisher_payment' }).data.items.find((e) => e.party_id === s.ids.prothoma);
+  assert.equal(payment.amount, 1600);
+});

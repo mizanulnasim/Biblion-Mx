@@ -11,13 +11,14 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
+import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
 import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS, KIND_GROUPS } from '../../../shared/money/kinds.js';
 import { decide } from '../../../shared/rules/approval.js';
-import { details, kindLabel, reasonTexts } from './money-common.js';
+import { details, kindLabel, reasonTexts, saveUnlessSimilar } from './money-common.js';
 
 // What a fix turns the entry into, by kind.
 const FIX_LABELS = { transfer: 'dup.fix.transfer', vendor_purchase_paid: 'dup.fix.vendor', publisher_payment: 'dup.fix.publisher' };
@@ -31,7 +32,45 @@ function accountLabel(kind) {
   return t('money.field.from_account');
 }
 
-export function fieldsFor(kind, boot) {
+const BOUGHT_WITH_CASH = 'bought_with_cash';
+const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared' };
+
+// A new expense category from the money form: its name and area; a name
+// close to an existing one offers to use that one instead.
+function newCategory(boot, onPicked) {
+  const dialog = formDialog(t('setup.add_category'), formView({
+    submit: t('common.save'),
+    values: { area: 'shared' },
+    fields: [
+      { name: 'name', label: t('users.name'), required: true },
+      { name: 'area', label: t('setup.area'), type: 'select', required: true, options: Object.entries(AREAS).map(([value, label]) => ({ value, label: t(label) })), help: t('setup.area_help') },
+    ],
+  }));
+  bindForm(dialog.querySelector('form.form'), {
+    schema: ACTIONS['setup.category.save'].schema,
+    busyLabel: t('common.saving'),
+    mapValues: (v) => ({ name: v.name, area: v.area, status: 'active' }),
+    onSubmit: async (payload) => {
+      const reply = await saveUnlessSimilar('setup.category.save', payload);
+      if (reply.status === 'use') {
+        dialog.close();
+        const found = boot.categories.find((c) => c.name === reply.name);
+        if (found) onPicked(found.id);
+        return { status: 'closed' };
+      }
+      if (reply.status === 'saved') boot.categories.push({ id: reply.record_id, name: payload.name });
+      return reply;
+    },
+    onSaved: (reply) => {
+      dialog.close();
+      toast(t('setup.saved'));
+      onPicked(reply.record_id);
+    },
+  });
+}
+
+// links: also offer choices that open another form (the money screen only).
+export function fieldsFor(kind, boot, { links = false } = {}) {
   const k = KINDS[kind];
   const accounts = boot.accounts.map((a) => ({ value: a.id, label: a.name }));
   const fields = [
@@ -39,10 +78,12 @@ export function fieldsFor(kind, boot) {
       name: 'kind', label: t('money.what'), type: 'select', required: true, help: t(KINDS[kind].help),
       groups: KIND_GROUPS.map((g) => ({
         label: t(g.label),
-        options: Object.keys(KINDS).filter((id) => KINDS[id].group === g.id && boot.kinds[id] !== 'none').map((id) => ({
+        options: [...Object.keys(KINDS).filter((id) => KINDS[id].group === g.id && boot.kinds[id] !== 'none').map((id) => ({
           value: id,
           label: boot.kinds[id] === 'request' ? t('money.as_request', { kind: kindLabel(id) }) : kindLabel(id),
         })),
+        // Books bought and paid on the spot are a delivery paid in full.
+        ...(links && g.id === 'publishers' && can('books.receive') && can('acc.publisher.pay') ? [{ value: BOUGHT_WITH_CASH, label: t('money.kind.bought_with_cash') }] : [])],
       })).filter((g) => g.options.length),
     },
     { name: 'date', label: t('money.field.date'), type: 'date', required: true },
@@ -52,7 +93,7 @@ export function fieldsFor(kind, boot) {
     fields.push({
       name: 'category_id', label: t('money.field.category'), type: 'select', required: true, placeholder: t('money.choose'),
       options: boot.categories.map((c) => ({ value: c.id, label: c.name })),
-      help: boot.categories.length ? '' : t('money.no_categories'),
+      help: can('acc.setup') ? '' : t('money.category_ask'),
     });
   }
   if (k.party === 'contact') {
@@ -247,16 +288,31 @@ export const moneyFormPage = {
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
         <section class="panel">${formView({
-          fields: fieldsFor(values.kind, boot),
+          fields: fieldsFor(values.kind, boot, { links: true }),
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
           extra: html`<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
         })}</section>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);
+      // Someone who manages setup adds a category here.
+      const category = form.elements.category_id;
+      if (category && can('acc.setup')) {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn btn-small';
+        add.textContent = t('setup.add_category');
+        add.addEventListener('click', () => newCategory(boot, (id) => {
+          values = { ...current(), category_id: id };
+          draw();
+          markDirty(el.querySelector('form'), true);
+        }));
+        category.closest('.field').append(add);
+      }
       form.addEventListener('change', (e) => {
         values = current();
-        if (e.target.name === 'kind') draw();
+        if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) location.hash = '#/books/delivery?cash=1';
+        else if (e.target.name === 'kind') draw();
         else if (e.target.name === 'party_id' || e.target.name === 'amount') publisherHint(form);
       });
       publisherHint(form);

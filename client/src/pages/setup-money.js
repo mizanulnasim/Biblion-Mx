@@ -12,7 +12,7 @@ import { read, write } from '../core/api.js';
 import { money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
-import { ACCOUNT_KINDS } from './money-common.js';
+import { ACCOUNT_KINDS, saveUnlessSimilar } from './money-common.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
 const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared' };
@@ -138,22 +138,11 @@ function openRecord(section, record, data, onSaved) {
       return out;
     },
     onSubmit: async (payload) => {
-      const reply = await write(section.action, payload);
-      const similar = reply.status === 'rejected' && reply.error.fields && reply.error.fields.name && reply.error.fields.name.code === 'val.similar';
-      if (!similar) return reply;
-      // "Utility" when "Utilities" exists: offer to use the existing one.
-      const existing = reply.error.fields.name.params.name;
-      const saveNew = await confirmDialog({
-        title: t('setup.similar_title'),
-        body: t('setup.similar_body', { name: payload.name, existing }),
-        ok: t('setup.similar_save_new'),
-      });
-      if (!saveNew) {
-        toast(t('setup.similar_use', { name: existing }));
-        dialog.close();
-        return { status: 'closed' };
-      }
-      return write(section.action, { ...payload, confirm_similar: true });
+      const reply = await saveUnlessSimilar(section.action, payload);
+      if (reply.status !== 'use') return reply;
+      toast(t('setup.similar_use', { name: reply.name }));
+      dialog.close();
+      return { status: 'closed' };
     },
     onSaved: () => {
       dialog.close();

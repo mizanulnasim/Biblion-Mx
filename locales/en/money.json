@@ -59,7 +59,6 @@
   "money.direction.in": "The shareholder pays the shop back",
   "money.direction.out": "The shop pays the shareholder back",
   "money.contact_due": "{name} (owes {due})",
-  "money.no_categories": "No categories yet. A shareholder adds them in Setup: money.",
   "money.transfer_line": "{from} → {to}",
   "money.will_be_final": "This will be final when saved.",
   "money.will_wait": "This will wait for a shareholder:",
@@ -251,5 +250,6 @@
   "money.look": "Mark as looked at",
   "money.looked_done": "Marked as looked at.",
   "money.flagged_done": "Flagged for a shareholder.",
-  "money.state.to_check": "To check"
+  "money.state.to_check": "To check",
+  "money.category_ask": "Not in the list? Ask someone who manages setup to add it."
 }

@@ -392,6 +392,8 @@ export const ACTIONS = Object.freeze({
       },
       requisition_id: { type: 'id' },
       paid: { type: 'money', zero: true },
+      // Bought with cash: paid in full on the spot.
+      paid_in_full: { type: 'bool' },
       paid_account_id: { type: 'id' },
       charge: { type: 'money', zero: true },
       charge_account_id: { type: 'id' },

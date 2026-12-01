@@ -59,7 +59,6 @@
   "money.direction.in": "শেয়ারহোল্ডার দোকানকে ফেরত দিচ্ছেন",
   "money.direction.out": "দোকান শেয়ারহোল্ডারকে ফেরত দিচ্ছে",
   "money.contact_due": "{name} (বাকি {due})",
-  "money.no_categories": "এখনো কোনো খাত নেই। একজন শেয়ারহোল্ডার \"সেটআপ: টাকা\"-য় যোগ করবেন।",
   "money.transfer_line": "{from} → {to}",
   "money.will_be_final": "সেভ করলেই এটা চূড়ান্ত হবে।",
   "money.will_wait": "এটা শেয়ারহোল্ডারের অপেক্ষায় থাকবে:",
@@ -251,5 +250,6 @@
   "money.look": "দেখা হয়েছে",
   "money.looked_done": "দেখা হয়েছে বলে চিহ্নিত।",
   "money.flagged_done": "শেয়ারহোল্ডারের জন্য চিহ্নিত হয়েছে।",
-  "money.state.to_check": "যাচাই বাকি"
+  "money.state.to_check": "যাচাই বাকি",
+  "money.category_ask": "তালিকায় নেই? সেটআপ যিনি দেখেন তাঁকে যোগ করতে বলুন।"
 }

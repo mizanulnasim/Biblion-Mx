@@ -5,6 +5,8 @@ import { html } from '../ui/html.js';
 import { chip } from '../ui/feedback.js';
 import { t } from '../core/i18n.js';
 import { money } from '../core/format.js';
+import { write } from '../core/api.js';
+import { confirmDialog } from '../ui/dialog.js';
 import { KINDS } from '../../../shared/money/kinds.js';
 
 export const ACCOUNT_KINDS = Object.freeze({
@@ -46,4 +48,20 @@ export function details(e) {
 
 export function amountCell(e) {
   return html`<span class="amount">${money(e.amount)}</span>`;
+}
+
+// Saves a setup item; when its name is close to one that exists ("Utility"
+// and "Utilities"), asks whether to save it anyway or use the existing one.
+// Returns the reply, or {status: 'use', name} to use the existing one.
+export async function saveUnlessSimilar(action, payload) {
+  const reply = await write(action, payload);
+  const similar = reply.status === 'rejected' && reply.error.fields && reply.error.fields.name && reply.error.fields.name.code === 'val.similar';
+  if (!similar) return reply;
+  const existing = reply.error.fields.name.params.name;
+  const saveNew = await confirmDialog({
+    title: t('setup.similar_title'),
+    body: t('setup.similar_body', { name: payload.name, existing }),
+    ok: t('setup.similar_save_new'),
+  });
+  return saveNew ? write(action, { ...payload, confirm_similar: true }) : { status: 'use', name: existing };
 }
