@@ -152,5 +152,6 @@
   "nav.claims_hint": "দোকানের জন্য খরচ করা টাকা, রসিদসহ ফেরত চাওয়া",
   "nav.statements": "স্টেটমেন্ট মেলানো",
   "nav.statements_hint": "ব্যাংক, বিকাশ বা নগদের স্টেটমেন্ট অ্যাপের সঙ্গে",
-  "home.over_limit": "{name}-এর পাওনা {owed}, তাঁদের ক্রেডিট সীমা {limit}-এর বেশি।"
+  "home.over_limit": "{name}-এর পাওনা {owed}, তাঁদের ক্রেডিট সীমা {limit}-এর বেশি।",
+  "date.short_year": "{wd} {day} {mon} {year}"
 }

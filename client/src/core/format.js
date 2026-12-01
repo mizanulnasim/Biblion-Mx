@@ -45,9 +45,11 @@ export function duration(minutes) {
   return h ? t('date.duration', { h, m: minutes % 60 }) : t('date.minutes', { m: minutes });
 }
 
+// "Tue 1 Dec"; a date in another year shows it: "Fri 1 Dec 2028".
 export function dateShort(iso) {
   if (!iso) return '';
-  return t('date.short', parts(iso));
+  const p = parts(iso);
+  return t(p.year === parts(new Date().toISOString()).year ? 'date.short' : 'date.short_year', p);
 }
 
 // morning before 12:00, afternoon before 17:00, then evening (Dhaka time).

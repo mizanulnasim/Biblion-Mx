@@ -238,6 +238,11 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .tile-title { font-weight: 600; }
 .tile-text { color: var(--text-muted); font-size: 0.9rem; }
 
+/* A page's own tabs (Customers & cards). */
+.tabs { display: flex; gap: var(--space-1); flex-wrap: wrap; margin-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--space-2) var(--space-3); color: var(--text-muted); font: inherit; cursor: pointer; }
+.tab.is-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+
 /* ---- Lists and tables ---- */
 .list-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
 .search { flex: 1 1 240px; }

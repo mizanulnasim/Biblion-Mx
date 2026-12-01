@@ -55,7 +55,8 @@ function filterView(f, value) {
 // options: {key, action, area, columns:[{label, cell(row), kind}], empty, emptySearch,
 //           searchLabel, tools (html for the bar), onRow(row), onTool(name),
 //           filters: [{name, label, options:[{value,label}]}], initial: {name: value},
-//           onData(reply) (the whole reply, for anything sent beside the rows)}
+//           onData(reply) (the whole reply, for anything sent beside the rows),
+//           fixed: {name: value} sent with every query (a page's own tabs)}
 // A filter's empty choice shows everything; chosen values are sent with the query.
 export function mountList(el, options) {
   const saved = tab.get(`page:${options.key}`) || {};
@@ -70,6 +71,7 @@ export function mountList(el, options) {
     const value = (options.initial || {})[f.name] || (saved.filters || {})[f.name];
     if (value) query[f.name] = value;
   }
+  Object.assign(query, options.fixed || {});
   let rows = [];
 
   render(el, html`
