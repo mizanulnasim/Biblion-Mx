@@ -191,3 +191,37 @@ test('activity older than two years moves to a checked file on Drive, still sear
   file.data = zlib.gzipSync(JSON.stringify({ ...content, data: content.data.replace('Owner', 'Someone') })).toString('base64');
   assert.equal(s.call(s.owner, 'audit.list', { offset: 0, limit: 25, archive: archive.id }).error.fields.archive.code, 'val.archive_damaged');
 });
+
+test('a closed year moves to its archive; figures stay as they were; waiting rows stay live; Excel of the year', () => {
+  const s = shop();
+  s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  const at = (date, amount, more = {}) => s.call(s.owner, 'money.save', { kind: 'expense', date, amount, account_id: s.ids.cash, category_id: s.ids.milk, note: `Milk ${amount}`, ...more }).data;
+  at('2025-03-10', 120);
+  at('2025-07-02', 130);
+  // A manager's entry waiting for a shareholder stays live.
+  const waiting = s.call(s.manager, 'money.save', { kind: 'expense', date: '2025-08-01', amount: 5000, account_id: s.ids.cash, category_id: s.ids.rent }).data;
+  at('2026-02-01', 140);
+  for (let m = 1; m <= 12; m++) assert.equal(s.call(s.owner, 'month.close', { month: `2025-${String(m).padStart(2, '0')}`, skip_reason: 'Test' }).data.status, 'saved');
+  const balance = () => s.call(s.owner, 'money.boot').data.accounts.find((a) => a.id === s.ids.cash).balance;
+  const before = { balance: balance(), total: s.call(s.owner, 'money.list', { offset: 0, limit: 100 }).data.total };
+  const liveRows = () => Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions.cells.filter((r) => r && r.some((v) => v !== '' && v !== undefined)).length;
+  const liveBefore = liveRows();
+  assert.equal(s.server.job().year_archive, 1);
+  assert.ok(liveRows() < liveBefore);
+  // Everything reads as before.
+  assert.equal(balance(), before.balance);
+  assert.equal(s.call(s.owner, 'money.list', { offset: 0, limit: 100 }).data.total, before.total);
+  assert.equal(s.call(s.owner, 'money.get', { id: waiting.record_id }).data.entry.approval, 'waiting');
+  const [year] = s.call(s.owner, 'archive.years').data;
+  assert.equal(year.year, 2025);
+  assert.ok(year.rows >= 2);
+  const xl = s.call(s.owner, 'archive.download', { year: 2025 }).data;
+  assert.equal(xl.name, 'Biblion 2025.xlsx');
+  assert.equal(Buffer.from(xl.data, 'base64').subarray(0, 2).toString(), 'PK');
+  // Not again the same day, nor for a year not closed.
+  assert.equal(s.server.job().year_archive, 0);
+  // A partial reset is refused once a year is archived.
+  assert.equal(s.call(s.owner, 'backup.reset', { parts: [{ part: 'money' }], confirm: 'RESET' }).data.error.fields.parts.code, 'val.reset_archived');
+});

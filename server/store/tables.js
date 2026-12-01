@@ -769,6 +769,14 @@ export const TABLES = Object.freeze({
     columns: ['user_id', 'area', 'priority', 'key', 'text:j', 'link', 'read_at', 'done:j', 'hidden:b', 'emailed_at'],
     log: true,
   },
+  // A closed year moved out of the busiest tables (server/store/archived.js):
+  // its archive spreadsheet, the checked file the app reads it from, and
+  // how many rows each table gave.
+  Year_Archives: {
+    group: 'core',
+    prefix: 'YAR',
+    columns: ['year:n', 'spreadsheet_id', 'file_id', 'checksum', 'counts:j'],
+  },
   // Activity older than audit.archive_years, moved out of Audit_Log once a
   // month into a compressed, checked file on Drive: from and to (the
   // oldest and newest entry's time), how many, and its checksum.

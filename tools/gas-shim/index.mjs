@@ -55,6 +55,13 @@ function makeRange(sheet, row, col, rows, cols) {
       for (let r = 0; r < cells.length; r++) if (!cells[r]) cells[r] = [];
       return range;
     },
+    clearContent() {
+      for (let r = 0; r < rows; r++) {
+        const line = cells[row - 1 + r];
+        if (line) for (let c = 0; c < cols; c++) line[col - 1 + c] = '';
+      }
+      return range;
+    },
     setNumberFormats(formats) {
       formats.forEach((line, r) => {
         const target = sheet.formats[row - 1 + r] || (sheet.formats[row - 1 + r] = []);

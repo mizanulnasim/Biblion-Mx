@@ -62,7 +62,7 @@ export const RESET_PARTS = Object.freeze({
     'Tasks', 'Stars_Months', 'Detail_Changes', 'Doc_Reads', 'Reviews', 'Staff_Records', 'Incidents', 'Trainings', 'Applicants',
     'Onboarding', 'Separations', 'Letters',
   ],
-  other: ['Notifications', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks'],
+  other: ['Notifications', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks', 'Year_Archives'],
 });
 
 // Each part's setup lists, cleared too when asked (owner's choice).
@@ -114,25 +114,32 @@ const documentsOf = (db) => db.all('Files').filter((f) => f.drive_id && !BINNED.
 
 // New spreadsheets holding these tables; each is read back and compared.
 // Returns {ids: {group: id}, ok}.
+// A new spreadsheet holding these tables (name → grid), each read back
+// and compared. Returns {id, ok}.
+export function writeTables(title, tables) {
+  const sheets = {};
+  const wanted = {};
+  for (const [name, grid] of Object.entries(tables)) {
+    if (!grid.length) continue;
+    const header = grid[0].map(String);
+    const types = Object.fromEntries([...BASE_COLUMNS, ...TABLES[name].columns].map((c) => c.split(':')).map(([n, t = 's']) => [n, t]));
+    const plain = grid.map((row) => header.map((_, c) => (c < row.length ? row[c] : '')));
+    wanted[name] = plain;
+    sheets[name] = { values: plain.map((row, i) => (i ? row.map((v) => (typeof v === 'string' ? cellText(v) : v)) : row)), formats: header.map((n) => (types[n] === 'n' ? 'General' : '@')) };
+  }
+  const id = spreadsheetOf(title, sheets);
+  const back = sheetGrids(id);
+  return { id, ok: Object.keys(sheets).every((name) => sameText(back[name] || []) === sameText(wanted[name])) };
+}
+
 function build(tables, label) {
   const ids = {};
   let ok = true;
   for (const group of groups()) {
-    const names = Object.keys(tables).filter((n) => TABLES[n] && TABLES[n].group === group);
-    const sheets = {};
-    const wanted = {};
-    for (const name of names) {
-      const grid = tables[name];
-      if (!grid.length) continue;
-      const header = grid[0].map(String);
-      const types = Object.fromEntries([...BASE_COLUMNS, ...TABLES[name].columns].map((c) => c.split(':')).map(([n, t = 's']) => [n, t]));
-      const plain = grid.map((row) => header.map((_, c) => (c < row.length ? row[c] : '')));
-      wanted[name] = plain;
-      sheets[name] = { values: plain.map((row, i) => (i ? row.map((v) => (typeof v === 'string' ? cellText(v) : v)) : row)), formats: header.map((n) => (types[n] === 'n' ? 'General' : '@')) };
-    }
-    ids[group] = spreadsheetOf(`${GROUP_NAMES[group]} · ${label}`, sheets);
-    const back = sheetGrids(ids[group]);
-    for (const name of Object.keys(sheets)) if (sameText(back[name] || []) !== sameText(wanted[name])) ok = false;
+    const mine = Object.fromEntries(Object.entries(tables).filter(([n]) => TABLES[n] && TABLES[n].group === group));
+    const made = writeTables(`${GROUP_NAMES[group]} · ${label}`, mine);
+    ids[group] = made.id;
+    if (!made.ok) ok = false;
   }
   return { ids, ok };
 }
@@ -213,6 +220,12 @@ function tidy(db, kind) {
 }
 
 const versions = () => Object.fromEntries(Object.entries(allProps()).filter(([k]) => k.startsWith('TV_')));
+
+// The backup taken before a change to the data as a whole (an archived
+// year too).
+export function backUpBefore(db) {
+  return backUp(db, 'before');
+}
 
 // Makes a backup of this kind; returns its run row. A failure is recorded
 // and alerts the owners, then thrown on.
@@ -389,6 +402,9 @@ function reset(ctx, { parts, lists, confirm }) {
   if (confirm !== 'RESET') throw fieldError('confirm', 'val.type_word', { word: 'RESET' });
   const chosen = parts.map((p) => p.part);
   if (!chosen.length) throw fieldError('parts', 'val.required');
+  // Archived years' rows would come back after clearing one part: with a
+  // year archived, only everything (archives too) can be cleared.
+  if (db.all('Year_Archives').length && chosen.length < Object.keys(RESET_PARTS).length) throw fieldError('parts', 'val.reset_archived');
   backUp(db, 'before');
   db.commit();
   const cleared = new Set(chosen.flatMap((p) => [...RESET_PARTS[p], ...(lists ? RESET_LISTS[p] : [])]));

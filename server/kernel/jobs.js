@@ -25,6 +25,7 @@ import { remindChoices } from '../modules/rota.js';
 import { expireHolds } from '../modules/shop-events.js';
 import { backupJob, storageJob } from '../modules/backup.js';
 import { archiveAudit } from '../modules/audit.js';
+import { yearArchiveJob } from '../modules/year-archive.js';
 import { weeklyDigest } from '../modules/weekly-digest.js';
 
 const JOBS = [
@@ -50,6 +51,7 @@ const JOBS = [
   { id: 'backup', area: 'core', run: backupJob },
   { id: 'storage', area: 'core', run: storageJob },
   { id: 'audit_archive', area: 'core', run: archiveAudit },
+  { id: 'year_archive', area: 'core', run: yearArchiveJob },
   // Last: the shop's own emails come first within the daily limit.
   { id: 'promotions', area: 'core', run: sendPromotions },
 ];

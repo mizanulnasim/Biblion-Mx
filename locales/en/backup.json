@@ -67,5 +67,11 @@
   "val.type_word": "Type {word} exactly.",
   "bkp.gb": "{n} GB",
   "bkp.lists": "Also clear their setup lists",
-  "bkp.lists_help": "Categories, contacts, vendors and publishers, titles, café items, customers, event types, staff and HR lists, task categories. Money accounts, shareholders, users, settings, documents and the activity log always stay."
+  "bkp.lists_help": "Categories, contacts, vendors and publishers, titles, café items, customers, event types, staff and HR lists, task categories. Money accounts, shareholders, users, settings, documents and the activity log always stay.",
+  "val.reset_archived": "A closed year is archived: only every part can be cleared now, archives included.",
+  "bkp.years": "Closed years",
+  "bkp.years_help": "Once every month of a year is closed, its busiest records move to the year's own archive, keeping the app fast. Figures and statements still count them.",
+  "bkp.year_rows": "{count, plural, one {# record} other {# records}}",
+  "bkp.year_excel": "Download as Excel",
+  "bkp.no_years": "No year is archived yet."
 }

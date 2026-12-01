@@ -248,6 +248,9 @@ export const ACTIONS = Object.freeze({
     },
   },
   'backup.storage': { write: true, perm: 'backup.manage' },
+  // Closed years moved to their archive (rulebook 23.4); one as Excel.
+  'archive.years': { perm: 'backup.manage' },
+  'archive.download': { perm: 'backup.manage', schema: { year: { type: 'int', required: true, min: 2000, max: 2200 } } },
 
   'home.get': {},
 

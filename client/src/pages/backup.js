@@ -52,7 +52,7 @@ function runView(r, owner) {
   </tr>`;
 }
 
-function pageView(data) {
+function pageView(data, years) {
   return html`<p class="intro">${t('bkp.intro')}</p>
     <div class="form-actions"><button type="button" class="btn btn-primary" data-act="now">${t('bkp.now')}</button>
       ${data.owner ? html`<button type="button" class="btn" data-act="from-file">${t('bkp.from_file')}</button>
@@ -63,6 +63,11 @@ function pageView(data) {
         <th scope="col" class="num">${t('bkp.size')}</th><th scope="col">${t('bkp.result')}</th><th scope="col"><span class="sr-only">${t('bkp.file_actions')}</span></th>
       </tr></thead><tbody>${data.runs.map((r) => runView(r, data.owner))}</tbody></table></div>` : emptyState(t('bkp.none'))}
       <p class="help">${t('bkp.elsewhere')}</p>
+    </section>
+    <section class="panel"><h2 class="section-title">${t('bkp.years')}</h2>
+      <p class="help">${t('bkp.years_help')}</p>
+      ${years.length ? html`<ul class="moves">${years.map((y) => html`<li><span><strong>${localDigits(String(y.year))}</strong> · ${t('bkp.year_rows', { count: y.rows })}</span>
+        <button type="button" class="btn btn-small" data-act="year" data-year="${y.year}">${t('bkp.year_excel')}</button></li>`)}</ul>` : emptyState(t('bkp.no_years'))}
     </section>
     <section class="panel"><h2 class="section-title">${t('bkp.storage')}</h2>
       <div data-slot="storage">${storageView(data.storage)}</div>
@@ -121,14 +126,17 @@ function resetDialog(onSaved) {
   });
 }
 
+function saveBase64(name, base64, type) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type }));
+  a.download = name;
+  a.click();
+}
+
 async function download(id) {
   const reply = await write('backup.download', { id });
-  if (reply.status !== 'saved') return;
-  const bytes = Uint8Array.from(atob(reply.data.data), (c) => c.charCodeAt(0));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/gzip' }));
-  a.download = reply.data.name;
-  a.click();
+  if (reply.status === 'saved') saveBase64(reply.data.name, reply.data.data, 'application/gzip');
 }
 
 export const backupPage = {
@@ -137,7 +145,11 @@ export const backupPage = {
   perm: 'backup.manage',
   mount(el) {
     const region = latestOnly(el);
-    const load = () => region(() => read('backup.view'), (reply) => render(el, pageView(reply.data)), (err) => render(el, errorBox(errorText(err))));
+    const load = () => region(
+      () => Promise.all([read('backup.view'), read('archive.years')]),
+      ([view, years]) => render(el, pageView(view.data, years.data)),
+      (err) => render(el, errorBox(errorText(err))),
+    );
     const busy = (btn, label, work) => whileBusy(btn, label, async () => {
       try {
         await work();
@@ -158,6 +170,10 @@ export const backupPage = {
         if (reply.status === 'saved') render(el.querySelector('[data-slot="storage"]'), storageView(reply.data));
       }),
       download: (e, btn) => busy(btn, t('bkp.working'), () => download(btn.dataset.id)),
+      year: (e, btn) => busy(btn, t('bkp.working'), async () => {
+        const { data } = await read('archive.download', { year: Number(btn.dataset.year) });
+        saveBase64(data.name, data.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }),
       restore: (e, btn) => restoreDialog(btn.dataset.id),
       'from-file': () => restoreDialog(''),
       reset: () => resetDialog(load),

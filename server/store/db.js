@@ -7,7 +7,8 @@
 // - Updates check the record's version (conflict check on every edit).
 
 import { BASE_COLUMNS, TABLES } from './tables.js';
-import { allProps, cacheGetAll, cachePutAll, createSpreadsheet, getProp, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
+import { ARCHIVED } from './archived.js';
+import { allProps, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
 import { AppError } from '../../shared/contract/errors.js';
 
 export const GROUP_NAMES = { core: 'Biblion data · core', accounts: 'Biblion data · accounts', books: 'Biblion data · books', cafe: 'Biblion data · café', hr: 'Biblion data · staff', customers: 'Biblion data · customers' };
@@ -197,13 +198,33 @@ export function openDb(now, { cache = false } = {}) {
     return row;
   }
 
+  // A closed year's rows of an archived table (rulebook 23.4), read from
+  // its checked file once per request. They come first, numbered below 1
+  // so they can't be written.
+  const yearFiles = {};
+  let archivedNo = 0;
+  function archiveRows(table) {
+    if (!ARCHIVED[table]) return [];
+    const years = all('Year_Archives').slice().sort((a, b) => a.year - b.year);
+    const out = [];
+    for (const y of years) {
+      if (!yearFiles[y.year]) yearFiles[y.year] = JSON.parse(JSON.parse(gunzipText(fileBytes(y.file_id))).data).tables;
+      const grid = yearFiles[y.year][table];
+      if (!grid || grid.length < 2) continue;
+      const header = grid[0].map(String);
+      for (const values of grid.slice(1)) out.push({ ...readRow(table, header, values, 0), _row: --archivedNo });
+    }
+    return out;
+  }
+  const withArchive = (table, rows) => (ARCHIVED[table] ? [...archiveRows(table), ...rows] : rows);
+
   function all(table) {
     if (rowsCache[table]) return rowsCache[table];
     if (useCache(table)) {
       const hit = cached(table);
       if (hit) {
         fromCache.add(table);
-        rowsCache[table] = hit.values.map((v, i) => readRow(table, hit.header, v, i + 2));
+        rowsCache[table] = withArchive(table, hit.values.map((v, i) => readRow(table, hit.header, v, i + 2)));
         return rowsCache[table];
       }
     }
@@ -223,7 +244,7 @@ export function openDb(now, { cache = false } = {}) {
       values = last > 1 ? sheet.getRange(2, 1, last - 1, header.length).getValues() : [];
     }
     if (useCache(table)) keep(table, header, values);
-    rowsCache[table] = values.map((v, i) => readRow(table, header, v, i + 2));
+    rowsCache[table] = withArchive(table, values.map((v, i) => readRow(table, header, v, i + 2)));
     return rowsCache[table];
   }
 
@@ -247,7 +268,7 @@ export function openDb(now, { cache = false } = {}) {
     const last = sheet.getLastRow();
     if (!col || last < 2) return null;
     const cell = sheet.getRange(2, col, last - 1, 1).createTextFinder(String(value)).matchEntireCell(true).findNext();
-    if (!cell) return null;
+    if (!cell) return ARCHIVED[table] ? archiveRows(table).find((r) => r[column] === value) || null : null;
     const rowNumber = cell.getRow();
     return readRow(table, header, sheet.getRange(rowNumber, 1, 1, header.length).getValues()[0], rowNumber);
   }
@@ -367,6 +388,8 @@ export function openDb(now, { cache = false } = {}) {
       // Changed by someone since the copy it was read from.
       if (version === undefined && current.version !== given.version) throw new AppError('CONFLICT', { by: current.updated_by });
     }
+    // A closed year's archived row is never changed.
+    if (current._row < 1) throw new AppError('CONFLICT', { by: '' });
     if (version !== undefined && version !== current.version) {
       throw new AppError('CONFLICT', { by: current.updated_by });
     }
@@ -429,6 +452,28 @@ export function openDb(now, { cache = false } = {}) {
         delete nextRow[table];
         touched(table);
       }
+      flush();
+    },
+    // Keeps only these live rows of a table (sheet row numbers), in order,
+    // after a closed year's rows were archived. Everything waiting is
+    // written first; the table is read afresh after.
+    keepRows(table, rowNumbers) {
+      flush();
+      const { sheet, header } = open(table);
+      const last = sheet.getLastRow();
+      const t = types(table);
+      const grid = last > 1 ? sheet.getRange(2, 1, last - 1, header.length).getValues() : [];
+      const kept = rowNumbers.map((n) => grid[n - 2].map((v, i) => (typeof v === 'string' && t[header[i]] !== 'n' ? cellText(v) : v)));
+      if (last > 1) sheet.getRange(2, 1, last - 1, header.length).clearContent();
+      if (kept.length) {
+        const range = sheet.getRange(2, 1, kept.length, header.length);
+        range.setNumberFormats(kept.map(() => header.map((name) => (t[name] === 'n' ? 'General' : '@'))));
+        range.setValues(kept);
+      }
+      for (const store of [sheets, rowsCache, nextRow]) delete store[table];
+      fromCache.delete(table);
+      bypass.add(table);
+      touched(table);
       flush();
     },
     // Removes a table's first `count` rows (the oldest: the activity log
