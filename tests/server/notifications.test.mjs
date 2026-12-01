@@ -14,6 +14,8 @@ const approvals = (s, who) => s.call(who, 'notify.list', {}).data.items.filter((
 
 function team() {
   const s = shop();
+  // Midday: the nightly check (01:00–06:00) adds its own notification.
+  s.state.now = Date.parse(`${today()}T12:00:00+06:00`);
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
   const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [], joined_on: plus(today(), -400), ...fields }).data.record_id;

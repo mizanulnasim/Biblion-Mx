@@ -10,7 +10,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { rankStars, starPoints } from '../../shared/hr/stars.js';
 import { periodKey } from '../../shared/hr/pay.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { setting } from '../kernel/settings.js';
+import { setting, monthStarts } from '../kernel/settings.js';
 import { attendanceMonth } from './attendance.js';
 import { record } from './money.js';
 import { staffOfUser } from './staff.js';
@@ -114,7 +114,7 @@ function decide(ctx, input) {
     const winner = row.board.find((r) => r.staff_id === row.winner_id);
     entry = record(ctx, {
       kind: 'salary_adjustment', date: today(db), amount: input.amount, account_id: '', to_account_id: '', category_id: '', party_id: row.winner_id,
-      direction: 'in', note: `Biblion Star ${row.month}: ${winner.name}`, ref: '', covers_up_to: '', period: periodKey(today(db), setting(db, 'accounting.month_start_day')),
+      direction: 'in', note: `Biblion Star ${row.month}: ${winner.name}`, ref: '', covers_up_to: '', period: periodKey(today(db), monthStarts(db)),
     }, {}, { checkDuplicates: false }).record_id;
   }
   db.update('Stars_Months', row, {

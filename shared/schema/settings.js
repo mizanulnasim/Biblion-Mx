@@ -436,5 +436,7 @@ export function areaSchema(area) {
   const schema = {};
   for (const key of areaKeys(area)) schema[key] = settingRule(key);
   if (areaKeys(area).some((key) => SETTINGS[key].kind === 'secret')) schema.forget = { type: 'bool' };
+  // The answer to "the month's start day changes from this month: go on?".
+  if (area === 'payroll') schema.month_start_ok = { type: 'bool' };
   return schema;
 }

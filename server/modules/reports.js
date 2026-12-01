@@ -21,7 +21,7 @@ import { UTILITIES } from '../../shared/money/utility.js';
 import { scheduleOf } from '../../shared/money/terms.js';
 import { forecast } from '../../shared/books/forecast.js';
 import { stockByPrice } from './books.js';
-import { setting } from '../kernel/settings.js';
+import { setting, monthStarts } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
 import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
@@ -45,7 +45,7 @@ const sign = (...labels) => ({ kind: 'sign', labels: labels.map(t) });
 const sum = (rows, f) => r2(rows.reduce((acc, x) => acc + f(x), 0));
 const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared', sales: 'rep.area.sales', other: 'rep.area.other' };
 const DIRECTIONS = { taken: 'sh.taken', given: 'sh.given' };
-const period = (db, month) => periodOf(month, setting(db, 'accounting.month_start_day'));
+const period = (db, month) => periodOf(month, monthStarts(db));
 const rangeText = (from, to) => t('rep.range', { from: d(from), to: d(to) });
 
 // Each account's balance at the end of a date.
@@ -163,11 +163,13 @@ function shareholders(db, { month }) {
         row(t('rep.sh.salary'), moved('salary')), row(t('rep.sh.profit'), moved('profit')), row(t('rep.sh.interest'), moved('interest_earned')),
         row(t('rep.sh.salary_paid'), (x, b) => -(x.salary_paid - b.salary_paid)), row(t('rep.sh.profit_paid'), (x, b) => -(x.profit_paid - b.profit_paid)),
         row(t('rep.sh.withdrawn'), (x, b) => -(x.withdrawn - b.withdrawn)),
+        row(t('rep.sh.buyout'), moved('buyout')),
+        row(t('rep.sh.dues_taken'), (x, b) => -(x.dues_taken - b.dues_taken)), row(t('rep.sh.deducted'), (x, b) => -(x.deducted - b.deducted)),
       ], row(t('rep.sh.end'), (x) => x.owed_to_them)),
       section('rep.owes_business'),
       table(cols, [
         row(t('rep.sh.advance'), (x) => x.advance), row(t('rep.sh.loans_taken'), (x) => x.loans_taken), row(t('rep.sh.interest_charged'), (x) => x.interest_charged),
-        row(t('rep.sh.held'), (x) => x.held), row(t('rep.sh.opening_owes'), (x) => x.opening_owes),
+        row(t('rep.sh.held'), (x) => x.held), row(t('rep.sh.dues'), (x) => x.dues), row(t('rep.sh.opening_owes'), (x) => x.opening_owes),
       ], row(t('rep.sh.owes_end'), (x) => x.owes_business)),
       section('rep.settle'),
       table(cols, [row(t('rep.sh.loans_given'), (x) => x.loans_given), row(t('rep.sh.profit_overdue'), (x) => x.profit_overdue)], row(t('rep.sh.settle'), (x) => x.settle)),
@@ -797,7 +799,7 @@ function inputs(db, report, input) {
   if (kind === 'month') {
     if (input.month) return { month: input.month };
     // The last accounting month that has ended.
-    const startDay = setting(db, 'accounting.month_start_day');
+    const startDay = monthStarts(db);
     return { month: periodKey(addDays(periodOf(periodKey(today, startDay), startDay).from, -1), startDay) };
   }
   const to = input.to || today;

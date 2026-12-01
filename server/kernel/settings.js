@@ -13,6 +13,29 @@ export function setting(db, key, user) {
   return row ? row.value : BUSINESS_DEFAULTS[key];
 }
 
+// The accounting month's start day, with its history when it was changed
+// after months were closed (shared/hr/pay.js periodOf).
+const MONTH_STARTS = 'accounting.month_starts';
+export function monthStarts(db) {
+  const row = db.findOne('Settings', 'key', MONTH_STARTS);
+  return row && row.value.length ? row.value : setting(db, 'accounting.month_start_day');
+}
+
+// A new start day counts for the months after `after` ('' for all months:
+// nothing is closed yet, so the history is dropped).
+export function monthStartsWith(db, day, after) {
+  const now = monthStarts(db);
+  const history = typeof now === 'number' ? [{ after: '', day: now }] : now;
+  return after ? [...history.filter((s) => s.after < after), { after, day }] : [];
+}
+
+export function saveMonthStart(db, day, after) {
+  const value = monthStartsWith(db, day, after);
+  const row = db.findOne('Settings', 'key', MONTH_STARTS);
+  if (row) db.update('Settings', row, { value });
+  else if (value.length) db.insert('Settings', { key: MONTH_STARTS, value });
+}
+
 export function saveSetting(db, key, value) {
   const row = db.findOne('Settings', 'key', key);
   if (!row) db.insert('Settings', { key, value });

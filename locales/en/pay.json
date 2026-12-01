@@ -117,6 +117,7 @@
   "val.payslip_issued": "The payslip for {month} is already issued. Cancel it first to change the salary from then.",
   "pay.set.month_start": "The accounting month starts on day",
   "pay.set.month_start_help": "Payroll, payslips and month reports run from this day to the day before it next month. 1 is the calendar month.",
+  "pay.set.month_start_ask": "Months already closed keep their dates. {month} will run from {from} to {to}; the months after it start on the new day.",
   "pay.set.overdue_days": "A salary is overdue this many days after the month ends",
   "money.field.instalment": "Repaid in instalments of (Tk a month)",
   "money.instalment_help": "Leave empty to take it back all at once. Each month the instalment is suggested as a deduction.",

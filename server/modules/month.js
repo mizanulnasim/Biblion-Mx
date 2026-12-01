@@ -23,10 +23,10 @@ import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
-import { KINDS, cashEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
+import { KINDS, cashEffect, dueEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
 import { owedStatus } from '../../shared/money/owed.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { setting } from '../kernel/settings.js';
+import { setting, monthStarts } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
 import { bookCosts } from './suppliers.js';
 import { monthPay, payrollMonth } from './payroll.js';
@@ -37,7 +37,7 @@ const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, 
 const r2 = (n) => Math.round(n * 100) / 100;
 const today = (db) => dhakaDate(db.now.getTime());
 const counts = (e) => e.status === 'active';
-const startDay = (db) => setting(db, 'accounting.month_start_day');
+const startDay = (db) => monthStarts(db);
 const period = (db, key) => periodOf(key, startDay(db));
 const previous = (db, key) => periodKey(addDays(period(db, key).from, -1), startDay(db));
 
@@ -412,12 +412,17 @@ export function statements(db, asOf = today(db)) {
       .reduce((t, c) => t + (c.figures.shares.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount, 0);
     const profitOverdue = r2(Math.max(0, dueShares - paid('profit_share')));
     // Their own dues taken back from what the shop owes them.
-    const contacts = new Set(db.all('Due_Contacts').filter((c) => c.shareholder_id === s.id).map((c) => c.id));
+    const ownContacts = db.all('Due_Contacts').filter((c) => c.shareholder_id === s.id);
+    const contacts = new Set(ownContacts.map((c) => c.id));
+    // What they still owe on due (rulebook 8.1: "his dues and advances").
+    const dues = r2(ownContacts.reduce((t, c) => t + entries.reduce((u, e) => u + dueEffect(e, c.id), c.opening_due || 0), 0));
+    // An advance taken back from their pay lowers what they are owed too.
+    const deducted = paid('shareholder_deduction');
     const duesTaken = r2(entries.filter((e) => e.kind === 'due_from_pay' && contacts.has(e.party_id)).reduce((t, e) => t + e.amount, 0));
     // Buyouts the business owes them (a change of shares), paid as withdrawals.
     const buyouts = db.all('Buyouts').filter((b) => b.shareholder_id === s.id && b.status === 'active' && b.date <= asOf);
     const buyout = r2(buyouts.reduce((t, b) => t + b.amount, 0));
-    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned + buyout - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal') - duesTaken);
+    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned + buyout - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal') - duesTaken - deducted);
     // Each thing owed to them, oldest first, with what was paid set against
     // the oldest first: paid, pending, partly paid or overdue (rulebook 6.10).
     const owedItems = [
@@ -433,7 +438,7 @@ export function statements(db, asOf = today(db)) {
       }),
       ...buyouts.map((b) => ({ kind: 'buyout', month: '', amount: b.amount, due_by: b.due_by || b.date })),
     ].filter((x) => x.amount > 0);
-    let left = r2(paid('owner_salary') + paid('profit_share') + paid('owner_withdrawal') + duesTaken);
+    let left = r2(paid('owner_salary') + paid('profit_share') + paid('owner_withdrawal') + duesTaken + deducted);
     const items = owedItems.map((x) => {
       const covered = Math.min(x.amount, Math.max(0, left));
       left = r2(left - covered);
@@ -442,10 +447,10 @@ export function statements(db, asOf = today(db)) {
     // The shop's money they hold now, in accounts held by them.
     const held = r2(db.all('Money_Accounts').filter((a) => a.kind === 'owner' && a.shareholder_id === s.id)
       .reduce((t, a) => t + entries.reduce((u, e) => u + cashEffect(e, a.id), a.opening || 0), 0));
-    const owesBusiness = r2((s.opening_owes || 0) + held + advance + loansTaken + interestCharged);
+    const owesBusiness = r2((s.opening_owes || 0) + held + advance + loansTaken + interestCharged + dues);
     return {
       id: s.id, name: s.name, salary, profit, interest_earned: interestEarned, salary_paid: paid('owner_salary'), profit_paid: paid('profit_share'),
-      withdrawn: paid('owner_withdrawal'), dues_taken: duesTaken, owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
+      withdrawn: paid('owner_withdrawal'), dues_taken: duesTaken, deducted, dues, owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
       owes_business: owesBusiness, loans_given: loansGiven, settle: r2(owedToThem - owesBusiness),
       opening_owed: s.opening_owed || 0, opening_owes: s.opening_owes || 0, held, profit_overdue: profitOverdue, buyout, items,
     };

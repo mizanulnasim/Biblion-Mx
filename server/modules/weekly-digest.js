@@ -8,7 +8,7 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { periodKey } from '../../shared/hr/pay.js';
 import { getProp, sendMail, setProp } from '../platform.js';
-import { personalSettings, setting } from '../kernel/settings.js';
+import { personalSettings, setting, monthStarts } from '../kernel/settings.js';
 import { notify } from '../kernel/notify.js';
 import { dayText, figureText, moneyText, text } from '../kernel/i18n.js';
 import { balancesOn } from './reports.js';
@@ -34,7 +34,7 @@ function figures(db, today) {
   const items = new Map(db.all('Cafe_Items').map((i) => [i.id, i]));
   const waste = new Map();
   for (const c of db.all('Cafe_Counts').filter((x) => x.date >= from && x.date <= to && (x.wasted || x.expired))) waste.set(c.item_id, (waste.get(c.item_id) || 0) + (c.wasted || 0) + (c.expired || 0));
-  const month = periodKey(today, setting(db, 'accounting.month_start_day'));
+  const month = periodKey(today, monthStarts(db));
   return {
     from, to, sales, books, cafe: r2(sales - books), days: shifts.length,
     profit: withShares(db, month).profit,

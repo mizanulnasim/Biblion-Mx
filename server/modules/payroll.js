@@ -32,7 +32,7 @@ import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { employedDates, foodEarned, foodPaidUpTo, foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
 import { payEffect } from '../../shared/money/kinds.js';
 import { owedStatus } from '../../shared/money/owed.js';
-import { setting } from '../kernel/settings.js';
+import { setting, monthStarts } from '../kernel/settings.js';
 import { attendanceMonth } from './attendance.js';
 import { planner } from './rota.js';
 import { joinedOn, staffOfUser } from './staff.js';
@@ -45,8 +45,8 @@ const FOOD_WEEKS_SHOWN = 6;
 const counts = (e) => e.status === 'active';
 const today = (db) => dhakaDate(db.now.getTime());
 
-const period = (db, key) => periodOf(key, setting(db, 'accounting.month_start_day'));
-const thisPeriod = (db) => periodKey(today(db), setting(db, 'accounting.month_start_day'));
+const period = (db, key) => periodOf(key, monthStarts(db));
+const thisPeriod = (db) => periodKey(today(db), monthStarts(db));
 
 // A person's salary history, oldest first. Before any change was recorded,
 // the staff record's salary, in one part.
@@ -295,7 +295,7 @@ function recordsStart(db) {
 // The months before this one whose due date has passed, newest first, from
 // the month the app was set up (pay before it is in the starting balances).
 function pastDue(db) {
-  const startDay = setting(db, 'accounting.month_start_day');
+  const startDay = monthStarts(db);
   const firstMonth = periodKey(recordsStart(db), startDay);
   const out = [];
   let per = period(db, thisPeriod(db));

@@ -7,7 +7,8 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { validate } from '../../shared/lib/validate.js';
 import { SETTINGS, SETTING_AREAS, areaKeys, settingRule } from '../../shared/schema/settings.js';
-import { saveSetting, setting } from '../kernel/settings.js';
+import { monthStartsWith, saveMonthStart, saveSetting, setting } from '../kernel/settings.js';
+import { periodOf } from '../../shared/hr/pay.js';
 import { deleteProp, getProp, setProp } from '../platform.js';
 
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
@@ -57,6 +58,30 @@ function view(ctx) {
   return { areas: out, users };
 }
 
+// The month's start day changed. With a month closed or a payslip issued,
+// the new day counts only after the last of those (the owner's choice):
+// the month after it keeps its old start and runs to the day before the
+// new one, and the person is told which dates that is before it is saved.
+function monthStartChange(db, day, agreed) {
+  if (day === setting(db, 'accounting.month_start_day')) return null;
+  const fixed = [
+    ...db.all('Month_Closings').filter((c) => c.status === 'closed').map((c) => c.month),
+    ...db.all('Payslips').filter((p) => p.status === 'issued').map((p) => p.month),
+  ].sort().pop();
+  if (!fixed) {
+    saveMonthStart(db, day, '');
+    return null;
+  }
+  const [y, m] = fixed.split('-').map(Number);
+  const after = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  if (!agreed) {
+    const { from, to } = periodOf(after, monthStartsWith(db, day, after));
+    return { status: 'needs_input', prompt: { month: after, from, to } };
+  }
+  saveMonthStart(db, day, after);
+  return null;
+}
+
 function saveArea(area) {
   return (ctx, input) => {
     const { db } = ctx;
@@ -67,6 +92,10 @@ function saveArea(area) {
       values[key] = s.kind === 'bool' ? Boolean(raw) : raw === null && TEXT_KINDS.has(s.kind) ? '' : raw === null && s.kind === 'set' ? [] : raw;
     }
     if (CHECKS[area]) CHECKS[area](values);
+    if (area === 'payroll') {
+      const ask = monthStartChange(db, values['accounting.month_start_day'], input.month_start_ok);
+      if (ask) return ask;
+    }
     for (const key of areaKeys(area)) {
       const s = SETTINGS[key];
       if (s.kind === 'secret') {

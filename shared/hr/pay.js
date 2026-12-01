@@ -26,21 +26,34 @@ import { addDays, datesBetween } from './plan.js';
 const pad = (n) => String(n).padStart(2, '0');
 const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-// The dates of accounting month `key` ("YYYY-MM") starting on `startDay`
-// (a day the month doesn't have means its last day).
-export function periodOf(key, startDay) {
+// The day an accounting month starts on. `starts` is the day, or its
+// history [{after: 'YYYY-MM', day}] when it was changed with months already
+// closed: each day counts for the months after `after` (the first for all
+// before). The month a change follows keeps its old start and runs to the
+// day before the next month's new start, so no day is in two months or none.
+function startOf(key, starts) {
+  const day = typeof starts === 'number' ? starts : starts.reduce((d, s) => (key > s.after ? s.day : d), starts[0].day);
   const [y, m] = key.split('-').map(Number);
-  const from = `${key}-${pad(Math.min(startDay, daysInMonth(y, m)))}`;
-  const ny = m === 12 ? y + 1 : y;
-  const nm = m === 12 ? 1 : m + 1;
-  const to = addDays(`${ny}-${pad(nm)}-${pad(Math.min(startDay, daysInMonth(ny, nm)))}`, -1);
+  return `${key}-${pad(Math.min(day, daysInMonth(y, m)))}`;
+}
+
+const nextKey = (key) => {
+  const [y, m] = key.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+};
+
+// The dates of accounting month `key` ("YYYY-MM") (a start day the month
+// doesn't have means its last day).
+export function periodOf(key, starts) {
+  const from = startOf(key, starts);
+  const to = addDays(startOf(nextKey(key), starts), -1);
   return { key, from, to, days: datesBetween(from, to).length };
 }
 
 // The accounting month a date falls in.
-export function periodKey(date, startDay) {
+export function periodKey(date, starts) {
   const key = date.slice(0, 7);
-  if (date >= periodOf(key, startDay).from) return key;
+  if (date >= startOf(key, starts)) return key;
   const [y, m] = key.split('-').map(Number);
   return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;
 }

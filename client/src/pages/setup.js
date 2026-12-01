@@ -6,10 +6,11 @@
 
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
-import { formDialog } from '../ui/dialog.js';
+import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
+import { dateShort, monthLabel } from '../core/format.js';
 import { read, write } from '../core/api.js';
 import { can, getState, setState } from '../core/state.js';
 import { currentPlace } from '../core/place.js';
@@ -189,7 +190,15 @@ export const setupPage = {
         schema: ACTIONS[`settings.${area}.save`].schema,
         busyLabel: t('common.saving'),
         mapValues: (raw) => payload(data.areas[area], raw),
-        onSubmit: (v) => write(`settings.${area}.save`, v),
+        onSubmit: async (v) => {
+          const reply = await write(`settings.${area}.save`, v);
+          if (reply.status !== 'needs_input') return reply;
+          // The month's start day, with a month already closed: which
+          // month runs short or long is shown before it is saved.
+          const { month, from, to } = reply.prompt;
+          const sure = await confirmDialog({ title: t('pay.set.month_start'), body: t('pay.set.month_start_ask', { month: monthLabel(month), from: dateShort(from), to: dateShort(to) }), ok: t('common.save') });
+          return sure ? write(`settings.${area}.save`, { ...v, month_start_ok: true }) : { status: 'closed' };
+        },
         onSaved: (reply) => {
           if (area === 'shop') {
             const shop = {};

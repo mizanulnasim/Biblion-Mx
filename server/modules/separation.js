@@ -22,7 +22,7 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { LETTER_KINDS, fillLetter, letterDate, taka, unknownPlaceholders } from '../../shared/hr/letters.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays } from '../../shared/hr/plan.js';
-import { saveSetting, setting } from '../kernel/settings.js';
+import { saveSetting, setting, monthStarts } from '../kernel/settings.js';
 import { checklist, defineChecklist } from '../kernel/steps.js';
 import { balanceOf } from './leave.js';
 import { payAccount } from './payroll.js';
@@ -58,7 +58,7 @@ function openFor(db, staffId) {
 // (or the last day's month, if none was ever issued) to the last day's.
 function missingPayslips(db, staff, lastDay) {
   if (!staff.salary) return [];
-  const startDay = setting(db, 'accounting.month_start_day');
+  const startDay = monthStarts(db);
   const issued = db.all('Payslips').filter((p) => p.staff_id === staff.id && p.status === 'issued').map((p) => p.month).sort();
   const lastMonth = periodKey(lastDay, startDay);
   const first = periodKey(joinedOn(staff), startDay);
@@ -76,7 +76,7 @@ function settlementFor(db, sep, leaveDays) {
   const unused = Math.max(0, balanceOf(db, staff).balance);
   const encash = setting(db, 'separation.leave_encash');
   const days = encash === 'never' ? 0 : encash === 'always' ? unused : Math.min(unused, leaveDays ?? unused);
-  const startDay = setting(db, 'accounting.month_start_day');
+  const startDay = monthStarts(db);
   const monthDays = periodOf(periodKey(sep.last_day, startDay), startDay).days;
   const rate = (staff.salary || 0) / (setting(db, 'payroll.unpaid_divisor') === 'fixed_30' ? 30 : monthDays);
   const expected = setting(db, 'separation.notice_days');

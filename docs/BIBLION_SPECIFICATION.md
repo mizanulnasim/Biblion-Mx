@@ -192,6 +192,7 @@ The amount limit and the categories below apply on top of these switches.
 ### 4.4 The accounting month and the month lock
 - The accounting month runs **from the 11th to the 10th** (`accounting.month_start_day` = 11; any day 1–28; 1 is the calendar month).
 - **A month is named by the month it starts in.** For example, 11 Nov – 10 Dec is "November 2026".
+- **Changing the start day** (owner's choice, 2 Dec 2026): with no month closed and no payslip issued, every month follows the new day. Otherwise the new day counts only after the last closed month (or issued payslip): the month after it keeps its old start and runs to the day before the next month's new start, so it is shorter or longer and no day falls in two months or none (from the 11th to the 1st: 11–30 Nov, then 1–31 Dec; from the 1st to the 11th: 1 Nov–10 Dec, then 11 Dec–10 Jan). The screen names that month and its dates before the change is saved.
 - **One month lock across the whole app**: money, books, café (counts, orders, batches), HR (attendance corrections, leave, payroll, rota) and tasks.
 - A month is closed only through Month closing (section 7.3). Nothing can be entered, corrected or cancelled in a closed month.
 - Only an owner can reopen a month, only the latest closed month, only with a reason, and after entering their password again.

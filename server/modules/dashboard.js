@@ -11,7 +11,7 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
-import { setting } from '../kernel/settings.js';
+import { monthStarts } from '../kernel/settings.js';
 import { approvalItems } from './approvals.js';
 import { lookups } from './money.js';
 import { balancesOn } from './reports.js';
@@ -39,7 +39,7 @@ function sameDayLastMonth(date) {
 function sales(db, today) {
   const shifts = new Map(db.all('Transactions').filter((e) => e.kind === 'daily_shift' && e.status === 'active').map((e) => [e.date, e]));
   const on = (date) => ({ date, amount: shifts.has(date) ? shifts.get(date).amount : null });
-  const period = periodOf(periodKey(today, setting(db, 'accounting.month_start_day')), setting(db, 'accounting.month_start_day'));
+  const period = periodOf(periodKey(today, monthStarts(db)), monthStarts(db));
   const sofar = datesBetween(period.from, today);
   const month = sofar.map((d) => shifts.get(d)).filter(Boolean);
   const total = r2(month.reduce((a, e) => a + e.amount, 0));

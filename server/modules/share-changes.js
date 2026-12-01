@@ -85,10 +85,12 @@ function confirm(ctx, { id }) {
   if (c.kind === 'leave') {
     const leaver = db.get('Shareholders', c.shareholder_id);
     db.update('Shareholders', leaver, { left_on: c.date });
+    // The account before the buyout is added, so the statement's lines
+    // (owed, owes, buyout) add up to its total once.
+    const row = statements(db, c.date).find((x) => x.id === leaver.id);
     if (c.buyout_how !== 'private') {
       db.insert('Buyouts', { shareholder_id: leaver.id, amount: c.buyout_amount, date: c.date, due_by: c.date, change_id: c.id, note: c.buyout_how, status: 'active' });
     }
-    const row = statements(db, c.date).find((x) => x.id === leaver.id);
     settlement = { as_of: c.date, owed_to_them: row.owed_to_them, owes_business: row.owes_business, settle: row.settle, held: row.held, buyout: c.buyout_how === 'private' ? 0 : c.buyout_amount };
   }
   db.update('Share_Changes', c, {

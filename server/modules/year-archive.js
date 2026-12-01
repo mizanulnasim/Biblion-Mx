@@ -13,7 +13,7 @@ import { xlsx } from '../../shared/lib/xlsx.js';
 import { TABLES } from '../store/tables.js';
 import { ARCHIVED } from '../store/archived.js';
 import { bytesToBase64, fileBytes, folderFor, getProp, gunzipText, gzipText, saveFile, setProp, sha256Hex, sheetGrids, utf8Bytes } from '../platform.js';
-import { setting } from '../kernel/settings.js';
+import { setting, monthStarts } from '../kernel/settings.js';
 import { alertOwners } from '../kernel/notify.js';
 import { backUpBefore, writeTables } from './backup.js';
 
@@ -23,7 +23,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0
 // The oldest year not yet archived whose every accounting month (from the
 // start date's) is closed, and has ended; or null.
 function readyYear(db) {
-  const startDay = setting(db, 'accounting.month_start_day');
+  const startDay = monthStarts(db);
   const start = setting(db, 'accounting.start_date');
   if (!start) return null;
   const firstKey = periodKey(start, startDay);
