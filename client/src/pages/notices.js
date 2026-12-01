@@ -3,6 +3,7 @@
 // and job descriptions and procedures (with who has acknowledged them).
 
 import { html, on, render } from '../ui/html.js';
+import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -130,36 +131,37 @@ export const manageNoticesPage = {
   mount(el, { query }) {
     const kind = query.kind === 'procedures' ? 'procedures' : 'announcement';
     const kinds = kind === 'announcement' ? ['announcement'] : ['jd', 'sop'];
-    let data = null;
-    async function load() {
-      try {
-        data = (await read('docs.manage', { kind })).data;
-        render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${t(kind === 'announcement' ? 'notices.new_announcement' : 'notices.new_procedure')}</button></div>
-          <section class="panel">${data.items.length ? html`<ul class="waiting-list">${data.items.map((d) => {
+    let staff = [];
+    let rows = [];
+    const list = mountList(el, {
+      key: `notices-${kind}`,
+      action: 'docs.manage',
+      area: 'hr',
+      fixed: { kind },
+      searchLabel: t('notices.search'),
+      empty: t('notices.none_written'),
+      emptySearch: t('list.no_match'),
+      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t(kind === 'announcement' ? 'notices.new_announcement' : 'notices.new_procedure')}</button>`,
+      onData: (reply) => {
+        staff = reply.staff;
+        rows = reply.items;
+      },
+      columns: [
+        { label: t('notices.title'), cell: (d) => html`<strong>${d.title}</strong> ${chip(t(KIND[d.kind]), 'muted')} ${d.status === 'archived' ? chip(t('notices.archived'), 'muted') : ''}` },
+        { label: t('notices.to'), cell: (d) => html`${t(AUDIENCE[d.audience])}<br><span class="muted">${dateShort(d.published_at)}</span>` },
+        {
+          label: t('notices.read_col'),
+          cell: (d) => {
             const done = d.people.filter((p) => (d.needs_ack ? p.acked : p.read));
             const waiting = d.people.filter((p) => !(d.needs_ack ? p.acked : p.read));
-            return html`<li class="check-item">
-              <span><strong>${d.title}</strong> ${chip(t(KIND[d.kind]), 'muted')} ${d.status === 'archived' ? chip(t('notices.archived'), 'muted') : ''}
-                <span class="muted">${t(AUDIENCE[d.audience])} · ${dateShort(d.published_at)}</span></span>
-              <span>${t(d.needs_ack ? 'notices.acked_count' : 'notices.read_count', { done: done.length, total: d.people.length })}</span>
-              ${waiting.length ? html`<span class="muted">${t('notices.waiting_for', { names: waiting.map((p) => p.name).join(', ') })}</span>` : ''}
-              <span class="check-actions"><button type="button" class="btn btn-small" data-act="edit" data-id="${d.id}">${t('common.edit')}</button></span>
-            </li>`;
-          })}</ul>` : emptyState(t('notices.none_written'))}</section>`);
-      } catch (err) {
-        render(el, errorBox(errorText(err)));
-      }
-    }
-    const offClick = on(el, 'click', {
-      add: () => editDoc(null, kinds, data.staff, load),
-      edit: (e, btn) => editDoc(data.items.find((d) => d.id === btn.dataset.id), kinds, data.staff, load),
+            return html`${t(d.needs_ack ? 'notices.acked_count' : 'notices.read_count', { done: done.length, total: d.people.length })}
+              ${waiting.length ? html`<br><span class="muted">${t('notices.waiting_for', { names: waiting.map((p) => p.name).join(', ') })}</span>` : ''}`;
+          },
+        },
+      ],
+      onRow: (d) => editDoc(rows.find((x) => x.id === d.id), kinds, staff, () => list.reload()),
+      onTool: () => editDoc(null, kinds, staff, () => list.reload()),
     });
-    const offArea = onArea('hr', load);
-    render(el, html`<div aria-busy="true"></div>`);
-    load();
-    return () => {
-      offClick();
-      offArea();
-    };
+    return () => list.destroy();
   },
 };

@@ -117,5 +117,9 @@
   "rec.sensitive_help": "Only people allowed to see disciplinary records see this. The staff member doesn't see it here.",
   "rec.kind.note": "Management note",
   "rec.add.note": "Add a management note",
-  "rec.note_help": "Only shareholders see management notes. The staff member never sees them."
+  "rec.note_help": "Only shareholders see management notes. The staff member never sees them.",
+  "notices.search": "Search by title, words or date",
+  "notices.title": "Title",
+  "notices.to": "For",
+  "notices.read_col": "Read"
 }

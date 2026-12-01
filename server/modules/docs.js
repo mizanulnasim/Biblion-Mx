@@ -5,6 +5,7 @@
 // without a permission; writing needs announcements.manage (announcements)
 // or responsibilities.manage (job descriptions and procedures).
 
+import { page } from '../kernel/paging.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
@@ -72,13 +73,16 @@ function mark(ctx, { id, ack }) {
 }
 
 // Managers: the documents they may write, with who has read or acknowledged each.
-function manage(ctx, { kind }) {
+// Announcements, or job descriptions and procedures, a page at a time,
+// newest first, searched by title, words and audience (rulebook 20.4).
+function manage(ctx, { kind, ...query }) {
   const { db } = ctx;
   if (!ctx.can(kind === 'announcement' ? PERM.announcement : PERM.sop)) throw new AppError('FORBIDDEN');
   const users = db.all('Users').filter((u) => u.status === 'active');
   const staffOf = new Map(db.all('Staff').filter((s) => s.user_id).map((s) => [s.user_id, s]));
   const kinds = kind === 'announcement' ? ['announcement'] : ['jd', 'sop'];
-  const items = db.all('Docs').filter((d) => kinds.includes(d.kind)).sort((a, b) => (a.published_at < b.published_at ? 1 : -1)).map((d) => {
+  const result = page(db.all('Docs').filter((d) => kinds.includes(d.kind)), query, (d) => `${d.title} ${d.body} ${d.audience} ${(d.published_at || '').slice(0, 10)}`, (d) => d.published_at || '');
+  const items = result.items.map((d) => {
     const people = users.filter((u) => addressedTo(d, u, staffOf.get(u.id) || null)).map((u) => {
       const r = readOf(db, d, u.id);
       const current = r && r.version_no === d.version_no;
@@ -86,7 +90,7 @@ function manage(ctx, { kind }) {
     });
     return { ...docView(d, null), people };
   });
-  return { items, staff: db.all('Staff').filter((s) => s.status === 'active').map((s) => ({ id: s.id, name: s.name })) };
+  return { ...result, items, staff: db.all('Staff').filter((s) => s.status === 'active').map((s) => ({ id: s.id, name: s.name })) };
 }
 
 function save(ctx, input) {

@@ -241,5 +241,6 @@
   "moves.kind": "Kind",
   "moves.amount": "Sold for",
   "moves.by": "By",
-  "books.all_sales": "Every sale, searched →"
+  "books.all_sales": "Every sale, searched →",
+  "suppliers.search": "Search by name, contact, phone or what they supply"
 }

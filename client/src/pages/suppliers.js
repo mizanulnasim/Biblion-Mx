@@ -3,7 +3,8 @@
 // Adding and editing are for people who set up books (shareholders).
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox, latestOnly } from '../ui/feedback.js';
+import { mountList } from '../ui/list.js';
+import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -11,7 +12,6 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
-import { onArea } from '../core/live.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
 
@@ -130,24 +130,6 @@ function statement(supplier) {
   }).catch((err) => render(body, errorBox(errorText(err)))).finally(() => body.removeAttribute('aria-busy'));
 }
 
-function sectionView(kind, rows) {
-  const payKind = kind === 'vendor' ? 'vendor_payment' : 'publisher_payment';
-  return html`<section class="panel">
-    <div class="panel-head"><h2 class="section-title">${t(kind === 'vendor' ? 'suppliers.vendors' : 'suppliers.publishers')}</h2>
-      ${can('setup.books') ? html`<button type="button" class="btn" data-act="add" data-kind="${kind}">${t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher')}</button>` : ''}</div>
-    ${rows.length ? html`<div class="list-body"><table class="table">
-      <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('suppliers.terms')}</th><th scope="col">${t('suppliers.owed')}</th><th scope="col"><span class="sr-only">${t('suppliers.actions')}</span></th></tr></thead>
-      <tbody>${rows.map((s) => html`<tr data-act="open" data-id="${s.id}" tabindex="0">
-        <td data-label="${t('users.name')}"><span><strong>${s.name}</strong> ${s.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}</span></td>
-        <td data-label="${t('suppliers.terms')}"><span>${kind === 'publisher' ? t('suppliers.terms_line', { commission: s.commission, discount: s.sell_discount, pays: t(PAYS_ON[s.pays_on]) }) : s.phone}</span></td>
-        <td data-label="${t('suppliers.owed')}" class="num nowrap"><span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span></td>
-        <td data-label="" class="nowrap"><span>
-          <a class="btn btn-small" href="#/money/new?kind=${payKind}&party_id=${s.id}">${t('suppliers.pay')}</a>
-          ${can('setup.books') ? html`<button type="button" class="btn btn-small" data-act="edit" data-id="${s.id}">${t('books.edit')}</button>` : ''}</span></td>
-      </tr>`)}</tbody></table></div>` : emptyState(t('setup.empty'))}
-  </section>`;
-}
-
 export const suppliersPage = {
   path: '/suppliers',
   title: 'nav.suppliers',
@@ -155,32 +137,59 @@ export const suppliersPage = {
   mount(el) {
     let rows = [];
     let categories = [];
-    render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="sup-notice"></div><div class="sup-body" aria-busy="true"></div>`);
-    const body = el.querySelector('.sup-body');
-    const load = latestOnly(body);
-    const reload = () => load(
-      () => read('suppliers.list'),
-      ({ data }) => {
-        rows = data.items;
-        categories = data.categories;
-        render(body, ['publisher', 'vendor'].map((k) => sectionView(k, rows.filter((s) => s.kind === k))));
-      },
-      (err) => render(el.querySelector('.sup-notice'), errorBox(errorText(err))),
-    );
-    const find = (id) => rows.find((s) => s.id === id);
-    const off = on(body, 'click', {
-      add: (e, btn) => edit(btn.dataset.kind, null, categories, reload),
+    let kind = 'publisher';
+    let list = null;
+    const bar = () => html`<nav class="tabs">${['publisher', 'vendor'].map((k) => html`<button type="button" class="tab ${k === kind ? 'is-active' : ''}" data-kind-tab="${k}" aria-pressed="${k === kind}">${t(k === 'vendor' ? 'suppliers.vendors' : 'suppliers.publishers')}</button>`)}</nav>`;
+    render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
+    function mount() {
+      if (list) list.destroy();
+      const payKind = kind === 'vendor' ? 'vendor_payment' : 'publisher_payment';
+      list = mountList(el.querySelector('.list-slot'), {
+        key: `suppliers-${kind}`,
+        action: 'suppliers.list',
+        area: 'money',
+        fixed: { kind },
+        searchLabel: t('suppliers.search'),
+        empty: t('setup.empty'),
+        emptySearch: t('list.no_match'),
+        tools: can('setup.books') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher')}</button>` : '',
+        onData: (reply) => {
+          rows = reply.items;
+          categories = reply.categories;
+        },
+        columns: [
+          { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong> ${s.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}` },
+          { label: t('suppliers.terms'), cell: (s) => (kind === 'publisher' ? t('suppliers.terms_line', { commission: s.commission, discount: s.sell_discount, pays: t(PAYS_ON[s.pays_on]) }) : s.phone) },
+          { label: t('suppliers.owed'), cell: (s) => html`<span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span>`, kind: 'num nowrap' },
+          {
+            label: t('suppliers.actions'),
+            cell: (s) => html`<span class="nowrap"><a class="btn btn-small" href="#/money/new?kind=${payKind}&party_id=${s.id}">${t('suppliers.pay')}</a>
+              ${can('setup.books') ? html`<button type="button" class="btn btn-small" data-act="edit" data-id="${s.id}">${t('books.edit')}</button>` : ''}</span>`,
+            kind: 'nowrap',
+          },
+        ],
+        onRow: (s) => statement(rows.find((x) => x.id === s.id)),
+        onTool: () => edit(kind, null, categories, () => list.reload()),
+      });
+    }
+    mount();
+    const off = on(el, 'click', {
       edit: (e, btn) => {
-        const s = find(btn.dataset.id);
-        edit(s.kind, s, categories, reload);
+        const s = rows.find((x) => x.id === btn.dataset.id);
+        edit(s.kind, s, categories, () => list.reload());
       },
-      open: (e, tr) => statement(find(tr.dataset.id)),
     });
-    const offArea = onArea('money', reload);
-    reload();
+    const onTab = (e) => {
+      const btn = e.target.closest('[data-kind-tab]');
+      if (!btn) return;
+      kind = btn.dataset.kindTab;
+      render(el.querySelector('.tab-slot'), bar());
+      mount();
+    };
+    el.querySelector('.tab-slot').addEventListener('click', onTab);
     return () => {
       off();
-      offArea();
+      list.destroy();
     };
   },
 };

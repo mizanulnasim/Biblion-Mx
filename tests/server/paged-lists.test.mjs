@@ -64,3 +64,15 @@ test('every stock change, sales included, paged, searched and by kind', () => {
   assert.equal(s.call(s.staff, 'books.moves.all', { ...P, q: 'shelf' }).data.total, 1);
   assert.equal(s.call(s.staff, 'books.moves.all', { ...P, kind: 'sale' }).data.total, 0);
 });
+
+test('vendors and publishers by kind, A–Z, paged and searched; announcements paged', () => {
+  const s = shop();
+  for (const name of ['Sheba Prokash', 'Anyaprokash']) s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name, commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' });
+  const pubs = s.call(s.owner, 'suppliers.list', { ...P, kind: 'publisher' }).data;
+  assert.deepEqual(pubs.items.map((x) => x.name), ['Anyaprokash', 'Sheba Prokash']);
+  assert.equal(s.call(s.owner, 'suppliers.list', { ...P, kind: 'publisher', q: 'sheba' }).data.total, 1);
+  assert.ok(s.call(s.owner, 'suppliers.list', { ...P, kind: 'vendor' }).data.items.every((x) => x.kind === 'vendor'));
+  s.call(s.manager, 'docs.save', { kind: 'announcement', title: 'New café menu', body: 'From Saturday', audience: 'everyone', staff_ids: [], needs_ack: false, status: 'active' });
+  const docs = s.call(s.manager, 'docs.manage', { ...P, kind: 'announcement', q: 'saturday' }).data;
+  assert.deepEqual([docs.total, docs.items[0].title], [1, 'New café menu']);
+});

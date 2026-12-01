@@ -9,6 +9,7 @@
 // before any, its printed price less the publisher's commission. Opening
 // stock adds nothing to what a publisher is owed: that is the opening due.
 
+import { page } from '../kernel/paging.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { openingFigure } from './opening.js';
 import { dueDate, scheduleOf } from '../../shared/money/terms.js';
@@ -89,10 +90,15 @@ function pick(s, owed) {
   };
 }
 
-function list(ctx) {
+// Every vendor and publisher A–Z with what is owed; with a kind, that kind
+// a page at a time, searched (rulebook 20.4).
+function list(ctx, query = {}) {
   const owed = supplierBalances(ctx.db);
+  const rows = ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted' && (!query.kind || s.kind === query.kind));
+  const paged = query.kind ? page(rows, query, (s) => `${s.name} ${s.contact || ''} ${s.phone || ''} ${s.email || ''} ${s.supplies || ''}`, (s) => s.name.toLowerCase(), true) : null;
   return {
-    items: ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted').map((s) => pick(s, owed)).sort((a, b) => a.name.localeCompare(b.name)), can_delete: ctx.level === 3,
+    ...(paged || {}),
+    items: (paged ? paged.items : rows.sort((a, b) => a.name.localeCompare(b.name))).map((s) => pick(s, owed)), can_delete: ctx.level === 3,
     categories: ctx.db.all('Expense_Categories').filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name })),
   };
 }

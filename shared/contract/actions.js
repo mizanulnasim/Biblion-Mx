@@ -433,7 +433,7 @@ export const ACTIONS = Object.freeze({
     },
   },
   // What the shop owes is for people who see all money (shareholders).
-  'suppliers.list': { perm: 'acc.view_all' },
+  'suppliers.list': { perm: 'acc.view_all', schema: { ...PAGED, kind: { type: 'enum', values: ['publisher', 'vendor'] } } },
   'supplier.statement': { perm: 'acc.view_all', schema: { id: { type: 'id', required: true } } },
   'publisher.suggest': { perm: 'acc.view_all', schema: { id: { type: 'id', required: true }, amount: { type: 'money', zero: true } } },
 
@@ -1348,7 +1348,7 @@ export const ACTIONS = Object.freeze({
   // ---- Announcements, procedures, reviews ----
   'docs.mine': { cache: true },
   'docs.mark': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, ack: { type: 'bool' } } },
-  'docs.manage': { schema: { kind: { type: 'enum', required: true, values: ['announcement', 'procedures'] } } },
+  'docs.manage': { schema: { ...PAGED, kind: { type: 'enum', required: true, values: ['announcement', 'procedures'] } } },
   'docs.save': {
     write: true, area: 'hr',
     schema: {

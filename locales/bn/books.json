@@ -241,5 +241,6 @@
   "moves.kind": "ধরন",
   "moves.amount": "বিক্রি মূল্য",
   "moves.by": "কে",
-  "books.all_sales": "সব বিক্রি, খুঁজে দেখুন →"
+  "books.all_sales": "সব বিক্রি, খুঁজে দেখুন →",
+  "suppliers.search": "নাম, যোগাযোগ, ফোন বা কী দেন দিয়ে খুঁজুন"
 }
