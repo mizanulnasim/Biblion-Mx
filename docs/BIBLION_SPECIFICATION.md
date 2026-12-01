@@ -817,7 +817,8 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **Event types** (Movie screening, Poetry night …) each keep a price, places and the **preparation tasks** their events need: what, how many days before, for a staff member or a manager. A new event starts with its type's tasks (changeable for that event); they go onto the Tasks list (and count for Biblion Stars, 16.7).
 - **An event has:** type, title, description, photo, date, start and end, place, **places (always set beforehand)** and price (free if none). Statuses: draft, open for registration, done, cancelled (with a reason).
 - **Repeating events** (each week or month, up to 26 times): each occasion has its own title and details (a different film each week) and its own fresh tasks.
-- **Never oversold:** registrations stop at the places set, for staff and customers alike. A registration waiting for its payment to be verified holds its places.
+- **Never oversold:** registrations stop at the places set, for staff and customers alike. A registration waiting for its payment to be verified holds its places **only for a while** (owner's rule): `events.hold_hours` (24 to start), and never past the event's start. Then it lets them go and is marked "not checked in time" (shown at once, and marked by the hourly job). Checking it later still works if its places are free. Staff see until when each one is held.
+- **A transaction ID pays once:** the same bKash or bank transaction ID (any letter case) can't be used for a second registration that is still standing.
 
 ### 13.3 Registering and paying
 - **At the shop** (staff) or on the **public events page** (customers): name, mobile, email (required online), places.
@@ -1665,6 +1666,7 @@ Left out by the owners:
 | members.ai | Gemini may read handwritten cards | yes | |
 | events.public | Public events pages | false | |
 | events.max_seats | Places one person may take | 5 | 1–50 |
+| events.hold_hours | Hours an unchecked payment holds its places | 24 | 1–72; never past the event's start |
 | events.bkash_number | bKash merchant number (Payment option) | (blank) | Blank: bKash not offered |
 | events.bank_name, events.bank_account_name, events.bank_account_no, events.bank_branch, events.bank_routing | Bank account for transfers | (blank) | Blank account number: bank not offered |
 

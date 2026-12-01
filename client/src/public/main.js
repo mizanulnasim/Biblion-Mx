@@ -18,7 +18,7 @@ const STATUS = { pending: 'pub.status.pending', free: 'pub.status.free' };
 // The server's reasons a registration can't be taken, in the customer's words.
 const ERRORS = {
   'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.cant_register': 'pub.err.cant_register',
-  'val.event_closed': 'pub.err.closed', 'val.max': 'pub.err.max', 'val.email': 'pub.err.email',
+  'val.event_closed': 'pub.err.closed', 'val.max': 'pub.err.max', 'val.email': 'pub.err.email', 'val.txn_used': 'pub.err.txn_used',
 };
 const dateParts = (date) => {
   const d = new Date(`${date}T00:00:00Z`);

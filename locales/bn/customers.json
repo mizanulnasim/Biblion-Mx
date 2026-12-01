@@ -245,5 +245,7 @@
   "tkt.paid_on": "{method}, {date}",
   "tkt.trx": "ট্রানজেকশন আইডি {id}",
   "tkt.places_line": "{seats} × {price} = {total}",
-  "sev.cash_help": "নগদের জন্য: যে অ্যাকাউন্টে টাকা জমা হবে। টাকা ছাড়া আসন বুক হয় না।"
+  "sev.cash_help": "নগদের জন্য: যে অ্যাকাউন্টে টাকা জমা হবে। টাকা ছাড়া আসন বুক হয় না।",
+  "sev.reg.expired": "সময়মতো যাচাই হয়নি",
+  "sev.held_until": "{time} পর্যন্ত আসন রাখা"
 }

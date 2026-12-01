@@ -137,3 +137,25 @@ test('an event\'s registrations download as PDF and Excel, kept for those who ru
   assert.equal(s.call(s.manager, 'files.get', { id: r.data.xlsx }).data.name.endsWith('.xlsx'), true);
   assert.equal(s.call(s.staff, 'files.get', { id: r.data.pdf }).error.code, 'NOT_FOUND');
 });
+
+test('an unchecked payment holds its places only for a while; a transaction ID pays once', () => {
+  const s = shop();
+  setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
+  // Starts today at midnight: any hold has already run out (never past the start).
+  const type = s.call(s.manager, 'event_types.save', { name: 'Talk', price: 100, capacity: 2, status: 'active', tasks: [] }).data.record_id;
+  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Early talk', date: today, start: '00:00', end: '23:59', capacity: 2, price: 100, publish: true }).data.record_id;
+  const reg = (phone, txn, seats = 2) => s.call(null, 'public.register', { event_id: ev, name: 'N', phone, email: `${phone}@example.com`, method: 'bkash', txn_id: txn, seats }).data;
+  const first = reg('01711000001', 'aaa111');
+  assert.equal(first.data.status, 'pending');
+  // Its hold is over: it shows as expired and its places are free again.
+  const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
+  assert.deepEqual([got.registrations[0].status, got.left], ['expired', 2]);
+  // The same transaction ID can't pay for another registration (any case).
+  assert.equal(code(reg('01711000002', 'AAA111')).fields.txn_id.code, 'val.txn_used');
+  // The hourly job marks it expired; a second registration takes the places.
+  assert.equal(s.server.job().event_holds, 1);
+  const second = s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Cash', phone: '01711000003', method: 'shop', seats: 2, account_id: s.ids.cash }).data;
+  assert.equal(second.status, 'saved');
+  // Checking the expired one now: refused, its places are gone.
+  assert.equal(code(s.call(s.manager, 'registrations.paid', { id: first.record_id, account_id: s.ids.bkash }).data).fields.seats.code, 'val.seats_left');
+});

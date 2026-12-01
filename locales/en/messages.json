@@ -70,5 +70,6 @@
   "msg.plan_added": "An improvement plan was added for you: {title}.",
   "msg.recognition_added": "You were recognised: {title}.",
   "mail.show_ticket": "Show this ticket at the door.",
-  "mail.ticket_subject": "Your ticket: {title}, {date}"
+  "mail.ticket_subject": "Your ticket: {title}, {date}",
+  "val.txn_used": "This transaction ID is already used for another registration."
 }

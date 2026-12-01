@@ -87,5 +87,6 @@
   "pub.event": "Event",
   "pub.when": "When",
   "pub.payment": "Payment",
-  "pub.amount_by": "Tk {amount}, {method}"
+  "pub.amount_by": "Tk {amount}, {method}",
+  "pub.err.txn_used": "This transaction ID has already been used. Please check it."
 }

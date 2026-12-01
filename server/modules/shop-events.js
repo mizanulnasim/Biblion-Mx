@@ -65,8 +65,27 @@ function saveType(ctx, input) {
 
 // ---- Events -------------------------------------------------------------------
 
+// A bKash or bank registration whose payment isn't checked yet holds its
+// places only for a while (Setup → events.hold_hours, and never past the
+// event's start), so a made-up transaction ID can't keep places (owner's rule).
+function holdEnds(db, r) {
+  const e = db.get('Shop_Events', r.event_id);
+  const start = e ? Date.parse(`${e.date}T${e.start || '00:00'}:00+06:00`) : Infinity;
+  return Math.min(Date.parse(r.created_at) + setting(db, 'events.hold_hours') * 3600000, start);
+}
+const lapsed = (db, r) => r.status === 'pending' && db.now.getTime() >= holdEnds(db, r);
+// Whether a registration keeps its places now.
+const holds = (db, r) => ACTIVE.has(r.status) && !lapsed(db, r);
+
 function seatsTaken(db, eventId) {
-  return db.all('Event_Registrations').filter((r) => r.event_id === eventId && ACTIVE.has(r.status)).reduce((s, r) => s + r.seats, 0);
+  return db.all('Event_Registrations').filter((r) => r.event_id === eventId && holds(db, r)).reduce((s, r) => s + r.seats, 0);
+}
+
+// Hourly: unchecked holds that have run out are marked expired.
+export function expireHolds(db) {
+  const gone = db.all('Event_Registrations').filter((r) => lapsed(db, r));
+  for (const r of gone) db.update('Event_Registrations', r, { status: 'expired' });
+  return gone.length;
 }
 
 function eventView(ctx, e) {
@@ -110,7 +129,7 @@ function get(ctx, { id }) {
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const totals = {};
   for (const r of regs.filter((x) => x.status === 'paid')) totals[r.method] = (totals[r.method] || 0) + r.amount;
-  return { ...out, registrations: regs.map((r) => ({ ...r, _row: undefined })), totals };
+  return { ...out, registrations: regs.map((r) => ({ ...r, _row: undefined, status: lapsed(db, r) ? 'expired' : r.status, hold_until: r.status === 'pending' ? new Date(holdEnds(db, r)).toISOString() : '' })), totals };
 }
 
 // The event's own tasks, from its type's (or as given), due the given days
@@ -218,14 +237,19 @@ function register(ctx, e, input, source) {
   if (!free && !(source === 'public' ? ['bkash', 'bank'] : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
   if (!free && method === 'shop' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
+  // A transaction ID pays for one registration only.
+  const txn = String(input.txn_id || '').trim().toUpperCase();
+  if (txn && db.all('Event_Registrations').some((r) => r.txn_id && r.txn_id.toUpperCase() === txn && r.status !== 'cancelled' && r.status !== 'expired')) {
+    fields.txn_id = { code: 'val.txn_used', params: {} };
+  }
   if (source === 'public' && !input.email) fields.email = { code: 'val.required', params: {} };
-  if (mobile && db.all('Event_Registrations').some((r) => r.event_id === e.id && r.phone === mobile && ACTIVE.has(r.status))) {
+  if (mobile && db.all('Event_Registrations').some((r) => r.event_id === e.id && r.phone === mobile && holds(db, r))) {
     fields.phone = { code: source === 'public' ? 'val.cant_register' : 'val.already_registered', params: {} };
   }
   if (Object.keys(fields).length) throw fieldError(fields);
   const row = db.insert('Event_Registrations', {
     number: nextNumber(db.all('Event_Registrations'), 'REG'), code: refCode(), lang: input.lang || '', emailed_at: '', event_id: e.id, customer_id: customerFor(db, input.name.trim(), mobile, input.email), name: input.name.trim(),
-    phone: mobile, email: input.email || '', seats, method, txn_id: input.txn_id || '', payer: input.payer || '', amount: free ? 0 : e.price * seats,
+    phone: mobile, email: input.email || '', seats, method, txn_id: txn, payer: input.payer || '', amount: free ? 0 : e.price * seats,
     status: free ? 'free' : method === 'shop' ? 'pay_at_shop' : 'pending', entry_id: '', verified_by: '', verified_at: '', source, note: input.note || '', cancel_reason: '',
   });
   if (free) confirmationEmail(db, row);
@@ -248,8 +272,12 @@ function markPaid(ctx, { id, account_id: accountId }) {
   const { db } = ctx;
   const r = db.get('Event_Registrations', id);
   if (!r) throw new AppError('NOT_FOUND');
-  if (r.status !== 'pending' && r.status !== 'pay_at_shop') throw new AppError('CONFLICT', { by: '' });
+  if (!['pending', 'pay_at_shop', 'expired'].includes(r.status)) throw new AppError('CONFLICT', { by: '' });
   const e = db.get('Shop_Events', r.event_id);
+  // Its hold ran out: paid now only if its places are still free.
+  if (!holds(db, r) && e.capacity && seatsTaken(db, e.id) + r.seats > e.capacity) {
+    throw fieldError({ seats: { code: 'val.seats_left', params: { left: Math.max(0, e.capacity - seatsTaken(db, e.id)) } } });
+  }
   const entry = record(ctx, {
     ...plain, kind: 'income', date: today(db), amount: r.amount, account_id: accountId, note: `Event ${e.number}: ${e.title} · ${r.name}`, ref: r.txn_id || r.number,
   }, {}, { checkDuplicates: false }).record_id;
@@ -285,7 +313,7 @@ export function registrationsToVerify(ctx) {
 // One event's registrations for print and Excel.
 export function eventListDoc(db, e) {
   const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
-  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled' };
+  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled', expired: 'sev.reg.expired' };
   const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const live = regs.filter((r) => r.status !== 'cancelled');

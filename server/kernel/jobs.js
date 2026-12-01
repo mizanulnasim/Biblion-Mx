@@ -22,8 +22,10 @@ import { sendPromotions } from '../modules/promotions.js';
 import { setAsideOld } from '../modules/intake.js';
 import { readFilesText, remindExpiring } from '../modules/library.js';
 import { remindChoices } from '../modules/rota.js';
+import { expireHolds } from '../modules/shop-events.js';
 
 const JOBS = [
+  { id: 'event_holds', area: 'core', run: expireHolds },
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'uploads_tidy', area: 'intake', run: setAsideOld },

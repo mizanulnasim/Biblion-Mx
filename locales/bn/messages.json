@@ -70,5 +70,6 @@
   "msg.plan_added": "আপনার জন্য একটি উন্নতির পরিকল্পনা যোগ করা হয়েছে: {title}।",
   "msg.recognition_added": "আপনাকে স্বীকৃতি দেওয়া হয়েছে: {title}।",
   "mail.show_ticket": "দরজায় এই টিকিট দেখান।",
-  "mail.ticket_subject": "আপনার টিকিট: {title}, {date}"
+  "mail.ticket_subject": "আপনার টিকিট: {title}, {date}",
+  "val.txn_used": "এই ট্রানজেকশন আইডি আরেকটি নিবন্ধনে ব্যবহার হয়েছে।"
 }

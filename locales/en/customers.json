@@ -245,5 +245,7 @@
   "tkt.paid_on": "{method}, {date}",
   "tkt.trx": "TrxID {id}",
   "tkt.places_line": "{seats} × {price} = {total}",
-  "sev.cash_help": "For cash: the account the money goes into. The place is booked only with its money."
+  "sev.cash_help": "For cash: the account the money goes into. The place is booked only with its money.",
+  "sev.reg.expired": "not checked in time",
+  "sev.held_until": "places held till {time}"
 }

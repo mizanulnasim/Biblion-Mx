@@ -15,14 +15,14 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money } from '../core/format.js';
+import { dateShort, dateShortTime, money } from '../core/format.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ticketsPdf } from './event-tickets.js';
 
 const STATUS = { draft: ['sev.status.draft', 'muted'], published: ['sev.status.published', 'ok'], done: ['sev.status.done', 'ok'], cancelled: ['sev.status.cancelled', 'muted'] };
-const REG = { pending: ['sev.reg.pending', 'warn'], pay_at_shop: ['sev.reg.pay_at_shop', 'warn'], paid: ['sev.reg.paid', 'ok'], free: ['sev.reg.free', 'ok'], cancelled: ['sev.reg.cancelled', 'muted'] };
+const REG = { pending: ['sev.reg.pending', 'warn'], pay_at_shop: ['sev.reg.pay_at_shop', 'warn'], paid: ['sev.reg.paid', 'ok'], free: ['sev.reg.free', 'ok'], cancelled: ['sev.reg.cancelled', 'muted'], expired: ['sev.reg.expired', 'muted'] };
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
 const ROLE = { staff: 'sev.role.staff', manager: 'sev.role.manager' };
 const TABS = { upcoming: 'ev.upcoming', earlier: 'ev.earlier', participants: 'sev.participants', types: 'sev.types' };
@@ -324,7 +324,7 @@ function eventView(e) {
       ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
         <span class="muted">${dateShort(x.due_date)} · ${ROLE[x.who] ? t(ROLE[x.who]) : x.who} ${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>
     ${e.registrations ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
-        <span class="form-actions">${e.registrations.some((r) => r.status !== 'cancelled') ? html`<button type="button" class="btn btn-small" data-act="tickets">${t('tkt.print_all')}</button>` : ''}
+        <span class="form-actions">${e.registrations.some((r) => r.status !== 'cancelled' && r.status !== 'expired') ? html`<button type="button" class="btn btn-small" data-act="tickets">${t('tkt.print_all')}</button>` : ''}
           ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
           <button type="button" class="btn btn-small" data-act="download" data-kind="xlsx">${t('rep.download')}</button>` : ''}
         ${open ? html`<button type="button" class="btn btn-small" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</span></div>
@@ -336,9 +336,9 @@ function eventView(e) {
           <td data-label="${t('sev.seats')}" class="num"><span>${r.seats}</span></td>
           <td data-label="${t('sev.how_pay')}"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${r.amount ? money(r.amount) : ''}</span></td>
-          <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0]), REG[r.status][1])}</span></td>
-          <td><span class="nowrap">${r.status === 'pending' || r.status === 'pay_at_shop' ? html`<button type="button" class="btn btn-small" data-act="paid" data-id="${r.id}">${t(r.status === 'pending' ? 'sev.verify' : 'sev.take_payment')}</button>` : ''}
-            ${r.status !== 'cancelled' ? html`<button type="button" class="btn btn-small" data-act="ticket" data-id="${r.id}">${t('tkt.print')}</button>
+          <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0]), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}</span></td>
+          <td><span class="nowrap">${['pending', 'pay_at_shop', 'expired'].includes(r.status) ? html`<button type="button" class="btn btn-small" data-act="paid" data-id="${r.id}">${t(r.status === 'pay_at_shop' ? 'sev.take_payment' : 'sev.verify')}</button>` : ''}
+            ${r.status !== 'cancelled' && r.status !== 'expired' ? html`<button type="button" class="btn btn-small" data-act="ticket" data-id="${r.id}">${t('tkt.print')}</button>
               <button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-reg" data-id="${r.id}">${t('sev.cancel_reg')}</button>` : ''}</span></td></tr>`)}</tbody></table></div>`
     : emptyState(t('sev.no_registrations'))}</section>` : ''}`;
 }
@@ -398,7 +398,7 @@ export const shopEventPage = {
       download: (ev, btn) => openStoredFile(write('shop_events.export', { id: e.id }).then((reply) => reply.data[btn.dataset.kind])),
       paid: (ev, btn) => moneyStep('registrations.paid', reg(btn), load),
       'cancel-reg': (ev, btn) => moneyStep('registrations.cancel', reg(btn), load),
-      tickets: (ev, btn) => whileBusy(btn, t('tkt.making'), () => downloadTickets(e, e.registrations.filter((r) => r.status !== 'cancelled'))),
+      tickets: (ev, btn) => whileBusy(btn, t('tkt.making'), () => downloadTickets(e, e.registrations.filter((r) => r.status !== 'cancelled' && r.status !== 'expired'))),
       ticket: (ev, btn) => whileBusy(btn, t('tkt.making'), () => downloadTickets(e, [reg(btn)])),
     });
     render(el, html`<div aria-busy="true"></div>`);

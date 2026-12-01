@@ -87,5 +87,6 @@
   "pub.event": "অনুষ্ঠান",
   "pub.when": "কখন",
   "pub.payment": "টাকা",
-  "pub.amount_by": "{amount} টাকা, {method}"
+  "pub.amount_by": "{amount} টাকা, {method}",
+  "pub.err.txn_used": "এই ট্রানজেকশন আইডি আগেই ব্যবহার হয়েছে। দেখে নিন।"
 }

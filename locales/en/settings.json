@@ -67,5 +67,7 @@
   "set.events.bank_account_no": "Account number",
   "set.events.bank_branch": "Branch",
   "set.events.bank_routing": "Routing number",
-  "set.events.bkash_number_help": "Biblion's bKash merchant number. Customers pay with the Payment option in the bKash app."
+  "set.events.bkash_number_help": "Biblion's bKash merchant number. Customers pay with the Payment option in the bKash app.",
+  "set.events.hold_hours": "Hours an unchecked payment holds its places",
+  "set.events.hold_hours_help": "A bKash or bank registration whose payment isn't checked in this time (and never past the event's start) lets its places go."
 }
