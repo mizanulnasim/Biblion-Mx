@@ -99,9 +99,28 @@ test('hours short and overtime against the expected hours, never set against eac
   // Expected 10:00–18:00 (480 minutes).
   assert.deepEqual(['short_min', 'overtime_min'].map((k) => day('2026-11-24', [p('in', '10:00'), p('out', '20:00')], later)[k]), [0, 120]);
   assert.deepEqual(['short_min', 'overtime_min'].map((k) => day('2026-11-24', [p('in', '10:00'), p('out', '17:00')], later)[k]), [60, 0]);
-  // Within the flex minutes: neither.
-  const flex = daySummary({ date: '2026-11-24', plan: rotaPlan(STAFF, '2026-11-24', null, new Map()), punches: [p('in', '10:00'), p('out', '18:20')], nowMs: later, rules: { ...RULES, flex: 30 } });
-  assert.deepEqual([flex.short_min, flex.overtime_min], [0, 0]);
+  // Flexibility (±30 minutes), by what it means.
+  const flexed = (mode, outAt, more = {}) => daySummary({ date: '2026-11-24', plan: rotaPlan(STAFF, '2026-11-24', null, new Map()), punches: [p('in', '10:00'), p('out', outAt)], nowMs: later, rules: { ...RULES, flex: 30, flex_mode: mode, ...more } });
+  const pair = (d) => [d.short_min, d.overtime_min];
+  assert.deepEqual(pair(flexed('informational', '18:20')), [0, 20]);
+  assert.deepEqual(pair(flexed('within', '18:20')), [0, 0]);
+  assert.deepEqual(pair(flexed('within', '18:50')), [0, 50]);
+  assert.deepEqual(pair(flexed('beyond', '18:50')), [0, 20]);
+  assert.deepEqual(pair(flexed('beyond', '17:00')), [30, 0]);
+  // A start/finish window: leaving 20 minutes early isn't early leaving.
+  assert.equal(flexed('window', '17:40').early_min, 0);
+  assert.equal(flexed('informational', '17:40').early_min, 20);
+  // Required hours from the designation (7 hours), and a half day under 60%.
+  const required = flexed('informational', '14:00', { required_min: 420, half_day_pct: 60 });
+  assert.deepEqual([required.short_min, required.half_day], [180, true]);
+  // Breaks not paid: the recorded break, or a fixed one after 6 hours, comes off.
+  const withBreak = (more) => daySummary({ date: '2026-11-24', plan: rotaPlan(STAFF, '2026-11-24', null, new Map()), punches: [p('in', '10:00'), p('break', '13:00'), p('back', '13:45'), p('out', '18:00')], nowMs: later, rules: { ...RULES, ...more } });
+  assert.equal(withBreak({}).worked_min, 480);
+  assert.equal(withBreak({ breaks_paid: false, break_mode: 'recorded' }).worked_min, 435);
+  assert.equal(withBreak({ breaks_paid: false, break_mode: 'fixed', break_fixed: 30, break_after: 360 }).worked_min, 450);
+  // A flexible start: never late.
+  const lateIn = daySummary({ date: '2026-11-24', plan: rotaPlan(STAFF, '2026-11-24', null, new Map()), punches: [p('in', '11:00'), p('out', '18:00')], nowMs: later, rules: { ...RULES, flex_start: true } });
+  assert.equal(lateIn.late_min, 0);
   // Work on a day off is all overtime.
   const off = (type, hhmm) => ({ type, at: Date.parse(dhakaIso('2026-11-27', hhmm)), status: 'ok' });
   assert.equal(day('2026-11-27', [off('in', '12:00'), off('out', '15:00')], at('2026-11-27', '23:00')).overtime_min, 180);

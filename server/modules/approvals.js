@@ -9,7 +9,7 @@
 import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 import { waitingChecks } from './attendance.js';
 import { leaveWaiting } from './leave.js';
-import { rotaWaiting } from './rota.js';
+import { outsideWaiting, rotaWaiting } from './rota.js';
 import { detailsWaiting } from './staff.js';
 import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
@@ -43,6 +43,9 @@ const SOURCES = [
   },
   (ctx, name) => leaveWaiting(ctx).map((l) => ({ key: `Leaves:${l.id}`, area: 'hr', text: { t: 'ntf.leave_waiting', p: { name: name.staff(l.staff_id), from: { d: l.from }, to: { d: l.to } } }, link: '/leave' })),
   (ctx, name) => rotaWaiting(ctx).map((r) => ({ key: `Rota_Requests:${r.id}`, area: 'hr', text: { t: 'ntf.rota_waiting', p: { name: name.staff(r.staff_id), date: { d: r.date } } }, link: '/rota' })),
+  (ctx, name) => outsideWaiting(ctx).map((r) => ({
+    key: `Rota:${r.id}`, area: 'hr', text: { t: 'ntf.outside_hours', p: { name: name.staff(r.staff_id), date: { d: r.date }, start: r.start, end: r.end } }, link: `/rota?from=${r.date}`,
+  })),
   (ctx, name) => detailsWaiting(ctx).map((c) => ({ key: `Detail_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.details_waiting', p: { name: name.staff(c.staff_id) } }, link: '/staff/changes' })),
   (ctx, name) => claimsWaiting(ctx).map((c) => ({ key: `Expense_Claims:${c.id}`, area: 'accounts', text: { t: 'ntf.claim_waiting', p: { name: name.staff(c.staff_id), amount: { m: c.amount } } }, link: '/claims' })),
   (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),

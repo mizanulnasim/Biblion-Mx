@@ -1049,6 +1049,8 @@ export const ACTIONS = Object.freeze({
   },
   // ---- Rota, holidays and leave ----
   'rota.week': { cache: true, schema: { from: { type: 'date' } } },
+  // A shift outside opening hours, approved or declined by a shareholder.
+  'rota.outside.decide': { write: true, perm: 'schedule.manage', area: 'hr', schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['approve', 'decline'] } } },
   'rota.set': {
     write: true, perm: 'schedule.manage', area: 'hr',
     // value: 'usual', 'off', or a shift's id

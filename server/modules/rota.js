@@ -11,7 +11,8 @@ import { COUNTED, dhakaDate, dhakaIso } from '../../shared/hr/attendance.js';
 import { setting } from '../kernel/settings.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 import { leaveTypes } from './leave-types.js';
-import { tell } from '../kernel/notify.js';
+import { notify, tell } from '../kernel/notify.js';
+import { effectivePermissions } from '../../shared/schema/permissions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { alreadyDecided } from '../kernel/decided.js';
 
@@ -21,7 +22,8 @@ const WEEK_DAYS = 7;
 // Everything needed to know what a day was meant to be, read once.
 export function planner(db) {
   const shifts = new Map(db.all('Shifts').map((s) => [s.id, s]));
-  const rows = new Map(db.all('Rota').map((r) => [`${r.staff_id}|${r.date}`, r]));
+  // A shift outside opening hours still waiting doesn't count yet.
+  const rows = new Map(db.all('Rota').filter((r) => !r.waiting).map((r) => [`${r.staff_id}|${r.date}`, r]));
   const holidays = new Map(db.all('Holidays').filter((h) => h.status === 'active').map((h) => [h.date, h]));
   const paid = new Map(leaveTypes(db).map((t) => [t.id, t.paid]));
   const leaves = db.all('Leaves').filter((l) => l.status === 'approved').map((l) => ({ ...l, paid: Boolean(paid.get(l.kind)) }));
@@ -48,9 +50,22 @@ function ownStaff(ctx) {
   return mine;
 }
 
-function setRow(db, staffId, date, fields) {
+// Whether hours fall outside the shop's opening hours or on a day it is closed.
+function outsideOpening(db, date, start, end) {
+  const open = setting(db, 'org.open_days').map(Number).includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+  return !open || start < setting(db, 'attendance.shop_open') || end > setting(db, 'attendance.shop_close');
+}
+
+// A shift outside opening hours waits for a shareholder when the setting
+// says so (a manager's decision is the approval when it says "manager").
+function needsOwner(ctx, date, fields) {
+  return fields.mode === 'hours' && setting(ctx.db, 'hours.outside_hours_approval') === 'owner' && ctx.level < 3 && outsideOpening(ctx.db, date, fields.start, fields.end);
+}
+
+function setRow(db, staffId, date, fields, ctx = null) {
   const row = db.all('Rota').find((r) => r.staff_id === staffId && r.date === date);
-  const values = { start: '', end: '', shift_id: '', request_id: '', ...fields };
+  const waiting = ctx ? needsOwner(ctx, date, fields) : false;
+  const values = { start: '', end: '', shift_id: '', request_id: '', ...fields, waiting, approved_by: waiting || !ctx ? '' : ctx.user.id };
   if (row) db.update('Rota', row, values);
   else db.insert('Rota', { date, staff_id: staffId, ...values });
 }
@@ -174,6 +189,8 @@ function week(ctx, input) {
     colleagues: mine ? db.all('Staff').filter((s) => s.status === 'active' && s.id !== mine.id).map((s) => ({ id: s.id, name: s.name })) : [],
     rows: people.map((s) => ({ staff: { id: s.id, name: s.name, work_start: s.work_start, work_end: s.work_end }, days: dates.map((d) => ({ date: d, ...p.plan(s, d) })) })),
     requests: requests.map((r) => requestView(db, r, names, p)),
+    // Shifts outside opening hours waiting for a shareholder (shareholders see them).
+    outside: outsideWaiting(ctx).map((r) => ({ id: r.id, date: r.date, start: r.start, end: r.end, name: names.get(r.staff_id) || '' })),
     rules: { self_select: setting(db, 'rota.self_select'), advance_days: setting(db, 'selection.advance_days'), min_notice_days: setting(db, 'exchange.min_notice_days') },
   };
 }
@@ -190,7 +207,7 @@ function setDay(ctx, { staff_id: staffId, date, value }) {
     if (!shift || shift.status !== 'active') throw fieldError('value', 'val.not_found');
     const limits = shiftLimits(db, db.get('Staff', staffId), date, shift);
     if (limits.blocks) throw fieldError('value', limits.blocks.code, limits.blocks.params);
-    setRow(db, staffId, date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'manager' });
+    setRow(db, staffId, date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'manager' }, ctx);
   }
   const hours = dayHours(db, db.get('Staff', staffId), value);
   const shift = db.get('Shifts', value);
@@ -218,7 +235,7 @@ function apply(ctx, r) {
     const shift = db.get('Shifts', r.shift_id);
     const limits = shiftLimits(db, db.get('Staff', r.staff_id), r.date, shift, r.id);
     if (limits.blocks) throw fieldError('id', limits.blocks.code, limits.blocks.params);
-    setRow(db, r.staff_id, r.date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'choice', ...tag });
+    setRow(db, r.staff_id, r.date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'choice', ...tag }, ctx);
   } else if (r.kind === 'swap') {
     const me = db.get('Staff', r.staff_id);
     const partner = db.get('Staff', r.partner_id);
@@ -323,6 +340,55 @@ function withdraw(ctx, { id }) {
 }
 
 // The rota requests waiting for this person (to agree to, or to decide).
+// Whether a person still has to choose a day's shift: they choose their own
+// (rota.self_select), the day isn't set on the rota, and no choice waits.
+function stillToChoose(db, staff, date) {
+  if (!setting(db, 'rota.self_select') || staff.status !== 'active') return false;
+  if (db.all('Rota').some((r) => r.staff_id === staff.id && r.date === date)) return false;
+  return !db.all('Rota_Requests').some((r) => r.staff_id === staff.id && r.date === date && (r.status === 'waiting' || r.status === 'approved'));
+}
+
+// After punching out: tomorrow's shifts to choose from, when the person
+// has their own list of shifts and tomorrow isn't set yet (else null).
+export function tomorrowChoice(db, staff) {
+  const date = addDays(today(db), 1);
+  if (!(staff.shift_ids || []).length || !stillToChoose(db, staff, date)) return null;
+  const shifts = db.all('Shifts').filter((x) => x.status === 'active' && staff.shift_ids.includes(x.id));
+  return { date, shifts: shifts.map((x) => ({ id: x.id, name: x.name, start: x.start, end: x.end })) };
+}
+
+// The hourly job: once a day, after selection.reminder_time, managers are
+// told who still has to choose tomorrow's shift.
+export function remindChoices(db) {
+  const now = new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(11, 16);
+  if (now < setting(db, 'selection.reminder_time')) return 0;
+  const date = addDays(today(db), 1);
+  const missing = db.all('Staff').filter((x) => (x.shift_ids || []).length && stillToChoose(db, x, date));
+  if (!missing.length) return 0;
+  const managers = db.all('Users').filter((u) => u.status === 'active' && effectivePermissions(u).includes('schedule.manage'));
+  for (const u of managers) {
+    notify(db, u.id, { area: 'hr', key: `choices:${date}`, text: { t: 'ntf.choices_missing', p: { count: missing.length, names: missing.map((x) => x.name).join(', '), date: { d: date } } }, link: `/rota?from=${date}` });
+  }
+  return missing.length;
+}
+
+// Shifts outside opening hours waiting for a shareholder.
+export function outsideWaiting(ctx) {
+  if (ctx.level < 3) return [];
+  return ctx.db.all('Rota').filter((r) => r.waiting);
+}
+
+function decideOutside(ctx, { id, decision }) {
+  const { db } = ctx;
+  const r = db.get('Rota', id);
+  if (!r || !r.waiting) throw new AppError('NOT_FOUND');
+  if (ctx.level < 3) throw new AppError('FORBIDDEN');
+  // Declined: the day goes back to the person's usual hours.
+  const values = decision === 'approve' ? { waiting: false, approved_by: ctx.user.id } : { waiting: false, mode: 'usual', start: '', end: '', shift_id: '' };
+  db.update('Rota', r, values);
+  return saved(r.id);
+}
+
 export function rotaWaiting(ctx) {
   const { db } = ctx;
   const mine = staffOfUser(db, ctx.user.id);
@@ -392,6 +458,7 @@ function saveHoliday(ctx, input) {
 
 export const ROTA_HANDLERS = {
   'rota.week': week,
+  'rota.outside.decide': decideOutside,
   'rota.set': setDay,
   'rota.check': checkDay,
   'rota.unavailable': unavailable,

@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -63,6 +63,15 @@ function requestText(r) {
   if (r.kind === 'shift') return t('rota.req.shift', { name: r.staff_name, date: shortDate(r.date), shift: r.shift });
   if (r.kind === 'swap') return t('rota.req.swap', { name: r.staff_name, partner: r.partner_name, date: shortDate(r.date) });
   return t('rota.req.dayoff', { name: r.staff_name, from: shortDate(r.date), to: shortDate(r.other_date) });
+}
+
+// Shifts outside opening hours waiting for a shareholder.
+function outsideView(week) {
+  if (!(week.outside || []).length) return '';
+  return html`<section class="panel"><h2 class="section-title">${t('rota.outside_title')}</h2><p class="help">${t('rota.outside_help')}</p>
+    <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span><strong>${r.name}</strong> · ${dateShort(r.date)} ${r.start}–${r.end}</span>
+      <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
+        <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;
 }
 
 function requestsView(week) {
@@ -265,7 +274,7 @@ export const rotaPage = {
         ]);
         week = reply.data;
         render(el, html`${staleNotice(reply.cachedAt)}
-          ${requestsView(week)}
+          ${outsideView(week)}${requestsView(week)}
           <div class="list-bar">
             <button type="button" class="btn" data-act="move" data-by="-7">${t('rota.previous')}</button>
             <button type="button" class="btn" data-act="move" data-by="0">${t('rota.this_week')}</button>
@@ -299,6 +308,10 @@ export const rotaPage = {
         }
       },
       decide: (e, btn) => decideRequest('rota.decide', btn, load),
+      outside: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+        await write('rota.outside.decide', { id: btn.dataset.id, decision: btn.dataset.decision });
+        load();
+      }),
       unadd: () => addUnavailable(load),
       unremove: async (e, btn) => {
         const reply = await write('rota.unavailable.remove', { id: btn.dataset.id });

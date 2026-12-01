@@ -73,5 +73,7 @@
   "ntf.delivery_payment": "{name} {date}-এর ডেলিভারিতে {amount} দিয়েছেন: লিখে রাখুন।",
   "ntf.registration_verify": "{name} একটি অনুষ্ঠানের জন্য {method}-এ {amount} দিয়েছেন: যাচাই করুন।",
   "ntf.promotion_waiting": "{name} একটি প্রচারণা ইমেইল লিখেছেন, \"{subject}\": পাঠাতে অনুমোদন দিন।",
-  "ntf.file_expiring": "{name}-এর মেয়াদ শেষ হবে {date}।"
+  "ntf.file_expiring": "{name}-এর মেয়াদ শেষ হবে {date}।",
+  "ntf.outside_hours": "{name}: {date}-এ {start}–{end} শিফট খোলার সময়ের বাইরে",
+  "ntf.choices_missing": "{count} জন {date}-এর শিফট বাছেননি: {names}"
 }

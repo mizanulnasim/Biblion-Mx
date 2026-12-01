@@ -80,6 +80,8 @@ export function dayFacts(d) {
   if (d.early_min) facts.push(t('hr.early', { time: duration(d.early_min) }));
   if (d.short_min) facts.push(t('hr.short', { time: duration(d.short_min) }));
   if (d.overtime_min) facts.push(t('hr.overtime', { time: duration(d.overtime_min) }));
+  if (d.half_day) facts.push(t('hr.half_day_status'));
+  if (d.correction_pending) facts.push(t('hr.correction_pending'));
   return facts.join(' · ');
 }
 
@@ -179,6 +181,37 @@ async function sendPunch(payload, onDone) {
   }
   toast(punchMessage(reply, payload.type));
   onDone();
+  if (reply.data && reply.data.choose_tomorrow) chooseTomorrow(reply.data.choose_tomorrow);
+}
+
+// Right after punching out: "Which shift tomorrow?" (rulebook 16.3); the
+// choice is confirmed by a manager like any other.
+function chooseTomorrow({ date, shifts }) {
+  const dialog = formDialog(t('hr.which_tomorrow'), html`<div class="choice-list">${shifts.map((x) => html`<button type="button" class="btn" data-shift="${x.id}">${x.name} ${x.start}–${x.end}</button>`)}
+    <button type="button" class="btn" data-shift="">${t('hr.not_now')}</button></div><p class="form-error" role="alert"></p>`);
+  dialog.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-shift]');
+    if (!btn) return;
+    if (!btn.dataset.shift) {
+      dialog.close();
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const reply = await write('rota.request', { kind: 'shift', date, shift_id: btn.dataset.shift });
+      if (reply.status === 'rejected') {
+        const first = Object.values(reply.error.fields || {})[0];
+        dialog.querySelector('.form-error').textContent = first ? t(first.code, first.params) : t(errorMessageId(reply.error.code));
+        btn.disabled = false;
+        return;
+      }
+      dialog.close();
+      toast(t('hr.choice_sent'));
+    } catch (err) {
+      dialog.querySelector('.form-error').textContent = errorText(err);
+      btn.disabled = false;
+    }
+  });
 }
 
 // The card on Home and My attendance. today: what attendance.today returned.

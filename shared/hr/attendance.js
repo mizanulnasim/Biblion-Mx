@@ -66,13 +66,20 @@ export function punchMoment(deviceMs, clientMs, serverMs) {
 //         off, leave or holiday, start, end} (start/end empty: no set hours)
 //   punches: that day's counted punches, any order: {type, at (ms), status}
 //   nowMs: now; rules: {late_grace, early_grace, incomplete_after, flex}
-//          minutes
+//          minutes, and for the person (their designation, rulebook 16.4):
+//          flex_mode: informational (the raw difference), within (nothing
+//          within ±flex), beyond (only time beyond flex), window (late and
+//          early only beyond flex); flex_start: no late or early at all;
+//          late_applies (default true); required_min: the day's required
+//          minutes (else the planned start to end); break deduction:
+//          breaks_paid, break_mode (none, recorded, fixed, scheduled),
+//          break_fixed, break_after, break_planned; half_day_pct (0: none)
 // state: off, leave, holiday, not_in, absent, in, out, incomplete. Someone
 // who punches on a day they were not meant to work is never late or early.
-// A finished day is compared with the hours expected (its planned start to
-// end): short_min and overtime_min, never set against each other, and
-// nothing within `flex` minutes either way. Work on a day with no hours
-// expected (a day off, a holiday) is all overtime.
+// A finished day is compared with the hours expected: short_min and
+// overtime_min, never set against each other. Work on a day with no hours
+// expected (a day off, a holiday) is all overtime. half_day: worked less
+// than half_day_pct % of the required minutes.
 export function daySummary({ date, plan, punches, nowMs, rules }) {
   const sorted = punches.slice().sort((a, b) => a.at - b.at);
   const today = dhakaDate(nowMs);
@@ -113,8 +120,13 @@ export function daySummary({ date, plan, punches, nowMs, rules }) {
     else out.state = past || (end !== null && nowMin > end) ? 'absent' : 'not_in';
     return out;
   }
-  if (start !== null) {
-    const late = dhakaMinutes(out.first_in) - start - rules.late_grace;
+  const flex = rules.flex || 0;
+  const mode = rules.flex_mode || 'within';
+  // How far past the start or before the end before it counts.
+  const window = mode === 'window' ? flex : 0;
+  const timed = !rules.flex_start && rules.late_applies !== false;
+  if (start !== null && timed) {
+    const late = dhakaMinutes(out.first_in) - start - window - rules.late_grace;
     if (late > 0) out.late_min = late + rules.late_grace;
   }
   if (openAt !== null) {
@@ -123,16 +135,37 @@ export function daySummary({ date, plan, punches, nowMs, rules }) {
     return out;
   }
   out.state = 'out';
-  if (end !== null && out.last_out !== null) {
-    const early = end - dhakaMinutes(out.last_out) - rules.early_grace;
+  if (end !== null && out.last_out !== null && !rules.flex_start) {
+    const early = end - dhakaMinutes(out.last_out) - window - rules.early_grace;
     if (early > 0) out.early_min = early + rules.early_grace;
   }
-  const expected = start !== null && end !== null ? end - start : 0;
+  out.worked_min -= breakDeduction(out, rules);
+  const planned = start !== null && end !== null ? end - start : 0;
+  // Required minutes from the designation (halved with half-day leave), else the plan.
+  const expected = planned && rules.required_min ? (plan.half_leave ? Math.round(rules.required_min / 2) : rules.required_min) : planned;
   const diff = out.worked_min - expected;
   if (!expected) out.overtime_min = out.worked_min;
-  else if (diff > (rules.flex || 0)) out.overtime_min = diff;
-  else if (-diff > (rules.flex || 0)) out.short_min = -diff;
+  else if (mode === 'beyond') {
+    out.overtime_min = Math.max(0, diff - flex);
+    out.short_min = Math.max(0, -diff - flex);
+  } else {
+    const band = mode === 'informational' ? 0 : flex;
+    if (diff > band) out.overtime_min = diff;
+    else if (-diff > band) out.short_min = -diff;
+  }
+  out.half_day = Boolean(rules.half_day_pct && expected && out.worked_min < (expected * rules.half_day_pct) / 100);
   return out;
+}
+
+// Minutes of break taken off the worked time: none while breaks are paid;
+// else the breaks recorded, a fixed break once the day is long enough, or
+// the planned break.
+function breakDeduction(day, rules) {
+  if (rules.breaks_paid !== false) return 0;
+  if (rules.break_mode === 'recorded') return day.break_min;
+  if (rules.break_mode === 'fixed') return day.worked_min >= (rules.break_after || 0) ? Math.min(rules.break_fixed || 0, day.worked_min) : 0;
+  if (rules.break_mode === 'scheduled') return Math.min(rules.break_planned || 0, day.worked_min);
+  return 0;
 }
 
 // The punches that may come after one of `type` (none yet: ''), the usual

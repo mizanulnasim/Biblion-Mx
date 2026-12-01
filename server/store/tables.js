@@ -488,7 +488,9 @@ export const TABLES = Object.freeze({
   Rota: {
     group: 'hr',
     prefix: 'ROT',
-    columns: ['date', 'staff_id', 'mode', 'start', 'end', 'shift_id', 'source', 'request_id'],
+    // waiting: a shift outside opening hours waiting for a shareholder
+    // (hours.outside_hours_approval); it doesn't count until approved.
+    columns: ['date', 'staff_id', 'mode', 'start', 'end', 'shift_id', 'source', 'request_id', 'waiting:b', 'approved_by'],
   },
   // Requests about the rota. kind: shift (choose a shift for a coming day),
   // swap (swap the day with a colleague, who agrees first) or dayoff (move

@@ -21,6 +21,7 @@ import { starsJob } from '../modules/stars.js';
 import { sendPromotions } from '../modules/promotions.js';
 import { setAsideOld } from '../modules/intake.js';
 import { readFilesText, remindExpiring } from '../modules/library.js';
+import { remindChoices } from '../modules/rota.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
@@ -31,6 +32,7 @@ const JOBS = [
   { id: 'cafe_forecast', area: 'cafe', run: cafeForecast },
   { id: 'stars', area: 'hr', run: starsJob },
   { id: 'tasks', area: 'hr', run: makeTasks },
+  { id: 'shift_choices', area: 'hr', run: remindChoices },
   { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
   { id: 'tasks_remind', area: 'core', run: remindTasks },
   { id: 'salaries', area: 'hr', run: syncSalaries },

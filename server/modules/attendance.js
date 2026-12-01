@@ -17,7 +17,7 @@ import { setting } from '../kernel/settings.js';
 import { tell } from '../kernel/notify.js';
 import { newToken, sameHex, signHex } from '../kernel/crypto.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
-import { planner } from './rota.js';
+import { planner, tomorrowChoice } from './rota.js';
 import { datesBetween } from '../../shared/hr/plan.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { alreadyDecided } from '../kernel/decided.js';
@@ -41,7 +41,21 @@ function attendanceRules(db) {
     incomplete_after: get('attendance.incomplete_after_min'), duplicate_window_sec: get('attendance.duplicate_window_sec'),
     clock_skew_flag_min: get('attendance.clock_skew_flag_min'), offline_max_age_days: get('attendance.offline_max_age_days'),
     offline_auto_validate: get('attendance.offline_auto_validate'),
-    shop_open: get('attendance.shop_open'), shop_close: get('attendance.shop_close'), flex: get('attendance.flex_min'),
+    shop_open: get('attendance.shop_open'), shop_close: get('attendance.shop_close'),
+    flex_mode: get('hours.flex_mode'), breaks_paid: get('breaks.paid'), break_mode: get('breaks.mode'), break_fixed: get('breaks.fixed_minutes'),
+    break_after: get('breaks.min_work_for_fixed'), half_day_pct: get('attendance.half_day_pct'), required_basis: get('hours.required_basis'),
+  };
+}
+
+// A person's own rules, from their designation (rulebook 16.4): its
+// flexibility, a flexible start (no late or early), whether lateness
+// counts, its planned break, and its required hours (when they decide).
+function personRules(db, staff, rules) {
+  const d = staff.designation_id ? db.get('Designations', staff.designation_id) : null;
+  if (!d) return { flex: 0 };
+  return {
+    flex: Math.round((d.flex_hours || 0) * 60), flex_start: Boolean(d.flex_start), late_applies: d.late_applies !== false, break_planned: d.break_min || 0,
+    required_min: rules.required_basis === 'designation' && d.hours_required ? Math.round(d.hours_required * 60) : 0,
   };
 }
 
@@ -111,7 +125,9 @@ function recordPunch(ctx, staff, p, source, deviceId) {
     lat: p.lat, lng: p.lng, accuracy: p.accuracy, distance_m: distance, flags, reason: p.reason || '', status: check ? 'check' : 'ok',
     decided_by: '', decided_at: '', decide_note: '', fix_id: '', entered_by: ctx.user ? ctx.user.id : deviceId,
   });
-  return saved(row.id, { duplicate: false, type: row.type, at: row.at, status: row.status });
+  // Punched out: tomorrow's shift to choose, when it is still to choose.
+  const choose = p.type === 'out' && source === 'phone' ? tomorrowChoice(db, staff) : null;
+  return saved(row.id, { duplicate: false, type: row.type, at: row.at, status: row.status, choose_tomorrow: choose });
 }
 
 function ownStaff(ctx) {
@@ -131,14 +147,17 @@ function punchView(p) {
 
 // Day summaries of one person for the dates given.
 function daysFor(db, staff, dates, p = planner(db)) {
-  const rules = attendanceRules(db);
+  const shop = attendanceRules(db);
+  const rules = { ...shop, ...personRules(db, staff, shop) };
   const now = db.now.getTime();
   const byDate = new Map(dates.map((d) => [d, []]));
   for (const p of db.all('Punches')) if (p.staff_id === staff.id && byDate.has(p.date)) byDate.get(p.date).push(p);
+  // Days with a correction still waiting (shown as "correction pending").
+  const fixing = new Set(db.all('Attendance_Fixes').filter((f) => f.staff_id === staff.id && f.status === 'waiting').map((f) => f.date));
   return dates.map((date) => {
     const punches = byDate.get(date).sort((a, b) => (a.at < b.at ? -1 : 1));
     const summary = daySummary({ date, plan: p.plan(staff, date), punches: punches.filter(counted).map(asMoment), nowMs: now, rules });
-    return { ...summary, first_in: summary.first_in && new Date(summary.first_in).toISOString(), last_out: summary.last_out && new Date(summary.last_out).toISOString(), punches: punches.map(punchView) };
+    return { ...summary, correction_pending: fixing.has(date), first_in: summary.first_in && new Date(summary.first_in).toISOString(), last_out: summary.last_out && new Date(summary.last_out).toISOString(), punches: punches.map(punchView) };
   });
 }
 

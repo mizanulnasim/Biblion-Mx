@@ -128,12 +128,33 @@ export const SETTINGS = Object.freeze({
   'attendance.shop_open': { area: 'attendance', kind: 'time', required: true, start: '11:00', label: 'hr.shop_open', help: 'hr.shop_hours_help' },
   'attendance.shop_close': { area: 'attendance', kind: 'time', required: true, start: '23:00', label: 'hr.shop_close' },
   // Minutes of grace before a punch counts as late or early, and after the
-  // end of work before a missing "out" counts as incomplete. Hours short or
-  // overtime within `flex_min` of a day's expected hours are not counted.
+  // end of work before a missing "out" counts as incomplete.
   'attendance.late_grace_min': minutes(0, 240, 'hr.late_grace'),
   'attendance.early_grace_min': minutes(0, 240, 'hr.early_grace'),
   'attendance.incomplete_after_min': minutes(120, 1440, 'hr.incomplete_after', 'hr.incomplete_after_help'),
-  'attendance.flex_min': minutes(0, 240, 'hr.flex', 'hr.flex_help'),
+  // What a designation's flexibility (its ± hours) means (rulebook 16.4).
+  'hours.flex_mode': {
+    area: 'attendance', kind: 'choice', start: 'informational', label: 'hr.flex_mode', help: 'hr.flex_mode_help',
+    choices: { informational: 'hr.flex.informational', within: 'hr.flex.within', beyond: 'hr.flex.beyond', window: 'hr.flex.window' },
+  },
+  // A shift outside opening hours (or on a closed day): approved by a manager
+  // setting it, waits for a shareholder, or needs nothing.
+  'hours.outside_hours_approval': {
+    area: 'attendance', kind: 'choice', start: 'manager', label: 'hr.outside_hours', help: 'hr.outside_hours_help',
+    choices: { manager: 'hr.outside.manager', owner: 'hr.outside.owner', none: 'hr.outside.none' },
+  },
+  // Required hours: the designation's, or the shift's length.
+  'hours.required_basis': { area: 'attendance', kind: 'choice', start: 'designation', label: 'hr.required_basis', choices: { designation: 'hr.basis.designation', shift: 'hr.basis.shift' } },
+  // Breaks: paid (nothing taken off) to start; otherwise what is taken off.
+  'breaks.paid': { area: 'attendance', kind: 'bool', start: true, label: 'hr.breaks_paid' },
+  'breaks.mode': {
+    area: 'attendance', kind: 'choice', start: 'recorded', label: 'hr.breaks_mode', help: 'hr.breaks_mode_help',
+    choices: { none: 'hr.breaks.none', recorded: 'hr.breaks.recorded', fixed: 'hr.breaks.fixed', scheduled: 'hr.breaks.scheduled' },
+  },
+  'breaks.fixed_minutes': minutes(0, 240, 'hr.breaks_fixed'),
+  'breaks.min_work_for_fixed': minutes(360, 1440, 'hr.breaks_after'),
+  // A day worked under this % of its required hours is a half day (0: none).
+  'attendance.half_day_pct': { area: 'attendance', kind: 'int', min: 0, max: 99, required: true, start: 0, label: 'hr.half_day_pct', help: 'hr.half_day_pct_help' },
   // The same punch twice within this many seconds is one punch; a phone
   // clock this many minutes wrong is marked on the punch.
   'attendance.duplicate_window_sec': { area: 'attendance', kind: 'int', min: 0, max: 3600, required: true, start: 120, label: 'hr.duplicate_window', help: 'hr.duplicate_window_help' },
@@ -178,6 +199,8 @@ export const SETTINGS = Object.freeze({
   // a day-off move asked at least this many days before.
   'rota.self_select': { area: 'leave', kind: 'bool', start: true, label: 'leave.set.self_select', help: 'leave.set.self_select_help' },
   'selection.advance_days': { area: 'leave', kind: 'int', min: 1, max: 60, required: true, start: 7, label: 'leave.set.advance' },
+  // Missing choices of tomorrow's shift are told to managers after this time.
+  'selection.reminder_time': { area: 'leave', kind: 'time', required: true, start: '23:30', label: 'leave.set.reminder_time' },
   'selection.min_rest_hours': { area: 'leave', kind: 'int', min: 0, max: 24, required: true, start: 8, label: 'leave.set.rest' },
   'exchange.min_notice_days': { area: 'leave', kind: 'int', min: 0, max: 30, required: true, start: 1, label: 'leave.set.notice', help: 'leave.set.notice_help' },
   // Staff may mark the days they can't work.
