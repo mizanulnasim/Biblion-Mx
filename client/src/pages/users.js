@@ -54,7 +54,7 @@ function userForm(user, options) {
   ];
   return formView({
     fields,
-    values: user || { role_id: 'ROL-STAFF', status: 'active', accounts: [] },
+    values: user || { role_id: 'ROL-STAFF', status: 'active', accounts: [], own_password: options.own_password_start },
     submit: user ? t('common.save') : t('users.add'),
     extra: permissionsBlock(user, options.roles),
   });

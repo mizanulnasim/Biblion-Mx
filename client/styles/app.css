@@ -560,6 +560,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
   body, .app, .outlet { background: none; }
   .doc { max-width: none; border: 0; padding: 0; }
   .doc-logo { filter: none; }
+  .print-page { break-before: page; }
   .report-grid th, .report-grid td { white-space: normal; }
 }
 
@@ -629,3 +630,4 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .choice-list .btn { width: 100%; justify-content: center; }
 .hand-to { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .hand-to select, .hand-to input { min-width: 0; flex: 1 1 10rem; }
+.file-page { display: block; max-width: 100%; max-height: 24cm; margin: 0 auto; }

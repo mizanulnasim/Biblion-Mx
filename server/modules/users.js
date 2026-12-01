@@ -13,6 +13,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { PERMISSIONS, allRoles, roleById } from '../../shared/schema/permissions.js';
 import { page } from '../kernel/paging.js';
 import { passwordFields } from './auth.js';
+import { setting } from '../kernel/settings.js';
 
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
 const levelOf = (roleId) => (roleById(roleId) || { level: 0 }).level;
@@ -45,6 +46,8 @@ function list(ctx, query) {
 function options(ctx) {
   const { db } = ctx;
   return {
+    // A new sign-in starts with the shop's choice for changing its own password.
+    own_password_start: setting(db, 'users.own_password'),
     roles: allRoles().map((r) => ({
       id: r.id, name: r.name, level: r.level, custom: Boolean(r.custom), status: r.status || 'active', permissions: r.permissions,
       version: r.custom ? (db.get('Roles', r.id) || {}).version : null,

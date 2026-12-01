@@ -558,5 +558,10 @@
   "ppl.no_birthdays": "No birthdays coming up.",
   "ppl.today_birthday": "today",
   "ppl.no_former": "Nobody has left yet.",
-  "ppl.left_on": "Left on"
+  "ppl.left_on": "Left on",
+  "set.users.own_password": "New sign-ins may change their own password",
+  "set.users.own_password.help": "The starting choice when adding a sign-in; each person's can be changed in Users. Shareholders always may.",
+  "hr.staff_file": "Staff file",
+  "hr.print_file": "Print the staff file",
+  "hr.file_pdfs": "Kept as PDF, to print separately: {names}."
 }

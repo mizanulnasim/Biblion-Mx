@@ -269,6 +269,7 @@ function profileView(s, photoUrl) {
             <label class="btn">${t(s.photo_id ? 'hr.change_photo' : 'hr.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>` : ''}
           <button type="button" class="btn" data-act="card">${t('card.download')}</button>
           <a class="btn" href="#/staff/letters?id=${s.id}">${t('nav.letters')}</a>
+          <a class="btn" href="#/staff/file?id=${s.id}">${t('hr.print_file')}</a>
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
         </div></div></section>
     ${s.status === 'draft' && s.missing.length ? html`<p class="notice notice-warn">${t('hr.missing', { items: s.missing.map((k) => t(MISSING[k])).join(', ') })}</p>` : ''}

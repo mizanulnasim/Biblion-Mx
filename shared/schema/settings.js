@@ -61,6 +61,8 @@ export const SETTINGS = Object.freeze({
   // The staff ID card is valid this many years from when it is printed.
   'staff.card_years': { area: 'shop', kind: 'int', min: 1, max: 10, required: true, start: 2, label: 'set.staff.card_years' },
   'staff.self_edit': { area: 'shop', kind: 'bool', personal: true, start: true, label: 'shop.self_edit', help: 'shop.self_edit_help' },
+  // Whether a new sign-in may change its own password (each person's own can be changed in Users).
+  'users.own_password': { area: 'shop', kind: 'bool', start: false, label: 'set.users.own_password', help: 'set.users.own_password.help' },
   // Urgent system alerts (a job that failed, an override) by email at once.
   'notify.owner_email': { area: 'shop', kind: 'email', start: '', label: 'set.notify.owner_email', help: 'set.notify.owner_email.help' },
 

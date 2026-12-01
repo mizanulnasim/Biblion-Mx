@@ -100,3 +100,10 @@ test('a closed month locks attendance corrections, leave, the rota, café counts
   const staffId = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Sumi', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.record_id;
   assert.equal(s.call(s.owner, 'rota.set', { staff_id: staffId, date: day, value: 'off' }).data.error.fields.date.code, 'val.month_locked');
 });
+
+test('a new sign-in starts with the shop\'s choice for changing its own password', () => {
+  const s = shop();
+  assert.equal(s.call(s.owner, 'users.options').data.own_password_start, false);
+  setSettings(s, 'shop', { 'users.own_password': true });
+  assert.equal(s.call(s.owner, 'users.options').data.own_password_start, true);
+});
