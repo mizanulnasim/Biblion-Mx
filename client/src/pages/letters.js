@@ -16,11 +16,11 @@ import { errorMessageId } from '../../../shared/contract/errors.js';
 import { PLACEHOLDERS } from '../../../shared/hr/letters.js';
 
 export const LETTER_LABEL = Object.freeze({
-  offer: 'letters.kind.offer', appointment: 'letters.kind.appointment', experience: 'letters.kind.experience', release: 'letters.kind.release',
+  offer: 'letters.kind.offer', appointment: 'letters.kind.appointment', experience: 'letters.kind.experience', release: 'letters.kind.release', clearance: 'letters.kind.clearance',
 });
 // Offer and appointment letters are for staff.edit; the leaving letters
 // need separation.manage and a last day.
-const LETTER_PERM = { offer: 'staff.edit', appointment: 'staff.edit', experience: 'separation.manage', release: 'separation.manage' };
+const LETTER_PERM = { offer: 'staff.edit', appointment: 'staff.edit', experience: 'separation.manage', release: 'separation.manage', clearance: 'separation.manage' };
 
 export const staffLettersPage = {
   path: '/staff/letters',
@@ -93,6 +93,7 @@ export const settingsLettersPage = {
             text('experience', 'letters.kind.experience'),
             { name: 'conduct', label: t('letters.conduct'), help: t('letters.conduct_help') },
             text('release', 'letters.kind.release'),
+            text('clearance', 'letters.kind.clearance'),
           ],
         })}</section>`);
       for (const area of el.querySelectorAll('textarea')) area.rows = 10;

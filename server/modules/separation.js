@@ -4,9 +4,14 @@
 // appointment, experience, release) from the templates in Settings.
 //
 // Final settlement = what the shop still owes them (their pay account)
-//   + unused leave paid out (all, none, or the days a shareholder chooses)
-//   − notice short of the expected notice (for a resignation, if set)
+//   + unused leave paid out (all, none, or the days a shareholder chooses,
+//     with a reason)
+//   − notice short of the expected notice (for a resignation, if set,
+//     unless a shareholder waives it for them, with a reason)
+//   ± adjustments a shareholder adds, each with a reason
 //   − the advance they still owe.
+// Clearance (equipment, money, documents, keys and access, and tasks handed
+// over) comes before the clearance certificate and the release letter.
 // It is confirmed only once every payslip up to the last day is issued; the
 // leave paid out and the notice cut then join their pay account, and the
 // money is paid with the usual staff pay kinds.
@@ -18,6 +23,7 @@ import { LETTER_KINDS, fillLetter, letterDate, taka, unknownPlaceholders } from 
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { saveSetting, setting } from '../kernel/settings.js';
+import { checklist, defineChecklist } from '../kernel/steps.js';
 import { balanceOf } from './leave.js';
 import { payAccount } from './payroll.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
@@ -26,13 +32,21 @@ const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, 
 const today = (db) => dhakaDate(db.now.getTime());
 const DAY_MS = 86400000;
 const OPEN = ['requested', 'accepted', 'settled'];
+const monthsBefore = (day, n) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d.toISOString().slice(0, 10);
+};
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
-// Tasks are never made after the last day: those a repeating task made
-// ahead before the last day was set are skipped.
+// Nothing is planned after the last day: tasks a repeating task made ahead
+// are skipped, and shifts set for later days are taken off.
 function dropTasksAfter(db, staffId, lastDay) {
   for (const t of db.all('Tasks').filter((x) => x.staff_id === staffId && x.template_id && x.status === 'open' && x.due_date > lastDay)) {
     db.update('Tasks', t, { status: 'skipped', skip_reason: 'left' });
+  }
+  for (const r of db.all('Rota').filter((x) => x.staff_id === staffId && x.date > lastDay && x.mode !== 'off')) {
+    db.update('Rota', r, { mode: 'off', start: '', end: '', shift_id: '', source: 'left' });
   }
 }
 
@@ -68,12 +82,16 @@ function settlementFor(db, sep, leaveDays) {
   const expected = setting(db, 'separation.notice_days');
   const given = daysBetween(sep.notice_date, sep.last_day);
   const short = sep.kind === 'resignation' && setting(db, 'separation.notice_deduct') ? Math.max(0, expected - given) : 0;
+  const waiver = sep.notice_waiver || null;
   const leavePay = Math.round(days * rate);
-  const noticeCut = Math.round(short * rate);
+  const noticeCut = waiver ? 0 : Math.round(short * rate);
+  const adjustments = sep.adjustments || [];
+  const adjustTotal = adjustments.reduce((t, a) => t + (a.kind === 'add' ? a.amount : -a.amount), 0);
   return {
     owed: account.owed, advance: account.advance, unused_leave: unused, encash, leave_days: days, day_rate: Math.round(rate),
     leave_pay: leavePay, notice_expected: expected, notice_given: given, notice_short: short, notice_cut: noticeCut,
-    final: account.owed + leavePay - noticeCut - account.advance,
+    notice_waived: waiver ? waiver.reason : '', adjustments, adjust_total: adjustTotal,
+    final: account.owed + leavePay - noticeCut + adjustTotal - account.advance,
     missing_payslips: missingPayslips(db, staff, sep.last_day),
   };
 }
@@ -84,6 +102,8 @@ function view(db, sep) {
     id: sep.id, version: sep.version, staff: { id: staff.id, name: staff.name, position: staff.position, salary: staff.salary || 0, joined_on: joinedOn(staff) },
     kind: sep.kind, notice_date: sep.notice_date, last_day: sep.last_day, reason: sep.reason, status: sep.status,
     settlement: sep.settlement, handover: OPEN.includes(sep.status) ? toHandOver(db, staff.id) : [],
+    notice_waiver: sep.notice_waiver || null, adjustments: sep.adjustments || [], exit_interview: sep.exit_interview || null,
+    clearance: checklist(db, 'clearance', sep.id), cleared: cleared(db, sep),
     letters: db.all('Letters').filter((l) => l.staff_id === staff.id).map((l) => ({ id: l.id, kind: l.kind, issued_at: l.issued_at })),
   };
 }
@@ -199,6 +219,61 @@ function handover(ctx, { id, items }) {
   return saved(sep.id, { left: toHandOver(db, staff.id).length });
 }
 
+// A shareholder's changes to a settlement not yet confirmed.
+function shareholderEdit(ctx, id) {
+  const { sep } = managed(ctx, id);
+  if (ctx.level < 3) throw new AppError('FORBIDDEN');
+  if (sep.status !== 'accepted') throw new AppError('CONFLICT', { by: '' });
+  return sep;
+}
+
+function waiveNotice(ctx, { id, reason, undo }) {
+  const sep = shareholderEdit(ctx, id);
+  if (!undo && !reason) throw fieldError('reason', 'val.required');
+  ctx.db.setReason(reason || '');
+  ctx.db.update('Separations', sep, { notice_waiver: undo ? null : { reason, by: ctx.user.id, at: ctx.db.nowIso } });
+  return saved(sep.id);
+}
+
+function adjust(ctx, { id, adjustments }) {
+  const sep = shareholderEdit(ctx, id);
+  adjustments.forEach((a, i) => {
+    if (!a.reason) throw fieldError(`adjustments.${i}.reason`, 'val.required');
+  });
+  ctx.db.update('Separations', sep, { adjustments: adjustments.map((a) => ({ label: a.label, kind: a.kind, amount: a.amount, reason: a.reason, by: ctx.user.id })) });
+  return saved(sep.id);
+}
+
+// The exit interview: optional, any time before the leaving is archived.
+function exitInterview(ctx, input) {
+  const { sep } = managed(ctx, input.id);
+  if (!OPEN.includes(sep.status)) throw new AppError('CONFLICT', { by: '' });
+  ctx.db.update('Separations', sep, {
+    exit_interview: { date: input.date, reasons: input.reasons || '', liked: input.liked || '', improve: input.improve || '', would_return: input.would_return || '', by: ctx.user.id },
+  });
+  return saved(sep.id);
+}
+
+// Clearance: equipment (with the assets they hold), money, documents, keys
+// and access, ticked by hand; tasks handed over, ticked by itself.
+const CLEARANCE = ['equipment', 'money', 'documents', 'keys', 'access'];
+
+defineChecklist('clearance', {
+  perm: 'separation.manage',
+  steps(db, ref) {
+    const sep = db.get('Separations', ref);
+    if (!sep) return [];
+    const assets = db.all('Assets').filter((a) => a.status === 'active' && a.holder_id === sep.staff_id).map((a) => a.name);
+    return [
+      ...CLEARANCE.map((id) => ({ id, label: '', manual: true, params: id === 'equipment' ? { assets: assets.join(', ') } : {} })),
+      { id: 'tasks', label: '', state: toHandOver(db, sep.staff_id).length ? 'todo' : 'done' },
+    ];
+  },
+  locked: (db, ref) => !OPEN.includes((db.get('Separations', ref) || {}).status),
+});
+
+const cleared = (db, sep) => checklist(db, 'clearance', sep.id).every((step) => step.state === 'done');
+
 function settlement(ctx, { id, leave_days: leaveDays }) {
   const { db } = ctx;
   const sep = db.get('Separations', id);
@@ -206,7 +281,7 @@ function settlement(ctx, { id, leave_days: leaveDays }) {
   return { ...view(db, sep), figures: sep.settlement || settlementFor(db, sep, leaveDays), account: payAccount(db, db.get('Staff', sep.staff_id)) };
 }
 
-function confirm(ctx, { id, leave_days: leaveDays }) {
+function confirm(ctx, { id, leave_days: leaveDays, leave_reason: leaveReason }) {
   const { db } = ctx;
   const sep = db.get('Separations', id);
   if (!sep) throw new AppError('NOT_FOUND');
@@ -215,6 +290,12 @@ function confirm(ctx, { id, leave_days: leaveDays }) {
   if (sep.status !== 'accepted') throw new AppError('CONFLICT', { by: '' });
   const figures = settlementFor(db, sep, leaveDays);
   if (figures.missing_payslips.length) throw new AppError('PAYSLIPS_MISSING', { months: figures.missing_payslips.join(', ') });
+  // Unused leave decided case by case: a shareholder, with a reason on the statement.
+  if (figures.encash === 'ask' && figures.unused_leave > 0) {
+    if (ctx.level < 3) throw new AppError('FORBIDDEN');
+    if (!leaveReason) throw fieldError('leave_reason', 'val.required');
+    figures.leave_reason = leaveReason;
+  }
   db.update('Separations', sep, { status: 'settled', settlement: figures, settled_by: ctx.user.id, settled_at: db.nowIso });
   return saved(sep.id, figures);
 }
@@ -248,7 +329,9 @@ function complete(ctx, { id }) {
 function list(ctx) {
   const { db } = ctx;
   return {
-    items: db.all('Separations').sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((s) => view(db, s)),
+    // Finished ones stay listed for four months after the last day, for their certificates.
+    items: db.all('Separations').filter((x) => OPEN.includes(x.status) || x.last_day >= monthsBefore(today(db), 4))
+      .sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((x) => view(db, x)),
     // Where tasks can be handed over to, besides people.
     teams: db.all('Teams').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name })),
   };
@@ -279,9 +362,14 @@ function issueLetter(ctx, { staff_id: staffId, kind }) {
   const { db } = ctx;
   const staff = db.get('Staff', staffId);
   if (!staff) throw new AppError('NOT_FOUND');
-  const leaving = kind === 'experience' || kind === 'release';
+  const leaving = ['experience', 'release', 'clearance'].includes(kind);
   if (!ctx.can(leaving ? 'separation.manage' : 'staff.edit')) throw new AppError('FORBIDDEN');
   if (leaving && !staff.left_on) throw fieldError('kind', 'val.no_last_day');
+  // The clearance certificate and the release letter: once clearance is complete.
+  if (kind === 'release' || kind === 'clearance') {
+    const sep = db.all('Separations').filter((x) => x.staff_id === staff.id && x.status !== 'withdrawn').sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    if (!sep || !cleared(db, sep)) throw fieldError('kind', 'val.not_cleared');
+  }
   const { title, paragraphs } = fillLetter(setting(db, `letters.${kind}`), letterValues(db, staff));
   const row = db.insert('Letters', { staff_id: staff.id, kind, title, paragraphs, issued_by: ctx.user.id, issued_at: db.nowIso });
   return saved(row.id);
@@ -308,7 +396,7 @@ function letters(ctx, { staff_id: staffId }) {
 }
 
 const LETTER_SETTINGS = Object.freeze({
-  offer: 'letters.offer', appointment: 'letters.appointment', experience: 'letters.experience', release: 'letters.release',
+  offer: 'letters.offer', appointment: 'letters.appointment', experience: 'letters.experience', release: 'letters.release', clearance: 'letters.clearance',
   conduct: 'letters.experience_conduct',
 });
 
@@ -334,6 +422,9 @@ export const SEPARATION_HANDLERS = {
   'separation.accept': accept,
   'separation.withdraw': withdraw,
   'separation.handover': handover,
+  'separation.waive': waiveNotice,
+  'separation.adjust': adjust,
+  'separation.exit_interview': exitInterview,
   'separation.settlement': settlement,
   'separation.confirm': confirm,
   'separation.reopen': reopen,

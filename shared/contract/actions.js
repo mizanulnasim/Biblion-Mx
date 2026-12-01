@@ -903,7 +903,7 @@ export const ACTIONS = Object.freeze({
   'steps.tick': {
     write: true, area: 'core',
     schema: {
-      list: { type: 'enum', required: true, values: ['day', 'month', 'start', 'onboarding'] },
+      list: { type: 'enum', required: true, values: ['day', 'month', 'start', 'onboarding', 'clearance'] },
       ref: { type: 'text', max: 40 }, step: { type: 'text', required: true, max: 40 }, done: { type: 'bool' },
     },
   },
@@ -1276,7 +1276,25 @@ export const ACTIONS = Object.freeze({
     },
   },
   'separation.settlement': { perm: 'payroll.view', schema: { id: { type: 'id', required: true }, leave_days: LEAVE_DAYS } },
-  'separation.confirm': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, leave_days: LEAVE_DAYS } },
+  'separation.confirm': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, leave_days: LEAVE_DAYS, leave_reason: { type: 'text', max: 300 } } },
+  'separation.waive': { write: true, perm: 'separation.manage', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', max: 300 }, undo: { type: 'bool' } } },
+  'separation.adjust': {
+    write: true, perm: 'separation.manage', area: 'hr',
+    schema: {
+      id: { type: 'id', required: true },
+      adjustments: {
+        type: 'list', max: 10,
+        of: { label: { type: 'text', required: true, max: 80 }, kind: { type: 'enum', required: true, values: ['add', 'deduct'] }, amount: { type: 'money', required: true }, reason: { type: 'text', max: 300 } },
+      },
+    },
+  },
+  'separation.exit_interview': {
+    write: true, perm: 'separation.manage', area: 'hr',
+    schema: {
+      id: { type: 'id', required: true }, date: { type: 'date', required: true }, reasons: { type: 'text', max: 1000 }, liked: { type: 'text', max: 1000 },
+      improve: { type: 'text', max: 1000 }, would_return: { type: 'enum', values: ['yes', 'maybe', 'no'] },
+    },
+  },
   'separation.reopen': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
   'separation.complete': { write: true, perm: 'separation.manage', area: 'hr', schema: { id: { type: 'id', required: true } } },
   'letters.list': { perm: 'staff.view', schema: { staff_id: { type: 'id', required: true } } },
@@ -1289,7 +1307,7 @@ export const ACTIONS = Object.freeze({
   'settings.letters.save': {
     write: true, perm: 'setup.hr', area: 'hr',
     schema: {
-      offer: LETTER_TEXT, appointment: LETTER_TEXT, experience: LETTER_TEXT, release: LETTER_TEXT,
+      offer: LETTER_TEXT, appointment: LETTER_TEXT, experience: LETTER_TEXT, release: LETTER_TEXT, clearance: LETTER_TEXT,
       conduct: { type: 'text', max: 500 },
     },
   },

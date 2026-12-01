@@ -367,6 +367,7 @@ export const SETTINGS = Object.freeze({
   'letters.experience': { kind: 'long', start: 'Experience certificate\n\nDate: {{today}}\n\nThis is to certify that {{name}} worked at Biblion as {{position}} from {{joined_on}} to {{left_on}}.\n\n{{conduct}}\n\nWe wish them every success.\n\nFor Biblion' },
   'letters.experience_conduct': { kind: 'long', start: 'During this time, their conduct was satisfactory.' },
   'letters.release': { kind: 'long', start: 'Release letter\n\nDate: {{today}}\n\nTo {{name}}\n\nThis is to confirm that you are released from your work as {{position}} at Biblion with effect from {{left_on}}. Your dues have been settled.\n\nThank you for your work with us.\n\nFor Biblion' },
+  'letters.clearance': { kind: 'long', start: 'Clearance certificate\n\nDate: {{today}}\n\nThis is to certify that {{name}}, {{position}} at Biblion until {{left_on}}, has returned the shop\'s equipment, documents, keys and access, and that their accounts with the shop are settled.\n\nFor Biblion' },
 });
 
 // The starting value of every setting.

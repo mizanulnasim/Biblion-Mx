@@ -130,7 +130,7 @@ export function payAccount(db, staff, p = planner(db)) {
   // A confirmed final settlement adds unused leave paid out and takes off
   // notice short (server/modules/separation.js).
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed'))
-    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut, 0);
+    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut + (x.settlement.adjust_total || 0), 0);
   const dues = duesFromPay(db, staff.id).reduce((t, e) => t + e.amount, 0);
   let owed = (opening.owed || 0) + slips.reduce((t, s) => t + s.net, 0) + food + settled - dues;
   let advance = opening.advance || 0;
@@ -261,7 +261,7 @@ function staffOwedOn(db, staff, date, p) {
   const slips = db.all('Payslips').filter((x) => x.staff_id === staff.id && x.status === 'issued' && x.period_to <= date).reduce((t, x) => t + x.net, 0);
   const food = foodEarned(foodRate(db, staff), foodDates(db, staff, p).filter((d) => d <= date));
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed') && x.last_day <= date)
-    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut, 0);
+    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut + (x.settlement.adjust_total || 0), 0);
   const paid = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && e.date <= date).reduce((t, e) => t + payEffect(e).owed, 0);
   return Math.round(opening + slips + food + settled + paid);
 }
@@ -275,7 +275,7 @@ export function staffPayFigures(db, staff, from, to, p = planner(db)) {
   const slips = db.all('Payslips').filter((x) => x.staff_id === staff.id && x.status === 'issued' && inR(x.period_to)).reduce((t, x) => t + x.net, 0);
   const food = foodEarned(foodRate(db, staff), foodDates(db, staff, p).filter(inR));
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed') && inR(x.last_day))
-    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut, 0);
+    .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut + (x.settlement.adjust_total || 0), 0);
   const sum = (kinds) => db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && kinds.includes(e.kind) && inR(e.date)).reduce((t, e) => t + e.amount, 0);
   return {
     start: staffOwedOn(db, staff, addDays(from, -1), p), earned: Math.round(slips + food + settled), paid: sum(['salary_paid', 'food_paid']),

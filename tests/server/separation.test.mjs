@@ -52,13 +52,35 @@ test('a resignation: asked, accepted, tasks handed over, settled, completed', ()
   // 10 days' notice of 30 expected: 20 days cut at 12000/30 a day; unused leave paid at the same rate.
   const figures = s.call(s.owner, 'separation.settlement', { id, leave_days: 2 }).data.figures;
   assert.deepEqual([figures.notice_short, figures.notice_cut, figures.leave_days, figures.leave_pay], [20, 8000, 2, 800]);
-  assert.equal(s.call(s.owner, 'separation.confirm', { id, leave_days: 2 }).data.status, 'saved');
+  // A shareholder waives the notice cut and adds an adjustment, each with a reason; a manager can't.
+  assert.equal((s.call(s.manager, 'separation.waive', { id, reason: 'Family emergency' }).data.error || {}).code, 'FORBIDDEN');
+  assert.equal(s.call(s.owner, 'separation.waive', { id }).data.error.fields.reason.code, 'val.required');
+  s.call(s.owner, 'separation.waive', { id, reason: 'Family emergency' });
+  assert.equal(s.call(s.owner, 'separation.adjust', { id, adjustments: [{ label: 'Uniform not returned', kind: 'deduct', amount: 500 }] }).data.error.fields['adjustments.0.reason'].code, 'val.required');
+  s.call(s.owner, 'separation.adjust', { id, adjustments: [{ label: 'Uniform not returned', kind: 'deduct', amount: 500, reason: 'Kept the apron' }] });
+  const waived = s.call(s.owner, 'separation.settlement', { id, leave_days: 2 }).data.figures;
+  assert.deepEqual([waived.notice_cut, waived.notice_waived, waived.adjust_total], [0, 'Family emergency', -500]);
+  s.call(s.owner, 'separation.waive', { id, undo: true });
+  // Unused leave is decided by a shareholder, with a reason kept on the statement.
+  assert.equal(s.call(s.owner, 'separation.confirm', { id, leave_days: 2 }).data.error.fields.leave_reason.code, 'val.required');
+  assert.equal(s.call(s.owner, 'separation.confirm', { id, leave_days: 2, leave_reason: 'Two days owed from the busy season' }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'separation.settlement', { id }).data.figures.leave_reason, 'Two days owed from the busy season');
   const account = s.call(s.owner, 'payroll.month', { month: last.slice(0, 7) }).data.rows.find((r) => r.staff.name === 'Sumi').account;
-  assert.equal(account.settlement, 800 - 8000);
-  assert.equal(account.owed, figures.owed - 7200);
+  assert.equal(account.settlement, 800 - 8000 - 500);
+  assert.equal(account.owed, figures.owed - 7700);
+  // Clearance before the clearance certificate and the release letter; handing over ticks itself.
+  assert.equal(s.call(s.manager, 'letters.issue', { staff_id: s.ids.sumi, kind: 'release' }).data.error.fields.kind.code, 'val.not_cleared');
+  const tick = (step) => s.call(s.manager, 'steps.tick', { list: 'clearance', ref: id, step, done: true }).data;
+  for (const step of ['equipment', 'money', 'documents', 'keys', 'access']) tick(step);
+  assert.equal(s.call(s.manager, 'separation.list').data.items.find((x) => x.id === id).cleared, false);
+  s.call(s.manager, 'separation.exit_interview', { id, date: today(), reasons: 'Moving city', would_return: 'yes' });
   // Not archived until every task has gone somewhere.
   assert.equal(s.call(s.manager, 'separation.complete', { id }).data.error.fields.handover.params.count, 1);
   s.call(s.manager, 'separation.handover', { id, items: [{ ...ref(item('Count napkins')), to: 'cancel', reason: 'Not needed any more' }] });
+  const done = s.call(s.manager, 'separation.list').data.items.find((x) => x.id === id);
+  assert.deepEqual([done.cleared, done.exit_interview.would_return], [true, 'yes']);
+  assert.equal(s.call(s.manager, 'letters.issue', { staff_id: s.ids.sumi, kind: 'clearance' }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'letters.issue', { staff_id: s.ids.sumi, kind: 'release' }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'separation.complete', { id }).data.status, 'saved');
   assert.equal(s.call(s.staff, 'meta.get').error.code, 'AUTH_REQUIRED');
   // The next café assistant gets the held repeating task once their record is activated.
@@ -133,4 +155,16 @@ test('the shop\'s details for the letterhead: set by a shareholder, sent to ever
   assert.equal(s.call(s.manager, 'settings.shop.save', { 'shop.name': 'x' }).error.code, 'FORBIDDEN');
   setSettings(s, 'shop', { 'shop.address': 'House 1, Road 2, Dhaka', 'shop.phone': '01700000000', 'shop.email': 'shop@example.com' });
   assert.equal(s.call(s.staff, 'meta.get').data.shop.address, 'House 1, Road 2, Dhaka');
+});
+
+test('people who left stay on the leaving list for four months', () => {
+  const s = team();
+  const add = (name) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name, status: 'active', joined_on: plus(today(), -400), days_off: [] }).data.record_id;
+  const leave = (staffId, last) => {
+    const id = s.call(s.owner, 'separation.submit', { staff_id: staffId, kind: 'other', notice_date: plus(last, -30), last_day: last, reason: 'Moved away' }).data.record_id;
+    assert.equal(s.call(s.owner, 'separation.complete', { id }).data.status, 'saved');
+  };
+  leave(add('Long gone'), plus(today(), -150));
+  leave(add('Recently left'), plus(today(), -60));
+  assert.deepEqual(s.call(s.manager, 'separation.list').data.items.map((x) => x.staff.name), ['Recently left']);
 });

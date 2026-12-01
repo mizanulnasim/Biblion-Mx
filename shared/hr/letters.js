@@ -3,7 +3,7 @@
 // placeholders are filled from the person's record. Plain text (not HTML)
 // keeps a template from carrying markup into a printed letter.
 
-export const LETTER_KINDS = Object.freeze(['offer', 'appointment', 'experience', 'release']);
+export const LETTER_KINDS = Object.freeze(['offer', 'appointment', 'experience', 'release', 'clearance']);
 
 export const PLACEHOLDERS = Object.freeze([
   'today', 'staff_no', 'name', 'name_bn', 'position', 'phone', 'address', 'joined_on', 'left_on', 'salary', 'hours', 'conduct', 'shop_address',

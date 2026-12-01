@@ -634,6 +634,9 @@ export const TABLES = Object.freeze({
     columns: [
       'staff_id', 'kind', 'notice_date', 'last_day', 'reason', 'status', 'settlement:j',
       'accepted_by', 'accepted_at', 'settled_by', 'settled_at', 'completed_by', 'completed_at', 'asked_by',
+      // A shareholder's waiver of the notice cut {reason, by, at}; adjustments [{label, kind: add|deduct, amount, reason, by}];
+      // the exit interview {date, reasons, liked, improve, would_return, by}.
+      'notice_waiver:j', 'adjustments:j', 'exit_interview:j',
     ],
   },
   // Letters as issued: the text is kept as it was printed.
