@@ -8,6 +8,8 @@
 import { html, on, render } from '../ui/html.js';
 import { emptyState } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
+import { bindForm, formView } from '../ui/form.js';
+import { ACTIONS } from '../../../shared/contract/actions.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { ApiError, queueItems, read, removeItem, sendQueue, write } from '../core/api.js';
@@ -147,13 +149,35 @@ export function mountKiosk(root, { onSignIn }) {
     return true;
   }
 
+  // Removing a punch that couldn't be sent asks why; the reason goes to the
+  // activity log first (owner's choice), so it needs the connection.
+  function dropDialog(item) {
+    const dialog = formDialog(t('saved.remove_title'), formView({
+      fields: [{ name: 'reason', label: t('saved.remove_reason'), type: 'textarea', required: true, help: t('saved.remove_body', { label: item.label }) }],
+      submit: t('saved.remove'),
+    }));
+    bindForm(dialog.querySelector('form.form'), {
+      schema: { reason: ACTIONS['attendance.device.removed'].schema.reason },
+      busyLabel: t('common.saving'),
+      onSubmit: async ({ reason }) => {
+        const ts = new Date().toISOString();
+        const sig = await signHex(`${kiosk.id}|${ts}|${item.op_id}|${reason}`, kiosk.secret);
+        const reply = await write('attendance.device.removed', { device_id: kiosk.id, ts, sig, reason, label: item.label.slice(0, 120), punch_id: item.op_id }, { owner: '' });
+        if (reply.status === 'saved') await removeItem(item.op_id);
+        return reply;
+      },
+      onSaved: async () => {
+        dialog.close();
+        toast(t('saved.removed'));
+        await countQueued();
+        draw();
+      },
+    });
+  }
+
   const offClick = on(root, 'click', {
     person: (e, btn) => pinDialog(staff.find((p) => p.id === btn.dataset.id), punch),
-    drop: async (e, btn) => {
-      await removeItem(btn.dataset.id);
-      await countQueued();
-      draw();
-    },
+    drop: (e, btn) => dropDialog(failed.find((i) => i.op_id === btn.dataset.id)),
     signin: () => {
       stop();
       onSignIn();

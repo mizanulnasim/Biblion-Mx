@@ -1091,6 +1091,15 @@ export const ACTIONS = Object.freeze({
     public: true,
     schema: { device_id: { type: 'id', required: true }, ts: { type: 'instant', required: true }, sig: SIGNATURE },
   },
+  // A punch the device couldn't send, removed there with a reason, which
+  // the activity log keeps (owner's choice).
+  'attendance.device.removed': {
+    public: true, write: true, area: 'hr',
+    schema: {
+      device_id: { type: 'id', required: true }, ts: { type: 'instant', required: true }, sig: SIGNATURE,
+      reason: { type: 'text', required: true, max: 500 }, label: { type: 'text', max: 120 }, punch_id: { type: 'text', max: 40 },
+    },
+  },
   'attendance.device.punch': {
     public: true, write: true, offline: true, area: 'hr',
     schema: {

@@ -147,8 +147,11 @@ test('a muted part makes no notifications, but what waits for the person still a
 
 test('a task is reminded the chosen hours before it is due; a late one tells the doer and the giver', () => {
   const s = team();
+  // Midday, so "an hour ago" is still today whenever the test runs.
+  const noon = Date.parse(`${today()}T12:00:00+06:00`);
+  s.state.now = noon;
   const local = (ms) => new Date(ms + 6 * 3600000).toISOString();
-  const soon = local(Date.now() + 3 * 3600000);
+  const soon = local(noon + 3 * 3600000);
   const id = s.call(s.manager, 'tasks.create', { title: 'Dust the shelves', staff_id: s.ids.sumi, due_date: soon.slice(0, 10), due_time: soon.slice(11, 16) }).data.record_id;
   const told = (who, key) => messages(s, who).filter((m) => m.text.t === key);
   // Two hours ahead is too early to be reminded.
@@ -164,7 +167,7 @@ test('a task is reminded the chosen hours before it is due; a late one tells the
   s.server.job();
   assert.equal(s.call(s.staff, 'notify.list', {}).data.items.find((n) => n.text.t === 'msg.task_due').done.t, 'ntf.done');
   // Late: the doer and the manager who gave it.
-  const late = local(Date.now() - 3600000);
+  const late = local(noon - 3600000);
   s.call(s.manager, 'tasks.create', { title: 'Wipe the counter', staff_id: s.ids.sumi, due_date: late.slice(0, 10), due_time: late.slice(11, 16) });
   s.server.job();
   assert.deepEqual(told(s.staff, 'msg.task_late').map((m) => m.text.p.title), ['Wipe the counter']);

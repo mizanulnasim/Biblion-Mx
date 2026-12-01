@@ -43,8 +43,21 @@ const KEEP_SETTING = { daily: 'backup.keep_daily', weekly: 'backup.keep_weekly',
 const KEEP_FIXED = { before: 10, manual: 10 };
 const INCREMENTAL_DAYS = 2;
 
-// Never in a backup: sign-ins.
+// Never in a backup: sign-ins, and the punch devices' keys (owner's
+// choice: a stolen copy can't sign punches; after a restore each device
+// is set up again).
 const LEFT_OUT = ['Sessions', 'Device_Codes', 'Trusted_Devices'];
+const KEYS_LEFT_OUT = { Punch_Devices: ['secret'] };
+function withoutKeys(tables) {
+  const out = { ...tables };
+  for (const [name, columns] of Object.entries(KEYS_LEFT_OUT)) {
+    const [head, ...rows] = out[name] || [];
+    if (!head) continue;
+    const blank = new Set(columns.map((c) => head.indexOf(c)));
+    out[name] = [head, ...rows.map((r) => r.map((v, i) => (blank.has(i) ? '' : v)))];
+  }
+  return out;
+}
 // Carried from the data as it is into a restore: the history of what was
 // done, the backup list and the operation ids (so nothing sent before is
 // applied twice).
@@ -282,6 +295,7 @@ function backUp(db, kind) {
     } else {
       tables = readTables(db);
     }
+    tables = withoutKeys(tables);
     const file = writeFile(db, kind, tables, base);
     const row = db.insert('Backup_Runs', {
       kind, ...file, tables: Object.keys(tables).length, rows: rowCount(tables), result: 'ok', note: '', base, versions: now, removed: false, documents: documentsOf(db).length, missing: 0,

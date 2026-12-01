@@ -347,7 +347,8 @@ function saveDevice(ctx, input) {
 function activeDevice(db, id) {
   devicesOn(db);
   const dev = db.get('Punch_Devices', id);
-  if (!dev || dev.status !== 'active') throw new AppError('DEVICE');
+  // No key (a restored backup leaves them out): the device is set up again.
+  if (!dev || dev.status !== 'active' || !dev.secret) throw new AppError('DEVICE');
   return dev;
 }
 
@@ -365,6 +366,18 @@ function deviceStaff(ctx, { device_id, ts, sig }) {
     next: nextTypes(punches.filter((p) => p.staff_id === s.id).map((p) => ({ type: p.type, at: Date.parse(p.at) }))),
   }));
   return { device: { id: dev.id, name: dev.name }, staff };
+}
+
+function deviceRemoved(ctx, { device_id, ts, sig, reason, label, punch_id }) {
+  const { db } = ctx;
+  const dev = activeDevice(db, device_id);
+  if (Math.abs(Date.parse(ts) - db.now.getTime()) > DEVICE_READ_MS || !sameHex(sig, signHex(`${device_id}|${ts}|${punch_id || ''}|${reason}`, dev.secret))) throw new AppError('DEVICE');
+  db.setActor({ id: dev.id, display_name: dev.name });
+  const row = db.insert('Audit_Log', {
+    user_id: dev.id, user_name: dev.name, action: 'saved.removed', table_name: '', record_id: punch_id || '',
+    before: null, after: { label: label || '', action: 'attendance.device.punch' }, reason, op_id: '',
+  });
+  return saved(row.id);
 }
 
 function devicePunch(ctx, input) {
@@ -412,4 +425,5 @@ export const ATTENDANCE_HANDLERS = {
   'attendance.device.save': saveDevice,
   'attendance.device.staff': deviceStaff,
   'attendance.device.punch': devicePunch,
+  'attendance.device.removed': deviceRemoved,
 };

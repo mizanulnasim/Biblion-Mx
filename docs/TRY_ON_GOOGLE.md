@@ -73,7 +73,7 @@ These can't be checked on the computer stand-in: please try each and tell me wha
 | 8 | **Offline:** turn on flight mode, enter an expense, turn it off | "Saved on this phone", then sent within a minute, once only |
 | 9 | **Install:** "Add to Home screen" on Android and iPhone | Opens full screen with Biblion's icon |
 | 10 | **Hourly job:** wait two hours, then **Backup** | A backup is listed with its rows and size |
-| 11 | **Backup and restore:** Backup now, then Restore that backup (owner, password) | Everyone signs in again and everything is as it was |
+| 11 | **Backup and restore:** Backup now, then Restore that backup (owner, password) | Everyone signs in again and everything is as it was; a shop punch device is set up again once (a manager signs in on it) |
 | 12 | **Customer events page:** switch on the public pages in Setup → Event pages and payments, open it on a phone in light and dark mode | The list and an event show; the title reads on the picture |
 | 13 | **Emails in general:** the shareholders' daily warnings and the Saturday digest | They arrive at the set times |
 

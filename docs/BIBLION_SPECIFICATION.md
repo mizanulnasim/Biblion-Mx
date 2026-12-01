@@ -1026,6 +1026,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 ### 16.4 Attendance
 - **Punching:** punch in, take a break, back from break, punch out; from the person's **own phone**, on Home. Repeat taps within 120 seconds count once (`attendance.duplicate_window_sec`). On a break, "Back from break" is the main button and "Punch out" the smaller one.
 - **The shop's punch device** (off to start, `attendance.device_enabled`): a shareholder can turn it on, and a manager then makes a tablet or phone a punch device. With nobody signed in, it shows everyone with a PIN. Each punch is signed with the device's secret and a key from the person's PIN (PBKDF2, then HMAC-SHA256); the PIN never leaves the device and the server keeps only its hash; 5 wrong PINs lock that person's PIN for 15 minutes. The device needs no location. People set their own PIN.
+  - **A punch it couldn't send** (a PIN typed wrongly while offline) is listed on the device. Removing one asks for a reason, which the activity log keeps with the person and time (owner's choice); it needs the connection.
 - **GPS:**
   - The distance to Biblion's location is measured. The location is set by standing inside Biblion and tapping "Use this device's current location".
   - The punch must be within **50 m** (`gps.radius_m`), with the reported accuracy within 100 m (`gps.max_accuracy_m`); a rougher fix counts as outside.
@@ -1364,7 +1365,7 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 - **Documents** stay in their Drive folders, where Drive keeps its own history and bin. Each backup lists every document, so nothing can go missing unnoticed.
 - **The restore test** rebuilds the latest backup into temporary spreadsheets, reads every table back, compares row counts and checksums, records the result, and bins the copies.
 - **Every run** is listed with its rows, checksum and result, a failed one too. A backup stays while changed-table backups are laid over it. A failed backup or restore test alerts the owners (owner alert address).
-- **Keeping a copy elsewhere.** Backups live in a private folder. Owners should share it (view only) with a second Google account, or download the monthly backup once a month. Downloading a backup asks for the password. A backup holds the scrambled passwords and PINs and the punch devices' keys, so a downloaded copy is kept as private as the Google account. A file of changed tables is downloaded whole. Only a whole backup can be restored: a file of some tables, or a year's archive, is refused.
+- **Keeping a copy elsewhere.** Backups live in a private folder. Owners should share it (view only) with a second Google account, or download the monthly backup once a month. Downloading a backup asks for the password. A backup holds the scrambled passwords and PINs, so a downloaded copy is kept private; **the punch devices' keys are left out** (owner's choice), so a copy can't be used to sign punches, and after a restore each punch device is set up again once. A file of changed tables is downloaded whole. Only a whole backup can be restored: a file of some tables, or a year's archive, is refused.
 
 ### 23.2 Restore (owners only)
 1. Choose the backup, give the reason, type `RESTORE`, and enter the password.

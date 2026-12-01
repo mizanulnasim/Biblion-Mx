@@ -301,6 +301,7 @@ test('the yearly archive stopped part-way loses nothing, and is finished the nex
   const sheet = Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions;
   const cells = sheet.cells;
   sheet.cells = new Proxy(cells, { get: (t, k) => (k === 'splice' ? () => { throw new Error('Exceeded maximum execution time'); } : t[k]) });
+  at(s, '2026-12-01T10:00:00');
   assert.equal(s.server.job().year_archive, 0);
   sheet.cells = cells;
   assert.deepEqual({ balance: balance(), total: total() }, before);
@@ -312,4 +313,27 @@ test('the yearly archive stopped part-way loses nothing, and is finished the nex
   // Found in the archive with the table cache off too.
   s.state.props.CACHE_OFF = '1';
   assert.equal(s.call(s.owner, 'money.list', { offset: 0, limit: 100 }).data.total, before.total);
+});
+
+test('punch devices: keys stay out of backups; a removed punch keeps its reason', async () => {
+  const { createHmac } = await import('node:crypto');
+  const s = shop();
+  setSettings(s, 'attendance', { 'attendance.device_enabled': true });
+  const { device_id: deviceId, secret } = s.call(s.owner, 'attendance.device.register', { name: 'Counter tablet' }).data.data;
+  const sign = (text) => createHmac('sha256', secret).update(text).digest('hex');
+  // Removed on the device with a reason: kept in the activity log.
+  const ts = new Date().toISOString();
+  const removal = { device_id: deviceId, ts, reason: 'Wrong PIN, punched again', label: 'Sumi · In', punch_id: 'p-1' };
+  assert.equal(s.call(null, 'attendance.device.removed', { ...removal, sig: sign(`${deviceId}|${ts}|p-1|Wrong PIN, punched again`) }).data.status, 'saved');
+  assert.equal(s.call(null, 'attendance.device.removed', { ...removal, sig: 'ab'.repeat(32) }).data.error.code, 'DEVICE');
+  const log = s.call(s.owner, 'audit.list', { offset: 0, limit: 100 }).data.items.find((e) => e.action === 'saved.removed');
+  assert.equal(log.reason, 'Wrong PIN, punched again');
+  // The backup file never holds the key; after a restore the device is set up again.
+  s.call(s.owner, 'backup.now');
+  const run = runs(s)[0];
+  assert.ok(!zlib.gunzipSync(Buffer.from(s.call(s.owner, 'backup.download', { id: run.id }).data.data.data, 'base64')).toString().includes(secret));
+  s.call(s.owner, 'backup.restore', { id: run.id, reason: 'Check', confirm: 'RESTORE' });
+  relogin(s);
+  const ts2 = new Date().toISOString();
+  assert.equal(s.call(null, 'attendance.device.staff', { device_id: deviceId, ts: ts2, sig: sign(`${deviceId}|${ts2}`) }).error.code, 'DEVICE');
 });
