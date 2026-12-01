@@ -171,3 +171,31 @@ test('a recurring expense reminds on its day with the money screen filled in, un
   // The month's expense and the recurring expense.
   assert.deepEqual(used('Expense_Categories', s.ids.milk), { code: 'IN_USE', params: { count: 2 }, fields: null });
 });
+
+test('an expense claim: sent with its receipt, approved by the ladder, paid through an expense; guard G links a matching expense', () => {
+  const s = shop();
+  const users = s.call(s.owner, 'users.list', {}).data.items;
+  s.call(s.owner, 'staff.save', { status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01' });
+  const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const sent = s.call(s.staff, 'claims.send', { date, category_id: s.ids.milk, amount: 340, note: 'Milk for the café', name: 'receipt.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data;
+  const id = sent.record_id;
+  const mine = () => s.call(s.staff, 'claims.mine').data.items[0];
+  assert.ok(mine().file_id);
+  // Waiting for a manager: the staff member can't decide their own.
+  assert.ok(s.call(s.manager, 'notify.list', {}).data.items.some((n) => n.text.t === 'ntf.claim_waiting'));
+  assert.equal(s.call(s.manager, 'claims.decide', { id, decision: 'reject' }).data.error.fields.note.code, 'val.required');
+  s.call(s.manager, 'claims.decide', { id, decision: 'accept' });
+  assert.equal(mine().status, 'approved');
+  // An expense of the same amount: guard G offers the claim.
+  const pay = { kind: 'expense', date, amount: 340, account_id: s.ids.cash, category_id: s.ids.milk };
+  const ask = s.call(s.manager, 'money.save', pay).data;
+  assert.deepEqual(ask.prompt.warnings.find((w) => w.code === 'dup.claim_open').claims.map((c) => c.id), [id]);
+  assert.equal(s.call(s.manager, 'money.save', { ...pay, amount: 300, claim_id: id }).data.error.fields.amount.code, 'val.claim_amount');
+  const paid = s.call(s.manager, 'money.save', { ...pay, claim_id: id, reason: 'Paying the claim' }).data;
+  assert.equal(paid.status, 'saved');
+  assert.deepEqual([mine().status, mine().entry_id], ['paid', paid.record_id]);
+  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.claim_paid'));
+  // Paying it again is refused; another expense of the amount is warned.
+  assert.equal(s.call(s.manager, 'money.save', { ...pay, claim_id: id }).data.error.fields.claim_id.code, 'val.claim_not_open');
+  assert.ok(s.call(s.manager, 'money.save', { ...pay, category_id: s.ids.milk, date }).data.prompt.warnings.some((w) => w.code === 'dup.claim_paid'));
+});

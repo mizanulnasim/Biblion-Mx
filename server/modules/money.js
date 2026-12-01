@@ -15,6 +15,7 @@ import { payAccount } from './payroll.js';
 import { planner } from './rota.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
+import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -344,6 +345,7 @@ function prompt(warnings, db) {
       fix: w.fix || null,
       existing: w.existing.map((id) => view(db.get('Transactions', id), names)),
       uploads: w.uploads || [],
+      claims: w.claims || [],
     })),
   };
 }
@@ -374,7 +376,9 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const ignore = new Set([input.replaces, input.pair_id]);
   const others = db.all('Transactions').filter((e) => counts(e) && !ignore.has(e.id));
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
-  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry)] : [];
+  // An expense paying an approved claim names it (and isn't warned about it).
+  const claim = input.claim_id ? claimToPay(ctx, input.claim_id, entry) : null;
+  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry))] : [];
   const blocking = warnings.find((w) => w.blocks);
   if (blocking) throw fieldError({ [blocking.blocks]: { code: blocking.code, params: blocking.params } });
   if (warnings.length && !input.reason) return { status: 'needs_input', prompt: prompt(warnings, db) };
@@ -393,7 +397,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
     direction: entry.direction,
     note: entry.note,
     ref: entry.ref,
-    details: entry.details || null,
+    details: claim ? { ...(entry.details || {}), claim_id: claim.id } : entry.details || null,
     covers_up_to: entry.covers_up_to || '',
     period: entry.period || '',
     file_id: entry.file_id || '',
@@ -408,6 +412,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
     entered_by: ctx.user.id,
   });
   if (old) db.update('Transactions', old, { status: 'replaced', replaced_by: row.id });
+  if (claim) markClaimPaid(ctx, claim, row.id);
   // A salary paid is told to the person (not again when it is corrected).
   if (row.kind === 'salary_paid' && !old) {
     const staff = db.get('Staff', row.party_id);

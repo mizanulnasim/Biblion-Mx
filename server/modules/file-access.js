@@ -15,8 +15,9 @@ const BY_PREFIX = {
   DLV: (ctx) => ctx.can('books.view'),
   MCL: (ctx) => ctx.can('closing.month'),
   TTP: (ctx) => ctx.can('tasks.manage'),
+  ECL: (ctx, row) => ctx.can('acc.expense') || (ctx.db.get('Staff', row.staff_id) || {}).user_id === ctx.user.id,
 };
-const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates' };
+const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims' };
 
 function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;

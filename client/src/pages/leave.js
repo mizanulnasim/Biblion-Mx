@@ -8,20 +8,19 @@ import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { getLang, t } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { decideRequest } from './rota.js';
+import { decideRequest } from './decide-common.js';
+import { leaveTypeName } from './leave-common.js';
 
 const STATUS = { waiting: ['hr.fix.waiting', 'warn'], approved: ['hr.fix.approved', 'ok'], declined: ['hr.fix.declined', 'danger'], cancelled: ['leave.cancelled', 'muted'] };
-const KIND = { paid: 'leave.kind.paid', unpaid: 'leave.kind.unpaid' };
 const HALF = { first: 'leave.half.first', second: 'leave.half.second' };
 // The kinds of leave (built in, and those shareholders added), from the server.
 let types = [];
-export const leaveTypeName = (type) => (type.built_in ? t(KIND[type.id]) : (getLang() === 'bn' && type.name_bn) || type.name);
 const kindName = (id) => {
   const type = types.find((x) => x.id === id);
   return type ? leaveTypeName(type) : id;

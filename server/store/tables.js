@@ -64,6 +64,13 @@ export const TABLES = Object.freeze({
     prefix: 'EXC',
     columns: ['name', 'area', 'needs_shareholder:b', 'status'],
   },
+  // A staff member's own money spent for the shop, asked back (rulebook M29).
+  // status: waiting, approved, rejected, withdrawn, paid (entry_id).
+  Expense_Claims: {
+    group: 'accounts',
+    prefix: 'ECL',
+    columns: ['date', 'staff_id', 'category_id', 'amount:n', 'note', 'file_id', 'status', 'decided_by', 'decided_at', 'decide_note', 'entry_id'],
+  },
   Due_Contacts: {
     group: 'accounts',
     prefix: 'DUC',

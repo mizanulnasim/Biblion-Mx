@@ -14,8 +14,8 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, today } from '../core/format.js';
+import { decideRequest } from './decide-common.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { planText } from './attendance-common.js';
 
 const REQUEST_STATUS = { partner: ['rota.status.partner', 'warn'], waiting: ['rota.status.waiting', 'warn'], approved: ['rota.status.approved', 'ok'], declined: ['rota.status.declined', 'danger'], withdrawn: ['rota.status.withdrawn', 'muted'] };
@@ -242,34 +242,6 @@ function editShift(shift, onDone) {
       onDone();
     },
   });
-}
-
-function rejectWithNote(action, id, onDone) {
-  const dialog = formDialog(t('hr.reject'), formView({
-    submit: t('hr.reject'),
-    fields: [{ name: 'note', label: t('hr.reject_note'), type: 'textarea', required: true }],
-  }));
-  saveWith(dialog, action, {
-    schema: { note: { ...ACTIONS[action].schema.note, required: true } },
-    mapValues: (v) => ({ id, decision: 'reject', note: v.note }),
-    done: () => {
-      toast(t('hr.rejected'));
-      onDone();
-    },
-  });
-}
-
-// Shared with the leave page: accept at once, or ask for a note first.
-export async function decideRequest(action, btn, onDone) {
-  if (btn.dataset.decision === 'reject') {
-    rejectWithNote(action, btn.dataset.id, onDone);
-    return;
-  }
-  const reply = await write(action, { id: btn.dataset.id, decision: 'accept' });
-  if (reply.status === 'saved') {
-    toast(t('hr.accepted'));
-    onDone();
-  } else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
 }
 
 const startOfWeek = (date) => {

@@ -16,7 +16,7 @@ import { dateShortTime } from '../core/format.js';
 import { dataUrl, shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
-import { decideRequest } from './rota.js';
+import { decideRequest } from './decide-common.js';
 
 const GUIDES = 3;
 const SLOT_LABEL = { before: 'tasks.photo_before', after: 'tasks.photo_after', receipt: 'tasks.receipt' };

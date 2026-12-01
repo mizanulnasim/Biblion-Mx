@@ -280,9 +280,24 @@ export const ACTIONS = Object.freeze({
       loan_id: { type: 'id' },
       replaces: { type: 'id' },
       pair_id: { type: 'id' },
+      // An approved expense claim this expense pays.
+      claim_id: { type: 'id' },
       reason: { type: 'text', max: 500 },
     },
   },
+  // Expense claims: a staff member's own (sent with the receipt, withdrawn
+  // while waiting), and those this person may decide or pay.
+  'claims.mine': {},
+  'claims.send': {
+    write: true, area: 'money',
+    schema: {
+      date: { type: 'date', required: true }, category_id: { type: 'id', required: true }, amount: { type: 'money', required: true }, note: { type: 'text', max: 300 },
+      name: { type: 'text', max: 120 }, mime: { type: 'enum', values: UPLOAD_TYPES }, data: { type: 'text', max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
+    },
+  },
+  'claims.withdraw': { write: true, area: 'money', schema: { id: { type: 'id', required: true } } },
+  'claims.list': { perm: 'acc.expense' },
+  'claims.decide': { write: true, perm: 'acc.expense', area: 'money', schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['accept', 'reject'] }, note: { type: 'text', max: 300 } } },
   'money.cancel': {
     write: true, perm: 'acc.entry', area: 'money',
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 500 } },

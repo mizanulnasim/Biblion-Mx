@@ -4,7 +4,7 @@
 // upload then opens its check screen. Also: the list of uploads.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, errorBox } from '../ui/feedback.js';
+import { errorBox } from '../ui/feedback.js';
 import { errorText, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, takeSharedFiles, toBase64 } from '../ui/files.js';
@@ -13,6 +13,7 @@ import { write } from '../core/api.js';
 import { dateShortTime } from '../core/format.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../../../shared/intake/kinds.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
+import { intakeChip } from './upload-common.js';
 
 const ACCEPT = 'image/*,application/pdf,text/csv,.csv';
 const kb = (n) => Math.max(1, Math.round(n / 1024));
@@ -133,14 +134,6 @@ export const uploadPage = {
   },
 };
 
-const STATES = {
-  reading: ['intake.state.reading', 'muted'], needs_kind: ['intake.state.needs_kind', 'warn'], ready: ['intake.state.ready', 'warn'],
-  confirmed: ['intake.state.confirmed', 'ok'], attached: ['intake.state.attached', 'ok'], discarded: ['intake.state.discarded', 'muted'],
-};
-
-export function intakeChip(status) {
-  return chip(t(STATES[status][0]), STATES[status][1]);
-}
 
 export const uploadsPage = {
   path: '/uploads',

@@ -16,7 +16,7 @@ import { can } from '../core/state.js';
 import { money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { hoursText } from './attendance-common.js';
-import { decideRequest } from './rota.js';
+import { decideRequest } from './decide-common.js';
 import { onArea } from '../core/live.js';
 
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];

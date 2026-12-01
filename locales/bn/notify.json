@@ -46,5 +46,9 @@
   "home.part.waiting": "আমার জন্য অপেক্ষমাণ",
   "home.part.start": "শুরু করা",
   "home.part.shortcuts": "শর্টকাট",
-  "ntf.recurring_due": "{name} ({amount}) এ মাসে দেওয়ার কথা। লিখতে ট্যাপ করুন।"
+  "ntf.recurring_due": "{name} ({amount}) এ মাসে দেওয়ার কথা। লিখতে ট্যাপ করুন।",
+  "ntf.claim_waiting": "{name}-এর {amount} খরচের দাবি আপনার অপেক্ষায়।",
+  "msg.claim_approved": "আপনার {amount} খরচের দাবি অনুমোদিত হয়েছে।",
+  "msg.claim_declined": "আপনার {amount} খরচের দাবি অনুমোদিত হয়নি: {note}",
+  "msg.claim_paid": "আপনার {amount} খরচের দাবি দেওয়া হয়েছে।"
 }

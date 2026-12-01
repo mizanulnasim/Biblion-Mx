@@ -42,6 +42,7 @@ import { FILE_HANDLERS } from './file-access.js';
 import { REPORT_FILE_HANDLERS } from './report-files.js';
 import { TEAM_HANDLERS } from './team.js';
 import { DASHBOARD_HANDLERS } from './dashboard.js';
+import { CLAIM_HANDLERS } from './claims.js';
 
 export const HANDLERS = Object.freeze({
   ...SETUP_HANDLERS,
@@ -57,6 +58,7 @@ export const HANDLERS = Object.freeze({
   ...REPORT_FILE_HANDLERS,
   ...TEAM_HANDLERS,
   ...DASHBOARD_HANDLERS,
+  ...CLAIM_HANDLERS,
   ...AUDIT_HANDLERS,
   ...SETTINGS_HANDLERS,
   ...SETUP_MONEY_HANDLERS,

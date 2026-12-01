@@ -24,6 +24,8 @@ import { details, kindLabel, reasonTexts, saveUnlessSimilar } from './money-comm
 const FIX_LABELS = { transfer: 'dup.fix.transfer', vendor_purchase_paid: 'dup.fix.vendor', publisher_payment: 'dup.fix.publisher' };
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref'];
+// Sent beside the fields when it was opened to pay a claim.
+const KEPT = ['claim_id'];
 
 function accountLabel(kind) {
   const cash = KINDS[kind].cash;
@@ -198,6 +200,7 @@ export function duplicateDialog(prompt, { attach = false } = {}) {
           <span>${dateShort(e.date)} · ${kindLabel(e.kind)} · <strong>${money(e.amount)}</strong> · ${details(e)}</span>
           <span class="muted">${t('money.by_name', { name: e.entered_by_name })} <code>${e.id}</code></span>
           ${attach ? html`<button type="button" class="btn btn-small" data-act="attach" data-id="${e.id}">${t('intake.attach_here')}</button>` : ''}</li>`)}</ul>` : ''}
+        ${(w.claims || []).map((c) => html`<button type="button" class="btn btn-small" data-act="claim" data-id="${c.id}">${t('dup.pay_claim', { name: c.name, amount: money(c.amount) })}</button>`)}
         ${(w.uploads || []).map((id) => html`<a class="btn btn-small" href="#/upload/doc?id=${id}" target="_blank" rel="noopener">${t('dup.open_upload')}</a>`)}
         ${w.fix ? html`<button type="button" class="btn" data-act="fix" data-i="${i}">${t(FIX_LABELS[w.fix.kind])}</button>` : ''}
       </li>`)}</ul>
@@ -211,6 +214,7 @@ export function duplicateDialog(prompt, { attach = false } = {}) {
     on(dialog, 'click', {
       fix: (e, btn) => answer({ fix: prompt.warnings[Number(btn.dataset.i)].fix }),
       attach: (e, btn) => answer({ attach: btn.dataset.id }),
+      claim: (e, btn) => answer({ claim: btn.dataset.id }),
     });
     bindForm(dialog.querySelector('form.form'), {
       schema: { reason: { type: 'text', required: true, max: 500 } },
@@ -332,6 +336,7 @@ export const moneyFormPage = {
           for (const f of FIELDS) if (raw[f] !== undefined && raw[f] !== '') out[f] = raw[f];
           if (replaces) out.replaces = replaces;
           if (pairId && out.kind === 'transfer') out.pair_id = pairId;
+          for (const k of KEPT) if (query[k]) out[k] = query[k];
           return out;
         },
         onSubmit: async (payload) => {
@@ -342,6 +347,11 @@ export const moneyFormPage = {
             if (reply.status !== 'needs_input') return reply;
             const answer = await duplicateDialog(reply.prompt);
             if (!answer) return { status: 'closed' };
+            // Guard G: this pays an approved claim.
+            if (answer.claim) {
+              body = { ...payload, claim_id: answer.claim };
+              continue;
+            }
             if (answer.fix) {
               const { pair_id: pair, ...figures } = answer.fix;
               values = { ...current(), ...figures, amount: String(figures.amount) };

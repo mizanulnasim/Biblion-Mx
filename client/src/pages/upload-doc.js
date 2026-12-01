@@ -21,7 +21,7 @@ import { approvalNotice, duplicateDialog, fieldsFor } from './money-form.js';
 import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
-import { intakeChip } from './upload.js';
+import { intakeChip } from './upload-common.js';
 
 const UNSURE = {
   date: 'intake.unsure.date', amount: 'intake.unsure.amount', party: 'intake.unsure.party', ref: 'intake.unsure.ref',

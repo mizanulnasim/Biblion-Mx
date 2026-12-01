@@ -10,7 +10,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { dateShort, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { leaveTypeName } from './leave.js';
+import { leaveTypeName } from './leave-common.js';
 
 // The kinds of leave: Paid and Unpaid are built in; shareholders add others.
 function typesView(types) {

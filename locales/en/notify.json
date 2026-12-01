@@ -46,5 +46,9 @@
   "home.part.waiting": "What waits for me",
   "home.part.start": "Getting started",
   "home.part.shortcuts": "Shortcuts",
-  "ntf.recurring_due": "{name} ({amount}) is due this month. Tap to enter it."
+  "ntf.recurring_due": "{name} ({amount}) is due this month. Tap to enter it.",
+  "ntf.claim_waiting": "{name}'s expense claim of {amount} waits for you.",
+  "msg.claim_approved": "Your expense claim of {amount} is approved.",
+  "msg.claim_declined": "Your expense claim of {amount} wasn't approved: {note}",
+  "msg.claim_paid": "Your expense claim of {amount} is paid."
 }
