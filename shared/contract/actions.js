@@ -632,7 +632,8 @@ export const ACTIONS = Object.freeze({
     schema: {
       id: { type: 'id' }, version: { type: 'int', min: 1 }, type_id: { type: 'id', required: true }, title: { type: 'text', required: true, max: 120 },
       description: { type: 'text', max: 4000 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
-      venue: { type: 'text', max: 120 }, capacity: { type: 'int', min: 0, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
+      // The places: always set beforehand.
+      venue: { type: 'text', max: 120 }, capacity: { type: 'int', required: true, min: 1, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
       // This event's preparation tasks (its type's, as changed); a staff member or a role each.
       tasks: { type: 'list', max: 30, of: { title: { type: 'text', required: true, max: 120 }, days_before: { type: 'int', min: 0, max: 60 }, role: { type: 'enum', values: ['manager', 'staff'] }, staff_id: { type: 'id' }, details: { type: 'text', max: 500 } } },
       // The same event each week or month, `count` times in all.

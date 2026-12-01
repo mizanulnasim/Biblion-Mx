@@ -111,7 +111,7 @@
   "sev.type": "Event type",
   "sev.title_help": "This occasion's own title, e.g. the film's name.",
   "sev.venue": "Where",
-  "sev.capacity_help": "Leave empty for no limit.",
+  "sev.capacity_help": "How many people can come.",
   "sev.price_help": "Leave empty for a free event.",
   "sev.listed": "On the public events list",
   "sev.listed_help": "Customers find it on the events page and can register.",
@@ -167,5 +167,9 @@
   "cust.different_person": "A different person",
   "cust.different_person_help": "Only if another customer has this email (a shared family address).",
   "sev.emailed": "confirmation emailed",
-  "sev.list_title": "Registrations: {title}"
+  "sev.list_title": "Registrations: {title}",
+  "sev.public_off": "The public events pages are off (Setup → Event pages and payments).",
+  "sev.pay_methods": "Customers can pay by: {methods}.",
+  "sev.bank_missing": "Bank transfer shows once the bank account is filled in under Setup → Event pages and payments.",
+  "sev.bkash_missing": "bKash shows once the merchant number is filled in there."
 }

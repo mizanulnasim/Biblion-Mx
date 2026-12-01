@@ -99,6 +99,10 @@ function get(ctx, { id }) {
     .map((x) => ({ id: x.id, title: x.title, due_date: x.due_date, status: x.status, who: x.staff_id ? staff.get(x.staff_id) || '' : x.role }));
   const out = { ...eventView(ctx, e), tasks };
   if (!ctx.can('events.manage')) return out;
+  // How customers can pay on the public page now (bank only once set up).
+  const pay = payment(db);
+  out.pay_methods = e.price ? [pay.bkash && 'bkash', pay.bank && 'bank', 'shop'].filter(Boolean) : [];
+  out.public_open = Boolean(setting(db, 'events.public'));
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const totals = {};
   for (const r of regs.filter((x) => x.status === 'paid')) totals[r.method] = (totals[r.method] || 0) + r.amount;

@@ -24,14 +24,16 @@ test('a new event starts with its type\'s preparation tasks; a repeat makes each
   assert.deepEqual(got.tasks.map((x) => [x.title, x.due_date]), [['Test projector and sound', shift(today, 6)], ['Set up seating', shift(today, 7)]]);
   const type = got.type_id;
   const weekly = s.call(s.manager, 'shop_events.save', {
-    type_id: type, title: 'Sunday film', date: shift(today, 3), start: '17:00', end: '19:00', repeat_every: 'week', repeat_count: 3,
+    type_id: type, title: 'Sunday film', date: shift(today, 3), start: '17:00', end: '19:00', capacity: 40, repeat_every: 'week', repeat_count: 3,
     tasks: [{ title: 'Pick the film', days_before: 2, role: 'manager' }],
   }).data;
   assert.equal(weekly.data.ids.length, 3);
+  // The places are always set beforehand.
+  assert.equal(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'No limit', date: shift(today, 3), start: '17:00', end: '19:00' }).data.error.fields.capacity.code, 'val.required');
   const third = s.call(s.manager, 'shop_events.get', { id: weekly.data.ids[2] }).data;
   assert.deepEqual([third.date, third.tasks[0].title, third.tasks[0].due_date], [shift(today, 17), 'Pick the film', shift(today, 15)]);
   // Each occasion can have its own details.
-  assert.equal(s.call(s.manager, 'shop_events.save', { id: third.id, version: third.version, type_id: type, title: 'Meghe Dhaka Tara', date: third.date, start: '17:00', end: '19:00' }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'shop_events.save', { id: third.id, version: third.version, type_id: type, title: 'Meghe Dhaka Tara', date: third.date, start: '17:00', end: '19:00', capacity: 40 }).data.status, 'saved');
 });
 
 test('public registration: only when on; bKash waits to be verified, which records the money; places run out; one per mobile', () => {
@@ -90,7 +92,7 @@ test('the public pages show events and how to pay, and nothing about customers, 
   const all = JSON.stringify([s.call(null, 'public.events', {}).data, s.call(null, 'public.event', { id: ev }).data]);
   for (const secret of ['Arif', '01811000001', 'arif@example.com', 'REG-', 'entered_by', 'task', 'Test projector']) assert.ok(!all.includes(secret), secret);
   // A draft or unlisted event isn't there at all.
-  const hidden = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'event_types.list').data.items[0].id, title: 'Staff party', date: shift(today, 9), start: '18:00', end: '20:00', listed: false, publish: true }).data.record_id;
+  const hidden = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'event_types.list').data.items[0].id, title: 'Staff party', date: shift(today, 9), start: '18:00', end: '20:00', capacity: 20, listed: false, publish: true }).data.record_id;
   assert.equal(s.call(null, 'public.event', { id: hidden }).error.code, 'NOT_FOUND');
   assert.equal(s.call(null, 'public.photo', { id: hidden }).error.code, 'NOT_FOUND');
   // Staff-only actions need a sign-in.

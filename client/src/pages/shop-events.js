@@ -112,7 +112,7 @@ function editEvent(event, types, onSaved) {
         { name: 'start', label: t('ev.start'), type: 'time', required: true },
         { name: 'end', label: t('ev.end'), type: 'time', required: true },
         { name: 'venue', label: t('sev.venue') },
-        { name: 'capacity', label: t('sev.capacity'), inputmode: 'numeric', help: t('sev.capacity_help') },
+        { name: 'capacity', label: t('sev.capacity'), inputmode: 'numeric', required: true, help: t('sev.capacity_help') },
         { name: 'price', label: t('sev.price'), inputmode: 'decimal', help: t('sev.price_help') },
         { name: 'listed', label: t('sev.listed'), type: 'checkbox', help: t('sev.listed_help') },
         ...(event ? [] : [
@@ -291,6 +291,8 @@ function eventView(e) {
       <p class="muted">${e.type} · ${dateShort(e.date)}, ${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''} · ${e.price ? money(e.price) : t('sev.free')}
         · ${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</p>
       ${e.description ? html`<p>${e.description}</p>` : ''}
+      ${e.pay_methods ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${e.price ? t('sev.pay_methods', { methods: e.pay_methods.map((m) => t(METHOD[m])).join(', ') }) : ''}
+        ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
       ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener">${t('sev.public_link')}</a>
         <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button></p>` : ''}
       ${manage && open ? html`<div class="form-actions">
