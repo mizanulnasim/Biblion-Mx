@@ -407,5 +407,6 @@
   "warn.date_past": "This date is {days} days ago.",
   "warn.date_ahead": "This date is {days} days ahead.",
   "money.bill_photo": "Take photo of the bill",
-  "money.bill_photo_help": "It is read and fills the entry for you to check."
+  "money.bill_photo_help": "It is read and fills the entry for you to check.",
+  "warn.rate": "{name} at {rate} a {unit} is far from the usual {usual}."
 }

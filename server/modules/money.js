@@ -416,6 +416,23 @@ function itemLine(db, l) {
   return { item_id: item ? item.id : '', name: item ? item.name : l.name, qty: l.qty, unit, rate: l.rate, expiry: l.expiry || '' };
 }
 
+// Price memory (rulebook 6.2): a purchase line whose rate is over half again,
+// or under two thirds of, the middle of the item's last 5 rates is warned.
+const RATE_LAST = 5;
+function rateWarnings(entry, others) {
+  const lines = ((entry.details || {}).items || []).filter((l) => l.item_id);
+  if (!lines.length) return [];
+  const past = others.filter((o) => o.date <= entry.date && o.details && o.details.items).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const out = [];
+  for (const l of lines) {
+    const rates = past.flatMap((o) => o.details.items.filter((x) => x.item_id === l.item_id && x.unit === l.unit).map((x) => x.rate)).slice(0, RATE_LAST).sort((a, b) => a - b);
+    if (!rates.length) continue;
+    const usual = rates[Math.floor(rates.length / 2)];
+    if (l.rate > usual * 1.5 || l.rate * 1.5 < usual) out.push({ code: 'warn.rate', params: { name: l.name, rate: l.rate, usual, unit: l.unit }, existing: [] });
+  }
+  return out;
+}
+
 export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const { db } = ctx;
   assertDayOpen(ctx, entry.date, 'date');
@@ -429,7 +446,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
   // An expense paying an approved claim names it (and isn't warned about it).
   const claim = input.claim_id ? claimToPay(ctx, input.claim_id, entry) : null;
-  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry)), ...findUnusual(entry, others)] : [];
+  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry)), ...findUnusual(entry, others), ...rateWarnings(entry, others)] : [];
   const blocking = warnings.find((w) => w.blocks);
   if (blocking) throw fieldError({ [blocking.blocks]: { code: blocking.code, params: blocking.params } });
   if (warnings.length && !input.reason) return { status: 'needs_input', prompt: prompt(warnings, db) };

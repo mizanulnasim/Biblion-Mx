@@ -139,6 +139,9 @@ test('a vendor purchase with item lines: they add up to the amount, and café it
   assert.deepEqual(entry.details.items.map((l) => [l.name, l.qty, l.unit, l.rate]), [['Fresh milk', 10, 'litre', 90], ['Paper cups', 100, 'pcs', 2]]);
   const item = s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === milk);
   assert.equal(item.unit_cost, 90);
+  // Price memory: milk at 150 a litre against the usual 90 is warned.
+  const dear = s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date, amount: 1500, party_id: vendor, ref: 'MV-9', items: [{ item_id: milk, qty: 10, rate: 150 }] }).data;
+  assert.deepEqual(dear.prompt.warnings.map((w) => [w.code, w.params]), [['warn.rate', { name: 'Fresh milk', rate: 150, usual: 90, unit: 'litre' }]]);
 });
 
 test('a delivery service\'s charge is its own linked bill; cancelling the purchase cancels it; the arrangement is remembered', () => {

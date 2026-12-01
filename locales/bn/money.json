@@ -407,5 +407,6 @@
   "warn.date_past": "এই তারিখটি {days} দিন আগের।",
   "warn.date_ahead": "এই তারিখটি {days} দিন পরের।",
   "money.bill_photo": "বিলের ছবি তুলুন",
-  "money.bill_photo_help": "এটি পড়ে এন্ট্রি পূরণ করা হয়, আপনি মিলিয়ে নেবেন।"
+  "money.bill_photo_help": "এটি পড়ে এন্ট্রি পূরণ করা হয়, আপনি মিলিয়ে নেবেন।",
+  "warn.rate": "{name} প্রতি {unit} {rate}, সাধারণত {usual}; অনেক আলাদা।"
 }
