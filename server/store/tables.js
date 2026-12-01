@@ -316,18 +316,26 @@ export const TABLES = Object.freeze({
       'status', 'requisition_id', 'arrived_at', 'told_at', 'told_by', 'collected_at', 'cancel_reason', 'taken_by',
     ],
   },
-  // A full stock-take. counts: {book_id: copies counted}. The opening stock
-  // is one too (opening): sent for approval ('waiting'), then approved by
-  // someone else, or sent back with a reason.
+  // A full stock-take; its counts are in Stock_Take_Counts. The opening
+  // stock is one too (opening): sent for approval ('waiting'), then approved
+  // by someone else, or sent back with a reason.
   Stock_Takes: {
     group: 'books',
     prefix: 'STK',
     columns: [
-      'number', 'date', 'publisher_id', 'status', 'counts:j', 'started_by', 'applied_by', 'applied_at', 'result:j', 'cancel_reason',
+      'number', 'date', 'publisher_id', 'status', 'started_by', 'applied_by', 'applied_at', 'result:j', 'cancel_reason',
       'opening:b', 'sent_by', 'sent_back_reason',
-      // Who counted each title ({book_id: user_id}).
-      'counted_by:j',
     ],
+  },
+  // One row per title and printed price counted in a stock-take, so a big
+  // one never passes a cell's 50,000 characters (rulebook D61). counted:
+  // empty once the count is cleared. Working figures, not logged: the stock
+  // changes they lead to are.
+  Stock_Take_Counts: {
+    group: 'books',
+    prefix: 'STC',
+    columns: ['take_id', 'book_id', 'printed_price:n', 'counted:n', 'counted_by'],
+    log: true,
   },
   // Every file kept on Drive. checksum (SHA-256) refuses the same file twice;
   // record_ids are the records it is filed on.

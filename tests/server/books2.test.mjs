@@ -117,6 +117,9 @@ test('stock-take: one at a time, counts over several sittings, applied as stock 
   const s = bookshop();
   const id = s.call(s.manager, 'books.stocktake.start', {}).data.record_id;
   assert.equal(s.call(s.manager, 'books.stocktake.start', {}).data.error.fields.publisher_id.code, 'val.stocktake_open');
+  s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.book, counted: 5 }, { book_id: s.ids.other, counted: 3 }] });
+  // A count cleared in a later sitting; another changed.
+  s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.other, counted: null }, { book_id: s.ids.book, counted: 4 }] });
   s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.book, counted: 5 }] });
   const take = s.call(s.manager, 'books.stocktake').data.take;
   assert.deepEqual(take.lines.map((l) => [l.title, l.expected, l.counted]), [['Aranyak', 6, 5], ['Lalsalu', 0, null]]);

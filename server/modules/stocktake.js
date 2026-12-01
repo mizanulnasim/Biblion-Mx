@@ -32,23 +32,15 @@ export function openingStock(db) {
   return db.all('Stock_Takes').find((s) => s.opening && s.status === 'applied') || null;
 }
 
-// A count's key: the title and printed price ("BOK-…@400"); a key without a
-// price (counted before prices were kept) is the title's own price.
+// A count's key: the title and printed price ("BOK-…@400").
 const keyOf = (bookId, price) => `${bookId}@${price}`;
-function parseKey(db, key) {
-  const [bookId, price] = key.split('@');
-  const book = db.get('Books', bookId);
-  return { bookId, price: price ? Number(price) : book ? book.printed_price : 0 };
-}
 
-// The counts by title and price, old keys read as the title's price.
+// A stock-take's count rows, cleared ones included.
+const rowsOf = (db, take) => db.all('Stock_Take_Counts').filter((c) => c.take_id === take.id);
+
+// The counts by key: {book_id, printed_price, counted, counted_by}.
 function countsOf(db, take) {
-  const out = {};
-  for (const [key, counted] of Object.entries(take.counts)) {
-    const { bookId, price } = parseKey(db, key);
-    out[keyOf(bookId, price)] = counted;
-  }
-  return out;
+  return new Map(rowsOf(db, take).filter((c) => c.counted !== null).map((c) => [keyOf(c.book_id, c.printed_price), c]));
 }
 
 function current(ctx) {
@@ -63,7 +55,6 @@ function current(ctx) {
   if (!take) return { take: null, recent, opening };
   const stock = stockByPrice(db);
   const counts = countsOf(db, take);
-  const by = Object.fromEntries(Object.entries(take.counted_by || {}).map(([k, v]) => { const { bookId, price } = parseKey(db, k); return [keyOf(bookId, price), v]; }));
   const pubs = new Map(db.all('Suppliers').map((s) => [s.id, s.name]));
   // A line for each price with copies, and the title's own price.
   const lines = db.all('Books')
@@ -72,10 +63,13 @@ function current(ctx) {
     .flatMap((b) => {
       const per = stock.get(b.id) || new Map();
       const prices = [...new Set([...[...per].filter(([, qty]) => qty !== 0).map(([p]) => p), b.printed_price])].sort((x, y) => x - y);
-      return prices.map((price) => ({
-        key: keyOf(b.id, price), book_id: b.id, printed_price: price, several: prices.length > 1, title: b.title, author: b.author, publisher: pubs.get(b.publisher_id) || '',
-        expected: per.get(price) || 0, counted: counts[keyOf(b.id, price)] ?? null, counted_by: users.get(by[keyOf(b.id, price)]) || '',
-      }));
+      return prices.map((price) => {
+        const c = counts.get(keyOf(b.id, price));
+        return {
+          key: keyOf(b.id, price), book_id: b.id, printed_price: price, several: prices.length > 1, title: b.title, author: b.author, publisher: pubs.get(b.publisher_id) || '',
+          expected: per.get(price) || 0, counted: c ? c.counted : null, counted_by: c ? users.get(c.counted_by) || '' : '',
+        };
+      });
     });
   return {
     take: {
@@ -108,7 +102,7 @@ function start(ctx, { publisher_id: publisherId, opening }) {
   if (opening && openingStock(db)) throw fieldError({ opening: { code: 'val.opening_done', params: {} } });
   const row = db.insert('Stock_Takes', {
     number: nextNumber(db.all('Stock_Takes'), 'ST'), date: opening ? startDate : dhakaDate(db.now), publisher_id: publisherId || '', status: 'open',
-    counts: {}, counted_by: {}, started_by: ctx.user.id, applied_by: '', applied_at: '', result: null, cancel_reason: '',
+    started_by: ctx.user.id, applied_by: '', applied_at: '', result: null, cancel_reason: '',
     opening: Boolean(opening), sent_by: '', sent_back_reason: '',
   });
   return saved(row.id);
@@ -124,31 +118,26 @@ function openById(db, id) {
 function saveCounts(ctx, { id, counts }) {
   const { db } = ctx;
   const take = openById(db, id);
-  const next = countsOf(db, take);
-  const by = { ...(take.counted_by || {}) };
+  const rows = new Map(rowsOf(db, take).map((c) => [keyOf(c.book_id, c.printed_price), c]));
   for (const c of counts) {
     const book = db.get('Books', c.book_id);
-    const key = keyOf(c.book_id, c.printed_price || (book ? book.printed_price : 0));
-    delete by[c.book_id];
-    if (c.counted === null) {
-      delete next[key];
-      delete by[key];
-    } else {
-      next[key] = c.counted;
-      by[key] = ctx.user.id;
-    }
+    const price = c.printed_price || (book ? book.printed_price : 0);
+    const row = rows.get(keyOf(c.book_id, price));
+    const fields = { counted: c.counted, counted_by: c.counted === null ? '' : ctx.user.id };
+    if (row) rows.set(keyOf(c.book_id, price), db.update('Stock_Take_Counts', row, fields));
+    else if (c.counted !== null) rows.set(keyOf(c.book_id, price), db.insert('Stock_Take_Counts', { take_id: take.id, book_id: c.book_id, printed_price: price, ...fields }));
   }
-  db.update('Stock_Takes', take, { counts: next, counted_by: by });
-  return saved(take.id, { counted: Object.keys(next).length });
+  return saved(take.id, { counted: countsOf(db, take).size });
 }
 
 function apply(ctx, { id, uncounted }) {
   const { db } = ctx;
   const take = openById(db, id);
   if (take.opening) {
-    if (!Object.keys(take.counts).length) throw fieldError({ id: { code: 'val.no_lines', params: {} } });
+    const n = countsOf(db, take).size;
+    if (!n) throw fieldError({ id: { code: 'val.no_lines', params: {} } });
     db.update('Stock_Takes', take, { status: 'waiting', sent_by: ctx.user.id, sent_back_reason: '' });
-    return saved(take.id, { waiting: true, counted: Object.keys(take.counts).length });
+    return saved(take.id, { waiting: true, counted: n });
   }
   const stock = stockByPrice(db);
   const result = { counted: 0, changed: 0, more: 0, fewer: 0, waiting: 0 };
@@ -156,16 +145,15 @@ function apply(ctx, { id, uncounted }) {
   db.setReason(take.number);
   const counted = countsOf(db, take);
   // Titles and prices in the stock-take not counted: none left, if so chosen.
-  const counts = { ...counted };
+  const counts = [...counted.values()].map((c) => ({ bookId: c.book_id, price: c.printed_price, count: c.counted, counted: true }));
   if (uncounted === 'zero') {
     for (const b of db.all('Books')) {
       if (b.status !== 'active' || (take.publisher_id && b.publisher_id !== take.publisher_id)) continue;
-      for (const [price, qty] of stock.get(b.id) || []) if (qty > 0 && counts[keyOf(b.id, price)] === undefined) counts[keyOf(b.id, price)] = 0;
+      for (const [price, qty] of stock.get(b.id) || []) if (qty > 0 && !counted.has(keyOf(b.id, price))) counts.push({ bookId: b.id, price, count: 0, counted: false });
     }
   }
-  for (const [key, count] of Object.entries(counts)) {
-    const { bookId, price } = parseKey(db, key);
-    if (counted[key] !== undefined) result.counted++;
+  for (const { bookId, price, count, counted: wasCounted } of counts) {
+    if (wasCounted) result.counted++;
     const diff = count - ((stock.get(bookId) || new Map()).get(price) || 0);
     if (!diff) continue;
     result.changed++;
@@ -196,8 +184,7 @@ function decideOpening(ctx, { id, decision, reason }) {
   const costs = bookCosts(db);
   const result = { counted: 0, changed: 0, more: 0, fewer: 0 };
   db.setReason(take.number);
-  for (const [key, counted] of Object.entries(countsOf(db, take))) {
-    const { bookId, price } = parseKey(db, key);
+  for (const { book_id: bookId, printed_price: price, counted } of countsOf(db, take).values()) {
     result.counted++;
     if (!counted) continue;
     result.changed++;
