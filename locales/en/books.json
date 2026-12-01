@@ -167,5 +167,15 @@
   "books.no_stock": "Sold with no copies recorded in stock:",
   "books.no_stock_line": "“{title}”: {count, plural, one {# copy} other {# copies}} short",
   "books.add_opening": "Add as opening stock",
-  "books.opening_added": "Added as opening stock."
+  "books.opening_added": "Added as opening stock.",
+  "books.customer_return": "Customer return",
+  "books.return_title": "A customer returns “{title}”",
+  "books.refund_amount": "Refund",
+  "books.refund": "How it is refunded",
+  "books.refund_cash": "Paid back from an account",
+  "books.refund_new_sale": "Set against a new sale",
+  "books.refund_account_help": "For a refund paid back: recorded as an expense under Customer refunds.",
+  "books.returned_saved": "Return saved.",
+  "books.move.customer_return": "Customer return",
+  "val.no_refund_category": "Add the expense category “Customer refunds” in Setup: money first."
 }

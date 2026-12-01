@@ -15,7 +15,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const MOVE_KINDS = {
   receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged',
-  lost: 'books.move.lost', found: 'books.move.found', fewer: 'books.move.fewer', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
+  lost: 'books.move.lost', found: 'books.move.found', fewer: 'books.move.fewer', customer_return: 'books.move.customer_return', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
 };
 
 function bookFields(publishers) {
@@ -86,6 +86,36 @@ function movesView(items) {
   </li>`)}</ul>`;
 }
 
+// A customer brings copies back, with the refund paid from an account or
+// set against a new sale.
+function customerReturn(book, onSaved) {
+  read('money.boot').then(({ data }) => {
+    const dialog = formDialog(t('books.return_title', { title: book.title }), formView({
+      submit: t('common.save'),
+      values: { date: today(), qty: '1', amount: String(book.price), refund: 'cash' },
+      fields: [
+        { name: 'qty', label: t('books.copies'), inputmode: 'numeric', required: true },
+        { name: 'amount', label: t('books.refund_amount'), inputmode: 'decimal', required: true },
+        { name: 'refund', label: t('books.refund'), type: 'select', required: true, options: [{ value: 'cash', label: t('books.refund_cash') }, { value: 'new_sale', label: t('books.refund_new_sale') }] },
+        { name: 'account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: data.accounts.map((a) => ({ value: a.id, label: a.name })), help: t('books.refund_account_help') },
+        { name: 'date', label: t('money.field.date'), type: 'date', required: true },
+        { name: 'reason', label: t('books.reason'), type: 'textarea' },
+      ],
+    }));
+    bindForm(dialog.querySelector('form.form'), {
+      schema: ACTIONS['books.return'].schema,
+      busyLabel: t('common.saving'),
+      mapValues: (v) => ({ ...v, book_id: book.id, account_id: v.refund === 'cash' ? v.account_id || null : null, reason: v.reason || null }),
+      onSubmit: (v) => write('books.return', v),
+      onSaved: () => {
+        dialog.close();
+        toast(t('books.returned_saved'));
+        onSaved();
+      },
+    });
+  }).catch((err) => toast(errorText(err), 'error'));
+}
+
 function openBook(book, publishers, onChanged) {
   const dialog = formDialog(book.title, html`
     <dl class="details">
@@ -101,6 +131,7 @@ function openBook(book, publishers, onChanged) {
     </dl>
     <div class="dialog-actions">
       ${can('books.adjust') ? html`<button type="button" class="btn" data-act="change">${t('books.change_stock')}</button>` : ''}
+      ${can('books.sell') ? html`<button type="button" class="btn" data-act="return">${t('books.customer_return')}</button>` : ''}
       ${can('books.catalog') ? html`<button type="button" class="btn" data-act="edit">${t('books.edit')}</button>` : ''}
     </div>
     <h3 class="section-title">${t('books.history')}</h3>
@@ -121,6 +152,7 @@ function openBook(book, publishers, onChanged) {
   };
   on(dialog, 'click', {
     change: () => changeStock(book, changed),
+    return: () => customerReturn(book, changed),
     edit: () => {
       dialog.close();
       editBook(book, publishers, onChanged);

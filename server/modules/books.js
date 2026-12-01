@@ -349,6 +349,30 @@ function saveSales(ctx, input) {
   return saved(batch, { lines: input.lines.length, late, no_stock: noStock });
 }
 
+// A customer brings copies back: they come back into stock (the sale itself
+// stays as it was, so the till still matches), and the refund is an expense under
+// "Customer refunds" from an account, or set against a new sale (nothing
+// more to record).
+function customerReturn(ctx, input) {
+  const { db } = ctx;
+  assertDayOpen(ctx, input.date, 'date');
+  const book = db.get('Books', input.book_id);
+  if (!book) throw fieldError({ book_id: { code: 'val.not_found', params: {} } });
+  const category = db.all('Expense_Categories').find((c) => c.status === 'active' && c.name === 'Customer refunds');
+  if (input.refund === 'cash' && !input.account_id) throw fieldError({ account_id: { code: 'val.required', params: {} } });
+  if (input.refund === 'cash' && !category) throw fieldError({ refund: { code: 'val.no_refund_category', params: {} } });
+  db.setReason(input.reason || '');
+  const row = move(ctx, { date: input.date, book_id: book.id, kind: 'customer_return', qty: input.qty, sale_amount: 0, ref_type: 'return', ref_id: '', reason: input.reason || '' });
+  if (input.refund === 'cash' && input.amount) {
+    const reply = record(ctx, {
+      ...plainEntry, kind: 'expense', date: input.date, amount: input.amount, account_id: input.account_id, category_id: category.id,
+      note: book.title, ref: row.id, category_needs_shareholder: Boolean(category.needs_shareholder),
+    }, {}, { checkDuplicates: false });
+    db.update('Stock_Movements', db.get('Stock_Movements', row.id), { ref_id: reply.record_id });
+  }
+  return saved(row.id);
+}
+
 // Copies sold with none recorded in stock, added as opening stock on the
 // day of the sale, at the publisher's cost rule.
 function addOpening(ctx, { book_id: bookId, qty, date }) {
@@ -382,5 +406,6 @@ export const BOOK_HANDLERS = {
   'books.delivery.get': getDelivery,
   'books.sales.save': saveSales,
   'books.sales.opening': addOpening,
+  'books.return': customerReturn,
   'books.sales.day': salesDay,
 };

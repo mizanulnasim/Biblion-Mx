@@ -232,3 +232,16 @@ test('a sale line keeps the customer\'s discount; selling more than in stock is 
   assert.equal(s.call(s.owner, 'books.sales.opening', { book_id: s.ids.book, qty: 1, date: '2026-11-12' }).data.status, 'saved');
   assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 0);
 });
+
+test('a customer return: copies back, the refund an expense under Customer refunds', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
+  const r = s.call(s.manager, 'books.return', { date: '2026-11-13', book_id: s.ids.book, qty: 1, amount: 360, refund: 'cash', account_id: s.ids.cash }).data;
+  assert.equal(r.status, 'saved');
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 8);
+  const refund = s.call(s.owner, 'money.list', { kind: 'expense' }).data.items.find((e) => e.amount === 360);
+  assert.equal(refund.category, 'Customer refunds');
+  const cashless = s.call(s.manager, 'books.return', { date: '2026-11-13', book_id: s.ids.book, qty: 1, amount: 360, refund: 'cash' }).data;
+  assert.equal(cashless.error.fields.account_id.code, 'val.required');
+});

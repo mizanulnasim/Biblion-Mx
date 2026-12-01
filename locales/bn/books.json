@@ -167,5 +167,15 @@
   "books.no_stock": "মজুদে কপি না থাকা অবস্থায় বিক্রি:",
   "books.no_stock_line": "“{title}”: {count}টি কপি কম",
   "books.add_opening": "শুরুর মজুদ হিসেবে যোগ করুন",
-  "books.opening_added": "শুরুর মজুদ হিসেবে যোগ হয়েছে।"
+  "books.opening_added": "শুরুর মজুদ হিসেবে যোগ হয়েছে।",
+  "books.customer_return": "গ্রাহকের ফেরত",
+  "books.return_title": "গ্রাহক “{title}” ফেরত দিচ্ছেন",
+  "books.refund_amount": "ফেরতের টাকা",
+  "books.refund": "কীভাবে ফেরত",
+  "books.refund_cash": "অ্যাকাউন্ট থেকে টাকা ফেরত",
+  "books.refund_new_sale": "নতুন বিক্রির সঙ্গে সমন্বয়",
+  "books.refund_account_help": "টাকা ফেরত দিলে: “গ্রাহকের ফেরত” খাতে খরচ হিসেবে লেখা হয়।",
+  "books.returned_saved": "ফেরত সংরক্ষিত।",
+  "books.move.customer_return": "গ্রাহকের ফেরত",
+  "val.no_refund_category": "আগে সেটআপ: টাকা-য় “Customer refunds” খরচের খাত যোগ করুন।"
 }

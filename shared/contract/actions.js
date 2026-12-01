@@ -474,6 +474,14 @@ export const ACTIONS = Object.freeze({
       lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true } } },
     },
   },
+  // A customer's return: copies back, the refund from an account or set against a new sale.
+  'books.return': {
+    write: true, perm: 'books.sell', area: 'books',
+    schema: {
+      date: { type: 'date', required: true }, book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 },
+      amount: { type: 'money', zero: true, required: true }, refund: { type: 'enum', required: true, values: ['cash', 'new_sale'] }, account_id: { type: 'id' }, reason: { type: 'text', max: 300 },
+    },
+  },
   // Copies sold with none in stock, added as opening stock (at the publisher's cost).
   'books.sales.opening': { write: true, perm: 'books.adjust', area: 'books', schema: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, date: { type: 'date', required: true } } },
   'books.sales.day': { perm: 'books.view', schema: { date: { type: 'date', required: true } } },
