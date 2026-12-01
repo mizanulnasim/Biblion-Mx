@@ -280,3 +280,36 @@ test('a failed backup is listed and the owners told, though the request fails', 
   assert.equal(run.result, 'failed');
   assert.match(run.note, /Drive is full/);
 });
+
+test('the yearly archive stopped part-way loses nothing, and is finished the next day', () => {
+  const s = shop();
+  s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  const spendOn = (date, amount) => s.call(s.owner, 'money.save', { kind: 'expense', date, amount, account_id: s.ids.cash, category_id: s.ids.milk, note: `Milk ${amount}` }).data;
+  spendOn('2025-03-10', 120);
+  spendOn('2025-07-02', 130);
+  // Flagged and not yet looked at: stays live, and can still be looked at.
+  const flagged = s.call(s.manager, 'money.save', { kind: 'expense', date: '2025-08-01', amount: 150, account_id: s.ids.cash, category_id: s.ids.milk, note: 'Milk 150' }).data;
+  assert.equal(s.call(s.manager, 'money.flag', { id: flagged.record_id, reason: 'Check the bill' }).data.status, 'saved');
+  spendOn('2026-02-01', 140);
+  for (let m = 1; m <= 12; m++) s.call(s.owner, 'month.close', { month: `2025-${String(m).padStart(2, '0')}`, skip_reason: 'Test' });
+  const balance = () => s.call(s.owner, 'money.boot').data.accounts.find((a) => a.id === s.ids.cash).balance;
+  const total = () => s.call(s.owner, 'money.list', { offset: 0, limit: 100 }).data.total;
+  const before = { balance: balance(), total: total() };
+  // Google stops while the rows leave the live table.
+  const sheet = Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions;
+  const cells = sheet.cells;
+  sheet.cells = new Proxy(cells, { get: (t, k) => (k === 'splice' ? () => { throw new Error('Exceeded maximum execution time'); } : t[k]) });
+  assert.equal(s.server.job().year_archive, 0);
+  sheet.cells = cells;
+  assert.deepEqual({ balance: balance(), total: total() }, before);
+  at(s, '2026-12-02T10:00:00');
+  assert.equal(s.server.job().year_archive, 1);
+  assert.deepEqual({ balance: balance(), total: total() }, before);
+  assert.equal(s.call(s.owner, 'archive.years').data.length, 1);
+  assert.equal(s.call(s.owner, 'money.flag.look', { id: flagged.record_id }).data.status, 'saved');
+  // Found in the archive with the table cache off too.
+  s.state.props.CACHE_OFF = '1';
+  assert.equal(s.call(s.owner, 'money.list', { offset: 0, limit: 100 }).data.total, before.total);
+});

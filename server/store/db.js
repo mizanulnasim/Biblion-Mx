@@ -203,20 +203,27 @@ export function openDb(now, { cache = false } = {}) {
   // so they can't be written.
   const yearFiles = {};
   let archivedNo = 0;
-  function archiveRows(table) {
+  // A year still moving (its rows not all out of the live table yet) gives
+  // only the rows already gone, so none is counted twice.
+  function archiveRows(table, live = []) {
     if (!ARCHIVED[table]) return [];
     const years = all('Year_Archives').slice().sort((a, b) => a.year - b.year);
+    const liveIds = years.some((y) => y.status === 'moving') ? new Set(live.map((r) => r.id)) : null;
     const out = [];
     for (const y of years) {
       if (!yearFiles[y.year]) yearFiles[y.year] = JSON.parse(JSON.parse(gunzipText(fileBytes(y.file_id))).data).tables;
       const grid = yearFiles[y.year][table];
       if (!grid || grid.length < 2) continue;
       const header = grid[0].map(String);
-      for (const values of grid.slice(1)) out.push({ ...readRow(table, header, values, 0), _row: --archivedNo });
+      for (const values of grid.slice(1)) {
+        const row = readRow(table, header, values, 0);
+        if (y.status === 'moving' && liveIds.has(row.id)) continue;
+        out.push({ ...row, _row: --archivedNo });
+      }
     }
     return out;
   }
-  const withArchive = (table, rows) => (ARCHIVED[table] ? [...archiveRows(table), ...rows] : rows);
+  const withArchive = (table, rows) => (ARCHIVED[table] ? [...archiveRows(table, rows), ...rows] : rows);
 
   function all(table) {
     if (rowsCache[table]) return rowsCache[table];
@@ -266,9 +273,8 @@ export function openDb(now, { cache = false } = {}) {
     const { sheet, header } = open(table);
     const col = header.indexOf(column) + 1;
     const last = sheet.getLastRow();
-    if (!col || last < 2) return null;
-    const cell = sheet.getRange(2, col, last - 1, 1).createTextFinder(String(value)).matchEntireCell(true).findNext();
-    if (!cell) return ARCHIVED[table] ? archiveRows(table).find((r) => r[column] === value) || null : null;
+    const cell = col && last > 1 ? sheet.getRange(2, col, last - 1, 1).createTextFinder(String(value)).matchEntireCell(true).findNext() : null;
+    if (!cell) return col && ARCHIVED[table] ? archiveRows(table).find((r) => r[column] === value) || null : null;
     const rowNumber = cell.getRow();
     return readRow(table, header, sheet.getRange(rowNumber, 1, 1, header.length).getValues()[0], rowNumber);
   }
@@ -454,22 +460,21 @@ export function openDb(now, { cache = false } = {}) {
       }
       flush();
     },
-    // Keeps only these live rows of a table (sheet row numbers), in order,
-    // after a closed year's rows were archived. Everything waiting is
-    // written first; the table is read afresh after.
-    keepRows(table, rowNumbers) {
+    // Removes these live rows of a table (sheet row numbers) once a closed
+    // year's rows are safely archived: each run of rows deleted whole, the
+    // last first, so a stop part-way leaves every row either live or gone,
+    // never doubled or blanked. Everything waiting is written first; the
+    // table is read afresh after.
+    dropRows(table, rowNumbers) {
       flush();
-      const { sheet, header } = open(table);
-      const last = sheet.getLastRow();
-      const t = types(table);
-      const grid = last > 1 ? sheet.getRange(2, 1, last - 1, header.length).getValues() : [];
-      const kept = rowNumbers.map((n) => grid[n - 2].map((v, i) => (typeof v === 'string' && t[header[i]] !== 'n' ? cellText(v) : v)));
-      if (last > 1) sheet.getRange(2, 1, last - 1, header.length).clearContent();
-      if (kept.length) {
-        const range = sheet.getRange(2, 1, kept.length, header.length);
-        range.setNumberFormats(kept.map(() => header.map((name) => (t[name] === 'n' ? 'General' : '@'))));
-        range.setValues(kept);
+      const { sheet } = open(table);
+      const runs = [];
+      for (const n of [...new Set(rowNumbers)].sort((a, b) => b - a)) {
+        const run = runs[runs.length - 1];
+        if (run && run.from === n + 1) run.from = n;
+        else runs.push({ from: n, to: n });
       }
+      for (const run of runs) sheet.deleteRows(run.from, run.to - run.from + 1);
       for (const store of [sheets, rowsCache, nextRow]) delete store[table];
       fromCache.delete(table);
       bypass.add(table);

@@ -72,7 +72,8 @@ export function learnItemName(db, item, name) {
 // "Bought, but not in the item list" (rulebook M74): names typed on
 // purchase lines that are no café item, with how often and when last.
 const BILLS = ['vendor_purchase_paid', 'vendor_purchase_credit'];
-const unlistedLines = (db) => db.all('Transactions').filter((e) => e.status === 'active' && BILLS.includes(e.kind) && e.details && e.details.items)
+// Bills of an archived year stay as they were.
+const unlistedLines = (db) => db.all('Transactions').filter((e) => e._row >= 2 && e.status === 'active' && BILLS.includes(e.kind) && e.details && e.details.items)
   .flatMap((e) => e.details.items.filter((l) => !l.item_id && l.name).map((l) => ({ e, l })));
 
 function unlisted(ctx) {
@@ -157,7 +158,7 @@ function recount(db, itemId) {
     const received = round(receivedBetween(db, itemId, prev ? prev.date : '', c.date));
     const used = round(usedBetween(prev ? prev.counted : 0, received, c.wasted, c.expired, c.counted));
     const span = prev ? days(prev.date, c.date) : 0;
-    if (c.received !== received || c.used !== used || c.days !== span) db.update('Cafe_Counts', c, { received, used, days: span });
+    if (c._row >= 2 && (c.received !== received || c.used !== used || c.days !== span)) db.update('Cafe_Counts', c, { received, used, days: span });
   });
   // New counts, checks or purchases: the forecast follows at once.
   refreshForecast(db, itemId);

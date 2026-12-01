@@ -39,22 +39,22 @@ function readyYear(db) {
   return null;
 }
 
+// The year is listed first ("moving") and written to the sheet; only then
+// do its rows leave the live tables, and the listing says so after. Reads
+// meanwhile give each row once (server/store/db.js), and a run stopped
+// part-way is finished by the next one.
 function archiveYear(db, { year, cut }) {
   backUpBefore(db);
   db.flush();
   const grids = {};
   for (const group of new Set(Object.keys(ARCHIVED).map((n) => TABLES[n].group))) Object.assign(grids, sheetGrids(getProp(`DB_ID_${group}`)));
   const tables = {};
-  const keep = {};
   const counts = {};
   for (const [name, rule] of Object.entries(ARCHIVED)) {
-    const live = db.all(name).filter((r) => r._row >= 2);
-    const goes = live.filter((r) => r[rule.date] && r[rule.date] <= cut && !rule.keep(r));
+    const goes = db.all(name).filter((r) => r._row >= 2 && r[rule.date] && r[rule.date] <= cut && !rule.keep(r));
     if (!goes.length) continue;
     const grid = grids[name];
     tables[name] = [grid[0], ...goes.map((r) => grid[r._row - 1])];
-    const going = new Set(goes.map((r) => r._row));
-    keep[name] = live.filter((r) => !going.has(r._row)).map((r) => r._row).sort((a, b) => a - b);
     counts[name] = goes.length;
   }
   if (!Object.keys(tables).length) return null;
@@ -67,8 +67,21 @@ function archiveYear(db, { year, cut }) {
   const fileId = saveFile(folderFor('Year archives'), name, 'application/gzip', gzipText(JSON.stringify({ app: 'biblion', kind: 'year', format: 1, year, checksum, data }), name));
   const back = JSON.parse(gunzipText(fileBytes(fileId)));
   if (!sheet.ok || sha256Hex(utf8Bytes(back.data)) !== checksum) throw new Error('The archive did not read back as written');
-  for (const [table, rows] of Object.entries(keep)) db.keepRows(table, rows);
-  return db.insert('Year_Archives', { year, spreadsheet_id: sheet.id, file_id: fileId, checksum, counts });
+  const row = db.insert('Year_Archives', { year, spreadsheet_id: sheet.id, file_id: fileId, checksum, counts, status: 'moving' });
+  db.flush();
+  return finish(db, row);
+}
+
+// The live rows a moving year's file holds leave their tables; then the
+// year is done.
+function finish(db, archive) {
+  const { tables } = JSON.parse(JSON.parse(gunzipText(fileBytes(archive.file_id))).data);
+  for (const [name, grid] of Object.entries(tables)) {
+    const ids = new Set(grid.slice(1).map((r) => r[grid[0].indexOf('id')]));
+    const going = db.all(name).filter((r) => r._row >= 2 && ids.has(r.id)).map((r) => r._row);
+    if (going.length) db.dropRows(name, going);
+  }
+  return db.update('Year_Archives', db.get('Year_Archives', archive.id), { status: 'done' });
 }
 
 // Hourly, at most once a day: the oldest closed year ready, if any.
@@ -76,10 +89,11 @@ export function yearArchiveJob(db) {
   const today = dhakaDate(db.now.getTime());
   if (getProp(LAST_DAY) === today) return 0;
   setProp(LAST_DAY, today);
-  const ready = readyYear(db);
+  const moving = db.all('Year_Archives').find((a) => a.status === 'moving');
+  const ready = moving ? { year: moving.year } : readyYear(db);
   if (!ready) return 0;
   try {
-    return archiveYear(db, ready) ? 1 : 0;
+    return (moving ? finish(db, moving) : archiveYear(db, ready)) ? 1 : 0;
   } catch (err) {
     alertOwners(db, { key: `year:${ready.year}:${today}`, id: 'ntf.year_archive_failed', params: { year: ready.year, error: String((err && err.message) || err).slice(0, 200) }, link: '/backup' });
     return 0;

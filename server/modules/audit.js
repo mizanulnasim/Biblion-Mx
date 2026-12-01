@@ -62,8 +62,10 @@ export function archiveAudit(db) {
     const fileId = saveFile(folderFor('Activity archive'), name, 'application/gzip', gzipText(JSON.stringify({ app: 'biblion', kind: 'activity', format: 1, checksum, data }), name));
     // Read back and checked before the entries leave the log.
     if (archived(fileId, checksum).length !== count) throw new Error('The archive did not read back as written');
-    db.dropFirst('Audit_Log', count);
+    // Listed first, so a stop before the entries leave loses nothing.
     db.insert('Audit_Archives', { from: rows[0].created_at, to: rows[count - 1].created_at, rows: count, file_id: fileId, name, checksum });
+    db.flush();
+    db.dropFirst('Audit_Log', count);
   }
   // A full run comes back next hour for the rest.
   if (count < ARCHIVE_MAX) setProp('AUDIT_ARCHIVE_MONTH', month);
