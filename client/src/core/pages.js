@@ -1,7 +1,9 @@
 // The app's pages, from the route list the build makes (each page's path,
-// title, permission and the file its code is in). A page's code loads the
-// first time it is opened; the service worker keeps every page file, so
+// title, permission and the file its code is in). A page's code and its own
+// messages load the first time it is opened; the service worker keeps every page file, so
 // after that it opens at once, also offline.
+
+import { loadPageStrings } from './i18n.js';
 
 const registry = () => window.__bm;
 const loading = new Map();
@@ -25,7 +27,8 @@ function loadChunk(file) {
 }
 
 async function pageOf(route) {
-  if (route.chunk) await loadChunk(route.chunk);
+  // The page's code and its own messages.
+  await Promise.all([route.chunk ? loadChunk(route.chunk) : null, loadPageStrings(route.strings)]);
   const bm = registry();
   const mod = route.chunk ? bm.pages[route.module] : bm.m[route.module];
   return mod[route.name];

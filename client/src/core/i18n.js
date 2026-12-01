@@ -14,11 +14,26 @@ export function getLang() {
   return lang;
 }
 
+async function fetchJson(file) {
+  const res = await fetch(file);
+  if (!res.ok) throw new Error(`locale ${file}`);
+  return res.json();
+}
+
+// A page's own messages ({en, bn} files), loaded with its code; kept, and
+// loaded again in the other language when it changes.
+const pageFiles = new Set();
+
+export async function loadPageStrings(files) {
+  if (!files || pageFiles.has(files)) return;
+  Object.assign(messages, await fetchJson(files[lang]));
+  pageFiles.add(files);
+}
+
 export async function loadLang(next) {
   const files = (window.BIBLION_BUILD || {}).locales || {};
-  const res = await fetch(files[next]);
-  if (!res.ok) throw new Error(`locale ${next}`);
-  messages = await res.json();
+  const [core, ...pages] = await Promise.all([fetchJson(files[next]), ...[...pageFiles].map((f) => fetchJson(f[next]))]);
+  messages = Object.assign(core, ...pages);
   lang = next;
   document.documentElement.lang = next;
   document.body.classList.toggle('bn', next === 'bn');

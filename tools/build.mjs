@@ -36,6 +36,19 @@ export function loadLocale(lang) {
   return merged;
 }
 
+// The quoted strings in code: every message id appears as one (the hygiene
+// check makes sure), so a page's own messages can be found in its code.
+export function literals(code) {
+  const out = new Set();
+  // Message ids are always written in plain quotes. Template literals are
+  // left out: their ${…} parts would make backtick pairs unreliable.
+  // Each quote kind is scanned on its own, so an attribute value in double
+  // quotes can't hide a single-quoted id inside it.
+  for (const m of code.matchAll(/'((?:\\.|[^'\\\n])*)'/g)) out.add(m[1]);
+  for (const m of code.matchAll(/"((?:\\.|[^"\\\n])*)"/g)) out.add(m[1]);
+  return out;
+}
+
 function manifest() {
   return JSON.stringify({
     name: 'Biblion Management',
@@ -96,8 +109,25 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
     }));
     const client = { modules: [...app.core.modules, ...app.chunks.flatMap((c) => c.modules)] };
     const css = emit('app', 'css', `${read('client/styles/tokens.css')}\n${read('client/styles/app.css')}`);
+    const server = bundle('server/main.js', 'gas');
+
+    // Messages only one page's code uses (not the start-up script, the
+    // server, or a page title) load with that page; the rest at start-up.
+    const english = loadLocale('en');
+    const shared = new Set([...literals(app.core.code), ...literals(server.code), ...declared.map((d) => d.title)]);
+    const own = new Map(app.chunks.map((c) => [c.file, [...literals(c.code)].filter((k) => k in english && !shared.has(k))]));
+    const paged = new Set([...own.values()].flat());
     const locales = {};
-    for (const lang of LANGS) locales[lang] = emit(`locales/${lang}`, 'json', JSON.stringify(loadLocale(lang)));
+    const pageLocales = new Map(app.chunks.map((c) => [c.file, {}]));
+    for (const lang of LANGS) {
+      const all = loadLocale(lang);
+      const pick = (keys) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, all[k]])));
+      locales[lang] = emit(`locales/${lang}`, 'json', pick(Object.keys(all).filter((k) => !paged.has(k))));
+      for (const [file, keys] of own) if (keys.length) pageLocales.get(file)[lang] = emit(`locales/${lang}-${path.basename(file, '.js')}`, 'json', pick(keys));
+    }
+    declared.forEach((d, i) => {
+      if (Object.keys(pageLocales.get(d.file) || {}).length) routes[i].strings = pageLocales.get(d.file);
+    });
 
     const assets = fs.readdirSync(path.join(ROOT, 'assets')).sort().map((f) => {
       fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(web, 'assets', f));
@@ -117,7 +147,6 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
     const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest', ...hashed, ...assets];
     fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, hashed })};\n${read('client/sw.js')}`);
 
-    const server = bundle('server/main.js', 'gas');
     // The messages, for the emails the server writes (server/kernel/i18n.js).
     const serverLocales = Object.fromEntries(LANGS.map((lang) => [lang, loadLocale(lang)]));
     // The logo, for the letterhead of month-end PDFs (server/modules/report-files.js).

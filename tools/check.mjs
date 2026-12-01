@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { LANGS, ROOT, build, loadLocale } from './build.mjs';
+import { LANGS, ROOT, build, literals, loadLocale } from './build.mjs';
 
 const problems = [];
 const rel = (file) => path.relative(ROOT, file).split(path.sep).join('/');
@@ -31,17 +31,6 @@ function walk(dir, ext) {
 
 function stripComments(code) {
   return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
-}
-
-function literals(code) {
-  const out = new Set();
-  // Message ids are always written in plain quotes. Template literals are
-  // left out: their ${…} parts would make backtick pairs unreliable.
-  // Each quote kind is scanned on its own, so an attribute value in double
-  // quotes can't hide a single-quoted id inside it.
-  for (const m of code.matchAll(/'((?:\\.|[^'\\\n])*)'/g)) out.add(m[1]);
-  for (const m of code.matchAll(/"((?:\\.|[^"\\\n])*)"/g)) out.add(m[1]);
-  return out;
 }
 
 function checkModules(result) {
