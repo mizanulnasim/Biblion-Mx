@@ -37,16 +37,21 @@ test('a new event starts with its type\'s preparation tasks; a repeat makes each
 test('public registration: only when on; bKash waits to be verified, which records the money; places run out; one per mobile', () => {
   const s = shop();
   const ev = screening(s).record_id;
-  const reg = (fields) => s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', method: 'bkash', txn_id: '8N7A6B5C4D', ...fields }).data;
+  const reg = (fields) => s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', email: 'nadia@example.com', method: 'bkash', txn_id: '8N7A6B5C4D', ...fields }).data;
   assert.equal(s.call(null, 'public.events', {}).data.open, false);
   assert.equal(code(reg({})).fields.event_id.code, 'val.event_closed');
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   const list = s.call(null, 'public.events', {}).data;
   assert.deepEqual([list.open, list.items[0].title, list.items[0].left], [true, 'Pather Panchali', 3]);
   assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash.number, '01700000000');
-  const r = reg({ seats: 2 });
+  const r = reg({ seats: 2, lang: 'en' });
   assert.deepEqual([r.data.status, r.data.amount], ['pending', 400]);
-  assert.equal(code(reg({})).fields.phone.code, 'val.already_registered');
+  // The customer's reference is a random code, not the count of registrations.
+  assert.match(r.data.code, /^[A-Z2-9]{8}$/);
+  assert.equal(s.state.mails.length, 0);
+  // A mobile already registered gets the same refusal as any other (no telling).
+  assert.equal(code(reg({})).fields.phone.code, 'val.cant_register');
+  assert.equal(code(reg({ phone: '01811000001', email: null })).fields.email.code, 'val.required');
   assert.equal(code(reg({ phone: '01811000000', seats: 2 })).fields.seats.code, 'val.seats_left');
   assert.equal(code(reg({ phone: '01811000000', website: 'spam' })).code, 'BAD_REQUEST');
   // A manager verifies against the bKash statement: the money comes in.
@@ -54,6 +59,12 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(s.call(s.owner, 'money.get', { id: paid.data.entry_id }).data.entry.amount, 400);
   const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
   assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
+  // Confirmed: a short email with the event, the places, what was paid.
+  const mail = s.state.mails.find((m) => m.to === 'nadia@example.com');
+  assert.match(mail.subject, /Pather Panchali/);
+  assert.match(mail.body, /Places: 2 · Reference: [A-Z2-9]{8}/);
+  assert.match(mail.body, /Paid: Tk 400 by bKash \(transaction 8N7A6B5C4D\)/);
+  assert.ok(mail.body.split('\n').length <= 12);
 });
 
 test('at the shop: registered and paid at the counter; participants show members and loyalty customers', () => {
@@ -69,4 +80,19 @@ test('at the shop: registered and paid at the counter; participants show members
   const regs = s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations;
   assert.deepEqual(regs.map((x) => x.status), ['paid', 'pay_at_shop']);
   assert.equal(s.call(s.staff, 'registrations.add', { event_id: ev, name: 'X', phone: '01811000009', method: 'shop' }).error.code, 'FORBIDDEN');
+});
+
+test('the public pages show events and how to pay, and nothing about customers, money or staff', () => {
+  const s = shop();
+  const ev = screening(s).record_id;
+  setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
+  s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811000001', email: 'arif@example.com', method: 'shop', account_id: s.ids.cash });
+  const all = JSON.stringify([s.call(null, 'public.events', {}).data, s.call(null, 'public.event', { id: ev }).data]);
+  for (const secret of ['Arif', '01811000001', 'arif@example.com', 'REG-', 'entered_by', 'task', 'Test projector']) assert.ok(!all.includes(secret), secret);
+  // A draft or unlisted event isn't there at all.
+  const hidden = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'event_types.list').data.items[0].id, title: 'Staff party', date: shift(today, 9), start: '18:00', end: '20:00', listed: false, publish: true }).data.record_id;
+  assert.equal(s.call(null, 'public.event', { id: hidden }).error.code, 'NOT_FOUND');
+  assert.equal(s.call(null, 'public.photo', { id: hidden }).error.code, 'NOT_FOUND');
+  // Staff-only actions need a sign-in.
+  assert.equal(s.call(null, 'shop_events.get', { id: ev }).error.code, 'AUTH_REQUIRED');
 });

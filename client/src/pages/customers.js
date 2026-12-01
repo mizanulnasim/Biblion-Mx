@@ -30,8 +30,9 @@ function editCustomer(customer, onSaved, member = false) {
       values: customer ? { ...customer } : { number: next ? String(next) : '', issued_on: today() },
       fields: [
         { name: 'name', label: t('users.name'), required: true },
-        { name: 'mobile', label: t('cust.mobile'), inputmode: 'tel' },
+        { name: 'mobile', label: t('cust.mobile'), inputmode: 'tel', required: true },
         { name: 'email', label: t('cust.email'), inputmode: 'email' },
+        { name: 'different_person', label: t('cust.different_person'), type: 'checkbox', help: t('cust.different_person_help') },
         { name: 'note', label: t('money.field.note'), type: 'textarea' },
         ...(member ? [
           { name: 'number', label: t('cust.number'), inputmode: 'numeric', required: true, help: t('cust.number_help') },
@@ -42,7 +43,7 @@ function editCustomer(customer, onSaved, member = false) {
     bindForm(dialog.querySelector('form.form'), {
       schema: ACTIONS['customers.save'].schema,
       busyLabel: t('common.saving'),
-      mapValues: (v) => ({ ...v, id: customer ? customer.id : null, version: customer ? customer.version : null, mobile: v.mobile || null, email: v.email || null, note: v.note || null }),
+      mapValues: (v) => ({ ...v, id: customer ? customer.id : null, version: customer ? customer.version : null, mobile: v.mobile || null, email: v.email || null, note: v.note || null, different_person: v.different_person || null }),
       onSubmit: async ({ number, issued_on: issuedOn, ...v }) => {
         const reply = await write('customers.save', v);
         if (!member || reply.status !== 'saved') return reply;

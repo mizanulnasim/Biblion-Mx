@@ -308,7 +308,7 @@ function eventView(e) {
       ${e.registrations.length ? html`<div class="list-body"><table class="table"><thead><tr>
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th><th scope="col"></th></tr></thead>
         <tbody>${e.registrations.map((r) => html`<tr>
-          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong><br><span class="muted">${r.phone}${r.email ? ` · ${r.email}` : ''}</span></span></td>
+          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code>${r.emailed_at ? html` ${chip(t('sev.emailed'), 'muted')}` : ''}<br><span class="muted">${r.phone}${r.email ? ` · ${r.email}` : ''}</span></span></td>
           <td data-label="${t('sev.seats')}" class="num"><span>${r.seats}</span></td>
           <td data-label="${t('sev.how_pay')}"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${r.amount ? money(r.amount) : ''}</span></td>

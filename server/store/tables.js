@@ -273,6 +273,8 @@ export const TABLES = Object.freeze({
     columns: [
       'number', 'event_id', 'customer_id', 'name', 'phone', 'email', 'seats:n', 'method', 'txn_id', 'payer', 'amount:n', 'status', 'entry_id',
       'verified_by', 'verified_at', 'source', 'note', 'cancel_reason',
+      // The customer's reference (random), their language, when confirmed by email.
+      'code', 'lang', 'emailed_at',
     ],
   },
   // An event booking. status: booked, confirmed (deposit in), done (the rest

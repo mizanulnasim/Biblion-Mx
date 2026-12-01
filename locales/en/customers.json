@@ -163,5 +163,8 @@
   "sev.free": "Free",
   "sev.seats": "Places",
   "sev.how_pay": "Payment",
-  "sev.txn": "Transaction ID"
+  "sev.txn": "Transaction ID",
+  "cust.different_person": "A different person",
+  "cust.different_person_help": "Only if another customer has this email (a shared family address).",
+  "sev.emailed": "confirmation emailed"
 }

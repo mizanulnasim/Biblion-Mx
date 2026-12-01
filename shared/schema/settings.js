@@ -215,8 +215,8 @@ export const SETTINGS = Object.freeze({
   // pay (only what is filled in is offered); places one person may take.
   'events.public': { area: 'events', kind: 'bool', start: false, label: 'set.events.public', help: 'set.events.public_help' },
   'events.max_seats': { area: 'events', kind: 'int', min: 1, max: 50, required: true, start: 5, label: 'set.events.max_seats' },
-  'events.bkash_number': { area: 'events', kind: 'text', max: 20, start: '', label: 'set.events.bkash_number' },
-  'events.bkash_kind': { area: 'events', kind: 'choice', start: 'personal', label: 'set.events.bkash_kind', choices: { personal: 'set.events.bkash_personal', merchant: 'set.events.bkash_merchant', agent: 'set.events.bkash_agent' } },
+  // Customers pay with the Payment option in the bKash app, to this merchant number.
+  'events.bkash_number': { area: 'events', kind: 'text', max: 20, start: '', label: 'set.events.bkash_number', help: 'set.events.bkash_number_help' },
   'events.bank_name': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_name' },
   'events.bank_account_name': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_account_name' },
   'events.bank_account_no': { area: 'events', kind: 'text', max: 40, start: '', label: 'set.events.bank_account_no' },

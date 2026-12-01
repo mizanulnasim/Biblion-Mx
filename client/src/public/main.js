@@ -13,11 +13,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const MONTHS = ['pub.mon.jan', 'pub.mon.feb', 'pub.mon.mar', 'pub.mon.apr', 'pub.mon.may', 'pub.mon.jun', 'pub.mon.jul', 'pub.mon.aug', 'pub.mon.sep', 'pub.mon.oct', 'pub.mon.nov', 'pub.mon.dec'];
 const WEEKDAYS = ['pub.wd.sun', 'pub.wd.mon', 'pub.wd.tue', 'pub.wd.wed', 'pub.wd.thu', 'pub.wd.fri', 'pub.wd.sat'];
 const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank', shop: 'pub.method.shop' };
-const BKASH = { personal: 'pub.bkash.personal', merchant: 'pub.bkash.merchant', agent: 'pub.bkash.agent' };
 const STATUS = { pending: 'pub.status.pending', pay_at_shop: 'pub.status.pay_at_shop', free: 'pub.status.free' };
 // The server's reasons a registration can't be taken, in the customer's words.
 const ERRORS = {
-  'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.already_registered': 'pub.err.already',
+  'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.cant_register': 'pub.err.cant_register',
   'val.event_closed': 'pub.err.closed', 'val.max': 'pub.err.max', 'val.email': 'pub.err.email',
 };
 const day = (date) => {
@@ -72,7 +71,7 @@ async function listPage() {
 // How to pay by the chosen way, step by step.
 function steps(method, pay, amount) {
   if (method === 'bkash') {
-    return `<ol class="pub-steps"><li>${t(BKASH[pay.bkash.kind])}</li><li>${t('pub.bkash.number', { number: esc(pay.bkash.number) })}</li>
+    return `<ol class="pub-steps"><li>${t('pub.bkash.payment')}</li><li>${t('pub.bkash.merchant_no', { number: esc(pay.bkash.number) })}</li>
       <li>${t('pub.amount', { amount })}</li><li>${t('pub.bkash.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
   }
   if (method === 'bank') {
@@ -105,7 +104,7 @@ async function eventPage(id) {
       <h2>${t('pub.register')}</h2>
       <label>${t('pub.name')}<input name="name" required maxlength="80" autocomplete="name"></label>
       <label>${t('pub.phone')}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
-      <label>${t('pub.email')}<input name="email" type="email" autocomplete="email"></label>
+      <label>${t('pub.email_required')}<input name="email" type="email" required autocomplete="email"></label>
       <label>${t('pub.seats')}<input name="seats" inputmode="numeric" value="1"></label>
       <label class="pub-hidden" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       ${methods.length ? `<fieldset><legend>${t('pub.how_pay')}</legend>${methods.map((m, i) => `<label class="pub-radio"><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}> ${t(METHOD[m])}</label>`).join('')}</fieldset>
@@ -131,9 +130,9 @@ async function eventPage(id) {
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
-        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, seats: Number(v.seats) || 1, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
+        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: Number(v.seats) || 1, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
         if (r.status !== 'saved') throw r.error;
-        form.outerHTML = `<section class="pub-done"><h2>${t('pub.thanks')}</h2><p>${t('pub.your_number', { number: esc(r.data.number) })}</p><p>${t(STATUS[r.data.status], { amount: r.data.amount })}</p></section>`;
+        form.outerHTML = `<section class="pub-done"><h2>${t('pub.thanks')}</h2><p>${t('pub.your_code', { code: esc(r.data.code) })}</p><p>${t(STATUS[r.data.status], { amount: r.data.amount })}</p></section>`;
       } catch (err) {
         const field = err && err.fields && Object.values(err.fields)[0];
         root.querySelector('.pub-error').textContent = t((field && ERRORS[field.code]) || 'pub.err.general', field ? field.params : {});

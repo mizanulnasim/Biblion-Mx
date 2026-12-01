@@ -1,6 +1,8 @@
 // Customers, membership cards and loyalty cards (rulebook 12). Managers and
 // shareholders only (customers.view, customers.manage), enforced here.
-//   A customer is kept once, by mobile in its 11-digit form 01XXXXXXXXX.
+//   A customer is kept once, by mobile in its 11-digit form 01XXXXXXXXX,
+//   which every customer has; an email another customer has is asked about
+//   ("same person?") before saving.
 //   A membership card keeps its paper number (one customer each), lasts
 //   members.valid_years and is renewed from its expiry date, or from the
 //   day of renewal once it has lapsed.
@@ -93,9 +95,12 @@ function save(ctx, input) {
   const { db } = ctx;
   const mobile = mobileOf(input.mobile);
   const fields = {};
-  if (input.mobile && !mobile) fields.mobile = { code: 'val.mobile', params: {} };
+  if (!mobile) fields.mobile = { code: 'val.mobile', params: {} };
   const same = mobile && db.all('Customers').find((c) => c.id !== input.id && c.mobile === mobile && c.status === 'active');
   if (same) fields.mobile = { code: 'val.mobile_taken', params: { name: same.name } };
+  const email = (input.email || '').toLowerCase();
+  const sameEmail = email && !input.different_person && db.all('Customers').find((c) => c.id !== input.id && c.status === 'active' && (c.email || '').toLowerCase() === email);
+  if (sameEmail && !same) fields.email = { code: 'val.email_taken', params: { name: sameEmail.name } };
   if (Object.keys(fields).length) throw fieldError(fields);
   const values = { name: input.name.trim(), mobile, email: input.email || '', note: input.note || '', status: input.status || 'active' };
   if (!input.id) return saved(db.insert('Customers', values).id);

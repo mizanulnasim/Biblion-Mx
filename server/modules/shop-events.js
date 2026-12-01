@@ -9,7 +9,13 @@
 //   at the shop: waits until paid at the counter;
 //   free events need no payment.
 // Each registration is tied to a customer by mobile (made if new), so the
-// participants list shows members and loyalty customers.
+// participants list shows members and loyalty customers, each once.
+// Once Biblion confirms a registration (payment verified, paid at the shop,
+// or a free event) the customer gets a short confirmation email.
+// The public pages show only events and how to pay: no customer, money or
+// staff details. A registration's reference is a random code (not a count
+// that would show how many registered), and a mobile already registered
+// gets the same answer as any other refusal, so numbers can't be checked.
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -20,7 +26,8 @@ import { record } from './money.js';
 import { mobileOf } from './customers.js';
 import { createTask } from './tasks.js';
 import { storeFile } from './files.js';
-import { bytesToBase64, fileBytes } from '../platform.js';
+import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
+import { dayText, text } from '../kernel/i18n.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -173,6 +180,42 @@ function customerFor(db, name, mobile, email) {
   return db.insert('Customers', { name, mobile, email: email || '', note: '', status: 'active' }).id;
 }
 
+// A short random reference for the customer (no 0/O or 1/I to mix up).
+function refCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const hex = uuid().replace(/-/g, '');
+  return Array.from({ length: 8 }, (_, i) => letters[parseInt(hex.slice(i * 4, i * 4 + 2), 16) % letters.length]).join('');
+}
+
+const METHOD = { bkash: 'mail.method.bkash', bank: 'mail.method.bank', shop: 'mail.method.shop' };
+
+// The confirmation email, short: the event, the places, what was paid, where.
+// Not sent without an address; a refused email doesn't undo anything.
+function confirmationEmail(db, r) {
+  if (!r.email) return;
+  const e = db.get('Shop_Events', r.event_id);
+  const lang = r.lang || 'en';
+  const shop = setting(db, 'shop.name');
+  const lines = [
+    text(lang, 'mail.greeting', { name: r.name }),
+    '',
+    text(lang, 'mail.event_confirmed', { title: e.title }),
+    text(lang, 'mail.event_when', { date: dayText(lang, e.date), start: e.start, end: e.end }),
+    e.venue ? text(lang, 'mail.event_where', { venue: e.venue }) : '',
+    text(lang, 'mail.event_places', { seats: r.seats, code: r.code }),
+    r.amount ? text(lang, 'mail.event_paid', { amount: r.amount, method: text(lang, METHOD[r.method]), txn: r.txn_id || '—' }) : text(lang, 'mail.event_free'),
+    text(lang, 'mail.event_contact', { shop, address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') }),
+    '',
+    text(lang, 'mail.footer', { shop }),
+  ].filter((x, i, all) => x !== '' || all[i - 1] !== '');
+  try {
+    sendMail(r.email, text(lang, 'mail.event_subject', { shop, title: e.title }), `${lines.join('\n')}\n`);
+    db.update('Event_Registrations', db.get('Event_Registrations', r.id), { emailed_at: db.nowIso });
+  } catch {
+    // Not sent (no quota left, a bad address): the registration stands.
+  }
+}
+
 // Checks and saves a registration (public or at the shop).
 function register(ctx, e, input, source) {
   const { db } = ctx;
@@ -187,13 +230,17 @@ function register(ctx, e, input, source) {
   const method = free ? 'free' : input.method;
   if (!free && !['bkash', 'bank', 'shop'].includes(method)) fields.method = { code: 'val.required', params: {} };
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
-  if (mobile && db.all('Event_Registrations').some((r) => r.event_id === e.id && r.phone === mobile && ACTIVE.has(r.status))) fields.phone = { code: 'val.already_registered', params: {} };
+  if (source === 'public' && !input.email) fields.email = { code: 'val.required', params: {} };
+  if (mobile && db.all('Event_Registrations').some((r) => r.event_id === e.id && r.phone === mobile && ACTIVE.has(r.status))) {
+    fields.phone = { code: source === 'public' ? 'val.cant_register' : 'val.already_registered', params: {} };
+  }
   if (Object.keys(fields).length) throw fieldError(fields);
   const row = db.insert('Event_Registrations', {
-    number: nextNumber(db.all('Event_Registrations'), 'REG'), event_id: e.id, customer_id: customerFor(db, input.name.trim(), mobile, input.email), name: input.name.trim(),
+    number: nextNumber(db.all('Event_Registrations'), 'REG'), code: refCode(), lang: input.lang || '', emailed_at: '', event_id: e.id, customer_id: customerFor(db, input.name.trim(), mobile, input.email), name: input.name.trim(),
     phone: mobile, email: input.email || '', seats, method, txn_id: input.txn_id || '', payer: input.payer || '', amount: free ? 0 : e.price * seats,
     status: free ? 'free' : method === 'shop' ? 'pay_at_shop' : 'pending', entry_id: '', verified_by: '', verified_at: '', source, note: input.note || '', cancel_reason: '',
   });
+  if (free) confirmationEmail(db, row);
   return row;
 }
 
@@ -218,6 +265,7 @@ function markPaid(ctx, { id, account_id: accountId }) {
     ...plain, kind: 'income', date: today(db), amount: r.amount, account_id: accountId, note: `Event ${e.number}: ${e.title} · ${r.name}`, ref: r.txn_id || r.number,
   }, {}, { checkDuplicates: false }).record_id;
   db.update('Event_Registrations', r, { status: 'paid', entry_id: entry, verified_by: ctx.user.id, verified_at: db.nowIso });
+  confirmationEmail(db, db.get('Event_Registrations', r.id));
   return saved(r.id, { entry_id: entry });
 }
 
@@ -287,7 +335,7 @@ function payment(db) {
   const bkash = setting(db, 'events.bkash_number');
   const bank = setting(db, 'events.bank_account_no');
   return {
-    bkash: bkash ? { number: bkash, kind: setting(db, 'events.bkash_kind') } : null,
+    bkash: bkash ? { number: bkash } : null,
     bank: bank ? {
       bank: setting(db, 'events.bank_name'), name: setting(db, 'events.bank_account_name'), number: bank, branch: setting(db, 'events.bank_branch'), routing: setting(db, 'events.bank_routing'),
     } : null,
@@ -327,7 +375,7 @@ function publicRegister(ctx, input) {
   const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === input.event_id) : null;
   if (!e) throw fieldError({ event_id: { code: 'val.event_closed', params: {} } });
   const row = register({ ...ctx, user: { id: 'PUBLIC' } }, e, input, 'public');
-  return saved(row.id, { number: row.number, status: row.status, amount: row.amount });
+  return saved(row.id, { code: row.code, status: row.status, amount: row.amount });
 }
 
 export const SHOP_EVENT_HANDLERS = {

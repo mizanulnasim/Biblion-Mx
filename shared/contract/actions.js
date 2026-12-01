@@ -672,6 +672,8 @@ export const ACTIONS = Object.freeze({
       method: { type: 'enum', values: ['bkash', 'bank', 'shop'] }, txn_id: { type: 'text', max: 40 }, payer: { type: 'text', max: 20 }, note: { type: 'text', max: 300 },
       // Left empty by people; a robot fills it.
       website: { type: 'text', max: 200 },
+      // The page's language, for the confirmation email.
+      lang: { type: 'enum', values: ['en', 'bn'] },
     },
   },
 
@@ -681,8 +683,10 @@ export const ACTIONS = Object.freeze({
   'customers.save': {
     write: true, perm: 'customers.manage', area: 'core',
     schema: {
-      id: { type: 'id' }, version: { type: 'int', min: 1 }, name: NAME, mobile: { type: 'text', max: 20 }, email: { type: 'email' },
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, name: NAME, mobile: { type: 'text', required: true, max: 20 }, email: { type: 'email' },
       note: { type: 'text', max: 300 }, status: { type: 'enum', values: ['active', 'inactive'] },
+      // Saved although another customer has this email (a family's shared address).
+      different_person: { type: 'bool' },
     },
   },
   // The list as a letterhead PDF and Excel, kept in Drive as sensitive.

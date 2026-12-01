@@ -57,5 +57,18 @@
   "val.free_same_day": "এই গ্রাহক আজ একটি ফ্রি পানীয় পেয়েছেন। আরেকটি লিখবেন?",
   "val.event_closed": "এই অনুষ্ঠানে নিবন্ধন হচ্ছে না।",
   "val.seats_left": "মাত্র {left}টি আসন বাকি।",
-  "val.already_registered": "এই মোবাইল দিয়ে এই অনুষ্ঠানে আগেই নিবন্ধন হয়েছে।"
+  "val.already_registered": "এই মোবাইল দিয়ে এই অনুষ্ঠানে আগেই নিবন্ধন হয়েছে।",
+  "mail.event_subject": "{shop}: {title}-এ আপনার আসন নিশ্চিত",
+  "mail.event_confirmed": "{title}-এ আপনার আসন নিশ্চিত হয়েছে।",
+  "mail.event_when": "কখন: {date}, {start}–{end}",
+  "mail.event_where": "কোথায়: {venue}",
+  "mail.event_places": "আসন: {seats} · রেফারেন্স: {code}",
+  "mail.event_paid": "পরিশোধ: {amount} টাকা, {method} (লেনদেন {txn})",
+  "mail.event_free": "এই অনুষ্ঠান বিনামূল্যে।",
+  "mail.event_contact": "{shop}, {address} · {phone}",
+  "mail.method.bkash": "বিকাশ",
+  "mail.method.bank": "ব্যাংক ট্রান্সফার",
+  "mail.method.shop": "দোকানে নগদ",
+  "val.cant_register": "এই নিবন্ধন নেওয়া যাচ্ছে না।",
+  "val.email_taken": "এই ইমেইল ইতিমধ্যে {name}-এর। অন্য কেউ হলে “অন্য ব্যক্তি” টিক দিন।"
 }

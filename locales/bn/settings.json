@@ -62,13 +62,10 @@
   "set.events.public_help": "আসন্ন অনুষ্ঠানের তালিকা ও প্রতিটির পেজ, লিংক থাকলে যে কেউ দেখতে পারবেন।",
   "set.events.max_seats": "একজন সর্বোচ্চ কয়টি আসন নিতে পারবেন",
   "set.events.bkash_number": "বিকাশ নম্বর",
-  "set.events.bkash_kind": "বিকাশ অ্যাকাউন্টের ধরন",
-  "set.events.bkash_personal": "পার্সোনাল (সেন্ড মানি)",
-  "set.events.bkash_merchant": "মার্চেন্ট (পেমেন্ট)",
-  "set.events.bkash_agent": "এজেন্ট (ক্যাশ ইন)",
   "set.events.bank_name": "ব্যাংক",
   "set.events.bank_account_name": "অ্যাকাউন্টের নাম",
   "set.events.bank_account_no": "অ্যাকাউন্ট নম্বর",
   "set.events.bank_branch": "শাখা",
-  "set.events.bank_routing": "রাউটিং নম্বর"
+  "set.events.bank_routing": "রাউটিং নম্বর",
+  "set.events.bkash_number_help": "বিবলিয়নের বিকাশ মার্চেন্ট নম্বর। গ্রাহক বিকাশ অ্যাপের পেমেন্ট অপশন দিয়ে টাকা দেবেন।"
 }

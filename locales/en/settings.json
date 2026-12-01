@@ -62,13 +62,10 @@
   "set.events.public_help": "A list of upcoming events and a page for each, open to anyone with the link.",
   "set.events.max_seats": "Places one person may take",
   "set.events.bkash_number": "bKash number",
-  "set.events.bkash_kind": "bKash account kind",
-  "set.events.bkash_personal": "Personal (Send money)",
-  "set.events.bkash_merchant": "Merchant (Payment)",
-  "set.events.bkash_agent": "Agent (Cash in)",
   "set.events.bank_name": "Bank",
   "set.events.bank_account_name": "Account name",
   "set.events.bank_account_no": "Account number",
   "set.events.bank_branch": "Branch",
-  "set.events.bank_routing": "Routing number"
+  "set.events.bank_routing": "Routing number",
+  "set.events.bkash_number_help": "Biblion's bKash merchant number. Customers pay with the Payment option in the bKash app."
 }

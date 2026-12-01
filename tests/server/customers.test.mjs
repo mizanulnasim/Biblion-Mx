@@ -14,6 +14,10 @@ test('a customer is kept once by mobile, in its 11-digit form; staff can\'t look
   assert.equal(s.call(s.manager, 'customers.get', { id: r.record_id }).data.mobile, '01711222333');
   assert.equal(s.call(s.manager, 'customers.save', { name: 'Someone', mobile: '01711222333' }).data.error.fields.mobile.code, 'val.mobile_taken');
   assert.equal(s.call(s.manager, 'customers.save', { name: 'Bad', mobile: '12345' }).data.error.fields.mobile.code, 'val.mobile');
+  // Every customer has a mobile; an email another customer has is asked about.
+  assert.equal(s.call(s.manager, 'customers.save', { name: 'No phone' }).data.error.fields.mobile.code, 'val.required');
+  assert.equal(s.call(s.manager, 'customers.save', { name: 'Rumi', mobile: '01911000009', email: 'NADIA@example.com' }).data.error.fields.email.code, 'val.email_taken');
+  assert.equal(s.call(s.manager, 'customers.save', { name: 'Rumi', mobile: '01911000009', email: 'nadia@example.com', different_person: true }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'customers.list', { q: '222333' }).data.items[0].name, 'Nadia');
   assert.equal(s.call(s.staff, 'customers.list', {}).error.code, 'FORBIDDEN');
 });
