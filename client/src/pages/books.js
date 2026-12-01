@@ -12,13 +12,9 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { forecastText } from './books-common.js';
+import { MOVE_KINDS, forecastText } from './books-common.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 
-const MOVE_KINDS = {
-  receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged',
-  lost: 'books.move.lost', found: 'books.move.found', fewer: 'books.move.fewer', customer_return: 'books.move.customer_return', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
-};
 
 function bookFields(publishers) {
   return [

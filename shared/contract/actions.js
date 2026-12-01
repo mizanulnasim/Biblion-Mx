@@ -470,6 +470,7 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.moves': { perm: 'books.view', schema: { book_id: { type: 'id', required: true } } },
+  'books.moves.all': { perm: 'books.view', schema: { ...PAGED, kind: { type: 'enum', values: ['receive', 'sale', 'damaged', 'lost', 'found', 'fewer', 'customer_return', 'returned', 'count', 'opening'] } } },
   // Who may cancel depends on the kind (a sale: books.sell), checked in the handler.
   'books.move.cancel': { write: true, perm: 'books.view', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'books.delivery.save': {

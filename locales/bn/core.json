@@ -174,5 +174,7 @@
   "signins.when": "সাইন ইন {since} · শেষ ব্যবহার {used}",
   "signins.end": "সাইন আউট",
   "signins.ended": "সেখানে সাইন আউট হয়েছে।",
-  "signins.theirs": "তিনি কোথায় সাইন ইন আছেন"
+  "signins.theirs": "তিনি কোথায় সাইন ইন আছেন",
+  "nav.stock_moves": "স্টকের পরিবর্তন",
+  "nav.stock_moves_hint": "প্রতিটি বিক্রি, ডেলিভারি, গণনা আর পরিবর্তন, খোঁজা যায়"
 }

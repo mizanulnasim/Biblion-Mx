@@ -234,5 +234,12 @@
   "books.check_read": "read as \"{read}\"",
   "books.check_isbn": "ISBN {isbn} (ours {ours})",
   "books.check_off": "{pct}% off, not the usual",
-  "val.lines_differ": "{count, plural, one {# title or ISBN} other {# titles or ISBNs}} read on the challan {count, plural, one {isn't} other {aren't}} the chosen title's: check, then tick that you have."
+  "val.lines_differ": "{count, plural, one {# title or ISBN} other {# titles or ISBNs}} read on the challan {count, plural, one {isn't} other {aren't}} the chosen title's: check, then tick that you have.",
+  "moves.search": "Search by title, reason, date or who",
+  "moves.any_kind": "Every kind",
+  "moves.title": "Title",
+  "moves.kind": "Kind",
+  "moves.amount": "Sold for",
+  "moves.by": "By",
+  "books.all_sales": "Every sale, searched →"
 }

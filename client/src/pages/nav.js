@@ -49,6 +49,7 @@ const NAV = Object.freeze([
   { path: '/books/order', group: 'books', title: 'order.new_title', hint: 'nav.order_hint', icon: 'book', perm: 'books.order' },
   { path: '/books/orders', group: 'books', title: 'nav.orders', hint: 'nav.orders_hint', icon: 'users', perm: 'books.orders' },
   { path: '/books/reqs', group: 'books', title: 'nav.requisitions', hint: 'nav.requisitions_hint', icon: 'truck', perm: 'books.requisition' },
+  { path: '/books/moves', group: 'books', title: 'nav.stock_moves', hint: 'nav.stock_moves_hint', icon: 'log', perm: 'books.view' },
   { path: '/books/stocktake', group: 'books', title: 'nav.stocktake', hint: 'nav.stocktake_hint', icon: 'log', perm: 'books.adjust' },
   { path: '/customers', group: 'books', title: 'nav.customers', hint: 'nav.customers_hint', icon: 'users', perm: 'customers.view' },
   { path: '/promotions', group: 'books', title: 'nav.promotions', hint: 'nav.promotions_hint', icon: 'mail', perm: 'customers.view' },

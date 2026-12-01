@@ -285,6 +285,23 @@ function moves(ctx, { book_id: bookId }) {
   return { items };
 }
 
+// Every stock movement (sales included), a page at a time, newest first;
+// searched by title, kind, reason, date and who; by kind (rulebook 20.4).
+function allMoves(ctx, query) {
+  const { db } = ctx;
+  const users = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
+  const titles = new Map(db.all('Books').map((b) => [b.id, b.title]));
+  const rows = db.all('Stock_Movements').filter((m) => !query.kind || m.kind === query.kind);
+  const result = page(rows, query, (m) => `${titles.get(m.book_id) || ''} ${m.kind} ${m.reason} ${m.date} ${users.get(m.entered_by) || ''} ${m.status}`, (m) => m.date);
+  return {
+    ...result,
+    items: result.items.map((m) => ({
+      id: m.id, date: m.date, book_id: m.book_id, title: titles.get(m.book_id) || '', kind: m.kind, qty: m.qty, sale_amount: m.sale_amount, reason: m.reason,
+      status: m.status, entered_by: users.get(m.entered_by) || '',
+    })),
+  };
+}
+
 function cancelMove(ctx, { id, reason }) {
   const { db } = ctx;
   const m = db.get('Stock_Movements', id);
@@ -742,6 +759,7 @@ export const BOOK_HANDLERS = {
   'books.list': list,
   'books.save': saveBook,
   'books.adjust': adjust,
+  'books.moves.all': allMoves,
   'books.moves': moves,
   'books.move.cancel': cancelMove,
   'books.delivery.save': saveDelivery,

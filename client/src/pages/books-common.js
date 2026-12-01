@@ -31,3 +31,9 @@ export function findBook(label, books, publishers) {
     || books.find((b) => b.title.toLowerCase() === lower)
     || books.find((b) => String(b.aliases || '').split(',').some((a) => a.trim().toLowerCase() === lower)) || null;
 }
+
+// What each kind of stock movement is called.
+export const MOVE_KINDS = {
+  receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged',
+  lost: 'books.move.lost', found: 'books.move.found', fewer: 'books.move.fewer', customer_return: 'books.move.customer_return', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
+};

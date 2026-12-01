@@ -81,9 +81,10 @@ export const bookSalesPage = {
           render(reasonSlot, html`<p class="notice notice-warn">${t('books.uploaded_day')}</p>
             ${fieldView({ name: 'reason', label: t('books.reason'), type: 'textarea', required: true })}`);
         }
-        render(slot, data.items.length ? html`
+        render(slot, html`${data.items.length ? html`
           <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
-          <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day')));
+          <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day'))}
+          <p><a href="#/books/moves?kind=sale">${t('books.all_sales')}</a></p>`);
       } catch (err) {
         render(slot, errorBox(errorText(err)));
       }

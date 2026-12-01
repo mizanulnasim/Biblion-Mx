@@ -53,3 +53,14 @@ test('earlier tasks: done, given by me, and teams\'', () => {
   assert.equal(s.call(s.owner, 'tasks.history', { ...P, which: 'given' }).data.total, 0);
   assert.equal(s.call(s.staff, 'tasks.history', { ...P, which: 'team' }).data.total, 0);
 });
+
+test('every stock change, sales included, paged, searched and by kind', () => {
+  const s = shop();
+  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Sheba Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }).data.record_id;
+  const book = s.call(s.owner, 'books.save', { title: 'Nodir Gaan', publisher_id: pub, printed_price: 400, status: 'active' }).data.record_id;
+  assert.equal(s.call(s.owner, 'books.adjust', { book_id: book, date: today(), kind: 'found', qty: 3, reason: 'Behind the shelf' }).data.status, 'saved');
+  const all = s.call(s.staff, 'books.moves.all', P).data;
+  assert.deepEqual(all.items.map((m) => [m.title, m.kind, m.qty]), [['Nodir Gaan', 'found', 3]]);
+  assert.equal(s.call(s.staff, 'books.moves.all', { ...P, q: 'shelf' }).data.total, 1);
+  assert.equal(s.call(s.staff, 'books.moves.all', { ...P, kind: 'sale' }).data.total, 0);
+});

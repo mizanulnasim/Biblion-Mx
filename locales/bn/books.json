@@ -234,5 +234,12 @@
   "books.check_read": "পড়া হয়েছে \"{read}\"",
   "books.check_isbn": "আইএসবিএন {isbn} (আমাদের {ours})",
   "books.check_off": "{pct}% ছাড়, সাধারণ নয়",
-  "val.lines_differ": "চালানে পড়া {count}টি নাম বা আইএসবিএন বাছা বইয়ের সাথে মেলে না: দেখে নিয়ে টিক দিন।"
+  "val.lines_differ": "চালানে পড়া {count}টি নাম বা আইএসবিএন বাছা বইয়ের সাথে মেলে না: দেখে নিয়ে টিক দিন।",
+  "moves.search": "বই, কারণ, তারিখ বা কে দিয়ে খুঁজুন",
+  "moves.any_kind": "সব ধরন",
+  "moves.title": "বই",
+  "moves.kind": "ধরন",
+  "moves.amount": "বিক্রি মূল্য",
+  "moves.by": "কে",
+  "books.all_sales": "সব বিক্রি, খুঁজে দেখুন →"
 }

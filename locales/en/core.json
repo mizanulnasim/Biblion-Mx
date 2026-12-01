@@ -174,5 +174,7 @@
   "signins.when": "Signed in {since} · last used {used}",
   "signins.end": "Sign out",
   "signins.ended": "Signed out there.",
-  "signins.theirs": "Where they're signed in"
+  "signins.theirs": "Where they're signed in",
+  "nav.stock_moves": "Stock changes",
+  "nav.stock_moves_hint": "Every sale, delivery, count and change, searched"
 }
