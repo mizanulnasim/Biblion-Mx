@@ -2,6 +2,7 @@
 // for this person, and one person's month.
 
 import { html, on, render } from '../ui/html.js';
+import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -13,7 +14,7 @@ import { onArea } from '../core/live.js';
 import { dateShort, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
-import { TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
+import { FIX_STATUS, TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
 
 function boardView(board) {
   const counts = {};
@@ -86,8 +87,29 @@ export const attendancePage = {
   path: '/attendance',
   title: 'nav.attendance',
   perm: 'attendance.view',
-  mount(el, { query }) {
+  mount(page, { query }) {
     let date = query.date || today();
+    // Every correction, paged and searched, below the day's board.
+    render(page, html`<div class="attendance-main"></div>
+      ${can('attendance.manage') ? html`<section class="panel"><h2 class="section-title">${t('hr.fixes_all')}</h2><div class="fixes-all"></div></section>` : ''}`);
+    const el = page.querySelector('.attendance-main');
+    const all = can('attendance.manage') ? mountList(page.querySelector('.fixes-all'), {
+      key: 'fixes-all',
+      action: 'attendance.fixes',
+      area: 'hr',
+      searchLabel: t('hr.fixes_search'),
+      empty: t('hr.fixes_none'),
+      emptySearch: t('list.no_match'),
+      filters: [{ name: 'status', label: t('leave.any_state'), options: Object.keys(FIX_STATUS).map((k) => ({ value: k, label: t(FIX_STATUS[k][0]) })) }],
+      columns: [
+        { label: t('money.field.date'), cell: (f) => dateShort(f.date, true), kind: 'nowrap' },
+        { label: t('users.name'), cell: (f) => f.staff_name },
+        { label: t('hr.fix_what'), cell: (f) => `${t(TYPE[f.type])} ${f.time || ''}` },
+        { label: t('hr.fix_reason'), cell: (f) => f.reason },
+        { label: t('users.status'), cell: (f) => chip(t(FIX_STATUS[f.status][0]), FIX_STATUS[f.status][1]) },
+      ],
+      onRow: (f) => { location.hash = `#/attendance/person?id=${f.staff_id}&month=${f.date.slice(0, 7)}`; },
+    }) : null;
     async function load() {
       try {
         const [board, checks] = await Promise.all([
@@ -118,6 +140,7 @@ export const attendancePage = {
       offClick();
       offArea();
       el.removeEventListener('change', onDate);
+      if (all) all.destroy();
     };
   },
 };

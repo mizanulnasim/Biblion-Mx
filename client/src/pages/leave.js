@@ -4,6 +4,7 @@
 // shareholders) adjusting a balance with a reason.
 
 import { html, on, render } from '../ui/html.js';
+import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -268,7 +269,8 @@ export const leavePage = {
   path: '/leave',
   title: 'nav.leave',
   perm: 'leave.approve|self.staff',
-  mount(el, { query }) {
+  mount(page, { query }) {
+    let el = page;
     let overview = null;
     async function load() {
       try {
@@ -296,11 +298,32 @@ export const leavePage = {
       history: (e, btn) => historyDialog(btn.dataset.id),
     });
     const offArea = onArea('hr', load);
-    render(el, html`<div aria-busy="true"></div>`);
+    // Every application, paged and searched (managers), below the rest.
+    render(page, html`<div class="leave-main"><div aria-busy="true"></div></div>
+      ${can('leave.approve') ? html`<section class="panel"><h2 class="section-title">${t('leave.all')}</h2><div class="leave-all"></div></section>` : ''}`);
+    el = page.querySelector('.leave-main');
+    const all = can('leave.approve') ? mountList(page.querySelector('.leave-all'), {
+      key: 'leave-all',
+      action: 'leave.list',
+      area: 'hr',
+      searchLabel: t('leave.search'),
+      empty: t('leave.none'),
+      emptySearch: t('list.no_match'),
+      filters: [{ name: 'status', label: t('leave.any_state'), options: Object.keys(STATUS).map((k) => ({ value: k, label: t(STATUS[k][0]) })) }],
+      columns: [
+        { label: t('leave.when'), cell: (l) => span(l), kind: 'nowrap' },
+        { label: t('users.name'), cell: (l) => l.staff_name },
+        { label: t('leave.kind'), cell: (l) => html`${kindName(l.kind)}${l.half ? ` · ${t(HALF[l.half])}` : ''}` },
+        { label: t('leave.days_col'), cell: (l) => days(l.days), kind: 'num' },
+        { label: t('users.status'), cell: (l) => chip(t(STATUS[l.status][0]), STATUS[l.status][1]) },
+      ],
+      onRow: (l) => historyDialog(l.staff_id),
+    }) : null;
     load();
     return () => {
       offClick();
       offArea();
+      if (all) all.destroy();
     };
   },
 };

@@ -8,6 +8,7 @@
 // checks and corrections. Nobody decides their own, and a manager's are
 // decided by a shareholder.
 
+import { page } from '../kernel/paging.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import {
@@ -181,6 +182,16 @@ function fixView(db, f) {
     id: f.id, staff_id: f.staff_id, date: f.date, type: f.type, time: f.time, reason: f.reason, status: f.status,
     decide_note: f.decide_note, replaces_at: replaced ? replaced.at : '', created_at: f.created_at,
   };
+}
+
+// Every correction asked for, a page at a time, newest first; searched by
+// person, date, kind, state and reason (rulebook 20.4).
+function fixes(ctx, query) {
+  const { db } = ctx;
+  const names = new Map(db.all('Staff').map((s) => [s.id, s.name]));
+  const rows = db.all('Attendance_Fixes').filter((f) => !query.status || f.status === query.status);
+  const result = page(rows, query, (f) => `${names.get(f.staff_id) || ''} ${f.date} ${f.type} ${f.status} ${f.reason}`, (f) => `${f.date} ${f.created_at}`);
+  return { ...result, items: result.items.map((f) => ({ ...fixView(db, f), staff_name: names.get(f.staff_id) || '' })) };
 }
 
 // One person's month of days with totals (also used by payroll).
@@ -382,6 +393,7 @@ function devicePunch(ctx, input) {
 }
 
 export const ATTENDANCE_HANDLERS = {
+  'attendance.fixes': fixes,
   'attendance.punch': (ctx, input) => recordPunch(ctx, ownStaff(ctx), input, 'phone', ''),
   'attendance.today': today,
   'attendance.mine': (ctx, input) => attendanceMonth(ctx.db, ownStaff(ctx), input),

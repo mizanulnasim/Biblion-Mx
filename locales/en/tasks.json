@@ -160,5 +160,11 @@
   "set.org.open_days": "Days the shop is open",
   "tasks.link.utility": "Enter the utility bill",
   "tasks.link.delivery": "Receive the delivery",
-  "tasks.skip_off": "not a working day for them"
+  "tasks.skip_off": "not a working day for them",
+  "tasks.history": "Earlier tasks",
+  "tasks.history.done": "Done",
+  "tasks.history.given": "Given by me",
+  "tasks.history.team": "Teams",
+  "tasks.search": "Search by title, person, team or date",
+  "tasks.none_history": "None yet."
 }

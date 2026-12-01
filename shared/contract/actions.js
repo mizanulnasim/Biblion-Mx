@@ -1033,6 +1033,7 @@ export const ACTIONS = Object.freeze({
   'checks.view': { perm: 'acc.view_all' },
   'checks.run': { write: true, replay: false, perm: 'acc.view_all', area: 'core' },
   'attendance.checks': { perm: 'attendance.manage' },
+  'attendance.fixes': { perm: 'attendance.manage', schema: { ...PAGED, status: { type: 'enum', values: ['waiting', 'approved', 'declined', 'withdrawn'] } } },
   'attendance.fix': {
     write: true, area: 'hr',
     schema: {
@@ -1154,6 +1155,7 @@ export const ACTIONS = Object.freeze({
   'leave.decide': { write: true, perm: 'leave.approve', area: 'hr', schema: DECISION },
   'leave.cancel': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
   'leave.overview': { perm: 'leave.approve' },
+  'leave.list': { perm: 'leave.approve', schema: { ...PAGED, status: { type: 'enum', values: ['waiting', 'approved', 'declined', 'cancelled'] } } },
   'leave.adjust': {
     write: true, perm: 'leave.adjust', area: 'hr',
     schema: { staff_id: { type: 'id', required: true }, days: { type: 'number', required: true, min: -365, max: 365 }, reason: { type: 'text', required: true, max: 200 } },
@@ -1215,6 +1217,7 @@ export const ACTIONS = Object.freeze({
   // ---- Tasks ----
   'tasks.mine': { cache: true },
   'tasks.list': { perm: 'tasks.view_all', schema: { date: { type: 'date' }, staff_id: { type: 'id' } } },
+  'tasks.history': { schema: { ...PAGED, which: { type: 'enum', required: true, values: ['done', 'given', 'team'] } } },
   'tasks.create': {
     write: true, perm: 'tasks.create', area: 'hr',
     schema: { ...TASK_FIELDS, due_date: { type: 'date', required: true } },

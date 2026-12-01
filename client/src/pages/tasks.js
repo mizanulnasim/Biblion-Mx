@@ -4,6 +4,7 @@
 // it is kept on the phone and sent when online.
 
 import { html, on, render } from '../ui/html.js';
+import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -26,6 +27,7 @@ const STATUS = {
   not_done: ['tasks.status.not_done', 'danger'],
   skipped: ['tasks.status.skipped', 'muted'],
 };
+const HISTORY = { done: 'tasks.history.done', given: 'tasks.history.given', team: 'tasks.history.team' };
 // "Anyone who is a …", for a task given to a role.
 const ROLE_ANYONE = { owner: 'tasks.anyone_owner', manager: 'tasks.anyone_manager', staff: 'tasks.anyone_staff' };
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
@@ -378,10 +380,45 @@ export const tasksPage = {
   path: '/tasks',
   title: 'nav.tasks',
   perm: 'tasks.view_all|self.staff',
-  mount(el, { query }) {
+  mount(page, { query }) {
     let date = query.date || today();
     let mine = null;
     let all = null;
+    // Earlier tasks, paged and searched: done, given by me, and teams'.
+    let which = 'done';
+    let history = null;
+    const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
+    render(page, html`<div class="tasks-main"></div>
+      <section class="panel"><h2 class="section-title">${t('tasks.history')}</h2><div class="tab-slot">${bar()}</div><div class="history-slot"></div></section>`);
+    const el = page.querySelector('.tasks-main');
+    const mountHistory = () => {
+      if (history) history.destroy();
+      history = mountList(page.querySelector('.history-slot'), {
+        key: `tasks-${which}`,
+        action: 'tasks.history',
+        area: 'hr',
+        fixed: { which },
+        searchLabel: t('tasks.search'),
+        empty: t('tasks.none_history'),
+        emptySearch: t('list.no_match'),
+        columns: [
+          { label: t('money.field.date'), cell: (x) => shortDate(x.due_date), kind: 'nowrap' },
+          { label: t('tasks.title'), cell: (x) => x.title },
+          { label: t('users.name'), cell: (x) => x.staff_name || x.team || '' },
+          { label: t('users.status'), cell: (x) => (STATUS[x.status] ? chip(t(STATUS[x.status][0]), STATUS[x.status][1]) : '') },
+        ],
+        onRow: (x) => openTask(x, { onDone: () => history.reload() }),
+      });
+    };
+    mountHistory();
+    const onTab = (e) => {
+      const btn = e.target.closest('[data-which]');
+      if (!btn) return;
+      which = btn.dataset.which;
+      render(page.querySelector('.tab-slot'), bar());
+      mountHistory();
+    };
+    page.querySelector('.tab-slot').addEventListener('click', onTab);
     async function load() {
       try {
         const [m, a] = await Promise.all([
@@ -433,6 +470,7 @@ export const tasksPage = {
       offClick();
       offArea();
       el.removeEventListener('change', onDate);
+      history.destroy();
     };
   },
 };

@@ -26,7 +26,7 @@ const STATE = {
   holiday: ['hr.state.holiday', 'muted'],
 };
 const PUNCH_STATUS = { ok: '', check: ['hr.punch.check', 'warn'], rejected: ['hr.punch.rejected', 'danger'], replaced: ['hr.punch.replaced', 'muted'] };
-const FIX_STATUS = { waiting: ['hr.fix.waiting', 'warn'], approved: ['hr.fix.approved', 'ok'], declined: ['hr.fix.declined', 'danger'], withdrawn: ['hr.fix.withdrawn', 'muted'] };
+export const FIX_STATUS = { waiting: ['hr.fix.waiting', 'warn'], approved: ['hr.fix.approved', 'ok'], declined: ['hr.fix.declined', 'danger'], withdrawn: ['hr.fix.withdrawn', 'muted'] };
 const FLAG = { outside: 'hr.flag.outside', no_location: 'hr.flag.no_location', offline: 'hr.flag.offline', skew: 'hr.flag.skew', hours: 'hr.flag.hours', break_out: 'hr.flag.break_out' };
 const SOURCE = { phone: 'hr.source.phone', device: 'hr.source.device', fix: 'hr.source.fix' };
 export const TYPE = { in: 'hr.type.in', break: 'hr.type.break', back: 'hr.type.back', out: 'hr.type.out' };

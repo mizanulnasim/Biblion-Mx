@@ -25,6 +25,7 @@ import { tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { leaveType, leaveTypes } from './leave-types.js';
 import { alreadyDecided } from '../kernel/decided.js';
+import { page } from '../kernel/paging.js';
 import { placeStored, storeFile } from './files.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
@@ -275,6 +276,17 @@ function overview(ctx) {
   };
 }
 
+// Every leave application, a page at a time, newest first; searched by
+// person, kind, dates, state and reason (rulebook 20.4).
+function list(ctx, query) {
+  const { db } = ctx;
+  const n = names(db);
+  const kinds = new Map(leaveTypes(db).map((k) => [k.id, `${k.name} ${k.name_bn || ''}`]));
+  const rows = db.all('Leaves').filter((l) => !query.status || l.status === query.status);
+  const result = page(rows, query, (l) => `${n.get(l.staff_id) || ''} ${kinds.get(l.kind) || l.kind} ${l.from} ${l.to} ${l.status} ${l.reason}`, (l) => l.from);
+  return { ...result, items: result.items.map((l) => leaveView(l, n)) };
+}
+
 export function leaveWaiting(ctx) {
   if (!ctx.can('leave.approve')) return [];
   return ctx.db.all('Leaves').filter((l) => l.status === 'waiting' && mayDecideFor(ctx, ctx.db.get('Staff', l.staff_id), 'leave.approve'));
@@ -310,6 +322,7 @@ function saveType(ctx, input) {
 }
 
 export const LEAVE_HANDLERS = {
+  'leave.list': list,
   'leave.mine': mine,
   'leave.preview': preview,
   'leave.apply': apply,

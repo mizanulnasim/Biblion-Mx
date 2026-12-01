@@ -26,6 +26,7 @@ import { storeFile } from './files.js';
 import { alertOwners, notify, tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { alreadyDecided } from '../kernel/decided.js';
+import { page } from '../kernel/paging.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 const today = (db) => dhakaDate(db.now.getTime());
@@ -287,6 +288,25 @@ function list(ctx, input) {
     to_check: ctx.can('tasks.verify') ? toCheck(ctx).map((t) => taskView(db, t, n)) : [],
     ...pickLists(db),
   };
+}
+
+// Tasks a page at a time, newest first, searched (rulebook 20.4): which =
+// done (finished; one's own unless one sees everyone's), given (by me) or
+// team (given to a team: one's own teams unless one sees everyone's).
+function history(ctx, query) {
+  const { db } = ctx;
+  const n = names(db);
+  const all = ctx.can('tasks.view_all');
+  const me = staffOfUser(db, ctx.user.id);
+  const mine = (t) => (me && t.staff_id === me.id) || t.user_id === ctx.user.id;
+  const myTeams = new Set(db.all('Teams').filter((x) => me && (x.member_ids || []).includes(me.id)).map((x) => x.id));
+  const keep = {
+    done: (t) => t.status !== 'open' && (all || mine(t)),
+    given: (t) => t.created_by === ctx.user.id,
+    team: (t) => t.team_id && (all || myTeams.has(t.team_id)),
+  }[query.which];
+  const result = page(db.all('Tasks').filter(keep), query, (t) => `${t.title} ${n.get(t.staff_id) || n.get(t.user_id) || ''} ${teamName(db, t)} ${t.due_date} ${t.status}`, (t) => `${t.due_date} ${t.due_time || ''}`);
+  return { ...result, items: result.items.map((t) => taskView(db, t, n)) };
 }
 
 function checkLink(link) {
@@ -720,6 +740,7 @@ export function tasksToCheck(ctx) {
 }
 
 export const TASK_HANDLERS = {
+  'tasks.history': history,
   'tasks.mine': mine,
   'tasks.list': list,
   'tasks.create': createTask,

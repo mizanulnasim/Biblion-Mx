@@ -160,5 +160,11 @@
   "set.org.open_days": "দোকান খোলা থাকার দিন",
   "tasks.link.utility": "ইউটিলিটি বিল লিখুন",
   "tasks.link.delivery": "ডেলিভারি গ্রহণ করুন",
-  "tasks.skip_off": "তাঁর কাজের দিন নয়"
+  "tasks.skip_off": "তাঁর কাজের দিন নয়",
+  "tasks.history": "আগের কাজ",
+  "tasks.history.done": "শেষ হয়েছে",
+  "tasks.history.given": "আমার দেওয়া",
+  "tasks.history.team": "দল",
+  "tasks.search": "শিরোনাম, ব্যক্তি, দল বা তারিখ দিয়ে খুঁজুন",
+  "tasks.none_history": "এখনো নেই।"
 }

@@ -569,5 +569,14 @@
   "hr.staff_file": "Staff file",
   "hr.print_file": "Print the staff file",
   "hr.file_pdfs": "Kept as PDF, to print separately: {names}.",
-  "leave.opening_reason": "Opening balance from the earlier HR records"
+  "leave.opening_reason": "Opening balance from the earlier HR records",
+  "leave.all": "All leave applications",
+  "leave.search": "Search by name, kind, date or reason",
+  "leave.any_state": "Any state",
+  "leave.when": "Dates",
+  "leave.days_col": "Days",
+  "hr.fixes_all": "All attendance corrections",
+  "hr.fixes_search": "Search by name, date or reason",
+  "hr.fixes_none": "No corrections yet.",
+  "hr.fix_what": "Punch"
 }
