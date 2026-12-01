@@ -1,0 +1,84 @@
+/* The public events pages (events.html), in Biblion's own look (its cards
+   and posters), whatever the device's theme. Only these pages load it, and
+   the staff app doesn't load it. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body.bn { font-family: var(--font-bn); }
+/* The public events pages. */
+.pub-page { background: var(--brand-paper); color: var(--brand-ink); color-scheme: light; font-family: var(--font-card); }
+.pub-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); max-width: 760px; margin: 0 auto; }
+.pub-brand { display: flex; align-items: center; gap: var(--space-3); color: var(--brand-ink); text-decoration: none; font: 1.4rem var(--font-label); }
+.pub-logo { height: 44px; }
+.pub-lang { font: 0.85rem var(--font-bn); color: var(--brand-ink); background: var(--brand-paper); border: 2px solid var(--brand-ink); border-radius: 999px; padding: var(--space-1) var(--space-3); cursor: pointer; }
+.pub-main { max-width: 760px; margin: 0 auto; padding: 0 var(--space-4) var(--space-4); position: relative; overflow: hidden; }
+.pub-label { font-family: var(--font-label); }
+.pub-brush { font-family: var(--font-brush); font-weight: 400; text-transform: uppercase; line-height: 1; }
+.pub-leaves { position: absolute; pointer-events: none; z-index: 0; }
+.pub-main > :not(.pub-leaves) { position: relative; z-index: 1; }
+.pub-intro h1 { font-size: 2.8rem; margin: var(--space-2) 0; }
+.pub-intro p { margin: 0 0 var(--space-2); color: var(--brand-muted); }
+.pub-list { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: var(--space-4); }
+.pub-card { display: flex; border: 3px solid var(--brand-ink); border-radius: 18px; overflow: hidden; background: var(--brand-paper); color: var(--brand-ink); text-decoration: none; }
+.pub-card-body { flex: 1; min-width: 0; }
+.pub-card-text { padding: var(--space-2) var(--space-3) var(--space-3); }
+.pub-card-photo { width: 100%; height: 110px; object-fit: cover; display: block; }
+.pub-stub { flex: none; width: 92px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: var(--space-3) var(--space-1); border-right: 2.5px dotted var(--brand-ink); }
+.pub-stub-mon { font: 1.15rem var(--font-label); color: var(--brand-sage); }
+.pub-stub-day { font: 3.1rem/0.9 var(--font-brush); }
+.pub-stub-wd { font: 0.95rem var(--font-label); }
+.pub-type { font: 1.25rem/1 var(--font-brush); color: var(--brand-sage); }
+.pub-card-title { font-size: 1.65rem; margin: 2px 0 0; }
+.pub-meta { font-size: 0.85rem; margin-top: var(--space-1); }
+.pub-flag { font: 0.9rem var(--font-label); color: var(--brand-sage); }
+.pub-flag.out { color: var(--brand-ink); text-decoration: line-through; }
+.pub-hero { position: relative; margin: 0 calc(-1 * var(--space-4)); min-height: 120px; display: flex; align-items: flex-end; }
+.pub-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pub-hero.has-photo { min-height: 280px; }
+.pub-hero.has-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, var(--brand-shade)); }
+.pub-hero-text { position: relative; z-index: 1; padding: var(--space-4) var(--space-5) 44px; }
+.pub-hero.has-photo .pub-hero-text { color: var(--brand-paper); }
+.pub-hero.has-photo .pub-type { color: var(--brand-mist); }
+.pub-hero h1 { font-size: 3rem; margin: 2px 0 0; }
+.pub-ticket { position: relative; z-index: 2; display: flex; margin: -28px 0 0; background: var(--brand-paper); border: 3px solid var(--brand-ink); border-radius: 18px; }
+.pub-ticket dl { margin: 0; padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: center; }
+.pub-ticket dt, .pub-done dt, .pub-bank dt { font: 1.05rem var(--font-label); }
+.pub-ticket dd { margin: 0; font-size: 0.95rem; }
+.pub-ticket .pub-flag { grid-column: 1 / -1; }
+.pub-desc { margin: var(--space-4) var(--space-2) 0; line-height: 1.55; }
+.pub-back { display: inline-block; margin: var(--space-3) var(--space-2) 0; color: var(--brand-ink); }
+.pub-form, .pub-done { margin-top: var(--space-4); padding: var(--space-5); border-radius: 18px; background: var(--brand-cream); }
+.pub-form h2, .pub-done h2 { font-size: 2.4rem; margin: 0 0 var(--space-2); }
+.pub-form label, .pub-form legend { display: block; margin-top: var(--space-4); font: 1.05rem var(--font-label); letter-spacing: 0.03em; }
+.pub-form label, .pub-form legend, .pub-brand, .pub-flag, .pub-stub-mon, .pub-stub-wd, .pub-ticket dt, .pub-done dt, .pub-bank dt, .pub-ref small, .pub-foot, .pub-submit, .pub-meta .pub-label { text-transform: uppercase; }
+.pub-form input:not([type="radio"]) { display: block; width: 100%; margin-top: var(--space-1); padding: var(--space-3); font: 1rem var(--font-card); color: var(--brand-ink); background: var(--brand-paper); border: 2px solid var(--brand-ink); border-radius: 12px; }
+.pub-form input:focus-visible, .pub-pay label:has(input:focus-visible) { outline: none; border-color: var(--brand-sage); box-shadow: 0 0 0 3px var(--brand-mist); }
+.pub-form fieldset { border: 0; padding: 0; margin: var(--space-4) 0 0; }
+.pub-hint { display: block; font: 0.8rem var(--font-card); color: var(--brand-muted); margin-top: 2px; letter-spacing: 0; text-transform: none; }
+.pub-count { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-1); }
+.pub-count input:not([type="radio"]) { width: 4.5rem; text-align: center; margin: 0; font-weight: 600; }
+.pub-step { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--brand-ink); background: var(--brand-paper); color: var(--brand-ink); font-size: 1.3rem; cursor: pointer; }
+.pub-pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-2); margin: var(--space-1) 0; }
+.pub-pay label { margin: 0; position: relative; border: 2px solid var(--brand-ink); border-radius: 12px; padding: var(--space-2) var(--space-3); background: var(--brand-paper); cursor: pointer; line-height: 1.15; }
+.pub-pay input { position: absolute; opacity: 0; }
+.pub-pay label:has(input:checked) { background: var(--brand-sage); border-color: var(--brand-sage); color: var(--brand-paper); }
+.pub-pay label:has(input:checked) .pub-hint { color: var(--brand-paper); }
+.pub-steps-box { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px dotted var(--brand-sage); border-radius: 12px; background: var(--brand-paper); font-size: 0.9rem; line-height: 1.55; }
+.pub-steps { margin: 0; padding-left: var(--space-4); }
+.pub-bank { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-3); margin: 0 0 var(--space-2); }
+.pub-bank dd { margin: 0; font-weight: 600; }
+.pub-submit { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding: var(--space-3) var(--space-4); font: 1.35rem var(--font-label); letter-spacing: 0.03em; color: var(--brand-paper); background: var(--brand-ink); border: 0; border-radius: 14px; cursor: pointer; }
+.pub-submit:disabled { opacity: 0.6; }
+.pub-card:focus-visible, .pub-submit:focus-visible { outline: 3px solid var(--brand-sage); outline-offset: 3px; }
+.pub-hidden { position: absolute; left: -9999px; }
+.pub-error { color: var(--danger); margin: var(--space-3) 0 0; }
+.pub-error:empty { display: none; }
+.pub-done { text-align: center; border: 3px solid var(--brand-ink); background: var(--brand-paper); }
+.pub-ref { display: inline-block; margin: var(--space-4) 0 0; padding: var(--space-2) var(--space-5); border: 2.5px dotted var(--brand-ink); border-radius: 12px; }
+.pub-ref small { display: block; font: 1rem var(--font-label); }
+.pub-ref b { font: 600 1.6rem var(--font-card); letter-spacing: 0.08em; }
+.pub-done dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); text-align: left; margin: var(--space-4) 0 0; }
+.pub-done dd { margin: 0; border-bottom: 2px dotted var(--brand-ink); padding-bottom: 2px; }
+.pub-note { color: var(--brand-sage); margin: var(--space-3) 0 0; }
+.pub-foot { text-wrap: balance; text-align: center; font: 0.9rem/1.35 var(--font-label); padding: var(--space-5) var(--space-4) var(--space-6); }
+.pub-foot img { display: block; height: 52px; margin: 0 auto var(--space-2); }

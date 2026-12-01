@@ -109,7 +109,9 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
       module: path.relative(ROOT, d.file).split(path.sep).join('/'), chunk: chunkFile.get(d.file) || '',
     }));
     const client = { modules: [...app.core.modules, ...app.chunks.flatMap((c) => c.modules)] };
-    const css = emit('app', 'css', `${read('client/styles/tokens.css')}\n${read('client/styles/app.css')}`);
+    const fonts = `${read('client/styles/tokens.css')}\n${read('client/styles/fonts.css')}`;
+    const css = emit('app', 'css', `${fonts}\n${read('client/styles/app.css')}`);
+    const pubCss = emit('public', 'css', `${fonts}\n${read('client/styles/public.css')}`);
     const server = bundle('server/main.js', 'gas');
 
     // Messages only one page's code uses (not the start-up script, the
@@ -154,7 +156,7 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
       .replace('{{BUILD_JSON}}', JSON.stringify(buildInfo)));
     fs.writeFileSync(path.join(web, 'events.html'), read('client/events.html')
       .replace('{{THEME_COLOR}}', BRAND_ACCENT)
-      .replace('{{CSS}}', css)
+      .replace('{{CSS}}', pubCss)
       .replace('{{JS}}', pubJs)
       .replace('{{STRINGS}}', JSON.stringify(pubStrings).replace(/</g, '\\u003c')));
     fs.writeFileSync(path.join(web, 'config.js'), `window.BIBLION_CONFIG = ${JSON.stringify({ API_URL: apiUrl })};\n`);

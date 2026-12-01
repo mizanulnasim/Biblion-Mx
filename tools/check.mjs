@@ -92,13 +92,17 @@ function checkCode(files) {
     const withoutIds = code.replace(/#\/[\w/-]*/g, '').replace(/['"`]#[a-z][\w-]*['"`]/g, '');
     if (COLOUR.test(withoutIds.replace(/&#\d+;/g, ''))) problems.push(`Colour value in ${name} (use a token from tokens.css)`);
   }
-  if (COLOUR.test(read('client/styles/app.css'))) problems.push('Colour value in client/styles/app.css (use a token from tokens.css)');
+  for (const sheet of ['app.css', 'public.css', 'fonts.css']) {
+    if (COLOUR.test(read(`client/styles/${sheet}`))) problems.push(`Colour value in client/styles/${sheet} (use a token from tokens.css)`);
+  }
   // One class, one top-level rule: two pages giving the same class name
   // different looks would style each other.
-  const seen = new Set();
-  for (const m of read('client/styles/app.css').matchAll(/^(\.[\w-]+) \{/gm)) {
-    if (seen.has(m[1])) problems.push(`Style rule ${m[1]} written twice in client/styles/app.css`);
-    seen.add(m[1]);
+  for (const sheet of ['app.css', 'public.css']) {
+    const seen = new Set();
+    for (const m of read(`client/styles/${sheet}`).matchAll(/^(\.[\w-]+) \{/gm)) {
+      if (seen.has(m[1])) problems.push(`Style rule ${m[1]} written twice in client/styles/${sheet}`);
+      seen.add(m[1]);
+    }
   }
 }
 

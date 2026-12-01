@@ -364,17 +364,20 @@ function payment(db) {
   };
 }
 
+// The shop's public contact details, for the pages' foot.
+const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email') });
+
 function publicEvents(ctx) {
   const { db } = ctx;
   if (!setting(db, 'events.public')) return { open: false, items: [] };
-  return { open: true, shop: setting(db, 'shop.name'), items: listed(db).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1)).map((e) => publicView(db, e)) };
+  return { open: true, shop: shopContact(db), items: listed(db).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1)).map((e) => publicView(db, e)) };
 }
 
 function publicEvent(ctx, { id }) {
   const { db } = ctx;
   const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
   if (!e) throw new AppError('NOT_FOUND');
-  return { event: publicView(db, e), pay: payment(db), shop: setting(db, 'shop.name') };
+  return { event: publicView(db, e), pay: payment(db), shop: shopContact(db) };
 }
 
 function publicPhoto(ctx, { id }) {
