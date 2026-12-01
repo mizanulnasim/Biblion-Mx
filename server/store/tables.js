@@ -194,6 +194,8 @@ export const TABLES = Object.freeze({
       'status', 'cancel_reason', 'cancelled_by', 'cancelled_at', 'entered_by',
       // A sale entered for a day already settled (paid) or ordered (requisition sent).
       'late',
+      // A sale's discount to the customer (sale_amount is after it).
+      'discount:n',
     ],
   },
   // A requisition to a publisher. lines: [{key, book_id, title, qty,

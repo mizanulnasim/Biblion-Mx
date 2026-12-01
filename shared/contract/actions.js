@@ -471,9 +471,11 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'books.sell', offline: true, area: 'books',
     schema: {
       date: { type: 'date', required: true },
-      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true } } },
+      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true } } },
     },
   },
+  // Copies sold with none in stock, added as opening stock (at the publisher's cost).
+  'books.sales.opening': { write: true, perm: 'books.adjust', area: 'books', schema: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, date: { type: 'date', required: true } } },
   'books.sales.day': { perm: 'books.view', schema: { date: { type: 'date', required: true } } },
 
   // Requisitions to publishers.

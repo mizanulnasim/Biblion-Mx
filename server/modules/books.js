@@ -340,16 +340,33 @@ function saveSales(ctx, input) {
   for (const l of input.lines) {
     const reason = lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
-    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, ref_type: 'sales', ref_id: batch, late: reason });
+    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason });
   }
-  return saved(batch, { lines: input.lines.length, late });
+  // Titles sold with fewer copies in stock than that: offered as opening stock.
+  const stock = onHandMap(db);
+  const noStock = [...new Set(input.lines.map((l) => l.book_id))].filter((id) => (stock.get(id) || 0) < 0)
+    .map((id) => ({ book_id: id, title: db.get('Books', id).title, short: -stock.get(id) }));
+  return saved(batch, { lines: input.lines.length, late, no_stock: noStock });
+}
+
+// Copies sold with none recorded in stock, added as opening stock on the
+// day of the sale, at the publisher's cost rule.
+function addOpening(ctx, { book_id: bookId, qty, date }) {
+  const { db } = ctx;
+  const book = db.get('Books', bookId);
+  if (!book) throw fieldError({ book_id: { code: 'val.not_found', params: {} } });
+  assertDayOpen(ctx, date, 'date');
+  const publisher = db.get('Suppliers', book.publisher_id);
+  db.setReason('Sold with no stock recorded');
+  const row = move(ctx, { date, book_id: book.id, kind: 'opening', qty, unit_cost: supplierCostRule(publisher)(book.printed_price), ref_type: 'sales', ref_id: '', reason: 'Sold with no stock recorded' });
+  return saved(row.id);
 }
 
 function salesDay(ctx, { date }) {
   const { db } = ctx;
   const books = new Map(db.all('Books').map((b) => [b.id, b.title]));
   const items = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && m.date === date && m.status === 'active')
-    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, late: m.late || '' }));
+    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, discount: m.discount || 0, late: m.late || '' }));
   return { date, items, total: round(items.reduce((s, m) => s + m.amount, 0)) };
 }
 
@@ -364,5 +381,6 @@ export const BOOK_HANDLERS = {
   'books.deliveries': deliveries,
   'books.delivery.get': getDelivery,
   'books.sales.save': saveSales,
+  'books.sales.opening': addOpening,
   'books.sales.day': salesDay,
 };

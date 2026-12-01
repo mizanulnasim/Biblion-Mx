@@ -4,10 +4,11 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText } from '../ui/form.js';
+import { bindForm, errorText, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
+import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { bookList, findBook } from './books-common.js';
@@ -16,7 +17,7 @@ import { bookList, findBook } from './books-common.js';
 const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered' };
 
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
-const emptyLine = () => ({ book: '', qty: '1', amount: '' });
+const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '' });
 
 function lineRow(l, i) {
   const id = (f) => `f-lines.${i}.${f}`;
@@ -25,6 +26,8 @@ function lineRow(l, i) {
       <input id="${id('book')}" name="lines.${i}.book" list="book-titles" value="${l.book}" autocomplete="off"></div>
     <div class="field"><label for="${id('qty')}">${t('books.copies')}</label>
       <input id="${id('qty')}" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}" aria-describedby="${id('qty')}-err"><p class="field-error" id="${id('qty')}-err"></p></div>
+    <div class="field"><label for="${id('discount')}">${t('books.discount')}</label>
+      <input id="${id('discount')}" name="lines.${i}.discount" inputmode="decimal" value="${l.discount}"></div>
     <div class="field"><label for="${id('amount')}">${t('books.amount')}</label>
       <input id="${id('amount')}" name="lines.${i}.amount" inputmode="decimal" value="${l.amount}" aria-describedby="${id('amount')}-err"><p class="field-error" id="${id('amount')}-err"></p></div>
     <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
@@ -65,8 +68,17 @@ export const bookSalesPage = {
       }
     }
 
+    // Titles sold with no stock recorded: offered as opening stock.
+    function noStock(list) {
+      if (!list || !list.length) return;
+      render(el.querySelector('.no-stock'), html`<div class="notice notice-warn"><span>${t('books.no_stock')}</span>
+        <ul>${list.map((x) => html`<li>${t('books.no_stock_line', { title: x.title, count: x.short })}
+          ${can('books.adjust') ? html` <button type="button" class="btn btn-small" data-act="add-opening" data-id="${x.book_id}" data-qty="${x.short}">${t('books.add_opening')}</button>` : ''}</li>`)}</ul></div>`);
+    }
+
     function draw() {
       render(el, html`
+        <div class="no-stock"></div>
         ${bookList(boot.books, boot.publishers)}
         <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label></div>
         <form class="form panel" novalidate>
@@ -92,16 +104,23 @@ export const bookSalesPage = {
       // A title or a change of copies fills the amount from the selling price.
       form.addEventListener('change', (e) => {
         lines = collect(form);
-        const m = /^lines\.(\d+)\.(book|qty)$/.exec(e.target.name || '');
+        const m = /^lines\.(\d+)\.(book|qty|discount)$/.exec(e.target.name || '');
         if (m) {
           const line = lines[Number(m[1])];
           const book = findBook(line.book, boot.books, boot.publishers);
           if (book) {
-            line.amount = String(book.price * (num(line.qty) || 1));
+            // The selling price for the copies, less the customer's discount.
+            line.amount = String(Math.max(0, book.price * (num(line.qty) || 1) - num(line.discount)));
             form.elements[`lines.${m[1]}.amount`].value = line.amount;
           }
         }
         total();
+      });
+      on(el.querySelector('.no-stock'), 'click', {
+        'add-opening': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+          const reply = await write('books.sales.opening', { book_id: btn.dataset.id, qty: Number(btn.dataset.qty), date });
+          if (reply.status === 'saved') btn.closest('li').replaceChildren(document.createTextNode(t('books.opening_added')));
+        }),
       });
       on(form, 'click', {
         'add-line': () => {
@@ -127,7 +146,7 @@ export const bookSalesPage = {
           return {
             date,
             unknown: unknown ? unknown.book : '',
-            lines: typed.filter((l) => l !== unknown).map((l) => ({ book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount })),
+            lines: typed.filter((l) => l !== unknown).map((l) => ({ book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount, discount: l.discount || null })),
           };
         },
         onSubmit: async ({ unknown, ...payload }) => {
@@ -139,6 +158,7 @@ export const bookSalesPage = {
           lines = [emptyLine()];
           opId = crypto.randomUUID();
           draw();
+          noStock(reply.data && reply.data.no_stock);
         },
       });
       drawDay();

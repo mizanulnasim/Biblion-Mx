@@ -162,5 +162,10 @@
   "books.notes": "নোট",
   "books.low": "কম মজুদ",
   "books.slow": "ধীরে বিক্রি",
-  "books.low_chip": "কম"
+  "books.low_chip": "কম",
+  "books.discount": "ছাড়",
+  "books.no_stock": "মজুদে কপি না থাকা অবস্থায় বিক্রি:",
+  "books.no_stock_line": "“{title}”: {count}টি কপি কম",
+  "books.add_opening": "শুরুর মজুদ হিসেবে যোগ করুন",
+  "books.opening_added": "শুরুর মজুদ হিসেবে যোগ হয়েছে।"
 }

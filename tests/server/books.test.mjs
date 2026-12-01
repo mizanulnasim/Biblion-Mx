@@ -221,3 +221,14 @@ test('low stock at the shop\'s level or the title\'s own; slow sellers; the shop
   setSettings(s, 'books', { 'books.sell_discount': 10 });
   assert.equal(s.call(s.owner, 'books.list', { q: 'second' }).data.items[0].price, 180);
 });
+
+test('a sale line keeps the customer\'s discount; selling more than in stock is offered as opening stock', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  const r = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 10, amount: 3500, discount: 100 }] }).data;
+  assert.deepEqual(r.data.no_stock, [{ book_id: s.ids.book, title: 'Padma Nadir Majhi', short: 1 }]);
+  assert.equal(s.call(s.manager, 'books.sales.day', { date: '2026-11-12' }).data.items[0].discount, 100);
+  assert.equal(s.call(s.staff, 'books.sales.opening', { book_id: s.ids.book, qty: 1, date: '2026-11-12' }).error.code, 'FORBIDDEN');
+  assert.equal(s.call(s.owner, 'books.sales.opening', { book_id: s.ids.book, qty: 1, date: '2026-11-12' }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 0);
+});
