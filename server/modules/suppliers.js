@@ -10,6 +10,7 @@
 // stock adds nothing to what a publisher is owed: that is the opening due.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { dueDate, scheduleOf } from '../../shared/money/terms.js';
 import { saved } from '../../shared/contract/reply.js';
 import { payableEffect } from '../../shared/money/kinds.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
@@ -73,32 +74,59 @@ export function supplierBalances(db) {
   return owed;
 }
 
+const TERMS = ['schedule', 'pay_every', 'pay_days', 'pay_months', 'pay_day_from', 'pay_day_to', 'credit_limit'];
+
 function pick(s, owed) {
   return {
     id: s.id, version: s.version, kind: s.kind, name: s.name, phone: s.phone, commission: s.commission || 0,
-    sell_discount: s.sell_discount || 0, pays_on: s.pays_on || 'sale', pay_every: s.pay_every || 0, area: s.area || 'shared', opening_due: s.opening_due || 0, status: s.status, owed: owed.get(s.id) || 0,
+    sell_discount: s.sell_discount || 0, pays_on: s.pays_on || 'sale', area: s.area || 'shared', opening_due: s.opening_due || 0, status: s.status, owed: owed.get(s.id) || 0,
+    contact: s.contact || '', email: s.email || '', address: s.address || '', supplies: s.supplies || '', category_id: s.category_id || '', discount: s.discount || 0,
+    terms: s.terms || '', credit_limit: s.credit_limit || 0, opening_since: s.opening_since || '',
+    schedule: scheduleOf(s), pay_every: s.pay_every || 0, pay_days: s.pay_days || 0, pay_months: s.pay_months || [], pay_day_from: s.pay_day_from || 0, pay_day_to: s.pay_day_to || 0,
   };
 }
 
 function list(ctx) {
   const owed = supplierBalances(ctx.db);
-  return { items: ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted').map((s) => pick(s, owed)).sort((a, b) => a.name.localeCompare(b.name)), can_delete: ctx.level === 3 };
+  return {
+    items: ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted').map((s) => pick(s, owed)).sort((a, b) => a.name.localeCompare(b.name)), can_delete: ctx.level === 3,
+    categories: ctx.db.all('Expense_Categories').filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name })),
+  };
 }
 
 function save(ctx, input) {
   const { db } = ctx;
   const rows = db.all('Suppliers');
   if (rows.some((r) => r.id !== input.id && r.kind === input.kind && r.name.toLowerCase() === input.name.toLowerCase())) throw fieldError('name', 'val.taken');
+  // Payment terms: "every N months" alone (as before schedules) still means
+  // that; within N days of a bill is for vendors.
+  const asked = input.schedule || (input.pay_every ? 'every_months' : '');
+  const schedule = asked === 'within' && input.kind !== 'vendor' ? '' : asked;
   const fields = {
     kind: input.kind, name: input.name, phone: input.phone || '', status: input.status,
     commission: input.kind === 'publisher' ? input.commission || 0 : 0,
     sell_discount: input.kind === 'publisher' ? input.sell_discount || 0 : 0,
     pays_on: input.kind === 'publisher' ? input.pays_on || 'sale' : '',
-    pay_every: input.kind === 'publisher' ? input.pay_every || 0 : 0,
     area: input.kind === 'vendor' ? input.area || 'shared' : '',
     opening_due: input.opening_due || 0,
+    contact: input.contact || '', email: input.email || '', address: input.address || '', terms: input.terms || '',
+    opening_since: input.opening_since || '',
+    supplies: input.kind === 'vendor' ? input.supplies || '' : '', category_id: input.kind === 'vendor' ? input.category_id || '' : '', discount: input.kind === 'vendor' ? input.discount || 0 : 0,
+    schedule,
+    pay_every: schedule === 'every_months' ? input.pay_every || 0 : 0,
+    pay_days: schedule === 'every_days' || schedule === 'within' ? input.pay_days || 0 : 0,
+    pay_months: schedule === 'fixed' ? (input.pay_months || []).map((x) => x.month) : [],
+    pay_day_from: schedule === 'fixed' ? input.pay_day_from || 1 : 0,
+    pay_day_to: schedule === 'fixed' ? input.pay_day_to || input.pay_day_from || 1 : 0,
+    credit_limit: input.credit_limit || 0,
   };
+  if (fields.category_id && !db.get('Expense_Categories', fields.category_id)) throw fieldError('category_id', 'val.not_found');
+  const needs = { every_months: 'pay_every', every_days: 'pay_days', within: 'pay_days', fixed: 'pay_months' }[fields.schedule];
+  if (needs && !(Array.isArray(fields[needs]) ? fields[needs].length : fields[needs])) throw fieldError(needs, 'val.required');
   const current = input.id ? db.get('Suppliers', input.id) : null;
+  // Payment terms and the credit limit are for someone who may set up accounts.
+  const termsOf = (x) => JSON.stringify(TERMS.map((k) => x[k] || (k === 'pay_months' ? [] : 0)));
+  if (termsOf(fields) !== termsOf(current ? pick(current, new Map()) : {}) && !ctx.can('acc.setup')) throw fieldError('schedule', 'val.terms_need_setup');
   if (current && fields.opening_due !== (current.opening_due || 0)) ctx.confirm();
   let row;
   if (!input.id) {
@@ -132,18 +160,10 @@ export function supplierLines(db, id) {
   return lines.sort((a, b) => (a.date === b.date ? (a.created_at < b.created_at ? -1 : 1) : a.date < b.date ? -1 : 1));
 }
 
-// The same day `months` later (a day the month doesn't have: its last day).
-function addMonths(date, months) {
-  const [y, m, d] = date.split('-').map(Number);
-  const target = new Date(Date.UTC(y, m - 1 + months, 1));
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  return `${target.toISOString().slice(0, 8)}${String(Math.min(d, last)).padStart(2, '0')}`;
-}
-
-// A publisher paid every N months (owner decision), on a date: what is
-// owed, the day the count runs from (the last payment, else the first book
-// received or opening stock; from the day something became owed again
-// after nothing was), the day payment is due by, and whether it is overdue
+// A publisher on a date: what is owed, the day the count runs from (the
+// last payment, else the first book received or opening stock; from the day
+// something became owed again after nothing was), the day payment is due by
+// (by its terms, shared/money/terms.js), and whether it is overdue
 // (something owed after that day). No schedule: no due date.
 export function publisherDue(db, publisher, date) {
   const lines = supplierLines(db, publisher.id).filter((l) => l.date <= date);
@@ -163,7 +183,7 @@ export function publisherDue(db, publisher, date) {
       from = l.date;
     }
   }
-  const dueBy = publisher.pay_every && from ? addMonths(from, publisher.pay_every) : '';
+  const dueBy = dueDate(publisher, from);
   return { owed, last_paid: lastPaid, counted_from: from, due_by: dueBy, overdue: Boolean(dueBy) && owed > 0 && date > dueBy };
 }
 
@@ -173,9 +193,18 @@ export function publishersOverdue(ctx) {
   const { db } = ctx;
   if (!ctx.can('acc.publisher.pay') && ctx.level < 2) return [];
   const today = dhakaDate(db.now.getTime());
-  return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status === 'active' && s.pay_every)
+  return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status === 'active' && scheduleOf(s))
     .map((s) => ({ name: s.name, ...publisherDue(db, s, today) })).filter((x) => x.overdue)
     .map((x) => ({ name: x.name, since: addDays(x.due_by, 1), owed: x.owed }));
+}
+
+// For Home: suppliers owed more than their credit limit, for those who pay
+// suppliers and managers.
+export function overCreditLimit(ctx) {
+  if (!ctx.can('acc.vendor.pay') && !ctx.can('acc.publisher.pay') && ctx.level < 2) return [];
+  const owed = supplierBalances(ctx.db);
+  return ctx.db.all('Suppliers').filter((s) => s.status === 'active' && s.credit_limit && (owed.get(s.id) || 0) > s.credit_limit)
+    .map((s) => ({ name: s.name, owed: owed.get(s.id), limit: s.credit_limit }));
 }
 
 // Every line that changed what is owed, oldest first, with a running total.

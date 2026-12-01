@@ -151,5 +151,6 @@
   "nav.claims": "Expense claims",
   "nav.claims_hint": "Money spent for the shop, asked back with the receipt",
   "nav.statements": "Match a statement",
-  "nav.statements_hint": "A bank, bKash or Nagad statement against the app"
+  "nav.statements_hint": "A bank, bKash or Nagad statement against the app",
+  "home.over_limit": "{name} is owed {owed}, over their credit limit of {limit}."
 }

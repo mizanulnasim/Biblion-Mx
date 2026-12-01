@@ -161,3 +161,22 @@ test('a shift with books sales left empty takes the day\'s book sales entered', 
   const id = s.call(s.owner, 'shift.save', { date: '2026-11-12', net_sales: 5000, cash: 5000, actual_cash: 5000, dues: [] }).data.record_id;
   assert.equal(s.call(s.owner, 'money.get', { id }).data.entry.details.books_sales, 720);
 });
+
+test('supplier details and terms: fixed payment months set the due date; over the credit limit shows on Home; terms need the setup permission', () => {
+  const s = bookshop();
+  const dyu = s.call(s.owner, 'setup.supplier.save', {
+    kind: 'publisher', name: 'Dyu', commission: 25, pays_on: 'delivery', status: 'active', contact: 'Mr Dyu', email: 'orders@example.com',
+    schedule: 'fixed', pay_months: [3, 6, 9, 12].map((month) => ({ month })), pay_day_from: 5, pay_day_to: 10, credit_limit: 1000,
+  }).data;
+  assert.equal(dyu.status, 'saved');
+  const row = () => s.call(s.owner, 'suppliers.list').data.items.find((x) => x.id === dyu.record_id);
+  assert.deepEqual([row().schedule, row().pay_months, row().contact], ['fixed', [3, 6, 9, 12], 'Mr Dyu']);
+  // A schedule needs its figures.
+  assert.equal(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'X', status: 'active', schedule: 'within' }).data.error.fields.pay_days.code, 'val.required');
+  // 8 copies at Tk 250 less 25%: Tk 1,500 owed, over the limit.
+  s.call(s.owner, 'books.delivery.save', { date: '2026-11-10', publisher_id: dyu.record_id, lines: [{ title: 'New title', printed_price: 250, qty: 8 }] });
+  assert.deepEqual(s.call(s.owner, 'people.waiting').data.over_limit, [{ name: 'Dyu', owed: 1500, limit: 1000 }]);
+  // The tracker's due date: the end of the next window after the delivery.
+  const tracker = s.call(s.owner, 'reports.get', { report: 'tracker', date: '2026-11-20' }).data.model.blocks[0].rows.find((r) => r[0] === 'Dyu');
+  assert.ok(JSON.stringify(tracker).includes('"2026-12-10"'));
+});

@@ -19,38 +19,78 @@ const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'set
 const PAYS_ON = { sale: 'suppliers.pays_on_sale', delivery: 'suppliers.pays_on_delivery' };
 const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale' };
 
-function fields(kind) {
+const SCHEDULE = { within: 'suppliers.sch.within', every_months: 'suppliers.sch.every_months', every_days: 'suppliers.sch.every_days', fixed: 'suppliers.sch.fixed' };
+const MONTHS = ['date.mon.jan', 'date.mon.feb', 'date.mon.mar', 'date.mon.apr', 'date.mon.may', 'date.mon.jun', 'date.mon.jul', 'date.mon.aug', 'date.mon.sep', 'date.mon.oct', 'date.mon.nov', 'date.mon.dec'];
+// The terms fields each schedule uses.
+const SCHEDULE_FIELDS = { within: ['pay_days'], every_months: ['pay_every'], every_days: ['pay_days'], fixed: ['pay_months', 'pay_day_from', 'pay_day_to'] };
+
+function fields(kind, categories) {
   const base = [
     { name: 'name', label: t('users.name'), required: true },
+    { name: 'contact', label: t('suppliers.contact') },
     { name: 'phone', label: t('setup.phone'), inputmode: 'tel' },
+    { name: 'email', label: t('shop.email'), inputmode: 'email', help: kind === 'publisher' ? t('suppliers.email_help') : '' },
+    { name: 'address', label: t('hr.address'), type: 'textarea' },
   ];
   const vendor = kind === 'vendor' ? [
+    { name: 'supplies', label: t('suppliers.supplies') },
+    { name: 'category_id', label: t('money.field.category'), type: 'select', placeholder: '—', options: categories.map((c) => ({ value: c.id, label: c.name })), help: t('suppliers.category_help') },
     { name: 'area', label: t('setup.area'), type: 'select', required: true, options: ['books', 'cafe', 'shared'].map((v) => ({ value: v, label: t(AREAS[v]) })), help: t('suppliers.area_help') },
+    { name: 'discount', label: t('suppliers.discount'), inputmode: 'decimal' },
   ] : [];
   const publisher = kind === 'publisher' ? [
     { name: 'commission', label: t('suppliers.commission'), inputmode: 'numeric', help: t('suppliers.commission_help') },
     { name: 'sell_discount', label: t('suppliers.sell_discount'), inputmode: 'numeric', help: t('suppliers.sell_discount_help') },
     { name: 'pays_on', label: t('suppliers.pays_on'), type: 'select', required: true, options: Object.keys(PAYS_ON).map((v) => ({ value: v, label: t(PAYS_ON[v]) })) },
-    { name: 'pay_every', label: t('suppliers.pay_every'), inputmode: 'numeric', help: t('suppliers.pay_every_help') },
   ] : [];
+  const schedules = Object.keys(SCHEDULE).filter((k) => k !== 'within' || kind === 'vendor');
   return [
     ...base, ...vendor, ...publisher,
+    { name: 'schedule', label: t('suppliers.schedule'), type: 'select', placeholder: t('suppliers.sch.none'), options: schedules.map((k) => ({ value: k, label: t(SCHEDULE[k]) })), help: t('suppliers.terms_help') },
+    { name: 'pay_every', label: t('suppliers.pay_every'), inputmode: 'numeric' },
+    { name: 'pay_days', label: t('suppliers.pay_days'), inputmode: 'numeric' },
+    { name: 'pay_months', label: t('suppliers.pay_months'), type: 'checks', options: MONTHS.map((m, i) => ({ value: String(i + 1), label: t(m) })) },
+    { name: 'pay_day_from', label: t('suppliers.pay_day_from'), inputmode: 'numeric' },
+    { name: 'pay_day_to', label: t('suppliers.pay_day_to'), inputmode: 'numeric' },
+    { name: 'credit_limit', label: t('suppliers.credit_limit'), inputmode: 'decimal', help: t('suppliers.credit_limit_help') },
+    { name: 'terms', label: t('suppliers.terms_note'), type: 'textarea' },
     { name: 'opening_due', label: t('suppliers.opening_due'), inputmode: 'numeric', help: t('suppliers.opening_due_help') },
+    { name: 'opening_since', label: t('suppliers.opening_since'), type: 'date' },
     { name: 'status', label: t('users.status'), type: 'select', required: true, options: [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }] },
   ];
 }
 
-function edit(kind, supplier, onSaved) {
+// Shows only the terms fields the chosen schedule uses.
+function showTerms(form) {
+  const used = SCHEDULE_FIELDS[form.elements.schedule.value] || [];
+  for (const name of ['pay_every', 'pay_days', 'pay_months', 'pay_day_from', 'pay_day_to']) {
+    const field = form.querySelector(`[id="f-${name}"]`) || form.elements[name];
+    const box = field && (field.closest ? field.closest('.field') : null);
+    if (box) box.hidden = !used.includes(name);
+  }
+}
+
+function edit(kind, supplier, categories, onSaved) {
+  const text = (n) => (n ? String(n) : '');
   const values = supplier
-    ? { ...supplier, commission: String(supplier.commission), sell_discount: String(supplier.sell_discount), opening_due: String(supplier.opening_due), pay_every: supplier.pay_every ? String(supplier.pay_every) : '' }
-    : { status: 'active', pays_on: 'sale', area: 'shared' };
-  const dialog = formDialog(t(kind === 'vendor' ? 'suppliers.vendor' : 'suppliers.publisher'), formView({ fields: fields(kind), values, submit: t('common.save') }));
-  bindForm(dialog.querySelector('form.form'), {
+    ? {
+      ...supplier, commission: String(supplier.commission), sell_discount: String(supplier.sell_discount), opening_due: String(supplier.opening_due),
+      pay_every: text(supplier.pay_every), pay_days: text(supplier.pay_days), pay_day_from: text(supplier.pay_day_from), pay_day_to: text(supplier.pay_day_to),
+      credit_limit: text(supplier.credit_limit), discount: text(supplier.discount), pay_months: supplier.pay_months.map(String),
+    }
+    : { status: 'active', pays_on: 'sale', area: 'shared', pay_months: [] };
+  const dialog = formDialog(t(kind === 'vendor' ? 'suppliers.vendor' : 'suppliers.publisher'), formView({ fields: fields(kind, categories), values, submit: t('common.save') }));
+  const form = dialog.querySelector('form.form');
+  showTerms(form);
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'schedule') showTerms(form);
+  });
+  bindForm(form, {
     schema: ACTIONS['setup.supplier.save'].schema,
     busyLabel: t('common.saving'),
     mapValues: (v) => {
-      const out = { ...v, kind, id: supplier ? supplier.id : null, version: supplier ? supplier.version : null };
-      for (const k of ['commission', 'sell_discount', 'opening_due', 'pay_every']) if (out[k] === '') out[k] = null;
+      const out = { ...v, kind, id: supplier ? supplier.id : null, version: supplier ? supplier.version : null, pay_months: (v.pay_months || []).map((m) => ({ month: m })) };
+      for (const k of ['commission', 'sell_discount', 'opening_due', 'pay_every', 'pay_days', 'pay_day_from', 'pay_day_to', 'credit_limit', 'discount', 'category_id', 'email', 'opening_since', 'schedule']) if (out[k] === '') out[k] = null;
       return out;
     },
     onSubmit: (v) => write('setup.supplier.save', v),
@@ -109,6 +149,7 @@ export const suppliersPage = {
   perm: 'acc.view_all',
   mount(el) {
     let rows = [];
+    let categories = [];
     render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="sup-notice"></div><div class="sup-body" aria-busy="true"></div>`);
     const body = el.querySelector('.sup-body');
     const load = latestOnly(body);
@@ -116,16 +157,17 @@ export const suppliersPage = {
       () => read('suppliers.list'),
       ({ data }) => {
         rows = data.items;
+        categories = data.categories;
         render(body, ['publisher', 'vendor'].map((k) => sectionView(k, rows.filter((s) => s.kind === k))));
       },
       (err) => render(el.querySelector('.sup-notice'), errorBox(errorText(err))),
     );
     const find = (id) => rows.find((s) => s.id === id);
     const off = on(body, 'click', {
-      add: (e, btn) => edit(btn.dataset.kind, null, reload),
+      add: (e, btn) => edit(btn.dataset.kind, null, categories, reload),
       edit: (e, btn) => {
         const s = find(btn.dataset.id);
-        edit(s.kind, s, reload);
+        edit(s.kind, s, categories, reload);
       },
       open: (e, tr) => statement(find(tr.dataset.id)),
     });

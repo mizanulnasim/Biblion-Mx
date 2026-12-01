@@ -164,7 +164,13 @@ export const TABLES = Object.freeze({
   Suppliers: {
     group: 'accounts',
     prefix: 'SUP',
-    columns: ['kind', 'name', 'phone', 'commission:n', 'sell_discount:n', 'pays_on', 'opening_due:n', 'status', 'pay_every:n', 'area'],
+    // Terms (shared/money/terms.js): schedule, pay_every (months), pay_days,
+    // pay_months:j with pay_day_from–pay_day_to; credit_limit; opening_since.
+    columns: [
+      'kind', 'name', 'phone', 'commission:n', 'sell_discount:n', 'pays_on', 'opening_due:n', 'status', 'pay_every:n', 'area',
+      'contact', 'email', 'address', 'supplies', 'category_id', 'discount:n', 'terms', 'credit_limit:n', 'opening_since',
+      'schedule', 'pay_days:n', 'pay_months:j', 'pay_day_from:n', 'pay_day_to:n',
+    ],
   },
   Books: {
     group: 'books',

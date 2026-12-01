@@ -16,7 +16,7 @@ import { detailsWaiting } from './staff.js';
 import { startLeft } from './start.js';
 import { openingWaiting } from './stocktake.js';
 import { profitOverdue } from './month.js';
-import { publishersOverdue } from './suppliers.js';
+import { overCreditLimit, publishersOverdue } from './suppliers.js';
 import { unread } from './notifications.js';
 
 function waiting(ctx) {
@@ -34,6 +34,7 @@ function waiting(ctx) {
     opening_stock: openingWaiting(ctx) ? 1 : 0,
     profit_overdue: profitOverdue(ctx),
     publishers: publishersOverdue(ctx),
+    over_limit: overCreditLimit(ctx),
     notifications: unread(ctx),
   };
 }

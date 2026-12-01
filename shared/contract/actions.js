@@ -13,6 +13,7 @@
 import { PERMISSIONS } from '../schema/permissions.js';
 import { KINDS, SCREEN_KINDS } from '../money/kinds.js';
 import { UTILITIES } from '../money/utility.js';
+import { SCHEDULES } from '../money/terms.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../intake/kinds.js';
 import { LETTER_KINDS } from '../hr/letters.js';
 import { PUNCH_TYPES } from '../hr/attendance.js';
@@ -378,6 +379,11 @@ export const ACTIONS = Object.freeze({
       pay_every: { type: 'int', min: 0, max: 24 },
       area: { type: 'enum', values: ['books', 'cafe', 'shared'] },
       opening_due: { type: 'int', min: 0 },
+      contact: { type: 'text', max: 80 }, email: { type: 'email' }, address: { type: 'text', max: 300 }, supplies: { type: 'text', max: 200 },
+      category_id: { type: 'id' }, discount: { type: 'number', min: 0, max: 100 }, terms: { type: 'text', max: 500 }, credit_limit: { type: 'money', zero: true }, opening_since: { type: 'date' },
+      schedule: { type: 'enum', values: SCHEDULES }, pay_days: { type: 'int', min: 1, max: 365 },
+      pay_months: { type: 'list', max: 12, of: { month: { type: 'int', required: true, min: 1, max: 12 } } },
+      pay_day_from: { type: 'int', min: 1, max: 31 }, pay_day_to: { type: 'int', min: 1, max: 31 },
     },
   },
   // What the shop owes is for people who see all money (shareholders).

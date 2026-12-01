@@ -18,6 +18,7 @@ import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { KINDS, cashEffect, dueEffect, payEffect } from '../../shared/money/kinds.js';
 import { UTILITIES } from '../../shared/money/utility.js';
+import { scheduleOf } from '../../shared/money/terms.js';
 import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
@@ -383,6 +384,15 @@ function publisherStatement(db, { party_id: id, from, to }) {
   };
 }
 
+// How often a supplier is paid, in words.
+function scheduleText(s) {
+  const kind = scheduleOf(s);
+  if (kind === 'every_months') return t('rep.sch.months', { count: n(s.pay_every) });
+  if (kind === 'every_days' || kind === 'within') return t(kind === 'within' ? 'rep.sch.within' : 'rep.sch.days', { count: n(s.pay_days) });
+  if (kind === 'fixed') return t('rep.sch.fixed', { from: n(s.pay_day_from), to: n(s.pay_day_to), months: { s: (s.pay_months || []).join(', ') } });
+  return '';
+}
+
 // Each publisher on a date: how they are paid and how often, what is owed,
 // the last payment, the day payment is due by and whether it is overdue,
 // and what the sales are paid up to.
@@ -394,13 +404,13 @@ function tracker(db, { date }) {
     if (due.owed <= 0) status = t('rep.status.nothing_owed');
     else if (due.overdue) status = t('rep.status.overdue');
     else if (due.due_by) status = t('rep.status.due');
-    return [p.name, t(p.pays_on === 'delivery' ? 'rep.pays_delivery' : 'rep.pays_sale'), p.pay_every ? n(p.pay_every) : '', due.owed,
+    return [p.name, t(p.pays_on === 'delivery' ? 'rep.pays_delivery' : 'rep.pays_sale'), scheduleText(p), due.owed,
       due.last_paid ? d(due.last_paid) : t('rep.never'), due.counted_from ? d(due.counted_from) : '', due.due_by ? d(due.due_by) : '', status, settled ? d(settled) : ''];
   });
   return {
     title: 'rep.title.tracker',
     sub: [t('rep.as_of', { date: d(date) })],
-    blocks: [table([['rep.col.publisher'], ['rep.col.pays_on'], ['rep.col.every', 'count'], ['rep.col.owed', 'money'], ['rep.col.last_payment'], ['rep.col.counted_from'],
+    blocks: [table([['rep.col.publisher'], ['rep.col.pays_on'], ['rep.col.schedule'], ['rep.col.owed', 'money'], ['rep.col.last_payment'], ['rep.col.counted_from'],
       ['rep.col.due_by'], ['rep.col.status'], ['rep.col.settled_to']], rows)],
   };
 }

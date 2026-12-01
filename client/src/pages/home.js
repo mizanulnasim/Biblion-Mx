@@ -74,6 +74,7 @@ function waitingNotices(att) {
     // Managers are told but can't open the tracker.
     return can('acc.view_all') ? html`<a class="notice notice-warn" href="#/reports?report=tracker">${text}</a>` : html`<p class="notice notice-warn">${text}</p>`;
   })}
+    ${(att.over_limit || []).map((x) => html`<p class="notice notice-warn">${icon('truck')}<span>${t('home.over_limit', { name: x.name, owed: money(x.owed), limit: money(x.limit) })}</span></p>`)}
     ${att.profit_overdue ? html`<a class="notice notice-warn" href="#/shareholders">${icon('money')}<span>${t('home.profit_overdue', { amount: money(att.profit_overdue) })}</span></a>` : ''}
     ${att.docs ? html`
       ${att.docs.pinned.map((d) => html`<a class="notice ${d.read ? '' : 'notice-warn'}" href="#/notices">${icon('log')}<span><strong>${d.title}</strong></span></a>`)}
