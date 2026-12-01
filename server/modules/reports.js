@@ -609,9 +609,138 @@ function utilities(db, { from, to }) {
   };
 }
 
+// ---- Books (rulebook M71) and requisitions (M65) ----------------------------
+
+const MOVE = {
+  receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged', lost: 'books.move.lost', found: 'books.move.found',
+  fewer: 'books.move.fewer', customer_return: 'books.move.customer_return', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
+};
+// Stock changes that aren't buying or selling: what was found missing or extra.
+const DISCREPANCY = ['count', 'lost', 'found', 'fewer', 'damaged'];
+
+const activeMoves = (db, to) => db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date <= to);
+
+// Stock on a day, title by title and by publisher, at cost.
+function bookStock(db, { date }) {
+  const costs = bookCosts(db);
+  const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
+  const onHand = new Map();
+  for (const m of activeMoves(db, date)) onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
+  const titles = db.all('Books').filter((b) => onHand.get(b.id)).map((b) => {
+    const qty = onHand.get(b.id);
+    return { pub: pubs.get(b.publisher_id) || '', cells: [s(b.title), s(pubs.get(b.publisher_id) || ''), n(qty), costs.get(b.id) || 0, r2(qty * (costs.get(b.id) || 0))] };
+  }).sort((a, b) => a.pub.localeCompare(b.pub) || a.cells[0].s.localeCompare(b.cells[0].s));
+  const byPub = new Map();
+  for (const x of titles) {
+    const row = byPub.get(x.pub) || { titles: 0, copies: 0, value: 0 };
+    byPub.set(x.pub, { titles: row.titles + 1, copies: row.copies + x.cells[2].n, value: r2(row.value + x.cells[4]) });
+  }
+  const pubRows = [...byPub].map(([name, v]) => [s(name), n(v.titles), n(v.copies), v.value]);
+  return {
+    title: 'rep.title.book_stock',
+    sub: [t('rep.on_day', { date: d(date) })],
+    blocks: titles.length ? [
+      section('rep.by_publisher'),
+      table([['rep.col.publisher'], ['rep.col.titles', 'count'], ['rep.col.copies', 'count'], ['rep.col.value', 'money']], pubRows,
+        [t('rep.col.total'), n(sum(pubRows, (r) => r[1].n)), n(sum(pubRows, (r) => r[2].n)), sum(pubRows, (r) => r[3])]),
+      section('rep.by_title'),
+      table([['rep.col.title'], ['rep.col.publisher'], ['rep.col.copies', 'count'], ['rep.col.unit_cost', 'money'], ['rep.col.value', 'money']], titles.map((x) => x.cells),
+        [t('rep.col.total'), '', n(sum(titles, (x) => x.cells[2].n)), '', sum(titles, (x) => x.cells[4])]),
+      note(t('rep.stock_note')),
+    ] : [note(t('rep.no_stock'))],
+  };
+}
+
+// Copies found missing or extra in a range (stock-takes, lost, found,
+// fewer, damaged), title by title, at cost.
+function bookDiscrepancies(db, { from, to }) {
+  const costs = bookCosts(db);
+  const books = new Map(db.all('Books').map((b) => [b.id, b]));
+  const byTitle = new Map();
+  for (const m of db.all('Stock_Movements')) {
+    if (m.status !== 'active' || !DISCREPANCY.includes(m.kind) || m.date < from || m.date > to) continue;
+    const row = byTitle.get(m.book_id) || { less: 0, more: 0 };
+    if (m.qty < 0) row.less -= m.qty;
+    else row.more += m.qty;
+    byTitle.set(m.book_id, row);
+  }
+  const rows = [...byTitle].map(([id, v]) => {
+    const cost = costs.get(id) || 0;
+    return [s((books.get(id) || { title: '' }).title), n(v.less), n(v.more), r2((v.more - v.less) * cost)];
+  }).sort((a, b) => a[3] - b[3]);
+  return {
+    title: 'rep.title.book_discrepancies',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [table([['rep.col.title'], ['rep.col.fewer', 'count'], ['rep.col.more', 'count'], ['rep.col.value', 'money']], rows,
+      [t('rep.col.total'), n(sum(rows, (r) => r[1].n)), n(sum(rows, (r) => r[2].n)), sum(rows, (r) => r[3])])] : [note(t('rep.no_discrepancies'))],
+  };
+}
+
+// Every stock movement in a range, day by day.
+function bookMovements(db, { from, to }) {
+  const books = new Map(db.all('Books').map((b) => [b.id, b.title]));
+  const users = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
+  const rows = db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= from && m.date <= to)
+    .sort((a, b) => (a.date === b.date ? a._row - b._row : a.date < b.date ? -1 : 1))
+    .map((m) => [d(m.date), s(books.get(m.book_id) || ''), t(MOVE[m.kind] || m.kind), n(m.qty), s(m.reason || ''), s(users.get(m.entered_by) || '')]);
+  return {
+    title: 'rep.title.book_movements',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [table([['rep.col.date'], ['rep.col.title'], ['rep.col.kind'], ['rep.col.copies', 'count'], ['rep.col.reason'], ['rep.col.by']], rows)] : [note(t('rep.no_movements'))],
+  };
+}
+
+// Titles out of stock or low (at their own level or the shop's) on a day.
+function bookLow(db, { date }) {
+  const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
+  const shopLow = setting(db, 'books.low_stock');
+  const onHand = new Map();
+  const sold = new Map();
+  for (const m of activeMoves(db, date)) {
+    onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
+    if (m.kind === 'sale' && m.date > (sold.get(m.book_id) || '')) sold.set(m.book_id, m.date);
+  }
+  const rows = db.all('Books').filter((b) => b.status === 'active' && (onHand.get(b.id) || 0) <= (b.low_stock ?? shopLow))
+    .map((b) => [s(b.title), s(pubs.get(b.publisher_id) || ''), n(onHand.get(b.id) || 0), n(b.low_stock ?? shopLow), sold.get(b.id) ? d(sold.get(b.id)) : ''])
+    .sort((a, b) => a[2].n - b[2].n || a[0].s.localeCompare(b[0].s));
+  return {
+    title: 'rep.title.book_low',
+    sub: [t('rep.on_day', { date: d(date) })],
+    blocks: rows.length ? [table([['rep.col.title'], ['rep.col.publisher'], ['rep.col.on_hand', 'count'], ['rep.col.low_level', 'count'], ['rep.col.last_sold']], rows)] : [note(t('rep.no_low'))],
+  };
+}
+
+// Requisitions sent in a range: ordered against received, and what is
+// still expected.
+function requisitions(db, { from, to }) {
+  const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
+  const sent = db.all('Requisitions').filter((r) => r.status !== 'draft' && r.date >= from && r.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const qty = (r, f) => r.lines.reduce((acc, l) => acc + (l[f] || 0), 0);
+  const rows = sent.map((r) => {
+    const outstanding = r.status === 'closed' ? 0 : qty(r, 'qty') - qty(r, 'received') - qty(r, 'cancelled');
+    return [s(r.number), d(r.date), s(pubs.get(r.publisher_id) || ''), n(qty(r, 'qty')), n(qty(r, 'received')), n(qty(r, 'cancelled')), n(Math.max(0, outstanding))];
+  });
+  const waiting = sent.filter((r) => r.status === 'sent' || r.status === 'part').flatMap((r) => r.lines
+    .map((l) => ({ l, left: l.qty - (l.received || 0) - (l.cancelled || 0) })).filter((x) => x.left > 0)
+    .map((x) => [s(r.number), s(pubs.get(r.publisher_id) || ''), s(x.l.title), n(x.l.qty), n(x.left)]));
+  const col = (i) => n(sum(rows, (r) => r[i].n));
+  return {
+    title: 'rep.title.requisitions',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [
+      section('rep.ordered_received'),
+      table([['rep.col.number'], ['rep.col.date'], ['rep.col.publisher'], ['rep.col.ordered', 'count'], ['rep.col.received', 'count'], ['rep.col.not_coming', 'count'], ['rep.col.outstanding', 'count']],
+        rows, [t('rep.col.total'), '', '', col(3), col(4), col(5), col(6)]),
+      section('rep.outstanding'),
+      waiting.length ? table([['rep.col.number'], ['rep.col.publisher'], ['rep.col.title'], ['rep.col.ordered', 'count'], ['rep.col.outstanding', 'count']], waiting) : note(t('rep.none_outstanding')),
+    ] : [note(t('rep.no_requisitions'))],
+  };
+}
+
 const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
   tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities,
+  book_stock: bookStock, book_discrepancies: bookDiscrepancies, book_movements: bookMovements, book_low: bookLow, requisitions,
 };
 
 // What each report is asked for; left out, a sensible default.

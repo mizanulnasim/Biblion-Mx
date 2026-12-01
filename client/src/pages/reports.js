@@ -18,6 +18,7 @@ const TITLES = {
   loans: 'rep.title.loans', dues: 'rep.title.dues', all_money: 'rep.title.all_money', books_monthly: 'rep.title.books_monthly',
   publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
   vendor_statement: 'rep.title.vendor_statement', payables: 'rep.title.payables',
+  book_stock: 'rep.title.book_stock', book_discrepancies: 'rep.title.book_discrepancies', book_movements: 'rep.title.book_movements', book_low: 'rep.title.book_low', requisitions: 'rep.title.requisitions',
 };
 // What each kind of report is asked for, as query keys.
 const KEYS = { date: ['date'], month: ['month'], range: ['from', 'to'], publisher: ['party_id', 'from', 'to'], vendor: ['party_id', 'from', 'to'] };
@@ -37,7 +38,7 @@ function inputsView(report, input, choices) {
 export const reportsPage = {
   path: '/reports',
   title: 'nav.reports',
-  perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders',
+  perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition',
   mount(el, { query }) {
     const mine = Object.keys(REPORTS).filter((id) => can(REPORTS[id].perm));
     const report = mine.includes(query.report) ? query.report : mine[0];

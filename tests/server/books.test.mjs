@@ -311,3 +311,19 @@ test('a delivery paid by someone who doesn\'t record money: those who do record 
   const after = s.call(s.manager, 'books.delivery.get', { id: r.record_id }).data;
   assert.deepEqual([after.paid, after.pay_todo, Boolean(after.payment_id)], [500, 0, true]);
 });
+
+test('book reports: stock with value, discrepancies, movements, low stock, requisitions', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.manager, 'books.adjust', { date: '2026-11-11', book_id: s.ids.book, kind: 'lost', qty: 2, reason: 'Missing' });
+  const model = (report, more) => s.call(s.owner, 'reports.get', { report, ...more }).data.model;
+  const stock = model('book_stock', { date: '2026-11-30' });
+  assert.deepEqual(stock.blocks[1].total.slice(1), [{ n: 1 }, { n: 7 }, 2100]);
+  // Before the delivery: nothing.
+  assert.equal(model('book_stock', { date: '2026-11-01' }).blocks[0].kind, 'note');
+  const gap = model('book_discrepancies', { from: '2026-11-01', to: '2026-11-30' }).blocks[0];
+  assert.deepEqual(gap.rows[0].slice(1), [{ n: 2 }, { n: 0 }, -600]);
+  assert.equal(model('book_movements', { from: '2026-11-01', to: '2026-11-30' }).blocks[0].rows.length, 2);
+  assert.equal(model('book_low', { date: '2026-11-30' }).blocks[0].kind, 'note');
+  assert.equal(model('requisitions', { from: '2026-11-01', to: '2026-11-30' }).blocks[0].kind, 'note');
+});
