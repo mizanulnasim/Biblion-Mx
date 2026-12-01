@@ -7,7 +7,7 @@
 
 import { html, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { formDialog } from '../ui/dialog.js';
+import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -20,6 +20,10 @@ import { KINDS } from '../../../shared/money/kinds.js';
 import { kindLabel, saveUnlessSimilar } from './money-common.js';
 import { BOUGHT_WITH_CASH, approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 import { matchItem, similarItem } from '../../../shared/cafe/match.js';
+
+// A date this many days back or ahead is asked about before saving.
+const FAR_PAST_DAYS = 30;
+const FAR_AHEAD_DAYS = 1;
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
   'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id'];
@@ -313,6 +317,11 @@ export const moneyFormPage = {
           return out;
         },
         onSubmit: async (payload) => {
+          // A date far back or ahead (rulebook 6.2) is asked about first.
+          const days = Math.round((Date.parse(`${payload.date}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 86400000);
+          if ((days < -FAR_PAST_DAYS || days > FAR_AHEAD_DAYS) && !(await confirmDialog({
+            title: t('dup.title'), body: t(days < 0 ? 'warn.date_past' : 'warn.date_ahead', { days: Math.abs(days) }), ok: t('dup.save_anyway'),
+          }))) return { status: 'closed' };
           const label = `${kindLabel(payload.kind)} · ${money(Number(String(payload.amount).replace(/,/g, '')))}`;
           let body = payload;
           for (;;) {

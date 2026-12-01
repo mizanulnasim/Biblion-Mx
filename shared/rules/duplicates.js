@@ -134,3 +134,22 @@ export function findDuplicates(entry, others, suppliers = []) {
     ...supplierExpense(entry, others, suppliers),
   ];
 }
+
+// An unusual amount (rulebook 6.2), warned like a duplicate: far from the
+// usual for the same kind and category or person (over 5 times, or under a
+// fifth of, the middle of their last 10 in a year; at least 3 needed).
+// (A date far back or ahead is asked about on the form.)
+const USUAL_LAST = 10;
+const USUAL_MIN = 3;
+const FAR_FACTOR = 5;
+
+export function findUnusual(entry, others) {
+  const key = entry.category_id || entry.party_id;
+  if (!key || entry.kind === 'daily_shift') return [];
+  const year = new Date(Date.parse(`${entry.date}T00:00:00Z`) - 365 * DAY_MS).toISOString().slice(0, 10);
+  const like = others.filter((o) => o.kind === entry.kind && (o.category_id || o.party_id) === key && o.date >= year && o.date <= entry.date)
+    .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, USUAL_LAST).map((o) => o.amount).sort((a, b) => a - b);
+  if (like.length < USUAL_MIN) return [];
+  const usual = like[Math.floor(like.length / 2)];
+  return entry.amount > usual * FAR_FACTOR || entry.amount * FAR_FACTOR < usual ? [{ code: 'warn.amount', params: { amount: entry.amount, usual }, existing: [] }] : [];
+}

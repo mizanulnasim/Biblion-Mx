@@ -211,3 +211,14 @@ test('a statement matched against an account: matched, on the statement only, in
   // The income on the 5th is after the statement's last date, so not listed.
   assert.equal(s.call(s.manager, 'statements.match', { account_id: s.ids.cash, lines: [] }).error.code, 'FORBIDDEN');
 });
+
+test('an amount far from the usual for its category is warned, and saved with a reason', () => {
+  const { call, owner, ids } = shop();
+  for (const amount of [900, 950, 1000]) call(owner, 'money.save', expense(ids, { amount, note: `Milk ${amount}` }));
+  const far = call(owner, 'money.save', expense(ids, { amount: 9000 })).data;
+  assert.equal(far.status, 'needs_input');
+  assert.deepEqual(far.prompt.warnings.map((w) => [w.code, w.params]), [['warn.amount', { amount: 9000, usual: 950 }]]);
+  // Near the usual: no warning.
+  assert.equal(call(owner, 'money.save', expense(ids, { amount: 1200 })).data.status, 'saved');
+  assert.equal(call(owner, 'money.save', expense(ids, { amount: 9000, reason: 'A month of milk at once' })).data.status, 'saved');
+});

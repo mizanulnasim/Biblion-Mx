@@ -5,7 +5,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { KINDS, cashEffect, dueEffect, kindAccess, loanEffect, payEffect } from '../../shared/money/kinds.js';
 import { decide } from '../../shared/rules/approval.js';
-import { findDuplicates } from '../../shared/rules/duplicates.js';
+import { findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
 import { page } from '../kernel/paging.js';
 import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
@@ -429,7 +429,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
   // An expense paying an approved claim names it (and isn't warned about it).
   const claim = input.claim_id ? claimToPay(ctx, input.claim_id, entry) : null;
-  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry))] : [];
+  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry)), ...findUnusual(entry, others)] : [];
   const blocking = warnings.find((w) => w.blocks);
   if (blocking) throw fieldError({ [blocking.blocks]: { code: blocking.code, params: blocking.params } });
   if (warnings.length && !input.reason) return { status: 'needs_input', prompt: prompt(warnings, db) };

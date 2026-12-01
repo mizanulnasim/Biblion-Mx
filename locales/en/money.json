@@ -98,7 +98,7 @@
   "money.cancel_reason": "Reason",
   "money.cancel_help": "The entry is kept, marked cancelled, and stops counting.",
   "money.cancelled": "Entry cancelled.",
-  "dup.title": "This may already be entered",
+  "dup.title": "Check this before saving",
   "dup.twin": "An entry of the same kind and amount for the same person or category was made within {days} days.",
   "dup.transfer_pair": "There's an opposite entry of the same amount on the same day in another account. Together they may be one transfer.",
   "dup.transfer_words": "The note mentions bKash, a bank, cash out or a deposit. If money only moved between the shop's own accounts, it's a transfer.",
@@ -402,5 +402,8 @@
   "delivery.now": "Now",
   "items.did_you_mean": "Did you mean {name}?",
   "items.add_new": "+ Add “{name}” as a new item",
-  "items.not_listed": "Not in the café item list"
+  "items.not_listed": "Not in the café item list",
+  "warn.amount": "This amount, {amount}, is far from the usual {usual} for this.",
+  "warn.date_past": "This date is {days} days ago.",
+  "warn.date_ahead": "This date is {days} days ahead."
 }
