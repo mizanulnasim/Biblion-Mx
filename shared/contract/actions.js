@@ -221,6 +221,13 @@ export const ACTIONS = Object.freeze({
   // The activity log, or one archive of it (older entries moved to Drive).
   'audit.list': { perm: 'audit.view', schema: { ...PAGED, archive: { type: 'id' } } },
   'audit.archives': { perm: 'audit.view' },
+  // An entry saved on the phone and removed before it was sent: why, for
+  // the activity log (rulebook 18.4); itself saved on the phone if offline.
+  'saved.removed': {
+    write: true, offline: true, schema: {
+      reason: { type: 'text', required: true, max: 500 }, label: { type: 'text', max: 120 }, action: { type: 'text', max: 60 }, op_id: { type: 'text', max: 64 },
+    },
+  },
 
   // Backups, restore, reset and storage (rulebook 23). Restore, reset and
   // downloading a backup are for owners, with the password. The download

@@ -3,6 +3,7 @@
 // the list, telling the customer by WhatsApp with one tap when the book
 // arrives, collected, or cancelled with a reason.
 
+import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -36,15 +37,22 @@ export const orderFormPage = {
   path: '/books/order',
   title: 'order.new_title',
   perm: 'books.order',
-  mount(el) {
+  mount(el, { query }) {
     let boot = null;
     let opId = crypto.randomUUID();
+    // An order saved on this phone, being changed (its own op_id).
+    let editing = null;
     function draw() {
+      const p = editing ? editing.payload : null;
+      const start = p ? {
+        customer_name: p.customer_name, phone: p.phone, qty: asText(p.qty), advance: asText(p.advance), note: p.note || '', publisher_id: p.publisher_id || '',
+        book: p.book_id ? ((boot.books.find((b) => b.id === p.book_id) || {}).title || '') : p.title || '',
+      } : { qty: '1' };
       render(el, html`${bookList(boot.books, boot.publishers)}
         <p class="intro">${t('order.intro')}</p>
         <section class="panel">${formView({
           submit: t('order.save'),
-          values: { qty: '1' },
+          values: start,
           fields: [
             { name: 'customer_name', label: t('order.customer'), required: true, autocomplete: 'off' },
             { name: 'phone', label: t('setup.phone'), required: true, inputmode: 'tel', help: t('order.phone_help') },
@@ -68,7 +76,13 @@ export const orderFormPage = {
           return out;
         },
         onSubmit: (v) => write('books.order.save', v, { opId, label: t('order.label', { name: v.customer_name }) }),
-        onSaved: (reply) => {
+        onSaved: async (reply) => {
+          await doneEditing(editing, reply);
+          if (editing) {
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            location.hash = '#/saved';
+            return;
+          }
           toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('order.saved', { number: reply.data.number }));
           opId = crypto.randomUUID();
           draw();
@@ -76,8 +90,10 @@ export const orderFormPage = {
       });
     }
     render(el, html`<div aria-busy="true"></div>`);
-    read('books.boot').then(({ data }) => {
+    read('books.boot').then(async ({ data }) => {
       boot = data;
+      editing = await savedItem(query);
+      if (editing) opId = editing.op_id;
       draw();
     }).catch((err) => render(el, errorBox(errorText(err))));
   },

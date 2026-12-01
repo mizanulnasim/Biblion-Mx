@@ -76,3 +76,10 @@ test('vendors and publishers by kind, A–Z, paged and searched; announcements p
   const docs = s.call(s.manager, 'docs.manage', { ...P, kind: 'announcement', q: 'saturday' }).data;
   assert.deepEqual([docs.total, docs.items[0].title], [1, 'New café menu']);
 });
+
+test('an entry removed from the phone before sending is kept in the activity log with why', () => {
+  const s = shop();
+  assert.equal(s.call(s.staff, 'saved.removed', { reason: 'Typed twice by mistake', label: 'Order · Made Up', action: 'books.order.save', op_id: 'abc-123-456' }).data.status, 'saved');
+  const log = s.call(s.owner, 'audit.list', { ...P, q: 'twice' }).data.items;
+  assert.deepEqual(log.map((a) => [a.action, a.record_id, a.after.label]), [['saved.removed', 'abc-123-456', 'Order · Made Up']]);
+});

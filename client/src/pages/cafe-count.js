@@ -3,6 +3,7 @@
 // anything expired. Staff do it at closing; it can be saved offline. Items
 // about to expire are listed above it.
 
+import { doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText } from '../ui/form.js';
@@ -50,6 +51,8 @@ export const cafeCountPage = {
     const date = query.date || today();
     let opId = crypto.randomUUID();
     let sent = [];
+    // A count saved on this phone, being changed (its own op_id).
+    let editing = null;
 
     async function load() {
       try {
@@ -57,6 +60,13 @@ export const cafeCountPage = {
           read('cafe.count.get', { date }).then((r) => r.data),
           can('cafe.view') ? read('cafe.expiry').then((r) => r.data) : Promise.resolve({ items: [] }),
         ]);
+        editing = editing || await savedItem(query);
+        if (editing) {
+          opId = editing.op_id;
+          // The saved figures over the sheet's.
+          const saved = new Map(editing.payload.lines.map((l) => [l.item_id, l]));
+          sheet.lines = sheet.lines.map((l) => (saved.has(l.item_id) ? { ...l, ...saved.get(l.item_id), waste_reason: saved.get(l.item_id).waste_reason || '' } : l));
+        }
         draw(sheet, expiring);
       } catch (err) {
         render(el, errorBox(errorText(err)));
@@ -113,7 +123,13 @@ export const cafeCountPage = {
           }
           return reply;
         },
-        onSaved: (reply) => {
+        onSaved: async (reply) => {
+          await doneEditing(editing, reply);
+          if (editing) {
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            location.hash = '#/saved';
+            return;
+          }
           toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('cafe.count_done'));
           opId = crypto.randomUUID();
           load();

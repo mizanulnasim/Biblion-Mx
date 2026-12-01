@@ -18,5 +18,10 @@
   "saved.remove_body": "\"{label}\" will be deleted from this phone and never sent.",
   "saved.edit": "Change",
   "saved.edit_title": "Change before sending",
-  "saved.edited": "Changed. It goes with the others."
+  "saved.edited": "Changed. It goes with the others.",
+  "saved.remove_reason": "Why remove it?",
+  "saved.removed": "Removed. The reason is in the activity log.",
+  "saved.removed_label": "Why an entry was removed",
+  "saved.changed": "Changed; it is still saved on this phone.",
+  "saved.sent_one": "Changed and sent."
 }

@@ -4,12 +4,12 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { confirmDialog, formDialog } from '../ui/dialog.js';
+import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { dateShortTime } from '../core/format.js';
-import { editItem, queueItems, removeItem, retryItem, sendQueue } from '../core/api.js';
+import { editItem, queueItems, removeItem, retryItem, sendQueue, write } from '../core/api.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { getState, subscribe } from '../core/state.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -32,6 +32,14 @@ const LABELS = {
   customer_name: 'order.customer', phone: 'cust.mobile', title: 'books.title', qty: 'books.copies', advance: 'order.advance',
 };
 const EDITABLE = new Set(['text', 'money', 'int', 'number', 'date']);
+// The screen each kind is changed on, from its saved payload.
+const SCREENS = {
+  'money.save': () => '/money/new',
+  'shift.save': (p) => `/daily?date=${p.date}`,
+  'books.sales.save': (p) => `/books/sales?date=${p.date}`,
+  'books.order.save': () => '/books/order',
+  'cafe.count.save': (p) => `/cafe/count?date=${p.date}`,
+};
 function editable(item) {
   const schema = (ACTIONS[item.action] || {}).schema || {};
   return Object.entries(schema).filter(([key, rule]) => LABELS[key] && EDITABLE.has(rule.type) && key in (item.payload || {})).map(([key, rule]) => ({ key, rule }));
@@ -54,7 +62,7 @@ function itemView(item) {
       ${item.status === 'needs_input'
         ? html`<button type="button" class="btn btn-primary" data-act="answer" data-id="${item.op_id}">${t('saved.answer')}</button>`
         : html`<button type="button" class="btn" data-act="send" data-id="${item.op_id}">${t('saved.send_now')}</button>`}
-      ${item.status !== 'sending' && editable(item).length ? html`<button type="button" class="btn" data-act="edit" data-id="${item.op_id}">${t('saved.edit')}</button>` : ''}
+      ${item.status !== 'sending' && (SCREENS[item.action] || editable(item).length) ? html`<button type="button" class="btn" data-act="edit" data-id="${item.op_id}">${t('saved.edit')}</button>` : ''}
       <button type="button" class="btn btn-danger-quiet" data-act="remove" data-id="${item.op_id}">${t('saved.remove')}</button>
     </div>
   </li>`;
@@ -97,8 +105,14 @@ export const savedPage = {
       await draw();
     }
 
-    // Changing a waiting entry's details on the phone before it goes.
+    // Changing a waiting entry before it goes: its own screen, filled in
+    // (rulebook 18.4); other kinds (a task's note) in a small dialog.
     function change(item) {
+      const screen = SCREENS[item.action];
+      if (screen) {
+        location.hash = `#${screen(item.payload)}${screen(item.payload).includes('?') ? '&' : '?'}edit=${item.op_id}`;
+        return;
+      }
       const fields = editable(item);
       const inputmode = { money: 'decimal', int: 'numeric', number: 'decimal' };
       const dialog = formDialog(t('saved.edit_title'), formView({
@@ -157,15 +171,26 @@ export const savedPage = {
       edit: (e, btn) => change(find(btn)),
       remove: async (e, btn) => {
         const item = find(btn);
-        const ok = await confirmDialog({
-          title: t('saved.remove_title'),
-          body: t('saved.remove_body', { label: item.label || item.action }),
-          ok: t('saved.remove'),
-          tone: 'danger',
+        // With a reason, kept in the activity log (sent later if offline).
+        const dialog = formDialog(t('saved.remove_title'), formView({
+          fields: [{ name: 'reason', label: t('saved.remove_reason'), type: 'textarea', required: true, help: t('saved.remove_body', { label: item.label || item.action }) }],
+          submit: t('saved.remove'),
+        }));
+        bindForm(dialog.querySelector('form.form'), {
+          schema: ACTIONS['saved.removed'].schema,
+          busyLabel: t('common.saving'),
+          mapValues: (v) => ({ reason: v.reason, label: (item.label || item.action).slice(0, 120), action: item.action, op_id: item.op_id }),
+          onSubmit: async (v) => {
+            await removeItem(item.op_id);
+            const reply = await write('saved.removed', v, { label: t('saved.removed_label') });
+            return reply.status === 'rejected' ? { status: 'saved' } : reply;
+          },
+          onSaved: async () => {
+            dialog.close();
+            toast(t('saved.removed'));
+            await draw();
+          },
         });
-        if (!ok) return;
-        await removeItem(item.op_id);
-        await draw();
       },
     });
     const unsubscribe = subscribe(() => draw());

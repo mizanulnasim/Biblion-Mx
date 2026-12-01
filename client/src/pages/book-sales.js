@@ -2,6 +2,7 @@
 // selling price). Can be saved on the phone offline. Below, what was typed
 // for that day.
 
+import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, formView, whileBusy } from '../ui/form.js';
@@ -58,6 +59,7 @@ export const bookSalesPage = {
     let boot = null;
     let lines = [emptyLine()];
     let opId = crypto.randomUUID();
+    let editing = null;
 
     function collect(form) {
       const out = [];
@@ -223,7 +225,13 @@ export const bookSalesPage = {
           }
           return write('books.sales.save', payload, { opId, label: t('books.sales_label', { date: dateShort(date) }) });
         },
-        onSaved: (reply) => {
+        onSaved: async (reply) => {
+          await doneEditing(editing, reply);
+          if (editing) {
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            location.hash = '#/saved';
+            return;
+          }
           toast(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.status === 'waiting' ? t('books.sales_waiting') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved'), reply.data && reply.data.late ? 'error' : undefined);
           lines = [emptyLine()];
           opId = crypto.randomUUID();
@@ -238,6 +246,13 @@ export const bookSalesPage = {
     (async () => {
       try {
         boot = (await read('books.boot')).data;
+        // Sales saved on this phone, being changed: their lines, same op_id.
+        editing = await savedItem(query);
+        if (editing) {
+          opId = editing.op_id;
+          const titles = new Map(boot.books.map((b) => [b.id, b.title]));
+          lines = editing.payload.lines.map((l) => ({ ...emptyLine(), book: titles.get(l.book_id) || '', qty: asText(l.qty), amount: asText(l.amount), discount: asText(l.discount), alias: l.alias || '', printed_price: asText(l.printed_price) }));
+        }
         draw();
       } catch (err) {
         render(el, errorBox(errorText(err)));

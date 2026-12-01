@@ -3,6 +3,7 @@
 // drawer against what the app expects. Any short or over, however small,
 // makes the shift wait for a shareholder. Can be saved offline.
 
+import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { CASH_NOTES, notesTotal } from '../../../shared/money/cash.js';
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
@@ -157,9 +158,11 @@ export const dailyPage = {
   perm: 'acc.daily',
   mount(el, { query }) {
     const date = query.date || today();
-    const opId = crypto.randomUUID();
+    let opId = crypto.randomUUID();
     let prep = null;
     let values = null;
+    // A shift saved on this phone, being changed (its own op_id).
+    let editing = null;
 
     render(el, html`
       <div class="list-bar">
@@ -250,6 +253,12 @@ export const dailyPage = {
           }
         },
         onSaved: async (reply) => {
+          await doneEditing(editing, reply);
+          if (editing) {
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            location.hash = '#/saved';
+            return;
+          }
           // Filled from an uploaded shift report: the report is filed on the shift.
           if (query.from_doc && reply.status === 'saved') await write('intake.attach', { id: query.from_doc, record_id: reply.record_id });
           // Opened from a task: the shift is the task's record.
@@ -288,6 +297,13 @@ export const dailyPage = {
       try {
         prep = (await read('shift.prepare', { date })).data;
         values = query.replaces && prep.existing && prep.existing.id === query.replaces && !values ? fromShift(prep.existing) : null;
+        editing = editing || await savedItem(query);
+        if (editing && !values) {
+          const p = editing.payload;
+          opId = editing.op_id;
+          values = { ...Object.fromEntries(Object.entries(p).filter(([k]) => typeof p[k] !== 'object').map(([k, v]) => [k, asText(v)])), dues: (p.dues || []).map((d) => ({ party_id: d.party_id || '', amount: asText(d.amount) })) };
+          for (const n of p.notes || []) values[`notes.${n.value}`] = String(n.count);
+        }
         draw();
       } catch (err) {
         render(body, errorBox(errorText(err)));

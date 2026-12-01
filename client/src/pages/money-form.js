@@ -9,6 +9,7 @@ import { html, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { holdDropped } from '../ui/files.js';
+import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -144,8 +145,10 @@ export const moneyFormPage = {
     // Set when a fix turns an expense and an income into one transfer.
     let pairId = query.pair_id || '';
     const replaces = query.replaces || '';
-    // One op_id for this entry, kept through duplicate questions and fixes.
-    const opId = crypto.randomUUID();
+    // One op_id for this entry, kept through duplicate questions and fixes
+    // (a saved entry being changed keeps its own).
+    let opId = crypto.randomUUID();
+    let editing = null;
 
     function current() {
       const form = el.querySelector('form');
@@ -361,6 +364,12 @@ export const moneyFormPage = {
           }
         },
         onSaved: async (reply) => {
+          await doneEditing(editing, reply);
+          if (editing) {
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            location.hash = '#/saved';
+            return;
+          }
           if (reply.status === 'queued') toast(t('money.saved_on_phone'));
           else toast(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'));
           // Opened from a task: the entry is the task's record.
@@ -374,6 +383,13 @@ export const moneyFormPage = {
     (async () => {
       try {
         boot = (await read('money.boot')).data;
+        editing = await savedItem(query);
+        if (editing) {
+          const p = editing.payload;
+          opId = editing.op_id;
+          values = Object.fromEntries(FIELDS.map((f) => [f, asText(p[f])]));
+          lines = (p.items || []).map((l) => ({ ...blankLine(), ...l, qty: asText(l.qty), rate: asText(l.rate), unit: l.unit || '', expiry: l.expiry || '' }));
+        }
         // A utility-bill task names its category.
         const named = query.category_name && boot.categories.find((c) => c.name.toLowerCase() === query.category_name.toLowerCase());
         if (named && !values.category_id) values.category_id = named.id;

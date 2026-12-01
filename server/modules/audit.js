@@ -4,6 +4,7 @@
 // searched here.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { saved } from '../../shared/contract/reply.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { fileBytes, folderFor, getProp, gunzipText, gzipText, saveFile, setProp, sha256Hex, utf8Bytes } from '../platform.js';
@@ -69,4 +70,14 @@ export function archiveAudit(db) {
   return count;
 }
 
-export const AUDIT_HANDLERS = { 'audit.list': list, 'audit.archives': archives };
+// Kept in the activity log: an entry removed from a phone before it was
+// sent, and why.
+function removedOnPhone(ctx, { reason, label, action, op_id: opId }) {
+  const row = ctx.db.insert('Audit_Log', {
+    user_id: ctx.user.id, user_name: ctx.user.display_name, action: 'saved.removed', table_name: '', record_id: opId || '',
+    before: null, after: { label: label || '', action: action || '' }, reason, op_id: '',
+  });
+  return saved(row.id);
+}
+
+export const AUDIT_HANDLERS = { 'audit.list': list, 'audit.archives': archives, 'saved.removed': removedOnPhone };
