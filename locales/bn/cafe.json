@@ -146,7 +146,7 @@
   "settings.pct98": "৫০-এ ৪৯",
   "settings.pct99": "১০০-তে ৯৯",
   "settings.cafe_delivery_share": "ডেলিভারি চার্জ, অর্ডারের সর্বোচ্চ (%)",
-  "settings.cafe_delivery_share_help": "প্রত্যেক বিক্রেতার শেষ ১০টি ডেলিভারি থেকে; মেয়াদের মধ্যে বেশিদিনের জন্য কেনা হয়।",
+  "settings.cafe_delivery_share_help": "প্রত্যেক ভেন্ডরের শেষ ১০টি ডেলিভারি থেকে; মেয়াদের মধ্যে বেশিদিনের জন্য কেনা হয়।",
   "settings.cafe_supply_cover": "সরবরাহ কত দিনের জন্য কেনা হবে, আইটেমে না থাকলে",
   "lists.forecast_events": "পরিকল্পিত অনুষ্ঠান",
   "lists.add_forecast_event": "অনুষ্ঠান যোগ করুন",

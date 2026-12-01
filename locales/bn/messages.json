@@ -81,7 +81,7 @@
   "digest.sales": "বিক্রি {from} থেকে {to}: {amount} (বই {books}, ক্যাফে {cafe}), {days}টি শিফট।",
   "digest.profit": "এ মাসে এখন পর্যন্ত লাভ: {amount}।",
   "digest.on_hand": "সব হিসাবে হাতে টাকা: {amount}।",
-  "digest.owed": "বিক্রেতা আর প্রকাশকদের পাওনা: {amount}।",
+  "digest.owed": "ভেন্ডর আর প্রকাশকদের পাওনা: {amount}।",
   "digest.top": "সবচেয়ে বেশি বিক্রি: {list}।",
   "digest.waste": "ক্যাফের নষ্ট আর মেয়াদোত্তীর্ণ: {list}।",
   "digest.footer": "এটি {shop}-এর সাপ্তাহিক সারাংশ, প্রতি শনিবার সকালে। আমার সেটিংসে ইমেইল বন্ধ করুন বা ঠিকানা বদলান।"
