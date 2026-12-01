@@ -372,6 +372,8 @@ function openDelivery(id, onChanged) {
         ${d.note ? html`<dt>${t('money.field.note')}</dt><dd>${d.note}</dd>` : ''}
       </dl>
       ${d.file_id ? html`<p><button type="button" class="btn btn-small" data-act="file">${t('books.open_document')}</button></p>` : ''}
+      ${(d.checks || []).length ? html`<div class="notice notice-warn"><div><strong>${t('books.checks_title')}</strong><ul class="reasons">${d.checks.map((c) => html`<li>${t('books.check_line', { line: c.line, title: c.title })}:
+        ${c.read ? t('books.check_read', { read: c.read }) : ''} ${c.isbn ? t('books.check_isbn', { isbn: c.isbn, ours: c.book_isbn }) : ''} ${c.off !== undefined ? t('books.check_off', { pct: c.off }) : ''}</li>`)}</ul></div></div>` : ''}
       <div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('books.copies')}</th><th scope="col">${t('books.damaged')}</th><th scope="col">${t('books.unit_cost')}</th></tr></thead>
         <tbody>${d.lines.map((l) => html`<tr>

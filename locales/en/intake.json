@@ -205,5 +205,10 @@
   "intake.made_card": "Membership card",
   "intake.made_free_drink": "Free drink",
   "intake.open": "Open",
-  "intake.add_line": "Add a line"
+  "intake.add_line": "Add a line",
+  "intake.off": "{pct}% off",
+  "intake.off_usual": "Usual: {pct}% off",
+  "intake.read_as": "Read on the challan as \"{read}\"",
+  "intake.checked_lines": "I've checked the titles and prices against the challan",
+  "intake.checked_lines_help": "Needed when a title or ISBN read isn't the chosen title's, or a price is off the usual commission. Whoever approves the delivery sees these too."
 }

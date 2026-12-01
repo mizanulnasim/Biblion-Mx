@@ -88,6 +88,26 @@ test('a challan becomes a delivery, titles matched; the same challan twice is re
   assert.deepEqual(again.error.fields.challan, { code: 'dup.challan', params: { id: r.data.records[0].id } });
 });
 
+test('a challan line read as another title or ISBN is checked before Confirm, and shown to whoever approves', () => {
+  const s = withSuppliers();
+  s.call(s.owner, 'books.save', { id: s.ids.book, version: 1, title: 'Padma Nadir Majhi', isbn: '9789840000001', publisher_id: s.ids.pathak, printed_price: 400, status: 'active' });
+  const text = 'Pathak\nChallan No: 78\n21/11/2026\nPadma Nadir Majhi (new edition) 2 400 800\nISBN 978-984-00-0009-9\nTotal 600';
+  const id = photo(s, 'challan-check.jpg', text).record_id;
+  s.call(s.manager, 'intake.kind', { id, kind: 'book_delivery' });
+  const { delivery } = s.call(s.manager, 'intake.get', { id }).data.proposal;
+  const line = delivery.lines[0];
+  assert.deepEqual([line.book_id, line.read, line.isbn], [s.ids.book, 'Padma Nadir Majhi (new edition)', '9789840000099']);
+  const confirm = (more) => s.call(s.manager, 'intake.confirm', {
+    id, date: delivery.date, publisher_id: delivery.publisher_id, challan: delivery.challan,
+    lines: [{ book_id: line.book_id, printed_price: 400, qty: 2, read: line.read, isbn: line.isbn }], ...more,
+  }).data;
+  assert.equal(confirm({}).error.fields.accept_checks.code, 'val.lines_differ');
+  const r = confirm({ accept_checks: true });
+  assert.equal(r.status, 'saved');
+  const saved = s.call(s.owner, 'books.delivery.get', { id: r.data.records[0].id }).data;
+  assert.deepEqual(saved.checks.map((c) => [c.line, c.read, c.isbn, c.book_isbn]), [[1, 'Padma Nadir Majhi (new edition)', '9789840000099', '9789840000001']]);
+});
+
 test('a discarded upload lets the same file come again; the same bKash TrxID is refused', () => {
   const s = withSuppliers();
   const id = photo(s, 'slip.jpg', 'bKash\nTrxID AB12CD34EF\nTk 500\n21/11/2026').record_id;

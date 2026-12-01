@@ -150,6 +150,14 @@ export const uploadDocPage = {
       });
     }
 
+    // A line's cost as "% off" the printed price, or the publisher's usual commission.
+    function offText(l, publisherId) {
+      const price = Number(l.printed_price);
+      if (l.unit_cost !== '' && price) return t('intake.off', { pct: Math.round((1 - Number(l.unit_cost) / price) * 1000) / 10 });
+      const p = books.publishers.find((x) => x.id === publisherId);
+      return p ? t('intake.off_usual', { pct: p.commission }) : '';
+    }
+
     function deliveryForm(slot) {
       const f = (spec) => fieldView(spec, values[spec.name]);
       render(slot, html`${bookList(books.books, books.publishers)}<form class="form" novalidate>
@@ -164,14 +172,18 @@ export const uploadDocPage = {
             <p class="help">${findBook(l.book, books.books, books.publishers) ? t('books.line_existing', { on_hand: findBook(l.book, books.books, books.publishers).on_hand }) : t('books.line_new')}</p></div>
           <div class="field"><label for="f-lines.${i}.printed_price">${t('books.printed_price')}</label><input id="f-lines.${i}.printed_price" name="lines.${i}.printed_price" inputmode="decimal" value="${l.printed_price}"></div>
           <div class="field"><label for="f-lines.${i}.qty">${t('books.copies')}</label><input id="f-lines.${i}.qty" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}"></div>
-          <div class="field"><label for="f-lines.${i}.unit_cost">${t('intake.cost_each')}</label><input id="f-lines.${i}.unit_cost" name="lines.${i}.unit_cost" inputmode="decimal" value="${l.unit_cost}" placeholder="${t('intake.cost_default')}"></div>
+          <div class="field"><label for="f-lines.${i}.unit_cost">${t('intake.cost_each')}</label><input id="f-lines.${i}.unit_cost" name="lines.${i}.unit_cost" inputmode="decimal" value="${l.unit_cost}" placeholder="${t('intake.cost_default')}">
+            <p class="help">${offText(l, values.publisher_id)}</p></div>
+          <input type="hidden" name="lines.${i}.read" value="${l.read || ''}"><input type="hidden" name="lines.${i}.isbn" value="${l.isbn || ''}">
           <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
+          ${l.read && l.read !== l.book ? html`<p class="help line-read">${t('intake.read_as', { read: l.read })}${l.isbn ? ` · ISBN ${l.isbn}` : ''}</p>` : ''}
         </div>`)}</div>
         <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
         <div class="pair">
           ${f({ name: 'paid', label: t('books.paid'), inputmode: 'decimal' })}
           ${f({ name: 'paid_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: boot.accounts.map((a) => ({ value: a.id, label: a.name })) })}
         </div>
+        ${f({ name: 'checked', label: t('intake.checked_lines'), type: 'checkbox', help: t('intake.checked_lines_help') })}
         <div class="challan-attach"></div>
         <div class="form-error" role="alert"></div>
         <div class="form-actions"><button type="submit" class="btn btn-primary">${t('intake.confirm')}</button></div>
@@ -185,7 +197,7 @@ export const uploadDocPage = {
             v.lines[Number(m[1])] = v.lines[Number(m[1])] || {};
             v.lines[Number(m[1])][m[2]] = input.value;
           } else if (input.name && input.name !== 'lines') {
-            v[input.name] = input.value;
+            v[input.name] = input.type === 'checkbox' ? input.checked : input.value;
           }
         }
         v.lines = v.lines.filter(Boolean);
@@ -209,8 +221,9 @@ export const uploadDocPage = {
             id: doc.id, date: values.date, publisher_id: values.publisher_id || null, challan: values.challan || null,
             lines: values.lines.filter((l) => l.book).map((l) => {
               const book = findBook(l.book, books.books, books.publishers);
-              return { book_id: book ? book.id : null, title: book ? null : l.book, printed_price: l.printed_price, qty: l.qty, unit_cost: l.unit_cost || null };
+              return { book_id: book ? book.id : null, title: book ? null : l.book, printed_price: l.printed_price, qty: l.qty, unit_cost: l.unit_cost || null, read: l.read || null, isbn: l.isbn || null };
             }),
+            accept_prices: Boolean(values.checked), accept_checks: Boolean(values.checked),
           };
           if (values.paid) Object.assign(out, { paid: values.paid, paid_account_id: values.paid_account_id || null });
           return out;
@@ -322,7 +335,7 @@ export const uploadDocPage = {
             const book = l.book_id ? books.books.find((b) => b.id === l.book_id) : null;
             return {
               book: book ? bookLabel({ ...book, publisher: names.get(book.publisher_id) }) : l.title, printed_price: String(l.printed_price), qty: String(l.qty),
-              unit_cost: l.unit_cost === null || l.unit_cost === undefined ? '' : String(l.unit_cost),
+              unit_cost: l.unit_cost === null || l.unit_cost === undefined ? '' : String(l.unit_cost), read: l.read || '', isbn: l.isbn || '',
             };
           }),
         };

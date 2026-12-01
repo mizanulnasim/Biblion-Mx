@@ -205,5 +205,10 @@
   "intake.made_card": "সদস্য কার্ড",
   "intake.made_free_drink": "ফ্রি ড্রিংক",
   "intake.open": "খুলুন",
-  "intake.add_line": "লাইন যোগ করুন"
+  "intake.add_line": "লাইন যোগ করুন",
+  "intake.off": "{pct}% ছাড়",
+  "intake.off_usual": "সাধারণত: {pct}% ছাড়",
+  "intake.read_as": "চালানে পড়া হয়েছে \"{read}\"",
+  "intake.checked_lines": "চালানের সাথে বইয়ের নাম ও দাম মিলিয়ে দেখেছি",
+  "intake.checked_lines_help": "লাগবে যখন পড়া নাম বা আইএসবিএন বাছা বইয়ের সাথে মেলে না, বা দাম সাধারণ কমিশন থেকে আলাদা। ডেলিভারি যিনি অনুমোদন করবেন তিনিও এগুলো দেখবেন।"
 }

@@ -404,6 +404,10 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 }
 .sale-row { display: grid; gap: var(--space-2); align-items: end; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
 .line-row .icon-btn, .sale-row .icon-btn { margin-bottom: 4px; }
+.sale-row .line-read { grid-column: 1 / -1; margin: 0; }
+/* In the check screen's narrow column: the title on its own row. */
+.check-side .sale-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+.check-side .sale-row .line-title { grid-column: 1 / -1; }
 @media (max-width: 760px) {
   .line-row, .sale-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .line-row .line-title, .sale-row .line-title { grid-column: 1 / -1; }

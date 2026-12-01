@@ -453,6 +453,8 @@ export const ACTIONS = Object.freeze({
           author: { type: 'text', max: 120 },
           printed_price: { type: 'money', required: true },
           qty: { type: 'int', required: true, min: 1, max: 10000 },
+          // The title and ISBN as read on an uploaded challan.
+          read: { type: 'text', max: 200 }, isbn: { type: 'text', max: 20 },
           damaged: { type: 'int', min: 0, max: 10000 },
           // Damaged copies: sent back, or kept at full or a lower cost.
           damaged_action: { type: 'enum', values: ['return', 'keep', 'keep_lower'] },
@@ -470,8 +472,9 @@ export const ACTIONS = Object.freeze({
       // The challan's discount on all titles (%), or an amount less on its total.
       discount_pct: { type: 'number', min: 0, max: 100 },
       less: { type: 'money' },
-      // Prices more than 2 points off the usual commission, checked and accepted.
-      accept_prices: { type: 'bool' },
+      // Prices more than 2 points off the usual commission, checked and accepted;
+      // titles or ISBNs not as read, checked.
+      accept_prices: { type: 'bool' }, accept_checks: { type: 'bool' },
       paid: { type: 'money', zero: true },
       // Bought with cash: paid in full on the spot.
       paid_in_full: { type: 'bool' },
@@ -611,7 +614,12 @@ export const ACTIONS = Object.freeze({
       // … or a book delivery.
       publisher_id: { type: 'id' },
       challan: { type: 'text', max: 60 },
-      lines: { type: 'list', max: 300, of: { book_id: { type: 'id' }, title: { type: 'text', max: 200 }, printed_price: { type: 'money', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, unit_cost: { type: 'money', zero: true } } },
+      lines: {
+        type: 'list', max: 300,
+        of: { book_id: { type: 'id' }, title: { type: 'text', max: 200 }, printed_price: { type: 'money', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, unit_cost: { type: 'money', zero: true }, read: { type: 'text', max: 200 }, isbn: { type: 'text', max: 20 } },
+      },
+      // Prices off the usual rule, and titles or ISBNs not as read, checked.
+      accept_prices: { type: 'bool' }, accept_checks: { type: 'bool' },
       paid: { type: 'money', zero: true },
       paid_account_id: { type: 'id' },
       reason: { type: 'text', max: 500 },

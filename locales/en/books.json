@@ -230,5 +230,11 @@
   "books.late.after_upload": "Typed after the Loyverse upload",
   "books.uploaded_day": "This day's book sales were uploaded from Loyverse. Typing more is for what Loyverse missed: say why (the shareholders see these lines).",
   "val.loyverse_day": "This day was uploaded from Loyverse: say why more sales are typed.",
-  "set.books.price_check_pct": "Loyverse price check (% off)"
+  "set.books.price_check_pct": "Loyverse price check (% off)",
+  "books.checks_title": "Checked when it was entered",
+  "books.check_line": "Line {line}, {title}",
+  "books.check_read": "read as \"{read}\"",
+  "books.check_isbn": "ISBN {isbn} (ours {ours})",
+  "books.check_off": "{pct}% off, not the usual",
+  "val.lines_differ": "{count, plural, one {# title or ISBN} other {# titles or ISBNs}} read on the challan {count, plural, one {isn't} other {aren't}} the chosen title's: check, then tick that you have."
 }

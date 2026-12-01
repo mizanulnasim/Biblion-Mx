@@ -188,6 +188,9 @@ export const TABLES = Object.freeze({
       'status', 'input:j', 'approved_by', 'approved_at', 'reject_reason',
       // Paid on delivery by someone who doesn't record money: to be recorded.
       'pay_todo:n',
+      // Lines checked when entered: a title or ISBN read that isn't the
+      // chosen title's, or a price off the usual rule ({line, title, …}).
+      'checks:j',
     ],
   },
   // The stock ledger. qty is signed (+ in, − out). Stock on hand is the sum

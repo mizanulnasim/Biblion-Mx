@@ -313,7 +313,7 @@ function prepare(db, doc, kind, columns = {}) {
       const book = matchBook(own, item.name) || matchBook(books, item.name);
       // A row with its own commission ("price, commission %, copies, amount") costs what it says.
       const unitCost = item.discount_pct !== undefined ? Math.round((item.amount / item.qty) * 100) / 100 : null;
-      return { book_id: book ? book.id : '', title: book ? book.title : item.name, printed_price: item.price, qty: item.qty, unit_cost: unitCost, matched: Boolean(book) };
+      return { book_id: book ? book.id : '', title: book ? book.title : item.name, printed_price: item.price, qty: item.qty, unit_cost: unitCost, matched: Boolean(book), read: item.name, isbn: item.isbn || '' };
     });
     const unsure = [...found.unsure];
     if (!lines.length) unsure.push('lines');
@@ -410,8 +410,8 @@ function confirm(ctx, input) {
     const reply = createDelivery(ctx, {
       date: input.date, publisher_id: input.publisher_id, challan: input.challan, lines: input.lines || [],
       paid: input.paid, paid_account_id: input.paid_account_id, note: input.note,
-      // Confirming the read challan accepts its prices (each line's cost is on the screen).
-      accept_prices: true,
+      // Prices off the usual rule and titles not as read are checked on the screen.
+      accept_prices: input.accept_prices, accept_checks: input.accept_checks,
     }, doc.file_id);
     fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });

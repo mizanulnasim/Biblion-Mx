@@ -345,6 +345,9 @@ function checkDelivery(db, input, mayPay, self = '') {
   const prices = publisher ? challanPrices(lines, input, publisher.commission || 0) : [];
   const differ = prices.filter((p) => p.differs).length;
   if (differ && !input.accept_prices) fields.accept_prices = { code: 'val.prices_differ', params: { count: differ, usual: publisher.commission || 0 } };
+  // A read title or ISBN that isn't the chosen title's: checked first (rulebook M67).
+  const checks = lineChecks(db, lines);
+  if (checks.length && !input.accept_checks) fields.accept_checks = { code: 'val.lines_differ', params: { count: checks.length } };
   if (mayPay && ((input.paid || 0) > 0 || input.paid_in_full) && !input.paid_account_id) fields.paid_account_id = { code: 'val.required', params: {} };
   if (!mayPay && (input.charge || 0) > 0) fields.charge = { code: 'val.no_money_rights', params: {} };
   if ((input.charge || 0) > 0) {
@@ -352,7 +355,23 @@ function checkDelivery(db, input, mayPay, self = '') {
     if (!input.charge_category_id) fields.charge_category_id = { code: 'val.required', params: {} };
   }
   if (Object.keys(fields).length) throw fieldError(fields);
-  return { publisher, req, prices };
+  return { publisher, req, prices, checks };
+}
+
+// Lines whose title as read (an uploaded challan) or ISBN isn't the chosen
+// title's: [{line, title, read, isbn, book_isbn}].
+function lineChecks(db, lines) {
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+  const out = [];
+  lines.forEach((l, i) => {
+    const book = l.book_id ? db.get('Books', l.book_id) : null;
+    if (!book) return;
+    const names = [book.title, book.loyverse_name, ...String(book.aliases || '').split(',')].map(norm).filter(Boolean);
+    const titleOff = l.read && !names.includes(norm(l.read));
+    const isbnOff = l.isbn && book.isbn && norm(l.isbn) !== norm(book.isbn);
+    if (titleOff || isbnOff) out.push({ line: i + 1, title: book.title, read: titleOff ? l.read : '', isbn: isbnOff ? l.isbn : '', book_isbn: isbnOff ? book.isbn : '' });
+  });
+  return out;
 }
 
 const plainEntry = { to_account_id: '', category_id: '', party_id: '', direction: '', covers_up_to: '' };
@@ -365,15 +384,19 @@ function saveDelivery(ctx, input) {
 // by the switch for its kind.
 const deciderLevel = (db, level, key) => (level >= 3 ? 0 : level === 2 ? (setting(db, key) === 'shareholder' ? 3 : 0) : 2);
 
+const lineTitle = (db, l) => (l.book_id ? (db.get('Books', l.book_id) || { title: '' }).title : l.title);
+
 // Used by the delivery form and by an uploaded challan (with its file).
 export function createDelivery(ctx, input, fileId) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
-  const { publisher, prices } = checkDelivery(db, input, ctx.can('acc.entry'));
+  const { publisher, prices, checks } = checkDelivery(db, input, ctx.can('acc.entry'));
   const id = newId('DLV');
   const base = {
     id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', note: input.note || '', entered_by: ctx.user.id,
     requisition_id: input.requisition_id || '', file_id: fileId,
+    // What was checked when it was entered, for whoever approves it.
+    checks: [...checks, ...prices.map((p, i) => ({ p, i })).filter(({ p }) => p.differs).map(({ p, i }) => ({ line: i + 1, title: lineTitle(db, input.lines[i]), off: p.off }))],
   };
   if (deciderLevel(db, ctx.level, 'approve.book_delivery')) {
     // Waiting: the lines as typed; nothing in stock, paid or charged yet.
