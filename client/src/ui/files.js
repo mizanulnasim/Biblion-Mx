@@ -26,6 +26,17 @@ export async function shrinkPhoto(file) {
   return { bytes: await bytesOf(blob), width, height };
 }
 
+// A small JPEG picture of a photo (160 px), as a data URL, for the library.
+export async function thumbOf(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 160 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.7);
+}
+
 // One A4 PDF with a JPEG photo on each page, fitted with a margin.
 export function photosToPdf(photos) {
   const enc = new TextEncoder();

@@ -338,6 +338,10 @@ export const TABLES = Object.freeze({
       // staff document category, its own date, number and amount, when it
       // expires, a title and a note.
       'kind', 'category_id', 'doc_date', 'doc_no', 'amount:n', 'expires_on', 'title', 'note',
+      // A small picture for the library's grid (a photo's, made on the
+      // phone), and the text read by the hourly job (not for uploads,
+      // whose text is read when they come).
+      'thumb', 'text', 'text_read:b',
     ],
   },
   // An uploaded document on its way: reading → needs_kind → ready →

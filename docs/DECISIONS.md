@@ -488,3 +488,21 @@ Task photos (same day):
 - Up to 5 photos per photo slot (before, after, each photo checklist item).
 - Up to 3 instruction photos or files on a task, shown as "How it should look".
 
+
+## Owner requests, December 2026
+
+Biblion Stars and the shop's own events (asked together):
+- A monthly award for managers and staff together, named Biblion Stars; what each month's winner gets (recognition, a bonus or a gift) is decided each month by a shareholder.
+- The shop's own events with a public events list customers can open; payments online are counted only after staff verify them.
+- bKash through the bKash app's Payment option to the merchant number, verified by hand.
+- An email is required to register online, and a short confirmation email goes out once Biblion confirms the registration.
+- The public pages must be secured and leak nothing about customers, money or staff.
+- Every customer has a mobile, and nobody is kept twice across members, loyalty and events; each event's own list downloads from its page.
+- Things bought whole and sold in pieces (a cake cut in slices): the pieces per whole are fixed on the item.
+- The forecasts are shown wherever they help: the daily count, the items list, orders and requisitions; they work for items sold one or two at a time.
+
+Events, emails and search:
+- An event's places are always set beforehand, and never oversold.
+- Customers see nothing about places until only 10 are left, then "Only N places left", then "Sold out".
+- Promotional emails (events, offers, announcements) to customers from any list: everyone, members, loyalty customers, an event's or a kind of event's participants, customers with special orders, or picked by hand. Everyone with an email gets them, with an unsubscribe link in each. A manager writes; a shareholder approves and may change the words.
+- A search on every list ("Find on this page" where a page has no search of its own).

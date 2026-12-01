@@ -1,0 +1,152 @@
+// The document library (rulebook 15): one index of every stored file, each
+// shown only to those who may see a record it is filed on (file-access.js).
+// Search by party, number, amount or any word read from the scan; a file's
+// details can be filled in; it can be emailed; removing needs a reason and
+// sends the Drive copy to the bin (the index row stays). The hourly job
+// reads the text of files that have none (12 a run, never sensitive ones)
+// and reminds about files that expire soon.
+
+import { AppError } from '../../shared/contract/errors.js';
+import { saved } from '../../shared/contract/reply.js';
+import { page } from '../kernel/paging.js';
+import { setting } from '../kernel/settings.js';
+import { notify } from '../kernel/notify.js';
+import { logOpen } from '../kernel/opened.js';
+import { fileBytes, readText, sendMail, trashFile } from '../platform.js';
+import { mayOpen } from './file-access.js';
+import { ctxFor } from './approvals.js';
+
+const READ_PER_RUN = 12;
+const TEXT_KEPT = 20000;
+const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
+const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+// What a record a file is filed on is called, by its id's prefix.
+const LABEL = {
+  TRX: ['Transactions', (r) => [r.ref, r.note].filter(Boolean).join(' · ') || r.kind],
+  DLV: ['Deliveries', (r) => r.challan],
+  STF: ['Staff', (r) => r.name],
+  SUP: ['Suppliers', (r) => r.name],
+  APL: ['Applicants', (r) => r.name],
+  CUS: ['Customers', (r) => r.name],
+  MAC: ['Money_Accounts', (r) => r.name],
+  TSK: ['Tasks', (r) => r.title],
+  SEV: ['Shop_Events', (r) => r.title],
+  RQN: ['Requisitions', (r) => r.number],
+  COR: ['Cafe_Orders', (r) => r.number],
+};
+
+function recordsOf(db, f) {
+  return (f.record_ids || []).map((id) => {
+    const [prefix] = id.split('-');
+    const spec = LABEL[prefix];
+    const row = spec ? db.get(spec[0], id) : null;
+    // A money entry's party is a supplier: named too.
+    const party = row && row.party_id ? db.get('Suppliers', row.party_id) : null;
+    return { id, type: prefix.toLowerCase(), label: row ? [spec[1](row), party && party.name].filter(Boolean).join(' · ') : '' };
+  });
+}
+
+function view(db, f, uploaders) {
+  return {
+    id: f.id, version: f.version, name: f.name, mime: f.mime, size: f.size, kind: f.kind || '', title: f.title || '', doc_date: f.doc_date || '', doc_no: f.doc_no || '',
+    amount: f.amount || 0, expires_on: f.expires_on || '', note: f.note || '', sensitive: Boolean(f.sensitive), thumb: f.thumb || '', created_at: f.created_at,
+    uploaded_by: uploaders.get(f.uploaded_by) || '', records: recordsOf(db, f),
+  };
+}
+
+function list(ctx, query) {
+  const { db } = ctx;
+  const uploaders = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
+  const read = new Map(db.all('Intake_Docs').map((d) => [d.file_id, d.text || '']));
+  const soon = addDays(today(db), setting(db, 'docs.expiry_warn_days'));
+  let rows = db.all('Files').filter((f) => f.status === 'active' && mayOpen(ctx, f));
+  if (query.kind) rows = rows.filter((f) => (f.kind || 'other') === query.kind);
+  if (query.linked === 'no') rows = rows.filter((f) => !(f.record_ids || []).length);
+  if (query.linked === 'expiring') rows = rows.filter((f) => f.expires_on && f.expires_on <= soon);
+  const items = rows.map((f) => ({ ...view(db, f, uploaders), _row: f._row, _text: `${read.get(f.id) || ''} ${f.text || ''}` }));
+  const result = page(items, query, (f) => `${f.name} ${f.title} ${f.note} ${f.doc_no} ${f.amount || ''} ${f.records.map((r) => r.label).join(' ')} ${f.uploaded_by} ${f._text}`, (f) => f.created_at, false);
+  return { ...result, items: result.items.map(({ _row, _text, ...f }) => f) };
+}
+
+function openable(ctx, id) {
+  const f = ctx.db.get('Files', id);
+  // Not there and not allowed look the same.
+  if (!f || f.status !== 'active' || !mayOpen(ctx, f)) throw new AppError('NOT_FOUND');
+  return f;
+}
+
+// A file's details: what it is, its own date, number and amount, when it
+// expires, a title and a note. By who uploaded it, or anyone who handles uploads.
+function update(ctx, input) {
+  const { db } = ctx;
+  const f = openable(ctx, input.id);
+  if (f.uploaded_by !== ctx.user.id && !ctx.can('intake.upload')) throw new AppError('FORBIDDEN');
+  const values = {
+    kind: input.kind || '', title: input.title || '', doc_date: input.doc_date || '', doc_no: input.doc_no || '', amount: input.amount || 0,
+    expires_on: input.expires_on || '', note: input.note || '',
+  };
+  return saved(db.update('Files', f, values, input.version).id);
+}
+
+// The index row stays; the Drive copy goes to the bin (30 days).
+function remove(ctx, { id, reason }) {
+  const { db } = ctx;
+  const f = openable(ctx, id);
+  if (f.uploaded_by !== ctx.user.id && ctx.level < 2) throw new AppError('FORBIDDEN');
+  db.setReason(reason);
+  trashFile(f.drive_id, true);
+  return saved(db.update('Files', f, { status: 'removed', note: [f.note, `Removed: ${reason}`].filter(Boolean).join('\n') }).id);
+}
+
+function email(ctx, { id, to, message }) {
+  const f = openable(ctx, id);
+  if (f.sensitive) logOpen(ctx, 'Files', f.id, `${f.name} → ${to}`);
+  const shop = setting(ctx.db, 'shop.name');
+  sendMail(to, `${shop}: ${f.title || f.name}`, `${message || ''}\n\n${shop}\n`.trimStart(), [{ name: f.name, mime: f.mime, bytes: fileBytes(f.drive_id) }]);
+  return saved(f.id);
+}
+
+// ---- The hourly job --------------------------------------------------------------
+
+// Text read for files that have none (an upload's is read when it comes),
+// a few each run; never a sensitive file.
+export function readFilesText(db) {
+  if (!setting(db, 'files.read_text')) return 0;
+  const uploads = new Set(db.all('Intake_Docs').map((d) => d.file_id));
+  const todo = db.all('Files').filter((f) => f.status === 'active' && !f.sensitive && !f.text_read && !uploads.has(f.id) && /^(image\/|application\/pdf|text\/)/.test(f.mime))
+    .slice(0, READ_PER_RUN);
+  for (const f of todo) {
+    let text = '';
+    try {
+      text = readText(f.drive_id, f.mime).slice(0, TEXT_KEPT);
+    } catch {
+      // Not readable: marked as tried, so it isn't tried every hour.
+    }
+    db.update('Files', f, { text, text_read: true });
+  }
+  return todo.length;
+}
+
+// A reminder, once, to each person who may open a file that expires soon.
+export function remindExpiring(db) {
+  const soon = addDays(today(db), setting(db, 'docs.expiry_warn_days'));
+  const files = db.all('Files').filter((f) => f.status === 'active' && f.expires_on && f.expires_on <= soon);
+  if (!files.length) return 0;
+  const people = db.all('Users').filter((u) => u.status === 'active').map((u) => ctxFor(db, u)).filter((c) => c.level >= 2);
+  let sent = 0;
+  for (const f of files) {
+    for (const c of people.filter((p) => mayOpen(p, f))) {
+      notify(db, c.user.id, { area: 'core', key: `expiry:${f.id}:${f.expires_on}`, text: { t: 'ntf.file_expiring', p: { name: f.title || f.name, date: { d: f.expires_on } } }, link: `/documents?id=${f.id}` });
+      sent++;
+    }
+  }
+  return sent;
+}
+
+export const LIBRARY_HANDLERS = {
+  'files.list': list,
+  'files.update': update,
+  'files.remove': remove,
+  'files.email': email,
+};

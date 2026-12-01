@@ -210,5 +210,7 @@
   "intake.off_usual": "Usual: {pct}% off",
   "intake.read_as": "Read on the challan as \"{read}\"",
   "intake.checked_lines": "I've checked the titles and prices against the challan",
-  "intake.checked_lines_help": "Needed when a title or ISBN read isn't the chosen title's, or a price is off the usual commission. Whoever approves the delivery sees these too."
+  "intake.checked_lines_help": "Needed when a title or ISBN read isn't the chosen title's, or a price is off the usual commission. Whoever approves the delivery sees these too.",
+  "set.intake.contact_email": "Contact email for web look-ups",
+  "set.intake.contact_email.help": "Sent with each look-up, as Open Library asks, so they can reach the shop. Leave empty to send none."
 }

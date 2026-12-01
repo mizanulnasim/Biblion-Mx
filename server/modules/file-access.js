@@ -37,7 +37,7 @@ const TABLE = {
   MCD: 'Member_Cards', FDR: 'Free_Drinks', CUS: 'Customers', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
 };
 
-function mayOpen(ctx, file) {
+export function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;
   // An upload not yet filed, by those who handle uploads (a sensitive paper
   // only by where it is filed).

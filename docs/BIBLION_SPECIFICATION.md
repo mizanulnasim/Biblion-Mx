@@ -20,7 +20,7 @@ This is the app's rulebook. It lists everything the app does and every rule it f
 10. Books
 11. Café
 12. Customers, membership and loyalty cards
-13. Events and bookings
+13. Events: space bookings and the shop's own events
 14. Upload a document
 15. Document library
 16. People (HR)
@@ -692,6 +692,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - Delivery takes 7 days (`books.lead_days`). Orders aim to cover 30 days besides that (`books.order_cover_days`).
 - No suggestion without 4 weeks of sales. The reason is shown, and the usual stock level is used instead.
 - A title's selling strength (speed, trend, how fast the last order sold, how recently it sold) is shown over 30, 90, 180, 365 or 730 days (`books.rating_days`, 180).
+- **Shown where it is needed:** on the book list and each title (copies a week, how long the stock lasts, the day to order by), beside each line of a requisition with its reason, and on the sales screen when a title is picked. It works for slow sellers too (a copy or two a month).
 
 ### 10.9 Books reports
 - current stock, by publisher and by title, with its value at cost;
@@ -712,6 +713,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
   - **Supplies** (sugar, tissues, cups, cleaning things): "on hand" is typed when ordering.
 - **One item picker** everywhere items are chosen (café orders, vendor bills, uploaded bills, shopping lists): type a few letters in English, Bangla or an other name and tap the item; "+ Add … as a new item" adds one in place; a similar name ("Suger" while "Sugar" exists) is offered first.
 - **Other names** are learnt when someone corrects a match. A typed bill name that is an item's other name is linked at once.
+- **Bought whole, sold in pieces** (for example a cake cut into 8 slices): the pieces per whole are fixed on the item. Bills and orders are in wholes; stock, counts, waste, cost per piece and the forecast are in pieces, and an order suggests wholes with the pieces needed.
 - **Common items:** a checklist of 38 common café items (19 stock, 19 supplies) with Bangla names, units, shelf life and usual cover. Nothing is added until it is ticked.
 - **"Bought, but not in the item list"** lists names typed on bills. One tap makes each an item (or links it to one), linking the past bills so the forecast uses them.
 
@@ -741,7 +743,8 @@ A shopping list uploaded as a photo becomes a café order for any shop.
 - **Supplies:** usage between stock checks (the on-hand typed on each order) and the bills in between, recent periods counting more; until there are two checks 14 days apart, usage comes from the purchases alone; safety stock from the spread once 3 periods are known (15% extra before that); between checks, on hand is estimated.
 - **Planned events** (for example a book fair) scale demand (`forecast.events`).
 - **Minimum history:** no suggestion without 14 days of counts (`cafe.min_history_days`). The usual stock level is used instead, and the reason is shown.
-- **When it runs:** nightly, at about 03:00. Screens read the stored results.
+- **When it runs:** worked out again at once for an item whenever its count, an on-hand check or a purchase changes it, and nightly at about 03:00 for every item. Screens read the stored results.
+- **Shown where it is needed:** on the daily count sheet and the items list (use a day, busier weekdays, how long what is on hand lasts, the day to order by), on every order line with its reason, and as "To order today" on Home and the Dashboard. It works for items used a piece or two at a time.
 - **Every suggestion shows its reason:** usage per day, busy weekdays, delivery time, shelf life and the delivery charge. Management can always change the quantity.
 
 ### 11.5 Café stock page
@@ -752,7 +755,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ## 12. Customers, membership and loyalty cards
 
 ### 12.1 Customers
-- **Each customer is kept once:** name, mobile (matched on its 11-digit form 01XXXXXXXXX), email, note.
+- **Each customer is kept once:** name, mobile (matched on its 11-digit form 01XXXXXXXXX), email, note. **Every customer has a mobile**; it is how a customer is recognised everywhere (members, loyalty, event registrations, bills), so nobody is kept twice. An email another customer already has is asked about ("a different person?") before saving.
 - **Where customers are picked:** customer orders, event bookings and bills to customers.
 - **The customer page** shows what each person ordered, booked and bought, and each card's history and photo.
 - **Search** finds a customer by any detail: name, any part of the mobile, email, member number or note.
@@ -785,9 +788,19 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - Customers & cards has tabs: Membership, Loyalty, All, with counts.
 - The list downloads as a letterhead PDF or Excel (members and loyalty sheets). It is kept in Documents as sensitive, and opened only by managers and shareholders.
 
+### 12.7 Promotional emails
+- **What:** an email to customers about an event, an offer or an announcement, written in English or Bangla (Customers → Promotional emails).
+- **Who it goes to:** all customers; members (card in date, ending within 30 days, or expired); loyalty customers; the people at one event or at a kind of event; customers with special orders; or customers found and picked by hand. A live count shows how many it goes to.
+- **Everyone with an email** gets it, each address once, except customers who unsubscribed. Every email starts with the customer's name and ends with the shop's address and the customer's own **unsubscribe link** (a random code). The link opens a page on the public events site that asks before unsubscribing (so a mail scanner opening it changes nothing). Registration confirmations still come after unsubscribing.
+- **It can promote an event:** its date, place and the link to register are added.
+- **Approval:** a manager writes it and sends it for approval; a shareholder sees it in notifications, may change the subject and words (not who gets it), then approves or sends it back with a reason. A shareholder's own goes out at once. It can be dropped, or stopped while sending.
+- **Sending within Gmail's daily limit:** 20 emails a day are kept for the shop's own (confirmations, warnings); the rest go out by themselves each hour. The page shows how many have been sent.
+
 ---
 
-## 13. Events and bookings
+## 13. Events: space bookings and the shop's own events
+
+### 13.1 Space bookings
 
 - **A booking has:** number, date, start and end time; title, kind; customer or organiser, phone, email; number of people; fee, deposit, note.
 - **Flow:**
@@ -799,6 +812,31 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **Who:** managers and owners add bookings. Everyone sees upcoming bookings on Home.
 - **Lists.** Earlier events are listed, newest first, with paging. Search uses only the fields each person may see.
 - Planned events can raise café demand (11.4).
+
+### 13.2 The shop's own events
+- **Event types** (Movie screening, Poetry night …) each keep a price, places and the **preparation tasks** their events need: what, how many days before, for a staff member or a manager. A new event starts with its type's tasks (changeable for that event); they go onto the Tasks list (and count for Biblion Stars, 16.7).
+- **An event has:** type, title, description, photo, date, start and end, place, **places (always set beforehand)** and price (free if none). Statuses: draft, open for registration, done, cancelled (with a reason).
+- **Repeating events** (each week or month, up to 26 times): each occasion has its own title and details (a different film each week) and its own fresh tasks.
+- **Never oversold:** registrations stop at the places set, for staff and customers alike. A registration waiting for its payment to be verified holds its places.
+
+### 13.3 Registering and paying
+- **At the shop** (staff) or on the **public events page** (customers): name, mobile, email (required online), places.
+- **How to pay** (Setup → Event pages and payments; only what is filled in is offered):
+  - **bKash:** with the bKash app's **Payment** option to Biblion's merchant number, step by step; the customer types the transaction ID.
+  - **Bank transfer:** the account details shown; the customer types the transaction ID.
+  - **At the shop:** paid at the counter before the event.
+- **Verified by hand:** a bKash or bank registration waits until a manager checks the statement and verifies it, which records the money as other income. A free event needs no payment. Cancelling can refund (an expense under Customer refunds). Totals by bKash, bank and shop. Payments to verify appear in notifications.
+- The event page tells staff which ways customers can pay, and why bank or bKash is missing.
+- **Confirmation email** once Biblion confirms (payment verified, paid at the shop, or a free event): short, in the language of the page the customer used — the event, when and where, the places and reference, what was paid and how, and the shop's address and phone.
+
+### 13.4 The public events pages
+- **Behind a Setup switch** (off to start): a list of upcoming events and a page for each with its photo, description, price and registration; English and Bangla; their own small page, so customers don't download the staff app.
+- **Places:** customers see nothing about places while more than 10 are left, then "Only N places left", then **"Sold out"** with no registration form. Asking for more places than are left doesn't reveal how many are, while that is private. Staff always see places taken and left.
+- **Privacy and safety:** only events and how to pay are shown, never customers, money or staff details; draft and unlisted events aren't there at all; the customer's reference is a random code (not a count); a mobile already registered gets the same answer as any other refusal, so numbers can't be checked; a hidden field robots fill; one registration per mobile per event; at most 60 public registrations an hour; everything typed is kept as plain text and shown escaped.
+
+### 13.5 Participants
+- Everyone who registered, once each, with how many events and the last one; members and loyalty customers marked (each registration is tied to a customer by mobile, made if new).
+- **Each event's registrations** download from its page as a letterhead PDF or Excel, kept in Documents as sensitive.
 
 ---
 
@@ -846,7 +884,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ### 14.4 Kinds
 | Kind | What Confirm does |
 |---|---|
-| Book delivery or purchase from a publisher (challan) | The delivery against the requisition (or a direct purchase), with extra, short and damaged copies, commission, payment on delivery and delivery charge; new titles added |
+| Book delivery or purchase from a publisher (challan) | The delivery against the requisition (or a direct purchase), with extra, short and damaged copies, commission, payment on delivery and delivery charge; new titles added. Each line shows its % off the printed price; a title or ISBN read differently from the chosen title, or a price off the usual commission, must be ticked as checked, and is shown to whoever approves the delivery |
 | Café or vendor bill | The vendor purchase (on credit, or paid on the spot when marked "COD" or "Received") with its items going into café stock; linked to a café order if one matches |
 | Utility bill | The expense with the bill details |
 | Other expense (cash memo, rent, repairs …) | An expense |
@@ -896,7 +934,8 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Uploads use the same duplicate service** as typed entries (section 6.13).
 
 ### 14.7 Housekeeping
-- Uploads never confirmed are set aside after 30 days on a schedule, the file kept in Drive's bin for recovery, and listed.
+- Uploads never confirmed are set aside after 30 days on a schedule, the file kept in Drive's bin for recovery, and listed. A set-aside or discarded upload can be brought back while its file is in the bin.
+- After Confirm, a step left for someone else (matching an uploaded statement, recording a resignation) links there for those who may open it, and tells the others whom it is for.
 - "Set aside" drops an upload that isn't needed, with a reason.
 
 ---
@@ -1039,6 +1078,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - Nobody reviews themselves, and a manager's review is a shareholder's.
 - **Improvement plans** (goals with dates) and **recognitions**.
 - **Disciplinary records** (warnings, actions) are sensitive.
+- **Biblion Stars** (a monthly award, managers and staff together): points from what the app already records — each task done (more when on time), each day worked on time or late (an absent day takes points away), and shared reviews; the weights are in Setup → Biblion Stars. Badges (perfect attendance, on-time ace, top review, task master) and tiers: Bronze from 50 points, Silver from 150, Gold from 300. Home shows the month's top three and the person's own place; the Stars page shows the board with how each person's points came, and earlier months. A month is kept as it stood when it ends; a shareholder then decides what its winner gets: recognition, a bonus on the payslip (a salary adjustment, approved as usual) or a gift noted by hand.
 
 ### 16.8 Recruitment and onboarding
 - **Vacancies** (optional): title, designation, openings, description, requirements, opening and closing dates.
@@ -1209,6 +1249,7 @@ Each person sees only the sections and pages they may use. Actions live in the p
 - **Back** returns to the same page, rows per page and search.
 - **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, requisitions, stock changes, book stock; café orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
 - **Not paged:** short or fixed lists, fill-in screens and reports. Notifications keep "Load more".
+- **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box in the top bar that hides the rows without what is typed. On a phone it takes the page title's place.
 
 ### 20.5 Tables
 - Dates, times, amounts, states and buttons stay on one line. A run of 25 or more characters without a space may break anywhere; other words never split.
@@ -1617,6 +1658,21 @@ Left out by the owners:
 | members.valid_years | Card valid for (years) | 2 | |
 | loyalty.drinks_per_free | Drinks for one free drink | 10 | |
 | members.ai | Gemini may read handwritten cards | yes | |
+| events.public | Public events pages | false | |
+| events.max_seats | Places one person may take | 5 | 1–50 |
+| events.bkash_number | bKash merchant number (Payment option) | (blank) | Blank: bKash not offered |
+| events.bank_name, events.bank_account_name, events.bank_account_no, events.bank_branch, events.bank_routing | Bank account for transfers | (blank) | Blank account number: bank not offered |
+
+**Biblion Stars**
+
+| Key | Setting | Start | Choices / notes |
+|---|---|---|---|
+| stars.task | Points for a task done | 10 | |
+| stars.on_time | Extra for a task done on time | 5 | |
+| stars.day_on_time | A day worked on time | 3 | |
+| stars.day_late | A day worked, late | 1 | |
+| stars.absent | Taken away for an absent day | 5 | |
+| stars.review | Points per point of a shared review's average (1–5) | 10 | |
 
 **Documents and reading**
 

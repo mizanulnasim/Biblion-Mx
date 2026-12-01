@@ -7,7 +7,7 @@ import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { errorText, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
-import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, takeSharedFiles, toBase64 } from '../ui/files.js';
+import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, takeSharedFiles, thumbOf, toBase64 } from '../ui/files.js';
 import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
 import { dateShortTime } from '../core/format.js';
@@ -38,9 +38,9 @@ async function prepare(files, join) {
   if (join && photos.length > 1) {
     const shrunk = [];
     for (const f of photos) shrunk.push(await shrinkPhoto(f));
-    out.push({ name: `${photos[0].name.replace(/\.[^.]+$/, '')}-${photos.length}.pdf`, mime: 'application/pdf', bytes: photosToPdf(shrunk) });
+    out.push({ name: `${photos[0].name.replace(/\.[^.]+$/, '')}-${photos.length}.pdf`, mime: 'application/pdf', bytes: photosToPdf(shrunk), thumb: await thumbOf(photos[0]) });
   } else {
-    for (const f of photos) out.push({ name: f.name.replace(/\.[^.]+$/, '.jpg'), mime: 'image/jpeg', bytes: (await shrinkPhoto(f)).bytes });
+    for (const f of photos) out.push({ name: f.name.replace(/\.[^.]+$/, '.jpg'), mime: 'image/jpeg', bytes: (await shrinkPhoto(f)).bytes, thumb: await thumbOf(f) });
   }
   for (const f of files.filter((x) => !isImage(x))) out.push({ name: f.name, mime: typeOf(f), bytes: await fileBytes(f) });
   return out;
@@ -109,7 +109,7 @@ export const uploadPage = {
         const ids = [];
         try {
           for (const f of await prepare(files, Boolean(joinBox && joinBox.checked))) {
-            const reply = await write('intake.upload', { name: f.name, mime: f.mime, data: toBase64(f.bytes) });
+            const reply = await write('intake.upload', { name: f.name, mime: f.mime, data: toBase64(f.bytes), thumb: f.thumb || null });
             if (reply.status === 'saved') {
               ids.push(reply.record_id);
             } else {

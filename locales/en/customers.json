@@ -225,5 +225,7 @@
   "prm.status.waiting": "waiting for approval",
   "prm.status.sending": "sending",
   "prm.status.sent": "sent",
-  "prm.status.cancelled": "stopped"
+  "prm.status.cancelled": "stopped",
+  "set.members.ai": "Gemini may read handwritten cards",
+  "set.members.ai_help": "Handwriting on membership and loyalty cards and the members ledger, when Google's free reading can't. Google's free tier may use what is sent to improve its products."
 }

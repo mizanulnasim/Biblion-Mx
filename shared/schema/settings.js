@@ -198,6 +198,8 @@ export const SETTINGS = Object.freeze({
   'members.discount_books': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 5, label: 'set.members.discount_books' },
   'members.discount_food': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 7, label: 'set.members.discount_food' },
   'members.discount_drinks': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 10, label: 'set.members.discount_drinks' },
+  // Gemini may read the handwriting on customers' cards and the members ledger.
+  'members.ai': { area: 'customers', kind: 'bool', start: true, label: 'set.members.ai', help: 'set.members.ai_help' },
   'members.valid_years': { area: 'customers', kind: 'int', min: 1, max: 10, required: true, start: 2, label: 'set.members.valid_years', help: 'set.members.valid_years_help' },
   'loyalty.drinks_per_free': { area: 'customers', kind: 'int', min: 2, max: 50, required: true, start: 10, label: 'set.loyalty.drinks_per_free' },
 
@@ -244,8 +246,6 @@ export const SETTINGS = Object.freeze({
   'approve.book_sale': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_sale' },
   // Titles' empty authors and ISBNs filled from the web each hour.
   'books.web_lookup': { area: 'books', kind: 'bool', start: true, label: 'set.books.web_lookup', help: 'set.books.web_lookup.help' },
-  // Sent with web look-ups, as the services ask, so they can reach the shop.
-  'books.lookup_email': { area: 'books', kind: 'email', start: '', label: 'set.books.lookup_email', help: 'set.books.lookup_email.help' },
   'books.req_auto': {
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
     choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },
@@ -279,6 +279,12 @@ export const SETTINGS = Object.freeze({
     area: 'reading', kind: 'choice', start: 'auto', label: 'set.pos.date_order',
     choices: { auto: 'set.pos.date_auto', dmy: 'set.pos.date_dmy', mdy: 'set.pos.date_mdy' },
   },
+  // The document library: the hourly job reads the text of stored files
+  // (never sensitive ones); files expiring within this many days are reminded.
+  'files.read_text': { area: 'reading', kind: 'bool', start: true, label: 'set.files.read_text', help: 'set.files.read_text.help' },
+  'docs.expiry_warn_days': { area: 'reading', kind: 'int', min: 1, max: 365, required: true, start: 30, label: 'set.docs.expiry_warn_days' },
+  // Sent with web look-ups, as the services ask, so they can reach the shop.
+  'intake.contact_email': { area: 'reading', kind: 'email', start: '', label: 'set.intake.contact_email', help: 'set.intake.contact_email.help' },
   // The Gemini model asked first (a lighter one is tried when it doesn't answer).
   'intake.gemini_model': { area: 'reading', kind: 'text', max: 60, required: true, start: 'gemini-flash-latest', label: 'settings.ai_model', help: 'settings.ai_model_help' },
 

@@ -41,7 +41,7 @@ const LOYVERSE_GUESS = { receipts: 'loyverse_receipts', items: 'loyverse_items' 
 
 // ---- Upload ------------------------------------------------------------------
 
-function upload(ctx, { name, mime, data }) {
+function upload(ctx, { name, mime, data, thumb }) {
   const { db } = ctx;
   const bytes = base64ToBytes(data);
   if (bytes.length > MAX_UPLOAD_BYTES) throw fieldError({ data: { code: 'val.file_too_big', params: { mb: MAX_UPLOAD_BYTES / 1048576 } } });
@@ -52,6 +52,8 @@ function upload(ctx, { name, mime, data }) {
     throw fieldError({ data: { code: 'val.file_exists', params: { id: earlier ? earlier.id : '' } } });
   }
   const file = storeFile(ctx, { name, mime, data }, 'uploads');
+  // Only a JPEG picture is kept (it is shown as an image).
+  if (thumb && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(thumb)) db.update('Files', file, { thumb });
   let text = '';
   try {
     text = readText(file.drive_id, mime);
@@ -91,6 +93,8 @@ const AI_ASK = {
 function readWithAi(db, file, unsure, ask = 'bill') {
   const key = getProp('GEMINI_KEY');
   const mode = setting(db, 'intake.ai');
+  // Customers' handwriting: only when Setup → Customer cards allows it (members.ai).
+  if (ask !== 'bill' && !setting(db, 'members.ai')) return null;
   if (!key || mode === 'never' || (mode === 'hard' && !unsure)) return null;
   const body = {
     contents: [{

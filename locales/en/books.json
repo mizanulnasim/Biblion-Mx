@@ -225,8 +225,6 @@
   "books.forecast_line": "Sells {rate}; stock lasts {days, plural, one {# day} other {# days}}; order by {date}",
   "books.rate_week": "about {weekly} a week",
   "books.rate_every": "about 1 every {weeks, plural, one {week} other {# weeks}}",
-  "set.books.lookup_email": "Contact email for web look-ups",
-  "set.books.lookup_email.help": "Sent with each look-up, as Open Library asks, so they can reach the shop. Leave empty to send none.",
   "books.late.after_upload": "Typed after the Loyverse upload",
   "books.uploaded_day": "This day's book sales were uploaded from Loyverse. Typing more is for what Loyverse missed: say why (the shareholders see these lines).",
   "val.loyverse_day": "This day was uploaded from Loyverse: say why more sales are typed.",

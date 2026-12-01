@@ -585,6 +585,8 @@ export const ACTIONS = Object.freeze({
       name: { type: 'text', required: true, max: 120 },
       mime: { type: 'enum', required: true, values: UPLOAD_TYPES },
       data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
+      // A photo's small picture for the library (a JPEG data URL made on the phone).
+      thumb: { type: 'text', max: 40000 },
     },
   },
   'intake.kind': {
@@ -646,6 +648,18 @@ export const ACTIONS = Object.freeze({
   'intake.discard': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   // Who may open it is decided by the records it is filed on.
   'files.get': { schema: { id: { type: 'id', required: true } } },
+  // The document library: every file the person may open, its details,
+  // emailing one, and removing one with a reason.
+  'files.list': { schema: { ...PAGED, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, linked: { type: 'enum', values: ['no', 'expiring'] } } },
+  'files.update': {
+    write: true, area: 'intake',
+    schema: {
+      id: { type: 'id', required: true }, version: { type: 'int', min: 1 }, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, title: { type: 'text', max: 120 },
+      doc_date: { type: 'date' }, doc_no: { type: 'text', max: 60 }, amount: { type: 'money', zero: true }, expires_on: { type: 'date' }, note: { type: 'text', max: 500 },
+    },
+  },
+  'files.remove': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'files.email': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, to: { type: 'email', required: true }, message: { type: 'text', max: 1000 } } },
 
   // Biblion Stars: the month's board for everyone; a shareholder decides
   // what a month's winner gets.

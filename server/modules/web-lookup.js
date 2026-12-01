@@ -37,7 +37,7 @@ function lookup(title, email) {
 
 // Fills what is empty; returns the fields filled.
 function fill(db, book) {
-  const found = lookup(book.title, setting(db, 'books.lookup_email'));
+  const found = lookup(book.title, setting(db, 'intake.contact_email'));
   const filled = [];
   const changes = { web_checked: db.nowIso.slice(0, 10) };
   // An ISBN another title has is left out.

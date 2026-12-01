@@ -20,11 +20,14 @@ import { cafeForecast } from '../modules/cafe-forecast.js';
 import { starsJob } from '../modules/stars.js';
 import { sendPromotions } from '../modules/promotions.js';
 import { setAsideOld } from '../modules/intake.js';
+import { readFilesText, remindExpiring } from '../modules/library.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'uploads_tidy', area: 'intake', run: setAsideOld },
+  { id: 'files_text', area: 'intake', run: readFilesText },
+  { id: 'files_expiry', area: 'core', run: remindExpiring },
   { id: 'cafe_forecast', area: 'cafe', run: cafeForecast },
   { id: 'stars', area: 'hr', run: starsJob },
   { id: 'tasks', area: 'hr', run: makeTasks },
