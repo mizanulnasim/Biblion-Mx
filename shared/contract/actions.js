@@ -606,6 +606,29 @@ export const ACTIONS = Object.freeze({
   // Who may open it is decided by the records it is filed on.
   'files.get': { schema: { id: { type: 'id', required: true } } },
 
+  // Customers and their cards (managers and shareholders only).
+  'customers.list': { perm: 'customers.view', schema: { ...PAGED, tab: { type: 'enum', values: ['members', 'loyalty', 'all'] }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } } },
+  'customers.get': { perm: 'customers.view', schema: { id: { type: 'id', required: true } } },
+  'customers.save': {
+    write: true, perm: 'customers.manage', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, name: NAME, mobile: { type: 'text', max: 20 }, email: { type: 'email' },
+      note: { type: 'text', max: 300 }, status: { type: 'enum', values: ['active', 'inactive'] },
+    },
+  },
+  'members.next': { perm: 'customers.manage' },
+  'members.add': {
+    write: true, perm: 'customers.manage', area: 'core',
+    schema: { customer_id: { type: 'id', required: true }, number: { type: 'int', required: true, min: 1, max: 999999 }, issued_on: { type: 'date' }, file_id: { type: 'id' } },
+  },
+  'members.renew': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, on: { type: 'date' } } },
+  'members.cancel': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'loyalty.free': {
+    write: true, perm: 'customers.manage', area: 'core',
+    schema: { customer_id: { type: 'id', required: true }, date: { type: 'date' }, file_id: { type: 'id' }, confirm_same_day: { type: 'bool' } },
+  },
+  'loyalty.cancel': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+
   // Café: items, the daily count, expiry, and orders.
   'cafe.items': { perm: 'cafe.view', cache: true },
   // Names bought on purchases that are no café item, and linking one to an item.

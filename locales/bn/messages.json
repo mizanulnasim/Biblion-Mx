@@ -49,5 +49,10 @@
   "msg.task_late": "আপনার কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।",
   "msg.task_late_given": "আপনার দেওয়া কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।",
   "mail.req_subject": "{shop}: রিকুইজিশন {number}",
-  "mail.req_body": "আমাদের রিকুইজিশন {number} সংযুক্ত করা হলো, PDF ও Excel হিসেবে।"
+  "mail.req_body": "আমাদের রিকুইজিশন {number} সংযুক্ত করা হলো, PDF ও Excel হিসেবে।",
+  "val.mobile": "০১৭১১-২২২৩৩৩-এর মতো মোবাইল নম্বর লিখুন।",
+  "val.mobile_taken": "এই মোবাইল ইতিমধ্যে {name}-এর।",
+  "val.number_taken": "এই কার্ড নম্বর ইতিমধ্যে {name}-এর।",
+  "val.has_card": "এই গ্রাহকের কার্ড আছে: নবায়ন করুন।",
+  "val.free_same_day": "এই গ্রাহক আজ একটি ফ্রি পানীয় পেয়েছেন। আরেকটি লিখবেন?"
 }

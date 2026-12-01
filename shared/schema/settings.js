@@ -27,6 +27,7 @@ export const SETTING_AREAS = Object.freeze({
   leave: { title: 'set.area.leave', perm: 'setup.hr' },
   leaving: { title: 'set.area.leaving', perm: 'setup.hr' },
   cafe: { title: 'set.area.cafe', perm: 'settings.manage' },
+  customers: { title: 'set.area.customers', perm: 'settings.manage' },
   books: { title: 'set.area.books', perm: 'setup.books' },
   tasks: { title: 'set.area.tasks', perm: 'setup.tasks' },
   reading: { title: 'set.area.reading', perm: 'settings.manage', intro: 'settings.intake_intro' },
@@ -187,6 +188,16 @@ export const SETTINGS = Object.freeze({
     area: 'leaving', kind: 'choice', start: 'ask', label: 'set.separation.leave_encash',
     choices: { ask: 'set.separation.leave_encash.ask', never: 'set.separation.leave_encash.never', always: 'set.separation.leave_encash.always' },
   },
+
+  // ---- Customer cards: a membership card with a purchase of this much,
+  // its discounts (given in Loyverse), how long it lasts; a free drink after
+  // this many on a loyalty card.
+  'members.min_purchase': { area: 'customers', kind: 'money', required: true, start: 2000, label: 'set.members.min_purchase' },
+  'members.discount_books': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 5, label: 'set.members.discount_books' },
+  'members.discount_food': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 7, label: 'set.members.discount_food' },
+  'members.discount_drinks': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 10, label: 'set.members.discount_drinks' },
+  'members.valid_years': { area: 'customers', kind: 'int', min: 1, max: 10, required: true, start: 2, label: 'set.members.valid_years', help: 'set.members.valid_years_help' },
+  'loyalty.drinks_per_free': { area: 'customers', kind: 'int', min: 2, max: 50, required: true, start: 10, label: 'set.loyalty.drinks_per_free' },
 
   // ---- Café: an order by a manager is final, or a shareholder confirms
   // it; expiry is warned this many days ahead; suggestions need this many

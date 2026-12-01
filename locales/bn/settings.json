@@ -47,5 +47,13 @@
   "val.owner_only": "শুধু একজন মালিক আরেক মালিককে কাজ দিতে পারেন।",
   "set.approve.waiting_days": "এর চেয়ে বেশি দিন অপেক্ষায় থাকা এন্ট্রি মনে করানো হবে (দিন)",
   "set.notify.owner_email": "মালিকের সতর্কতার ঠিকানা",
-  "set.notify.owner_email.help": "জরুরি সতর্কতা (ঘণ্টার কাজ ব্যর্থ, নিয়মের বাইরে অনুমতি) সঙ্গে সঙ্গে এখানে ইমেইল হয়। না চাইলে ফাঁকা রাখুন।"
+  "set.notify.owner_email.help": "জরুরি সতর্কতা (ঘণ্টার কাজ ব্যর্থ, নিয়মের বাইরে অনুমতি) সঙ্গে সঙ্গে এখানে ইমেইল হয়। না চাইলে ফাঁকা রাখুন।",
+  "set.area.customers": "গ্রাহক কার্ড",
+  "set.members.min_purchase": "সদস্য কার্ড পেতে সর্বনিম্ন কেনাকাটা",
+  "set.members.discount_books": "বইয়ে সদস্য ছাড় (%)",
+  "set.members.discount_food": "খাবারে সদস্য ছাড় (%)",
+  "set.members.discount_drinks": "পানীয়তে সদস্য ছাড় (%)",
+  "set.members.valid_years": "সদস্য কার্ডের মেয়াদ (বছর)",
+  "set.members.valid_years_help": "আগে দেওয়া কার্ডের তারিখ বদলায় না।",
+  "set.loyalty.drinks_per_free": "লয়্যালটি কার্ডে এতগুলো পানীয়ের পর একটি ফ্রি"
 }

@@ -97,5 +97,9 @@
   "val.account_not_yours": "This account isn't one this person may use.",
   "val.owner_not_staff": "Shareholders are not staff: an owner's sign-in can't have a staff record.",
   "set.acc.limited_account_kinds": "Accounts people without full money access may use",
-  "set.acc.limited_account_kinds.help": "Unless set for the person in Users. A shareholder's \"Cash with …\" account is only theirs."
+  "set.acc.limited_account_kinds.help": "Unless set for the person in Users. A shareholder's \"Cash with …\" account is only theirs.",
+  "perm.customers_view": "See customers and their cards",
+  "perm.customers_manage": "Add and edit customers and cards",
+  "perm.events_manage": "Event bookings",
+  "perm.area.customers": "Customers and events"
 }

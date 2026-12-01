@@ -49,5 +49,10 @@
   "msg.task_late": "Your task “{title}” was due {date} and isn't done yet.",
   "msg.task_late_given": "The task “{title}” you gave was due {date} and isn't done yet.",
   "mail.req_subject": "{shop}: requisition {number}",
-  "mail.req_body": "Please find our requisition {number} attached, as PDF and Excel."
+  "mail.req_body": "Please find our requisition {number} attached, as PDF and Excel.",
+  "val.mobile": "Type a mobile number like 01711-222333.",
+  "val.mobile_taken": "This mobile is already {name}'s.",
+  "val.number_taken": "This card number is already {name}'s.",
+  "val.has_card": "This customer already has a card: renew it instead.",
+  "val.free_same_day": "This customer already had a free drink today. Record another?"
 }

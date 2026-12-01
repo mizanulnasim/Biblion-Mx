@@ -221,6 +221,35 @@ export const TABLES = Object.freeze({
       'file_ids:j', 'emailed_at',
     ],
   },
+  // A customer, kept once by mobile (01XXXXXXXXX).
+  Customers: {
+    group: 'customers',
+    prefix: 'CUS',
+    columns: ['name', 'mobile', 'email', 'note', 'status'],
+  },
+  // A membership card: its paper number, issued and expiry dates, renewals
+  // ([{on, from, to}]), the card's photo; cancelled with a reason.
+  Member_Cards: {
+    group: 'customers',
+    prefix: 'MCD',
+    columns: ['customer_id', 'number:n', 'issued_on', 'expires_on', 'renewals:j', 'file_id', 'status', 'cancel_reason'],
+  },
+  // A free drink on a loyalty card (a full card, uploaded or recorded).
+  Free_Drinks: {
+    group: 'customers',
+    prefix: 'FDR',
+    columns: ['customer_id', 'date', 'file_id', 'status', 'cancel_reason', 'cancelled_by'],
+  },
+  // An event booking. status: booked, confirmed (deposit in), done (the rest
+  // in), cancelled (any refund out). The money entries are named.
+  Bookings: {
+    group: 'customers',
+    prefix: 'BKG',
+    columns: [
+      'number', 'date', 'start', 'end', 'title', 'kind', 'customer_id', 'organiser', 'phone', 'email', 'people:n', 'fee:n', 'deposit:n', 'note',
+      'status', 'deposit_entry', 'fee_entry', 'refund:n', 'refund_entry', 'cancel_reason', 'entered_by',
+    ],
+  },
   // A customer's special order. Status: open, requested (in a requisition),
   // arrived, told, collected, cancelled.
   Special_Orders: {

@@ -20,7 +20,8 @@ test('initialize makes the spreadsheets, the folder and one hourly trigger; the 
   const server = loadServer(path.join(gas, 'Code.js'), state);
   const lines = server.initialize();
   assert.ok(lines.every((l) => l.startsWith('✓')), lines.join('\n'));
-  assert.equal(Object.keys(state.books).length, 5);
+  // core, accounts, books, café, staff and customers.
+  assert.equal(Object.keys(state.books).length, 6);
   assert.deepEqual(state.triggers, ['jobHourly']);
   assert.match(state.log.at(-1), /✓ The hourly trigger/);
   server.initialize();

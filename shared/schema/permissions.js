@@ -56,6 +56,10 @@
 //   tasks.manage      repeating tasks; move or cancel anyone's task
 //   tasks.view_all    see everyone's tasks
 //   tasks.verify      check tasks that need a check
+//   customers.view    see customers and their cards, and the exported list
+//                     (managers and shareholders)
+//   customers.manage  add and edit customers, membership cards, free drinks
+//   events.manage     add event bookings, confirm, mark done or cancel them
 //   separation.manage record and accept someone leaving, hand over their
 //                     tasks, complete it; issue experience and release letters
 //   announcements.manage  write announcements and see who read them
@@ -149,9 +153,12 @@ export const PERMISSION_INFO = Object.freeze({
   'responsibilities.manage': ['hr', 'manage', 'perm.responsibilities_manage'],
   'performance.manage': ['hr', 'manage', 'perm.performance_manage'],
   'recruitment.manage': ['hr', 'manage', 'perm.recruitment_manage'],
+  'customers.view': ['customers', 'view', 'perm.customers_view'],
+  'customers.manage': ['customers', 'manage', 'perm.customers_manage'],
+  'events.manage': ['customers', 'manage', 'perm.events_manage'],
 });
 export const PERMISSION_AREAS = Object.freeze({
-  admin: 'perm.area.admin', accounts: 'perm.area.accounts', books: 'perm.area.books', cafe: 'perm.area.cafe', closing: 'perm.area.closing', hr: 'perm.area.hr', tasks: 'perm.area.tasks',
+  admin: 'perm.area.admin', accounts: 'perm.area.accounts', customers: 'perm.area.customers', books: 'perm.area.books', cafe: 'perm.area.cafe', closing: 'perm.area.closing', hr: 'perm.area.hr', tasks: 'perm.area.tasks',
 });
 export const PERMISSION_KINDS = Object.freeze({ view: 'perm.kind.view', create: 'perm.kind.create', edit: 'perm.kind.edit', approve: 'perm.kind.approve', manage: 'perm.kind.manage' });
 
@@ -167,6 +174,7 @@ const ROLES = Object.freeze([
     'schedule.view', 'schedule.manage', 'leave.approve',
     'tasks.create', 'tasks.manage', 'tasks.view_all', 'tasks.verify', 'separation.manage',
     'announcements.manage', 'responsibilities.manage', 'performance.manage', 'recruitment.manage',
+    'customers.view', 'customers.manage', 'events.manage',
   ] },
   { id: 'ROL-STAFF', key: 'staff', name: 'role.staff', level: 1, permissions: ['books.order', 'books.view', 'cafe.count'] },
 ]);

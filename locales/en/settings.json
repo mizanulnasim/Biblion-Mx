@@ -47,5 +47,13 @@
   "val.owner_only": "Only an owner can give a task to an owner.",
   "set.approve.waiting_days": "Remind about entries waiting longer than (days)",
   "set.notify.owner_email": "Owner alert address",
-  "set.notify.owner_email.help": "Urgent alerts (a failed hourly job, an override) are emailed here at once. Leave empty for none."
+  "set.notify.owner_email.help": "Urgent alerts (a failed hourly job, an override) are emailed here at once. Leave empty for none.",
+  "set.area.customers": "Customer cards",
+  "set.members.min_purchase": "Membership card with a purchase of at least",
+  "set.members.discount_books": "Member discount on books (%)",
+  "set.members.discount_food": "Member discount on food (%)",
+  "set.members.discount_drinks": "Member discount on drinks (%)",
+  "set.members.valid_years": "A membership card lasts (years)",
+  "set.members.valid_years_help": "Cards already given keep their dates.",
+  "set.loyalty.drinks_per_free": "A free drink after this many on a loyalty card"
 }
