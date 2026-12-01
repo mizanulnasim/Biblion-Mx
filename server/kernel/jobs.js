@@ -15,9 +15,11 @@ import { dailyEmail } from '../modules/daily-email.js';
 import { emailNotifications, remindWaiting } from '../modules/notifications.js';
 import { remindRecurring } from '../modules/recurring.js';
 import { nightlyCheck } from '../modules/checks.js';
+import { webLookups } from '../modules/web-lookup.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
+  { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'tasks', area: 'hr', run: makeTasks },
   { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
   { id: 'tasks_remind', area: 'core', run: remindTasks },

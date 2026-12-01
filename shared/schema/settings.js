@@ -201,6 +201,8 @@ export const SETTINGS = Object.freeze({
   'approve.book_delivery': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_delivery' },
   'approve.book_stock': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_stock' },
   'approve.book_sale': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_sale' },
+  // Titles' empty authors and ISBNs filled from the web each hour.
+  'books.web_lookup': { area: 'books', kind: 'bool', start: true, label: 'set.books.web_lookup', help: 'set.books.web_lookup.help' },
   'books.req_auto': {
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
     choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },

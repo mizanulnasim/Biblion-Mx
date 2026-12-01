@@ -122,7 +122,7 @@ function customerReturn(book, onSaved) {
 function openBook(book, publishers, onChanged) {
   const dialog = formDialog(book.title, html`
     <dl class="details">
-      <dt>${t('books.author')}</dt><dd>${book.author || '—'}</dd>
+      <dt>${t('books.author')}</dt><dd>${book.author || '—'} ${book.web.includes('author') ? chip(t('books.from_web'), 'muted') : ''}</dd>
       <dt>${t('books.publisher')}</dt><dd>${book.publisher}</dd>
       <dt>${t('books.printed_price')}</dt><dd>${money(book.printed_price)}</dd>
       <dt>${t('books.price')}</dt><dd>${money(book.price)}</dd>
@@ -130,12 +130,13 @@ function openBook(book, publishers, onChanged) {
       <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong></dd>
       ${book.notes ? html`<dt>${t('books.notes')}</dt><dd>${book.notes}</dd>` : ''}
       ${book.loyverse_name || book.loyverse_sku ? html`<dt>${t('books.loyverse')}</dt><dd>${[book.loyverse_name, book.loyverse_sku, book.loyverse_price ? money(book.loyverse_price) : ''].filter(Boolean).join(' · ')}</dd>` : ''}
-      ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code></dd>` : ''}
+      ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code> ${book.web.includes('isbn') ? chip(t('books.from_web'), 'muted') : ''}</dd>` : ''}
     </dl>
     <div class="dialog-actions">
       ${can('books.adjust') ? html`<button type="button" class="btn" data-act="change">${t('books.change_stock')}</button>` : ''}
       ${can('books.sell') ? html`<button type="button" class="btn" data-act="return">${t('books.customer_return')}</button>` : ''}
       ${can('books.catalog') ? html`<button type="button" class="btn" data-act="edit">${t('books.edit')}</button>` : ''}
+      ${can('books.catalog') && (!book.author || !book.isbn) ? html`<button type="button" class="btn" data-act="web">${t('books.web_lookup')}</button>` : ''}
     </div>
     <h3 class="section-title">${t('books.history')}</h3>
     <div class="moves-slot" aria-busy="true"></div>`);
@@ -156,6 +157,16 @@ function openBook(book, publishers, onChanged) {
   on(dialog, 'click', {
     change: () => changeStock(book, changed),
     return: () => customerReturn(book, changed),
+    web: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+      try {
+        const reply = await write('books.web.lookup', { id: book.id });
+        toast(reply.data.filled.length ? t('books.web_filled') : t('books.web_none'));
+        dialog.close();
+        onChanged();
+      } catch (err) {
+        toast(errorText(err), 'error');
+      }
+    }),
     edit: () => {
       dialog.close();
       editBook(book, publishers, onChanged);

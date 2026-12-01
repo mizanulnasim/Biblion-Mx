@@ -209,5 +209,11 @@
   "books.accept_prices_help": "কোনো বই প্রকাশকের সাধারণ কমিশন থেকে ২ পয়েন্টের বেশি আলাদা হলে লাগবে।",
   "books.off": "{off}% ছাড়",
   "books.off_differs": "{off}% ছাড় (সাধারণত {usual}%): দেখুন",
-  "val.prices_differ": "{count}টি বই সাধারণ {usual}% থেকে ২ পয়েন্টের বেশি আলাদা: দেখে টিক দিন।"
+  "val.prices_differ": "{count}টি বই সাধারণ {usual}% থেকে ২ পয়েন্টের বেশি আলাদা: দেখে টিক দিন।",
+  "books.from_web": "ওয়েব থেকে",
+  "books.web_lookup": "ওয়েবে খুঁজুন",
+  "books.web_filled": "ওয়েব থেকে পূরণ হয়েছে।",
+  "books.web_none": "ওয়েবে কিছু পাওয়া যায়নি।",
+  "set.books.web_lookup": "খালি লেখক ও ISBN ওয়েব থেকে পূরণ",
+  "set.books.web_lookup.help": "Open Library ও Google Books থেকে, প্রতি ঘণ্টায় কয়েকটি বই; পূরণ করা অংশ চিহ্নিত থাকে।"
 }

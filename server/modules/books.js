@@ -123,7 +123,9 @@ function saveBook(ctx, input) {
     const current = db.get('Books', input.id);
     if (!current) throw new AppError('NOT_FOUND');
     if (!input.version) throw fieldError({ version: { code: 'val.required', params: {} } });
-    row = db.update('Books', current, fields, input.version);
+    // A field edited by hand is no longer "from the web".
+    const web = (current.web || []).filter((f) => fields[f] === current[f]);
+    row = db.update('Books', current, { ...fields, web }, input.version);
   }
   return saved(row.id);
 }

@@ -336,3 +336,16 @@ test('selling strength: copies, per 30 days, over at least 30 days', () => {
   // Six days asked: 30 kept, so the 12th is in.
   assert.deepEqual(model.blocks[0].rows[0].slice(2, 4), [{ n: 3 }, 3]);
 });
+
+test('web look-ups fill an empty ISBN, marked from the web until edited by hand', () => {
+  const s = bookshop();
+  s.state.fetch['https://openlibrary.org/search.json?title=Padma'] = { docs: [{ author_name: ['Someone Else'], isbn: ['0123456789', '9789840000001'] }] };
+  assert.equal(s.server.job().web_lookup, 1);
+  let book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  assert.deepEqual([book.author, book.isbn, book.web], ['Manik', '9789840000001', ['isbn']]);
+  // Looked up once.
+  assert.equal(s.server.job().web_lookup, 0);
+  s.call(s.owner, 'books.save', { ...book, isbn: '9789840000002', aliases: '', notes: '', loyverse_name: '', loyverse_sku: '', loyverse_price: null, low_stock: null, sell_price: null });
+  book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  assert.deepEqual(book.web, []);
+});

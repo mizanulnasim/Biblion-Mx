@@ -146,6 +146,14 @@ export function readText(id, mime) {
   }
 }
 
+// A JSON GET from a public service (web look-ups of a book); throws when
+// it can't be reached or answers with an error.
+export function getJson(url) {
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error(`HTTP ${res.getResponseCode()}`);
+  return JSON.parse(res.getContentText() || 'null');
+}
+
 // A JSON POST to another service (the optional Gemini reading).
 export function postJson(url, body) {
   const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });

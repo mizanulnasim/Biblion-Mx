@@ -474,6 +474,8 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.deliveries': { perm: 'books.view', schema: PAGED },
+  // A title's empty author or ISBN filled from the web (Open Library, Google Books).
+  'books.web.lookup': { write: true, perm: 'books.catalog', area: 'books', schema: { id: { type: 'id', required: true } } },
   'books.move.approve': { write: true, perm: 'books.view', area: 'books', schema: { id: { type: 'id', required: true } } },
   // A payment made on delivery, recorded by someone who records money.
   'books.delivery.pay': { write: true, perm: 'acc.entry', area: 'books', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },

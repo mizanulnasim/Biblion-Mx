@@ -209,5 +209,11 @@
   "books.accept_prices_help": "Needed when a title is more than 2 points off the publisher's usual commission.",
   "books.off": "{off}% off",
   "books.off_differs": "{off}% off (usually {usual}%): check",
-  "val.prices_differ": "{count} titles are more than 2 points off the usual {usual}%: check them and tick the box."
+  "val.prices_differ": "{count} titles are more than 2 points off the usual {usual}%: check them and tick the box.",
+  "books.from_web": "from the web",
+  "books.web_lookup": "Look up on the web",
+  "books.web_filled": "Filled from the web.",
+  "books.web_none": "Nothing found on the web.",
+  "set.books.web_lookup": "Fill empty authors and ISBNs from the web",
+  "set.books.web_lookup.help": "Open Library and Google Books, a few titles each hour; what is filled is marked."
 }
