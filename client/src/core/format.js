@@ -52,6 +52,12 @@ export function dateShort(iso, withYear = false) {
   return t(!withYear && p.year === parts(new Date().toISOString()).year ? 'date.short' : 'date.short_year', p);
 }
 
+// A ticket's date stub: short month, day (two digits) and weekday.
+export function dateStub(iso) {
+  const p = parts(iso);
+  return { mon: p.mon, day: localDigits(String(p.day).padStart(2, '0')), wd: p.wd };
+}
+
 // "1 Dec 2028": a date on a document or card.
 export function dateDoc(iso) {
   return iso ? t('date.doc', parts(iso)) : '';

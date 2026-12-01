@@ -227,5 +227,16 @@
   "prm.status.sent": "sent",
   "prm.status.cancelled": "stopped",
   "set.members.ai": "Gemini may read handwritten cards",
-  "set.members.ai_help": "Handwriting on membership and loyalty cards and the members ledger, when Google's free reading can't. Google's free tier may use what is sent to improve its products."
+  "set.members.ai_help": "Handwriting on membership and loyalty cards and the members ledger, when Google's free reading can't. Google's free tier may use what is sent to improve its products.",
+  "tkt.print_all": "Print tickets",
+  "tkt.print": "Ticket",
+  "tkt.making": "Making the tickets…",
+  "tkt.name": "NAME",
+  "tkt.places": "PLACES",
+  "tkt.place": "PLACE",
+  "tkt.reference": "REFERENCE",
+  "tkt.paid": "PAID",
+  "tkt.free": "FREE ENTRY",
+  "tkt.pay_door": "PAY {amount} AT THE DOOR",
+  "tkt.checking": "PAYMENT BEING CHECKED"
 }
