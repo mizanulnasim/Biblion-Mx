@@ -44,6 +44,7 @@ import { TEAM_HANDLERS } from './team.js';
 import { DASHBOARD_HANDLERS } from './dashboard.js';
 import { CLAIM_HANDLERS } from './claims.js';
 import { CHECK_HANDLERS } from './checks.js';
+import { SHARE_CHANGE_HANDLERS } from './share-changes.js';
 
 export const HANDLERS = Object.freeze({
   ...SETUP_HANDLERS,
@@ -61,6 +62,7 @@ export const HANDLERS = Object.freeze({
   ...DASHBOARD_HANDLERS,
   ...CLAIM_HANDLERS,
   ...CHECK_HANDLERS,
+  ...SHARE_CHANGE_HANDLERS,
   ...AUDIT_HANDLERS,
   ...SETTINGS_HANDLERS,
   ...SETUP_MONEY_HANDLERS,

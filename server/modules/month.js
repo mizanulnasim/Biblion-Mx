@@ -347,7 +347,7 @@ function linkLoan(ctx, { id, loan_id: loanId }) {
   return saved(entry.id);
 }
 
-function saveShares(ctx, input) {
+export function saveShares(ctx, input) {
   const { db } = ctx;
   const ids = input.shares.map((s) => s.shareholder_id);
   if (new Set(ids).size !== ids.length) throw fieldError('shares', 'val.taken');

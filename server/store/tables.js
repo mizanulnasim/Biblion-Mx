@@ -96,6 +96,18 @@ export const TABLES = Object.freeze({
   // adding up to 100.
   // What the business owes a leaving shareholder for their share (a change
   // of shares), paid through owner withdrawals; status active or cancelled.
+  // A change of shares, proposed and confirmed by different shareholders.
+  // kind join | leave | transfer; status proposed, confirmed, cancelled,
+  // completed (a leaver's exit). settlement:j the leaver's account as it
+  // stood when confirmed.
+  Share_Changes: {
+    group: 'accounts',
+    prefix: 'SHC',
+    columns: [
+      'kind', 'shareholder_id', 'new_name', 'date', 'shares:j', 'buyout_how', 'buyout_amount:n', 'buyer_note', 'note', 'status',
+      'proposed_by', 'confirmed_by', 'confirmed_at', 'cancel_reason', 'settlement:j', 'completed_at',
+    ],
+  },
   Buyouts: {
     group: 'accounts',
     prefix: 'BUY',

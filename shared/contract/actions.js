@@ -232,6 +232,21 @@ export const ACTIONS = Object.freeze({
   },
   'month.reopen': { write: true, reauth: true, perm: 'closing.month', area: 'money', schema: { month: { type: 'month', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'shareholders.view': { perm: 'acc.shareholders' },
+  // A change of shares: proposed and confirmed by different shareholders.
+  'shares.changes': { perm: 'acc.shareholders' },
+  'shares.change.propose': {
+    write: true, perm: 'acc.shareholders', area: 'money',
+    schema: {
+      kind: { type: 'enum', required: true, values: ['join', 'leave', 'transfer'] },
+      shareholder_id: { type: 'id' }, new_name: { type: 'text', max: 80 }, date: { type: 'date', required: true },
+      // "new" stands for the one joining.
+      shares: { type: 'list', required: true, max: 20, of: { shareholder_id: { type: 'text', required: true, max: 30 }, percent: { type: 'number', required: true, min: 0, max: 100 } } },
+      buyout_how: { type: 'enum', values: ['now', 'parts', 'private'] }, buyout_amount: { type: 'money', zero: true }, buyer_note: { type: 'text', max: 300 }, note: { type: 'text', max: 300 },
+    },
+  },
+  'shares.change.confirm': { write: true, reauth: true, perm: 'acc.shareholders', area: 'money', schema: { id: { type: 'id', required: true } } },
+  'shares.change.cancel': { write: true, perm: 'acc.shareholders', area: 'money', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'shares.change.complete': { write: true, perm: 'acc.shareholders', area: 'money', schema: { id: { type: 'id', required: true } } },
   'shareholders.shares.save': {
     write: true, reauth: true, perm: 'closing.month', area: 'money',
     schema: {

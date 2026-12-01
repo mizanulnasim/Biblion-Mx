@@ -245,3 +245,34 @@ test('what the business owes a shareholder, item by item: paid oldest first, eac
   save(s, { kind: 'owner_salary', date: today(), amount: 6000, party_id: s.ids.nadia });
   assert.deepEqual(items().map((x) => [x.kind, x.state.status, x.state.left]), [['salary', 'paid', 0], ['profit', 'overdue', 6500]]);
 });
+
+test('a change of shares: proposed by one shareholder, confirmed by another with their password; a leaver\'s exit completes at no cash held', () => {
+  const s = books();
+  s.call(s.owner, 'users.save', { display_name: 'Second owner', username: 'owner2', role_id: 'ROL-OWNER', status: 'active', password: 'owner2-temp' });
+  const temp = s.call(null, 'auth.login', { username: 'owner2', password: 'owner2-temp' }).data.data.token;
+  s.call(temp, 'auth.first_password', { next: 'owner2-pass' });
+  const owner2 = s.call(null, 'auth.login', { username: 'owner2', password: 'owner2-pass' }).data.data.token;
+  const as2 = (action, payload, reauth) => s.server.post({ action, payload, token: owner2, op_id: crypto.randomUUID(), contract: 1, reauth }).data;
+  const date = today();
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 50 }, { shareholder_id: s.ids.nadia, percent: 50 }] });
+  const propose = (fields) => s.call(s.owner, 'shares.change.propose', { kind: 'leave', shareholder_id: s.ids.nadia, date, buyout_how: 'now', buyout_amount: 30000, ...fields }).data;
+  assert.equal(propose({ shares: [{ shareholder_id: s.ids.karim, percent: 90 }] }).error.fields.shares.code, 'val.shares_total');
+  assert.equal(propose({ shares: [{ shareholder_id: s.ids.karim, percent: 50 }, { shareholder_id: s.ids.nadia, percent: 50 }] }).error.fields.shares.code, 'val.leaver_keeps');
+  const id = propose({ shares: [{ shareholder_id: s.ids.karim, percent: 100 }] }).record_id;
+  // Not by the one who proposed it; the other asks for the password.
+  assert.equal(s.call(s.owner, 'shares.change.confirm', { id }).data.error.code, 'OWN_ENTRY');
+  assert.equal(as2('shares.change.confirm', { id }).error.code, 'REAUTH');
+  assert.equal(as2('shares.change.confirm', { id }, 'owner2-pass').status, 'saved');
+  const change = s.call(s.owner, 'shares.changes').data.items[0];
+  assert.equal(change.status, 'confirmed');
+  assert.equal(change.settlement.buyout, 30000);
+  const nadia = () => s.call(s.owner, 'shareholders.view').data.statements.find((x) => x.id === s.ids.nadia);
+  assert.equal(nadia().buyout, 30000);
+  assert.ok(nadia().items.some((x) => x.kind === 'buyout' && x.amount === 30000));
+  // The cash she holds must be 0 before the exit completes.
+  const held = s.call(s.owner, 'setup.account.save', { name: 'Cash with Nadia', kind: 'owner', opening: 500, shareholder_id: s.ids.nadia, status: 'active' }).data.record_id;
+  assert.equal(s.call(s.owner, 'shares.change.complete', { id }).data.error.fields.id.code, 'val.cash_held');
+  s.call(s.owner, 'money.save', { kind: 'transfer', date, amount: 500, account_id: held, to_account_id: s.ids.cash });
+  assert.equal(s.call(s.owner, 'shares.change.complete', { id }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'setup.money').data.shareholders.find((x) => x.id === s.ids.nadia).status, 'inactive');
+});
