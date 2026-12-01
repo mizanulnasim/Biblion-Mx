@@ -815,7 +815,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 
 ### 13.2 The shop's own events
 - **Event types** (Movie screening, Poetry night …) each keep a price, places and the **preparation tasks** their events need: what, how many days before, for a staff member or a manager. A new event starts with its type's tasks (changeable for that event); they go onto the Tasks list (and count for Biblion Stars, 16.7).
-- **An event has:** type, title, description, photo, date, start and end, place, **places (always set beforehand)** and price (free if none). Statuses: draft, open for registration, done, cancelled (with a reason).
+- **An event has:** type, title, description, photo, date, start and end, place, **places (always set beforehand)**, price (free if none) and the **ways to pay online** it takes (owner's request): bKash, bank transfer or both, from those set up; none ticked means all. The public page offers only those, and the server refuses any other. Statuses: draft, open for registration, done, cancelled (with a reason).
 - **Repeating events** (each week or month, up to 26 times): each occasion has its own title and details (a different film each week) and its own fresh tasks.
 - **Never oversold:** registrations stop at the places set, for staff and customers alike. A registration waiting for its payment to be verified holds its places **only for a while** (owner's rule): `events.hold_hours` (24 to start), and never past the event's start. Then it lets them go and is marked "not checked in time" (shown at once, and marked by the hourly job). Checking it later still works if its places are free. Staff see until when each one is held.
 - **Tickets are not refundable** (owner's rule), **unless Biblion cancels the event**; this is said on every ticket, the ticket email, the event page by the Register button, the page after registering, and the QR poster. A manager may still pay something back when cancelling a booking, with the reason, never more than was paid (an expense under Customer refunds). The customer is emailed that the booking is cancelled, and what (if anything) comes back.
@@ -829,12 +829,15 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
   - **Bank transfer:** the account details shown; the customer types the transaction ID.
   - **At the shop (cash):** only at the counter, by staff, and **a place is booked only with its money** (owner's rule): the registration is saved together with the cash taken, into the account chosen, and the ticket is emailed (or printed) at once. The public page offers only bKash and bank transfer.
 - **Verified by hand:** a bKash or bank registration waits until a manager checks the statement and verifies it, which records the money as other income. **It is a task** (owner's request): each one puts "Check payment: name, amount, way · event" (with the transaction ID, mobile and reference) on the managers' Tasks list, high priority, due when its hold runs out; it closes itself when the payment is verified (done), the registration is cancelled, or the hold runs out (skipped). Once verified, the customer gets the ticket email. A free event needs no payment. Cancelling can refund (an expense under Customer refunds). Totals by bKash, bank and shop. Payments to verify appear in notifications.
+- **The payment steps can be written** (owner's request) in Setup → Event pages and payments, in English and Bangla (`events.bkash_steps`, `events.bank_steps` and their `_bn`): one step a line; [number] becomes the bKash number and [amount] what to pay. Left blank, the standard steps show.
 - The event page tells staff which ways customers can pay, and why bank or bKash is missing.
 - **Confirmation email = the ticket** (owner's request), once Biblion confirms (payment verified, paid at the shop, or a free event): one line ("Show this ticket at the door"), then the ticket as the email's body, to show at the venue: the event's picture, type, title, date, time and place; name, mobile, places × price = total, how and when it was paid (with the transaction ID), the reference and "Paid · confirmed" (or "Free entry · confirmed"); Biblion's logo, address and phone. Nothing repeated around it. In the language of the page the customer used. The pictures travel inside the email; mail apps that don't load outside fonts (such as Gmail) show the titles in a plain font.
 
 ### 13.4 The public events pages
 - **Behind a Setup switch** (off to start): a list of upcoming events and a page for each with its photo, description, price and registration; English and Bangla; their own small page, so customers don't download the staff app.
 - **Look:** Biblion's own (its cards and posters), as tickets: each event in the list is a ticket with a date stub (month, day, weekday), its type, title, time, price, place, and how many places are left when only a few are. An event's page shows its photo with the title on it, a ticket with the time, place and entry price, the description, and the registration form (places with − and +, the ways to pay as choices, and each way's steps). After registering, the page shows the reference to show at the door and what was booked and paid. Every page ends with the shop's address, phone and email (Settings → Shop).
+- **Light or dark** (owner's choice): the customer pages follow the phone's own setting, in Biblion's colours.
+- **The title stays readable on any picture** (owner's request), light or dark: white letters over a soft shade at the foot of the picture, in both themes.
 - **Places:** customers see nothing about places while more than 10 are left, then "Only N places left", then **"Sold out"** with no registration form. Asking for more places than are left doesn't reveal how many are, while that is private. Staff always see places taken and left.
 - **Privacy and safety:** only events and how to pay are shown, never customers, money or staff details; draft and unlisted events aren't there at all; the customer's reference is a random code (not a count); a mobile already registered gets the same answer as any other refusal, so numbers can't be checked; a hidden field robots fill; one registration per mobile per event; at most 60 public registrations an hour; everything typed is kept as plain text and shown escaped.
 
@@ -1166,6 +1169,7 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - **Excel is offered for** every report and statement, requisitions, payslips, month-end reports and settlement statements. Letters, job descriptions and CVs stay PDF only.
 - **PDFs** are made on the server from HTML, on the A4 letterhead in Biblion's own look (owner's choice): the logo on the left; the tagline in square capitals, the address, phone and email on the right (Setup → Business); a thin line under it; the title in square capitals; the document's details (person, reference, date) in a pale green box; table headings in square capitals over a dotted line, totals on pale green; signature lines where a document needs them; a thin foot line with "Biblion" (and, on printed pages, the page number). The app's own printed documents (letters, payslips, statements, the staff file) use the same letterhead. They use Bangla-capable fonts, keep column alignment, include totals rows, mark waiting entries with "*" and a footnote, and carry a marker on sensitive exports ("Confidential: for Biblion's managers and shareholders only" under the head of the PDF and at the top of the Excel: customer lists and event registrations). Their colours come from the app's design tokens.
 - **Printing** opens a new tab and prints. If pop-ups are blocked, the app says how to allow them (the icon in the address bar) and saves the file instead. Printing from a report-printing task records the print, and the task can then be done.
+- **Every printable is A4** (owner's request): letters, payslips, reports, tickets, posters, ID cards and every page printed from the browser.
 - **Email.** Requisitions, library files, documents and reports can be emailed from the app.
 - **WhatsApp** sharing is text only: café orders, customer "book arrived" messages.
 - **CSV safety.** CSV exports put an apostrophe before cells that start with `=`, `+`, `-` or `@`.
@@ -1271,6 +1275,9 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **Where:** page actions beside the list's search; a page's form buttons left-aligned under its fields, main action first; a dialog's buttons at the right; on a phone the main action spans the width.
 - **Links are links:** going to another page is a link (a row of links at the top of a page), never a button.
 - **Titles:** page and section titles in Biblion's square capitals.
+- **The top bar's icons** (refresh, language, upload, notifications) are one size and weight, and answer a tap the same way.
+- **Refresh** (owner's request): a button on the top bar draws the page again with the server's figures as they are now, asking first if a form has unsaved changes.
+- **Rows are told apart** (owner's request): a faint line between the rows of every plain list and table, and between repeated lines of a form; boxed items (cards, waiting items, notifications) keep their own edge.
 
 ### 20.5 Tables
 - Dates, times, amounts, states and buttons stay on one line. A run of 25 or more characters without a space may break anywhere; other words never split.
@@ -1370,11 +1377,13 @@ A restore from a downloaded file is also possible.
 
 ### 23.3 Reset and starting fresh
 - Choose the parts to reset (for example only books, or everything), type `RESET`, enter the password; a backup is taken first. Owners only.
+- **The part's setup lists too** (owner's choice): ticked, the chosen parts' setup lists are cleared as well; otherwise they are kept.
+- Once a year has been archived, only a reset of everything is possible, so archived figures never lose what they rest on.
 
 ### 23.4 Storage and archives
 - **Storage status** shows how much each spreadsheet and Drive use, against 15 GB.
 - **Compaction.** The spreadsheets' grids are trimmed at setup and every month.
-- **Yearly archive.** Each closed year is moved to its own archive sheets, keeping the app fast; a whole year can be downloaded as Excel.
+- **Yearly archive** (owner's choice to build now). When every accounting month of a year is closed, that year's rows of the busiest tables move to the year's own archive spreadsheet, with a checked copy the app reads them back from; both are checked before anything leaves the live tables, and a backup is taken first. Rows still waiting, open or owed stay live. Every balance, statement and report reads as before; archived rows can't be changed. A whole year can be downloaded as Excel (Backup → Closed years).
 - **Photo sizes.** Photos are reduced before upload.
 - **Estimate:** about 20 years of data on 15 GB.
 
@@ -1418,6 +1427,7 @@ A restore from a downloaded file is also possible.
   - **Setup data that is history:** money accounts (exactly one drawer), the areas of expense categories and vendors, and "always needs a shareholder".
   - **Uploads:** each keeps its prepared entries until confirmed.
   - **Logs:** sign-ins, the request record, notifications, backup runs, the activity log.
+- **Nothing divides by zero:** a rate, average, share or forecast with nothing to divide by shows no figure ("–"), never an error or an endless number.
 - **Big records** (a full stock-take) are stored one row per title and price, so they never pass the 50,000-character cell limit.
 - **Speed on Google Sheets:** each table is read once per request; tables are cached for up to 10 minutes between requests (switchable), and a change never reads from the cache. Figures for closed months are frozen, so they aren't recalculated from all records. Closed years move to archive sheets.
 - **Moving to another database later** (for example PostgreSQL): the data layer is the only part that touches Sheets, and backups are plain table data.
@@ -1684,6 +1694,7 @@ Left out by the owners:
 | events.max_seats | Places one person may take | 5 | 1–50 |
 | events.hold_hours | Hours an unchecked payment holds its places | 24 | 1–72; never past the event's start |
 | events.bkash_number | bKash merchant number (Payment option) | (blank) | Blank: bKash not offered |
+| events.bkash_steps, events.bkash_steps_bn, events.bank_steps, events.bank_steps_bn | Payment steps customers see (English, Bangla) | (blank) | One step a line; blank: the standard steps |
 | events.bank_name, events.bank_account_name, events.bank_account_no, events.bank_branch, events.bank_routing | Bank account for transfers | (blank) | Blank account number: bank not offered |
 
 **Biblion Stars**
