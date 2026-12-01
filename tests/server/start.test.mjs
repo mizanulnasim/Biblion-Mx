@@ -23,7 +23,7 @@ test('the checklist: the start date, steps ticked by hand, and only for sharehol
   const s = shop();
   assert.equal(s.call(s.manager, 'start.view').error.code, 'FORBIDDEN');
   const first = s.call(s.owner, 'start.view').data;
-  assert.equal(first.steps.length, 9);
+  assert.equal(first.steps.length, 10);
   assert.equal(first.done, 0);
   // The shop's accounts already have one opening balance (the drawer).
   assert.deepEqual(step(s, 'accounts').info, { count: 1 });
