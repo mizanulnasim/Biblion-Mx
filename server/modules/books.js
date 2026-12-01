@@ -13,6 +13,7 @@ import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
 import { alreadyDecided } from '../kernel/decided.js';
+import { challanPrices } from '../../shared/books/price.js';
 import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -219,6 +220,8 @@ function cancelMove(ctx, { id, reason }) {
 //   lower cost.
 //   Against a requisition line: copies beyond what is still expected are kept
 //   or sent back; copies short are still expected or not coming.
+// Each copy's cost follows the publisher price rule (shared/books/price.js);
+// a line more than 2 points off the usual commission must be accepted.
 // A payment made on delivery is a publisher payment, and the delivery charge
 // an expense. Customers' special orders for a title are marked arrived.
 //   Only an approved delivery adds stock (rulebook D32): a staff member's
@@ -253,6 +256,9 @@ function checkDelivery(db, input, mayPay, self = '') {
     if (l.damaged_action === 'keep_lower' && (l.damaged_cost === null || l.damaged_cost === undefined)) fields[`lines.${i}.damaged_cost`] = { code: 'val.required', params: {} };
     if (l.req_line && !(req && req.lines.some((x) => x.key === l.req_line))) fields[`lines.${i}.req_line`] = { code: 'val.not_found', params: {} };
   });
+  const prices = publisher ? challanPrices(lines, input, publisher.commission || 0) : [];
+  const differ = prices.filter((p) => p.differs).length;
+  if (differ && !input.accept_prices) fields.accept_prices = { code: 'val.prices_differ', params: { count: differ, usual: publisher.commission || 0 } };
   if (mayPay && ((input.paid || 0) > 0 || input.paid_in_full) && !input.paid_account_id) fields.paid_account_id = { code: 'val.required', params: {} };
   if (!mayPay && (input.charge || 0) > 0) fields.charge = { code: 'val.no_money_rights', params: {} };
   if ((input.charge || 0) > 0) {
@@ -260,7 +266,7 @@ function checkDelivery(db, input, mayPay, self = '') {
     if (!input.charge_category_id) fields.charge_category_id = { code: 'val.required', params: {} };
   }
   if (Object.keys(fields).length) throw fieldError(fields);
-  return { publisher, req };
+  return { publisher, req, prices };
 }
 
 const plainEntry = { to_account_id: '', category_id: '', party_id: '', direction: '', covers_up_to: '' };
@@ -277,7 +283,7 @@ const deciderLevel = (db, level, key) => (level >= 3 ? 0 : level === 2 ? (settin
 export function createDelivery(ctx, input, fileId) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
-  const { publisher } = checkDelivery(db, input, ctx.can('acc.entry'));
+  const { publisher, prices } = checkDelivery(db, input, ctx.can('acc.entry'));
   const id = newId('DLV');
   const base = {
     id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', note: input.note || '', entered_by: ctx.user.id,
@@ -285,10 +291,9 @@ export function createDelivery(ctx, input, fileId) {
   };
   if (deciderLevel(db, ctx.level, 'approve.book_delivery')) {
     // Waiting: the lines as typed; nothing in stock, paid or charged yet.
-    const cost = supplierCostRule(publisher);
-    const lines = input.lines.map((l) => ({
+    const lines = input.lines.map((l, i) => ({
       book_id: l.book_id || '', title: l.book_id ? db.get('Books', l.book_id).title : l.title, printed_price: l.printed_price, qty: l.qty,
-      damaged: l.damaged || 0, accepted: 0, unit_cost: l.unit_cost || l.unit_cost === 0 ? l.unit_cost : cost(l.printed_price),
+      damaged: l.damaged || 0, accepted: 0, unit_cost: prices[i].unit_cost, off: prices[i].off, differs: prices[i].differs,
     }));
     db.insert('Deliveries', { ...base, lines, total_cost: 0, paid: 0, payment_id: '', charge: 0, charge_id: '', status: 'waiting', input });
     return saved(id, { status: 'waiting', total_cost: 0 });
@@ -349,14 +354,14 @@ function applyDelivery(ctx, input, id) {
   const { db } = ctx;
   const publisher = db.get('Suppliers', input.publisher_id);
   const req = input.requisition_id ? db.get('Requisitions', input.requisition_id) : null;
-  const cost = supplierCostRule(publisher);
+  const prices = challanPrices(input.lines, input, publisher.commission || 0);
   const reqLines = req ? req.lines.map((l) => ({ ...l })) : [];
 
-  const stored = input.lines.map((l) => {
+  const stored = input.lines.map((l, i) => {
     const book = l.book_id ? db.get('Books', l.book_id) : db.insert('Books', {
       title: l.title, author: l.author || '', isbn: '', publisher_id: publisher.id, printed_price: l.printed_price, sell_price: 0, aliases: '', status: 'active',
     });
-    const unitCost = l.unit_cost || l.unit_cost === 0 ? l.unit_cost : cost(l.printed_price);
+    const unitCost = prices[i].unit_cost;
     const damaged = l.damaged || 0;
     const damagedAction = damaged ? l.damaged_action || 'return' : '';
     const keptDamaged = damagedAction === 'keep' || damagedAction === 'keep_lower' ? damaged : 0;
@@ -385,7 +390,7 @@ function applyDelivery(ctx, input, id) {
     if (good + keptDamaged > 0) ordersArrived(db, book, good + keptDamaged);
     return {
       book_id: book.id, title: book.title, printed_price: l.printed_price, qty: l.qty, damaged, damaged_action: damagedAction,
-      accepted: good + keptDamaged, unit_cost: unitCost, damaged_cost: damagedAction === 'keep_lower' ? l.damaged_cost : null,
+      accepted: good + keptDamaged, unit_cost: unitCost, off: prices[i].off, differs: prices[i].differs, damaged_cost: damagedAction === 'keep_lower' ? l.damaged_cost : null,
       req_line: l.req_line || '', extra_returned: extraReturned, short, short_action: short ? l.short_action || 'expected' : '',
     };
   });

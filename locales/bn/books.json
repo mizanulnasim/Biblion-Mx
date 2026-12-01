@@ -200,5 +200,14 @@
   "books.record_payment": "পরিশোধ লিখুন",
   "books.choose_account": "কোন অ্যাকাউন্ট থেকে দেওয়া হয়েছে, বেছে নিন।",
   "books.payment_recorded": "পরিশোধ লেখা হয়েছে।",
-  "val.no_money_rights": "ডেলিভারি চার্জ শুধু টাকার হিসাব লেখার অধিকার থাকলে।"
+  "val.no_money_rights": "ডেলিভারি চার্জ শুধু টাকার হিসাব লেখার অধিকার থাকলে।",
+  "books.line_discount": "% ছাড়",
+  "books.challan_discount": "সব বইয়ে ছাড় (%)",
+  "books.challan_discount_help": "চালানে সব বইয়ে একই ছাড় থাকলে।",
+  "books.challan_less": "চালানে বাদ (টাকা)",
+  "books.accept_prices": "আলাদা দামগুলো দেখে নিয়েছি",
+  "books.accept_prices_help": "কোনো বই প্রকাশকের সাধারণ কমিশন থেকে ২ পয়েন্টের বেশি আলাদা হলে লাগবে।",
+  "books.off": "{off}% ছাড়",
+  "books.off_differs": "{off}% ছাড় (সাধারণত {usual}%): দেখুন",
+  "val.prices_differ": "{count}টি বই সাধারণ {usual}% থেকে ২ পয়েন্টের বেশি আলাদা: দেখে টিক দিন।"
 }

@@ -34,13 +34,13 @@ test('a title sells at its printed price less the shop discount, and costs print
 
 test('a delivery stocks accepted copies, adds new titles, and records a payment made on delivery', () => {
   const s = bookshop();
-  const r = deliver(s, s.owner, {
-    lines: [
-      { book_id: s.ids.book, printed_price: 400, qty: 5 },
-      { title: 'Shesher Kobita', author: 'Rabindranath', printed_price: 200, qty: 4, damaged: 1, unit_cost: 140 },
-    ],
-    paid: 500, paid_account_id: s.ids.cash,
-  });
+  const lines = [
+    { book_id: s.ids.book, printed_price: 400, qty: 5 },
+    { title: 'Shesher Kobita', author: 'Rabindranath', printed_price: 200, qty: 4, damaged: 1, unit_cost: 140 },
+  ];
+  // 30% off where the publisher usually gives 25%: checked and accepted first.
+  assert.equal(deliver(s, s.owner, { lines, paid: 500, paid_account_id: s.ids.cash }).error.fields.accept_prices.code, 'val.prices_differ');
+  const r = deliver(s, s.owner, { lines, paid: 500, paid_account_id: s.ids.cash, accept_prices: true });
   assert.equal(r.status, 'saved');
   assert.equal(r.data.total_cost, 5 * 300 + 3 * 140);
   const newTitle = s.call(s.owner, 'books.list', { q: 'shesher' }).data.items[0];

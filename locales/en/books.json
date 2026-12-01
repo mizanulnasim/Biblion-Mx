@@ -200,5 +200,14 @@
   "books.record_payment": "Record the payment",
   "books.choose_account": "Choose the account it was paid from.",
   "books.payment_recorded": "Payment recorded.",
-  "val.no_money_rights": "Only someone who records money can add a delivery charge."
+  "val.no_money_rights": "Only someone who records money can add a delivery charge.",
+  "books.line_discount": "% off",
+  "books.challan_discount": "Discount on all titles (%)",
+  "books.challan_discount_help": "When the challan gives one discount for every title.",
+  "books.challan_less": "Less on the challan (amount)",
+  "books.accept_prices": "I've checked the prices that differ",
+  "books.accept_prices_help": "Needed when a title is more than 2 points off the publisher's usual commission.",
+  "books.off": "{off}% off",
+  "books.off_differs": "{off}% off (usually {usual}%): check",
+  "val.prices_differ": "{count} titles are more than 2 points off the usual {usual}%: check them and tick the box."
 }

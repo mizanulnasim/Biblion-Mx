@@ -449,6 +449,8 @@ export const ACTIONS = Object.freeze({
           damaged_action: { type: 'enum', values: ['return', 'keep', 'keep_lower'] },
           damaged_cost: { type: 'money', zero: true },
           unit_cost: { type: 'money', zero: true },
+          // Its own % off the printed price (when no price per copy is given).
+          discount_pct: { type: 'number', min: 0, max: 100 },
           // Against a requisition: its line, and what happens to copies short or extra.
           req_line: { type: 'text', max: 20 },
           short_action: { type: 'enum', values: ['expected', 'not_coming'] },
@@ -456,6 +458,11 @@ export const ACTIONS = Object.freeze({
         },
       },
       requisition_id: { type: 'id' },
+      // The challan's discount on all titles (%), or an amount less on its total.
+      discount_pct: { type: 'number', min: 0, max: 100 },
+      less: { type: 'money' },
+      // Prices more than 2 points off the usual commission, checked and accepted.
+      accept_prices: { type: 'bool' },
       paid: { type: 'money', zero: true },
       // Bought with cash: paid in full on the spot.
       paid_in_full: { type: 'bool' },

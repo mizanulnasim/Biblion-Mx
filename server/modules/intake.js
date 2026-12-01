@@ -244,6 +244,8 @@ function confirm(ctx, input) {
     const reply = createDelivery(ctx, {
       date: input.date, publisher_id: input.publisher_id, challan: input.challan, lines: input.lines || [],
       paid: input.paid, paid_account_id: input.paid_account_id, note: input.note,
+      // Confirming the read challan accepts its prices (each line's cost is on the screen).
+      accept_prices: true,
     }, doc.file_id);
     fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });

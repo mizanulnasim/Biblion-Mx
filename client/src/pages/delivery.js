@@ -22,10 +22,11 @@ import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
+import { challanPrices } from '../../../shared/books/price.js';
 
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
 const round = (n) => Math.round(n * 100) / 100;
-const emptyLine = () => ({ book: '', printed_price: '', qty: '', damaged: '', unit_cost: '', damaged_action: 'return', damaged_cost: '', req_line: '', expected: null, short_action: 'expected', extra_action: 'keep' });
+const emptyLine = () => ({ book: '', printed_price: '', qty: '', damaged: '', unit_cost: '', discount_pct: '', damaged_action: 'return', damaged_cost: '', req_line: '', expected: null, short_action: 'expected', extra_action: 'keep' });
 
 function select(id, name, value, options, label) {
   return html`<div class="field" data-for="${name.split('.').pop()}"><label for="${id}">${label}</label>
@@ -45,6 +46,7 @@ function lineRow(line, i, hint) {
     ${input('qty', t('books.copies'), 'inputmode="numeric"')}
     ${input('damaged', t('books.damaged'), 'inputmode="numeric"')}
     ${input('unit_cost', t('books.unit_cost'), 'inputmode="decimal"')}
+    ${input('discount_pct', t('books.line_discount'), 'inputmode="decimal"')}
     <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
     <div class="line-choices">
       <input type="hidden" name="lines.${i}.req_line" value="${line.req_line}">
@@ -71,7 +73,9 @@ export const deliveryPage = {
     const opId = crypto.randomUUID();
 
     const publisher = () => boot.publishers.find((p) => p.id === values.publisher_id);
-    const costOf = (printed) => round(printed * (1 - ((publisher() || {}).commission || 0) / 100));
+    // Each line's cost by the publisher price rule, as the server works it out.
+    const pricesOf = (v) => challanPrices(v.lines.map((l) => ({ ...l, unit_cost: l.unit_cost === '' ? null : l.unit_cost, discount_pct: l.discount_pct === '' ? null : l.discount_pct })),
+      { discount_pct: v.discount_pct || null, less: v.less || null }, (publisher() || {}).commission || 0);
 
     function collect(form) {
       const v = { ...values, lines: [] };
@@ -84,7 +88,8 @@ export const deliveryPage = {
           v.lines[Number(m[1])] = v.lines[Number(m[1])] || { ...values.lines[Number(m[1])] };
           v.lines[Number(m[1])][m[2]] = input.value;
         } else {
-          v[input.name] = input.value;
+          // A tick box is whether it is ticked (its value is always "on").
+          v[input.name] = input.type === 'checkbox' ? input.checked : input.value;
         }
       }
       v.lines = v.lines.filter(Boolean);
@@ -118,8 +123,10 @@ export const deliveryPage = {
     function totals(form) {
       let copies = 0;
       let cost = 0;
+      const prices = pricesOf(values);
+      const usual = (publisher() || {}).commission || 0;
       values.lines.forEach((l, i) => {
-        const unit = l.unit_cost !== '' && l.unit_cost !== undefined ? num(l.unit_cost) : costOf(num(l.printed_price));
+        const unit = prices[i].unit_cost;
         const damaged = num(l.damaged);
         const good = Math.max(0, num(l.qty) - damaged);
         const kept = l.damaged_action === 'return' ? 0 : damaged;
@@ -127,9 +134,11 @@ export const deliveryPage = {
         cost += good * unit + kept * (l.damaged_action === 'keep_lower' ? num(l.damaged_cost) : unit);
         showChoices(form, l, i);
         const costInput = form.elements[`lines.${i}.unit_cost`];
-        if (costInput) costInput.placeholder = l.printed_price ? String(costOf(num(l.printed_price))) : '';
+        if (costInput) costInput.placeholder = l.printed_price ? String(unit) : '';
         const hint = form.querySelector(`#${CSS.escape(`f-lines.${i}.book-hint`)}`);
-        if (hint) hint.textContent = hintFor(l);
+        // "x% off", and whether it is more than 2 points off the usual.
+        const off = l.printed_price ? t(prices[i].differs ? 'books.off_differs' : 'books.off', { off: prices[i].off, usual }) : '';
+        if (hint) hint.textContent = [hintFor(l), off].filter(Boolean).join(' · ');
       });
       render(form.querySelector('.delivery-total'), html`${t('books.delivery_total', { copies, cost: money(round(cost)) })}`);
     }
@@ -159,7 +168,12 @@ export const deliveryPage = {
             <div class="lines">${values.lines.map((l, i) => lineRow(l, i, hintFor(l)))}</div>
             <p class="field-error" id="f-lines-err"></p>
             <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
+            <div class="pair">
+              ${f({ name: 'discount_pct', label: t('books.challan_discount'), inputmode: 'decimal', help: t('books.challan_discount_help') })}
+              ${f({ name: 'less', label: t('books.challan_less'), inputmode: 'decimal' })}
+            </div>
             <p class="delivery-total"></p>
+            ${f({ name: 'accept_prices', label: t('books.accept_prices'), type: 'checkbox', help: t('books.accept_prices_help') })}
           </section>
           ${money_ ? html`<section class="panel">
             <h2 class="section-title">${t('books.charge_title')}</h2>
@@ -244,6 +258,7 @@ export const deliveryPage = {
             const book = findBook(l.book, boot.books, boot.publishers);
             const line = { printed_price: l.printed_price, qty: l.qty, damaged: l.damaged || 0 };
             if (l.unit_cost !== '') line.unit_cost = l.unit_cost;
+            else if (l.discount_pct !== '' && l.discount_pct !== undefined) line.discount_pct = l.discount_pct;
             if (num(l.damaged)) {
               line.damaged_action = l.damaged_action;
               if (l.damaged_action === 'keep_lower') line.damaged_cost = l.damaged_cost;
@@ -255,6 +270,9 @@ export const deliveryPage = {
           });
           const out = { publisher_id: v.publisher_id, date: v.date, lines };
           for (const k of ['challan', 'note', 'paid_account_id', 'requisition_id', 'charge_account_id', 'charge_category_id']) if (v[k]) out[k] = v[k];
+          if (v.discount_pct) out.discount_pct = v.discount_pct;
+          else if (v.less) out.less = v.less;
+          if (v.accept_prices) out.accept_prices = true;
           if (v.paid_in_full) out.paid_in_full = true;
           else if (v.paid) out.paid = v.paid;
           if (v.charge) out.charge = v.charge;
