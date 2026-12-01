@@ -53,7 +53,7 @@
   "bkp.restored": "Restored. Sign in again.",
   "bkp.reset_title": "Reset parts",
   "bkp.parts": "Clear the records of",
-  "bkp.parts_help": "Their setup lists stay (accounts, categories, vendors and publishers, titles, café items, customers, staff, shifts), as do users, roles, settings, documents and the activity log.",
+  "bkp.parts_help": "Their setup lists stay unless you tick below, as do users, roles, settings, documents and the activity log.",
   "bkp.reset_warn": "The data as it is now is backed up first, and can be restored from that backup.",
   "bkp.resetting": "Clearing…",
   "bkp.reset_done": "Cleared.",
@@ -65,5 +65,7 @@
   "bkp.part.other": "Other: notifications, nightly checks, uploads waiting and ticked checklists",
   "val.backup_damaged": "This backup is damaged or was changed: its checksum doesn't match.",
   "val.type_word": "Type {word} exactly.",
-  "bkp.gb": "{n} GB"
+  "bkp.gb": "{n} GB",
+  "bkp.lists": "Also clear their setup lists",
+  "bkp.lists_help": "Categories, contacts, vendors and publishers, titles, café items, customers, event types, staff and HR lists, task categories. Money accounts, shareholders, users, settings, documents and the activity log always stay."
 }

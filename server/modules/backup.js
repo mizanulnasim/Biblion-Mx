@@ -65,13 +65,24 @@ export const RESET_PARTS = Object.freeze({
   other: ['Notifications', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks'],
 });
 
-// Tables a reset never clears (setup lists and what is always kept).
+// Each part's setup lists, cleared too when asked (owner's choice).
+export const RESET_LISTS = Object.freeze({
+  money: ['Expense_Categories', 'Due_Contacts', 'Suppliers', 'Recurring_Expenses'],
+  books: ['Books'],
+  cafe: ['Cafe_Items'],
+  customers: ['Customers', 'Event_Types'],
+  staff: [
+    'Staff', 'Punch_Devices', 'Shifts', 'Unavailable', 'Holidays', 'Leave_Types', 'Task_Templates', 'Teams', 'Docs',
+    'Departments', 'Designations', 'Employment_Types', 'Assets', 'Vacancies', 'Doc_Categories',
+  ],
+  other: ['Task_Categories'],
+});
+
+// Never cleared: sign-ins and history; users, roles, settings and
+// documents; the money accounts (exactly one cash drawer is needed) and
+// the shareholders with their shares (owners' sign-ins point to them).
 export const RESET_KEEPS = Object.freeze([
-  ...LEFT_OUT, ...CARRIED, 'Users', 'Roles', 'Settings', 'Files', 'Task_Categories',
-  'Money_Accounts', 'Expense_Categories', 'Due_Contacts', 'Shareholders', 'Share_History', 'Suppliers', 'Recurring_Expenses',
-  'Books', 'Cafe_Items', 'Customers', 'Event_Types',
-  'Staff', 'Punch_Devices', 'Shifts', 'Unavailable', 'Holidays', 'Leave_Types', 'Task_Templates', 'Teams', 'Docs',
-  'Departments', 'Designations', 'Employment_Types', 'Assets', 'Vacancies', 'Doc_Categories',
+  ...LEFT_OUT, ...CARRIED, 'Users', 'Roles', 'Settings', 'Files', 'Money_Accounts', 'Shareholders', 'Share_History',
 ]);
 
 const groups = () => Object.keys(GROUP_NAMES);
@@ -372,7 +383,7 @@ function restore(ctx, { id, file, reason, confirm }) {
 }
 
 // Reset (owners): the chosen parts' records cleared.
-function reset(ctx, { parts, confirm }) {
+function reset(ctx, { parts, lists, confirm }) {
   ownersOnly(ctx);
   const { db } = ctx;
   if (confirm !== 'RESET') throw fieldError('confirm', 'val.type_word', { word: 'RESET' });
@@ -380,7 +391,7 @@ function reset(ctx, { parts, confirm }) {
   if (!chosen.length) throw fieldError('parts', 'val.required');
   backUp(db, 'before');
   db.commit();
-  const cleared = new Set(chosen.flatMap((p) => RESET_PARTS[p]));
+  const cleared = new Set(chosen.flatMap((p) => [...RESET_PARTS[p], ...(lists ? RESET_LISTS[p] : [])]));
   const tables = readTables(db, []);
   for (const name of cleared) if (tables[name]) tables[name] = tables[name].slice(0, 1);
   const { ids, ok } = build(tables, localDay(db.nowIso));
@@ -391,7 +402,7 @@ function reset(ctx, { parts, confirm }) {
   switchTo(db, ids);
   db.setReason(chosen.join(', '));
   const row = db.insert('Backup_Runs', {
-    kind: 'reset', file_id: '', name: '', checksum: '', bytes: 0, tables: cleared.size, rows: 0, result: 'ok', note: chosen.join(', '), base: '', versions: {}, removed: false, documents: 0, missing: 0,
+    kind: 'reset', file_id: '', name: lists ? 'lists' : '', checksum: '', bytes: 0, tables: cleared.size, rows: 0, result: 'ok', note: chosen.join(', '), base: '', versions: {}, removed: false, documents: 0, missing: 0,
   });
   return saved(row.id);
 }

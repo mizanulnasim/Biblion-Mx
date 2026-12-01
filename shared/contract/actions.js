@@ -234,7 +234,11 @@ export const ACTIONS = Object.freeze({
   },
   'backup.reset': {
     write: true, reauth: true, replay: false, perm: 'backup.manage', area: 'core',
-    schema: { parts: { type: 'list', max: 6, of: { part: { type: 'enum', required: true, values: ['money', 'books', 'cafe', 'customers', 'staff', 'other'] } } }, confirm: { type: 'text', required: true, max: 10 } },
+    schema: {
+      parts: { type: 'list', max: 6, of: { part: { type: 'enum', required: true, values: ['money', 'books', 'cafe', 'customers', 'staff', 'other'] } } },
+      // Their setup lists too, not only their records.
+      lists: { type: 'bool' }, confirm: { type: 'text', required: true, max: 10 },
+    },
   },
   'backup.storage': { write: true, perm: 'backup.manage' },
 

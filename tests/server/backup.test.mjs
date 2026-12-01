@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import { setSettings, shop } from './shop.mjs';
 import { TABLES } from '../../server/store/tables.js';
-import { RESET_KEEPS, RESET_PARTS } from '../../server/modules/backup.js';
+import { RESET_KEEPS, RESET_LISTS, RESET_PARTS } from '../../server/modules/backup.js';
 import { ACTIONS } from '../../shared/contract/actions.js';
 
 // Dhaka time (UTC+6) as the server's clock.
@@ -18,10 +18,11 @@ const spend = (s, amount) => s.call(s.owner, 'money.save', { kind: 'expense', da
 const relogin = (s) => { s.owner = s.call(null, 'auth.login', { username: 'owner', password: 'owner-pass' }).data.data.token; };
 
 test('every table is either cleared by a reset part or kept, and the parts match the action', () => {
-  const parted = Object.values(RESET_PARTS).flat();
+  const parted = [...Object.values(RESET_PARTS).flat(), ...Object.values(RESET_LISTS).flat()];
   assert.deepEqual(Object.keys(TABLES).filter((n) => !parted.includes(n) && !RESET_KEEPS.includes(n)), []);
   assert.deepEqual(parted.filter((n) => RESET_KEEPS.includes(n)), []);
   assert.deepEqual(ACTIONS['backup.reset'].schema.parts.of.part.values, Object.keys(RESET_PARTS));
+  assert.deepEqual(Object.keys(RESET_LISTS), Object.keys(RESET_PARTS));
 });
 
 test('back up now: the data in one checked file; only for those allowed', () => {
@@ -140,6 +141,11 @@ test('reset clears the chosen parts\' records and keeps their lists; owners stay
   assert.equal(s.call(s.owner, 'setup.money').data.accounts.length, accounts);
   assert.deepEqual(runs(s).slice(0, 2).map((r) => r.kind), ['reset', 'before']);
   assert.equal(s.call(s.owner, 'backup.reset', { parts: [], confirm: 'RESET' }).data.error.fields.parts.code, 'val.required');
+  // With their lists: the categories go too; the accounts always stay.
+  assert.ok(s.call(s.owner, 'setup.money').data.categories.length > 0);
+  assert.equal(s.call(s.owner, 'backup.reset', { parts: [{ part: 'money' }], lists: true, confirm: 'RESET' }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'setup.money').data.categories.length, 0);
+  assert.equal(s.call(s.owner, 'setup.money').data.accounts.length, accounts);
 });
 
 test('storage: each spreadsheet\'s cells and Drive; grids trimmed each month', () => {

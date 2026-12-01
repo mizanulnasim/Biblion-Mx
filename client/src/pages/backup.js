@@ -103,6 +103,7 @@ function resetDialog(onSaved) {
     submit: t('bkp.reset'),
     fields: [
       { name: 'parts', label: t('bkp.parts'), type: 'checks', required: true, options: Object.keys(PARTS).map((p) => ({ value: p, label: t(PARTS[p]) })), help: t('bkp.parts_help') },
+      { name: 'lists', label: t('bkp.lists'), type: 'checkbox', help: t('bkp.lists_help') },
       { name: 'confirm', label: t('bkp.type_word', { word: 'RESET' }), required: true, autocomplete: 'off' },
     ],
     extra: html`<p class="notice notice-warn">${t('bkp.reset_warn')}</p>`,
@@ -110,7 +111,7 @@ function resetDialog(onSaved) {
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['backup.reset'].schema,
     busyLabel: t('bkp.resetting'),
-    mapValues: (v) => ({ parts: (v.parts || []).map((part) => ({ part })), confirm: v.confirm }),
+    mapValues: (v) => ({ parts: (v.parts || []).map((part) => ({ part })), lists: Boolean(v.lists), confirm: v.confirm }),
     onSubmit: (v) => write('backup.reset', v),
     onSaved: () => {
       dialog.close();
