@@ -46,7 +46,7 @@ export function dataCheck(db, from, to) {
       if (parts !== e.amount) out.push(item('chk.shift_split', { date: { d: e.date } }, `/daily?date=${e.date}`));
     }
   }
-  for (const v of db.all('Deliveries').filter((x) => x.date >= from && x.date <= to)) {
+  for (const v of db.all('Deliveries').filter((x) => x.date >= from && x.date <= to && x.status !== 'waiting' && x.status !== 'rejected')) {
     const lines = round(v.lines.reduce((t, l) => t + (l.accepted - (l.damaged_action === 'keep_lower' ? l.damaged : 0)) * l.unit_cost + (l.damaged_action === 'keep_lower' ? l.damaged * l.damaged_cost : 0), 0));
     if (lines !== v.total_cost) out.push(item('chk.delivery_total', { id: v.id }, '/books'));
   }

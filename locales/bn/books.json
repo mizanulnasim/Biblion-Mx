@@ -177,5 +177,16 @@
   "books.refund_account_help": "টাকা ফেরত দিলে: “গ্রাহকের ফেরত” খাতে খরচ হিসেবে লেখা হয়।",
   "books.returned_saved": "ফেরত সংরক্ষিত।",
   "books.move.customer_return": "গ্রাহকের ফেরত",
-  "val.no_refund_category": "আগে সেটআপ: টাকা-য় “Customer refunds” খরচের খাত যোগ করুন।"
+  "val.no_refund_category": "আগে সেটআপ: টাকা-য় “Customer refunds” খরচের খাত যোগ করুন।",
+  "books.delivery_waiting": "ডেলিভারি সংরক্ষিত। অনুমোদনের পর স্টকে যোগ হবে।",
+  "books.delivery_status.waiting": "অনুমোদনের অপেক্ষায়",
+  "books.delivery_status.approved": "অনুমোদিত",
+  "books.delivery_status.rejected": "বাতিল",
+  "books.delivery_reject": "বাতিল করুন",
+  "books.delivery_approve": "অনুমোদন",
+  "books.delivery_rejected": "ডেলিভারি বাতিল করা হয়েছে।",
+  "books.entered_by": "লিখেছেন {name}",
+  "books.approved_by": "অনুমোদন করেছেন {name}",
+  "books.rejected_by": "বাতিল করেছেন {name}",
+  "set.approve.book_delivery": "ম্যানেজারের বই ডেলিভারি"
 }

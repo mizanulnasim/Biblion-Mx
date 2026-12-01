@@ -466,6 +466,8 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.deliveries': { perm: 'books.view', schema: PAGED },
+  'books.delivery.approve': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true } } },
+  'books.delivery.reject': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'books.delivery.get': { perm: 'books.view', schema: { id: { type: 'id', required: true } } },
   'books.sales.save': {
     write: true, perm: 'books.sell', offline: true, area: 'books',

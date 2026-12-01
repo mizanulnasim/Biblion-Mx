@@ -245,3 +245,25 @@ test('a customer return: copies back, the refund an expense under Customer refun
   const cashless = s.call(s.manager, 'books.return', { date: '2026-11-13', book_id: s.ids.book, qty: 1, amount: 360, refund: 'cash' }).data;
   assert.equal(cashless.error.fields.account_id.code, 'val.required');
 });
+
+test('a manager\'s delivery waits for a shareholder when the switch says so, and adds stock only once approved', () => {
+  const s = bookshop();
+  setSettings(s, 'books', { 'approve.book_delivery': 'shareholder' });
+  const r = deliver(s, s.manager, { paid: 500, paid_account_id: s.ids.cash });
+  assert.equal(r.data.status, 'waiting');
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 0);
+  const code = (reply) => (reply.error || reply.data.error).code;
+  assert.equal(code(s.call(s.manager, 'books.delivery.approve', { id: r.record_id })), 'OWN_ENTRY');
+  const ok = s.call(s.owner, 'books.delivery.approve', { id: r.record_id }).data;
+  assert.equal(ok.status, 'saved');
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
+  const d = s.call(s.owner, 'books.delivery.get', { id: r.record_id }).data;
+  assert.equal(d.status, 'approved');
+  assert.equal(d.total_cost, 2700);
+  assert.ok(d.payment_id);
+  // Decided once only.
+  assert.equal(code(s.call(s.owner, 'books.delivery.approve', { id: r.record_id })), 'ALREADY_DECIDED');
+  const second = deliver(s, s.manager, { challan: 'CH-2' });
+  assert.equal(s.call(s.owner, 'books.delivery.reject', { id: second.record_id, reason: 'Wrong shop' }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
+});

@@ -8,9 +8,9 @@
 // deliveries.
 
 import { html, on, render } from '../ui/html.js';
-import { errorBox } from '../ui/feedback.js';
+import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, fieldView } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -19,6 +19,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { errorMessageId } from '../../../shared/contract/errors.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
@@ -259,7 +260,7 @@ export const deliveryPage = {
         },
         onSubmit: (payload) => write('books.delivery.save', payload, { opId }),
         onSaved: async (reply) => {
-          toast(t('books.delivery_saved', { cost: money(reply.data.total_cost) }));
+          toast(reply.data.status === 'waiting' ? t('books.delivery_waiting') : t('books.delivery_saved', { cost: money(reply.data.total_cost) }));
           // A delivery task is done with this delivery.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
           location.hash = query.task ? '#/tasks' : '#/books/deliveries';
@@ -309,11 +310,35 @@ export const deliveryPage = {
   },
 };
 
-function openDelivery(id) {
+const STATUS = { waiting: ['books.delivery_status.waiting', 'warn'], approved: ['books.delivery_status.approved', 'ok'], rejected: ['books.delivery_status.rejected', 'danger'] };
+const statusChip = (s) => chip(t(STATUS[s][0]), STATUS[s][1]);
+
+// Turned down with a reason: nothing goes into stock.
+function rejectDelivery(id, onDone) {
+  const dialog = formDialog(t('books.delivery_reject'), formView({
+    submit: t('books.delivery_reject'),
+    fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true }],
+  }));
+  bindForm(dialog.querySelector('form.form'), {
+    schema: ACTIONS['books.delivery.reject'].schema,
+    busyLabel: t('common.saving'),
+    mapValues: (v) => ({ id, reason: v.reason }),
+    onSubmit: (v) => write('books.delivery.reject', v),
+    onSaved: () => {
+      dialog.close();
+      toast(t('books.delivery_rejected'));
+      onDone();
+    },
+  });
+}
+
+function openDelivery(id, onChanged) {
   const dialog = formDialog(t('books.delivery_title'), html`<div class="delivery-body" aria-busy="true"></div>`);
   const body = dialog.querySelector('.delivery-body');
   read('books.delivery.get', { id }).then(({ data: d }) => {
     render(body, html`
+      <p>${statusChip(d.status)} <span class="muted">${t('books.entered_by', { name: d.entered_by_name })}${d.decided_by_name ? ` · ${t(d.status === 'rejected' ? 'books.rejected_by' : 'books.approved_by', { name: d.decided_by_name })}` : ''}</span></p>
+      ${d.reject_reason ? html`<p class="notice notice-warn">${d.reject_reason}</p>` : ''}
       <dl class="details">
         <dt>${t('books.publisher')}</dt><dd>${d.publisher}</dd>
         <dt>${t('money.field.date')}</dt><dd>${dateShort(d.date)}</dd>
@@ -332,6 +357,28 @@ function openDelivery(id) {
           <td data-label="${t('books.unit_cost')}" class="num nowrap"><span>${money(l.unit_cost)}</span></td></tr>`)}</tbody>
       </table></div>`);
     body.querySelector('[data-act="file"]')?.addEventListener('click', () => openStoredFile(d.file_id));
+    if (d.can_decide) {
+      render(body.appendChild(document.createElement('div')), html`<div class="form-actions">
+        <button type="button" class="btn" data-act="reject">${t('books.delivery_reject')}</button>
+        <button type="button" class="btn btn-primary" data-act="approve">${t('books.delivery_approve')}</button></div>`);
+      on(body, 'click', {
+        approve: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+          try {
+            const reply = await write('books.delivery.approve', { id: d.id });
+            if (reply.status !== 'saved') return toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+            dialog.close();
+            toast(t('books.delivery_saved', { cost: money(reply.data.total_cost) }));
+            return onChanged();
+          } catch (err) {
+            return toast(errorText(err), 'error');
+          }
+        }),
+        reject: () => {
+          dialog.close();
+          rejectDelivery(d.id, onChanged);
+        },
+      });
+    }
   }).catch((err) => render(body, errorBox(errorText(err)))).finally(() => body.removeAttribute('aria-busy'));
 }
 
@@ -353,9 +400,9 @@ export const deliveriesPage = {
         { label: t('books.publisher'), cell: (d) => d.publisher },
         { label: t('books.challan'), cell: (d) => d.challan, kind: 'code' },
         { label: t('books.copies'), cell: (d) => t('books.titles_copies', { titles: d.titles, copies: d.copies }), kind: 'nowrap' },
-        { label: t('books.total_cost'), cell: (d) => money(d.total_cost), kind: 'nowrap num' },
+        { label: t('books.total_cost'), cell: (d) => (d.status === 'approved' ? money(d.total_cost) : statusChip(d.status)), kind: 'nowrap num' },
       ],
-      onRow: (d) => openDelivery(d.id),
+      onRow: (d) => openDelivery(d.id, () => list.reload()),
     });
     return () => list.destroy();
   },

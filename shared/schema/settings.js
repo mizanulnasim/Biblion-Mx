@@ -195,8 +195,10 @@ export const SETTINGS = Object.freeze({
   'cafe.expiry_warn_days': { area: 'cafe', kind: 'int', min: 0, max: 30, required: true, start: 2, label: 'settings.cafe_warn', help: 'settings.cafe_warn_help' },
   'cafe.min_history_days': { area: 'cafe', kind: 'int', min: 3, max: 28, required: true, start: 14, label: 'settings.cafe_history', help: 'settings.cafe_history_help' },
 
-  // ---- Books: requisitions drafted automatically each week, each month,
+  // ---- Books: a manager's delivery adds stock at once, or waits for a
+  // shareholder; requisitions drafted automatically each week, each month,
   // or not at all; a first requisition looks back this many days of sales.
+  'approve.book_delivery': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_delivery' },
   'books.req_auto': {
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
     choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },

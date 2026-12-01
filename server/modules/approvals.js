@@ -14,6 +14,7 @@ import { detailsWaiting } from './staff.js';
 import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
+import { deliveriesWaiting } from './books.js';
 
 // The request context a job uses to see what a user would see.
 export function ctxFor(db, user) {
@@ -42,6 +43,7 @@ const SOURCES = [
   (ctx, name) => rotaWaiting(ctx).map((r) => ({ key: `Rota_Requests:${r.id}`, area: 'hr', text: { t: 'ntf.rota_waiting', p: { name: name.staff(r.staff_id), date: { d: r.date } } }, link: '/rota' })),
   (ctx, name) => detailsWaiting(ctx).map((c) => ({ key: `Detail_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.details_waiting', p: { name: name.staff(c.staff_id) } }, link: '/staff/changes' })),
   (ctx, name) => claimsWaiting(ctx).map((c) => ({ key: `Expense_Claims:${c.id}`, area: 'accounts', text: { t: 'ntf.claim_waiting', p: { name: name.staff(c.staff_id), amount: { m: c.amount } } }, link: '/claims' })),
+  (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),
   (ctx, name) => tasksToCheck(ctx).map((t) => ({ key: `Tasks:${t.id}`, area: 'tasks', text: { t: 'ntf.task_check', p: { name: name.staff(t.staff_id), title: t.title } }, link: '/tasks' })),
   (ctx) => {
     const take = openingWaiting(ctx);

@@ -182,7 +182,11 @@ export const TABLES = Object.freeze({
   Deliveries: {
     group: 'books',
     prefix: 'DLV',
-    columns: ['date', 'publisher_id', 'challan', 'lines:j', 'total_cost:n', 'paid:n', 'payment_id', 'note', 'entered_by', 'requisition_id', 'charge:n', 'charge_id', 'file_id'],
+    columns: [
+      'date', 'publisher_id', 'challan', 'lines:j', 'total_cost:n', 'paid:n', 'payment_id', 'note', 'entered_by', 'requisition_id', 'charge:n', 'charge_id', 'file_id',
+      // waiting (input: what was typed, done on approval), approved or rejected.
+      'status', 'input:j', 'approved_by', 'approved_at', 'reject_reason',
+    ],
   },
   // The stock ledger. qty is signed (+ in, − out). Stock on hand is the sum
   // of active movements; a cancelled one keeps its row and reason.

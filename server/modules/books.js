@@ -12,6 +12,8 @@ import { assertDayOpen, record } from './money.js';
 import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
+import { alreadyDecided } from '../kernel/decided.js';
+import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -177,6 +179,10 @@ function cancelMove(ctx, { id, reason }) {
 //   or sent back; copies short are still expected or not coming.
 // A payment made on delivery is a publisher payment, and the delivery charge
 // an expense. Customers' special orders for a title are marked arrived.
+//   Only an approved delivery adds stock (rulebook D32): a staff member's
+//   waits for a manager; a manager's is final, or waits for a shareholder
+//   when the "A manager's book delivery" switch says so; a shareholder's is
+//   final. Nobody approves their own.
 
 function checkDelivery(db, input) {
   const fields = {};
@@ -213,13 +219,86 @@ function saveDelivery(ctx, input) {
   return createDelivery(ctx, input, '');
 }
 
+// The level that decides a delivery entered by someone of this level.
+const deciderLevel = (db, level) => (level >= 3 ? 0 : level === 2 ? (setting(db, 'approve.book_delivery') === 'shareholder' ? 3 : 0) : 2);
+
 // Used by the delivery form and by an uploaded challan (with its file).
 export function createDelivery(ctx, input, fileId) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
-  const { publisher, req } = checkDelivery(db, input);
-  const cost = supplierCostRule(publisher);
+  const { publisher } = checkDelivery(db, input);
   const id = newId('DLV');
+  const base = {
+    id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', note: input.note || '', entered_by: ctx.user.id,
+    requisition_id: input.requisition_id || '', file_id: fileId,
+  };
+  if (deciderLevel(db, ctx.level)) {
+    // Waiting: the lines as typed; nothing in stock, paid or charged yet.
+    const cost = supplierCostRule(publisher);
+    const lines = input.lines.map((l) => ({
+      book_id: l.book_id || '', title: l.book_id ? db.get('Books', l.book_id).title : l.title, printed_price: l.printed_price, qty: l.qty,
+      damaged: l.damaged || 0, accepted: 0, unit_cost: l.unit_cost || l.unit_cost === 0 ? l.unit_cost : cost(l.printed_price),
+    }));
+    db.insert('Deliveries', { ...base, lines, total_cost: 0, paid: 0, payment_id: '', charge: 0, charge_id: '', status: 'waiting', input });
+    return saved(id, { status: 'waiting', total_cost: 0 });
+  }
+  const done = applyDelivery(ctx, input, id);
+  db.insert('Deliveries', { ...base, ...done, status: 'approved', approved_by: ctx.user.id, approved_at: db.nowIso });
+  return saved(id, { status: 'approved', total_cost: done.total_cost, payment_id: done.payment_id, charge_id: done.charge_id });
+}
+
+// Deliveries waiting for this person's decision.
+export function deliveriesWaiting(ctx) {
+  const { db } = ctx;
+  if (!ctx.can('books.receive') || ctx.level < 2) return [];
+  return db.all('Deliveries').filter((d) => d.status === 'waiting' && d.entered_by !== ctx.user.id && ctx.level >= deciderOf(db, d));
+}
+
+function deciderOf(db, d) {
+  const user = db.get('Users', d.entered_by);
+  return user ? deciderLevel(db, roleById(user.role_id).level) || 2 : 2;
+}
+
+function openWaiting(ctx, id) {
+  const { db } = ctx;
+  const d = db.get('Deliveries', id);
+  if (!d) throw new AppError('NOT_FOUND');
+  if (d.status !== 'waiting') throw alreadyDecided(ctx, d, 'approved_by', 'approved_at');
+  if (d.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
+  if (ctx.level < deciderOf(db, d)) throw new AppError('FORBIDDEN');
+  return d;
+}
+
+// Approved: the delivery is done as the person who entered it (their
+// payment follows the money approvals like any of theirs).
+function approveDelivery(ctx, { id }) {
+  const { db } = ctx;
+  const d = openWaiting(ctx, id);
+  const user = db.get('Users', d.entered_by);
+  const permissions = user ? new Set(effectivePermissions(user)) : null;
+  const as = user ? { db, user, level: roleById(user.role_id).level, can: (perm) => permissions.has(perm) } : ctx;
+  assertDayOpen(ctx, d.date, 'id');
+  checkDelivery(db, d.input);
+  const done = applyDelivery(as, d.input, d.id);
+  db.update('Deliveries', d, { ...done, status: 'approved', input: null, approved_by: ctx.user.id, approved_at: db.nowIso });
+  return saved(d.id, { total_cost: done.total_cost });
+}
+
+function rejectDelivery(ctx, { id, reason }) {
+  const { db } = ctx;
+  const d = openWaiting(ctx, id);
+  db.setReason(reason);
+  db.update('Deliveries', d, { status: 'rejected', reject_reason: reason, approved_by: ctx.user.id, approved_at: db.nowIso });
+  return saved(d.id);
+}
+
+// Stock in, the requisition followed, the payment and the charge recorded:
+// what the delivery row keeps of it.
+function applyDelivery(ctx, input, id) {
+  const { db } = ctx;
+  const publisher = db.get('Suppliers', input.publisher_id);
+  const req = input.requisition_id ? db.get('Requisitions', input.requisition_id) : null;
+  const cost = supplierCostRule(publisher);
   const reqLines = req ? req.lines.map((l) => ({ ...l })) : [];
 
   const stored = input.lines.map((l) => {
@@ -285,12 +364,7 @@ export function createDelivery(ctx, input, fileId) {
       category_needs_shareholder: Boolean(category && category.needs_shareholder),
     }, {}, { checkDuplicates: false }).record_id;
   }
-  db.insert('Deliveries', {
-    id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', lines: stored, total_cost: total,
-    paid, payment_id: paymentId, note: input.note || '', entered_by: ctx.user.id,
-    requisition_id: req ? req.id : '', charge: input.charge || 0, charge_id: chargeId, file_id: fileId,
-  });
-  return saved(id, { total_cost: total, payment_id: paymentId, charge_id: chargeId });
+  return { lines: stored, total_cost: total, paid, payment_id: paymentId, charge: input.charge || 0, charge_id: chargeId };
 }
 
 function deliveries(ctx, query) {
@@ -298,7 +372,8 @@ function deliveries(ctx, query) {
   const pubs = publishers(db);
   const items = db.all('Deliveries').map((d) => ({
     id: d.id, date: d.date, publisher: pubs.has(d.publisher_id) ? pubs.get(d.publisher_id).name : '', challan: d.challan,
-    titles: d.lines.length, copies: d.lines.reduce((s, l) => s + l.accepted, 0), total_cost: d.total_cost, paid: d.paid,
+    titles: d.lines.length, copies: d.lines.reduce((s, l) => s + (d.status === 'waiting' || d.status === 'rejected' ? l.qty : l.accepted), 0), total_cost: d.total_cost, paid: d.paid,
+    status: d.status || 'approved',
     _row: d._row, created_at: d.created_at,
   }));
   const result = page(items, query, (d) => `${d.date} ${d.publisher} ${d.challan} ${d.id}`, (d) => `${d.date}|${d.created_at}`);
@@ -310,7 +385,13 @@ function getDelivery(ctx, { id }) {
   const d = db.get('Deliveries', id);
   if (!d) throw new AppError('NOT_FOUND');
   const publisher = db.get('Suppliers', d.publisher_id);
-  return { ...d, _row: undefined, publisher: publisher ? publisher.name : '' };
+  const waiting = d.status === 'waiting';
+  return {
+    ...d, _row: undefined, input: undefined, publisher: publisher ? publisher.name : '', status: d.status || 'approved',
+    can_decide: waiting && d.entered_by !== ctx.user.id && ctx.can('books.receive') && ctx.level >= deciderOf(db, d),
+    entered_by_name: (db.get('Users', d.entered_by) || { display_name: '' }).display_name,
+    decided_by_name: d.approved_by ? (db.get('Users', d.approved_by) || { display_name: '' }).display_name : '',
+  };
 }
 
 // ---- Typed sales -------------------------------------------------------------
@@ -407,5 +488,7 @@ export const BOOK_HANDLERS = {
   'books.sales.save': saveSales,
   'books.sales.opening': addOpening,
   'books.return': customerReturn,
+  'books.delivery.approve': approveDelivery,
+  'books.delivery.reject': rejectDelivery,
   'books.sales.day': salesDay,
 };

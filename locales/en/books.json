@@ -177,5 +177,16 @@
   "books.refund_account_help": "For a refund paid back: recorded as an expense under Customer refunds.",
   "books.returned_saved": "Return saved.",
   "books.move.customer_return": "Customer return",
-  "val.no_refund_category": "Add the expense category “Customer refunds” in Setup: money first."
+  "val.no_refund_category": "Add the expense category “Customer refunds” in Setup: money first.",
+  "books.delivery_waiting": "Delivery saved. It adds stock once it is approved.",
+  "books.delivery_status.waiting": "Waiting for approval",
+  "books.delivery_status.approved": "Approved",
+  "books.delivery_status.rejected": "Turned down",
+  "books.delivery_reject": "Turn down",
+  "books.delivery_approve": "Approve",
+  "books.delivery_rejected": "Delivery turned down.",
+  "books.entered_by": "Entered by {name}",
+  "books.approved_by": "approved by {name}",
+  "books.rejected_by": "turned down by {name}",
+  "set.approve.book_delivery": "A manager's book delivery"
 }
