@@ -324,5 +324,11 @@
   "stmt.add": "Add",
   "stmt.none": "None.",
   "sh.salary_from": "Owner salary from",
-  "sh.salary_from_help": "Counts from this day; a part month is paid by days. Empty: every month."
+  "sh.salary_from_help": "Counts from this day; a part month is paid by days. Empty: every month.",
+  "sh.items_of": "What the business owes {name}, item by item",
+  "sh.item.opening": "Owed at the start",
+  "sh.item.salary": "Owner salary",
+  "sh.item.interest": "Interest on their loan",
+  "sh.item.profit": "Profit share",
+  "sh.item.buyout": "Buyout of their share"
 }

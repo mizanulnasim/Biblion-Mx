@@ -229,3 +229,19 @@ test('owner salary from its date is paid by days; a month whose shares changed i
   assert.equal(shares.find((x) => x.shareholder_id === s.ids.karim).percent, karim);
   assert.equal(Math.round(shares.reduce((t, x) => t + x.percent, 0)), 100);
 });
+
+test('what the business owes a shareholder, item by item: paid oldest first, each paid, partly paid or overdue', () => {
+  const s = books();
+  const month = lastMonth();
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 50 }, { shareholder_id: s.ids.nadia, percent: 50 }] });
+  save(s, { kind: 'income', date: `${month}-04`, amount: 20000, note: 'Hall hire' });
+  const view = () => s.call(s.owner, 'month.view', { month }).data;
+  for (const step of view().steps.filter((x) => x.manual)) s.call(s.owner, 'steps.tick', { list: 'month', ref: month, step: step.id, done: true });
+  s.call(s.owner, 'month.close', { month, skip_reason: 'Test' });
+  setSettings(s, 'payroll', { 'payroll.overdue_days': 0 });
+  const items = () => s.call(s.owner, 'shareholders.view').data.statements.find((x) => x.id === s.ids.nadia).items;
+  // Nadia: her owner salary 5,000 and profit share 7,500 (half of 20,000 − 5,000).
+  assert.deepEqual(items().map((x) => [x.kind, x.amount]), [['salary', 5000], ['profit', 7500]]);
+  save(s, { kind: 'owner_salary', date: today(), amount: 6000, party_id: s.ids.nadia });
+  assert.deepEqual(items().map((x) => [x.kind, x.state.status, x.state.left]), [['salary', 'paid', 0], ['profit', 'overdue', 6500]]);
+});

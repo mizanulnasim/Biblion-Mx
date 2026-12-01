@@ -13,11 +13,11 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, monthLabel, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
-import { kindLabel } from './money-common.js';
+import { kindLabel, owedChip } from './money-common.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -182,6 +182,15 @@ function unlinkedView(data) {
   })}</ul></section>`;
 }
 
+// What the business owes each shareholder, item by item, with its status.
+const ITEM = { opening: 'sh.item.opening', salary: 'sh.item.salary', interest: 'sh.item.interest', profit: 'sh.item.profit', buyout: 'sh.item.buyout' };
+
+function itemsView(rows) {
+  return rows.filter((r) => r.items.length).map((r) => html`<details class="panel-sub"><summary>${t('sh.items_of', { name: r.name })}</summary>
+    <ul class="waiting-list">${r.items.slice().reverse().map((x) => html`<li class="check-item"><span>${t(ITEM[x.kind])}${x.month ? ` · ${monthLabel(x.month)}` : ''} · <strong>${money(x.amount)}</strong></span>
+      ${owedChip(x.state)}</li>`)}</ul></details>`);
+}
+
 function statementsView(rows) {
   return html`<div class="list-body"><table class="table">
     <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('sh.owed_to_them')}</th><th scope="col">${t('sh.owes_business')}</th><th scope="col">${t('sh.settle')}</th></tr></thead>
@@ -203,7 +212,7 @@ export const shareholdersPage = {
       try {
         data = (await read('shareholders.view')).data;
         render(el, html`
-          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p>${statementsView(data.statements)}</section>
+          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p>${statementsView(data.statements)}${itemsView(data.statements)}</section>
           <section class="panel"><h2 class="section-title">${t('sh.shares')}</h2>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}

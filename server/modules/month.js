@@ -23,6 +23,7 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { KINDS, cashEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
+import { owedStatus } from '../../shared/money/owed.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { setting } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
@@ -412,7 +413,31 @@ export function statements(db, asOf = today(db)) {
     // Their own dues taken back from what the shop owes them.
     const contacts = new Set(db.all('Due_Contacts').filter((c) => c.shareholder_id === s.id).map((c) => c.id));
     const duesTaken = r2(entries.filter((e) => e.kind === 'due_from_pay' && contacts.has(e.party_id)).reduce((t, e) => t + e.amount, 0));
-    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal') - duesTaken);
+    // Buyouts the business owes them (a change of shares), paid as withdrawals.
+    const buyouts = db.all('Buyouts').filter((b) => b.shareholder_id === s.id && b.status === 'active' && b.date <= asOf);
+    const buyout = r2(buyouts.reduce((t, b) => t + b.amount, 0));
+    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned + buyout - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal') - duesTaken);
+    // Each thing owed to them, oldest first, with what was paid set against
+    // the oldest first: paid, pending, partly paid or overdue (rulebook 6.10).
+    const owedItems = [
+      ...(s.opening_owed ? [{ kind: 'opening', month: '', amount: s.opening_owed, due_by: setting(db, 'accounting.start_date') || '' }] : []),
+      ...closed.sort((a, b) => (a.month < b.month ? -1 : 1)).flatMap((c) => {
+        const due = addDays(c.figures.period_to, overdueDays);
+        const own = (list) => (list || []).filter((x) => x.shareholder_id === s.id);
+        return [
+          { kind: 'salary', amount: c.figures.owner_salary_by ? own(c.figures.owner_salary_by).reduce((t, x) => t + x.amount, 0) : s.salary || 0 },
+          { kind: 'interest', amount: own(c.figures.loans).filter((l) => l.direction === 'given').reduce((t, l) => t + l.interest, 0) },
+          { kind: 'profit', amount: own(c.figures.shares).reduce((t, x) => t + x.amount, 0) },
+        ].map((x) => ({ ...x, month: c.month, amount: r2(x.amount), due_by: due }));
+      }),
+      ...buyouts.map((b) => ({ kind: 'buyout', month: '', amount: b.amount, due_by: b.due_by || b.date })),
+    ].filter((x) => x.amount > 0);
+    let left = r2(paid('owner_salary') + paid('profit_share') + paid('owner_withdrawal') + duesTaken);
+    const items = owedItems.map((x) => {
+      const covered = Math.min(x.amount, Math.max(0, left));
+      left = r2(left - covered);
+      return { ...x, paid: r2(covered), state: owedStatus({ amount: x.amount, paid: covered, dueBy: x.due_by, today: asOf }) };
+    });
     // The shop's money they hold now, in accounts held by them.
     const held = r2(db.all('Money_Accounts').filter((a) => a.kind === 'owner' && a.shareholder_id === s.id)
       .reduce((t, a) => t + entries.reduce((u, e) => u + cashEffect(e, a.id), a.opening || 0), 0));
@@ -421,7 +446,7 @@ export function statements(db, asOf = today(db)) {
       id: s.id, name: s.name, salary, profit, interest_earned: interestEarned, salary_paid: paid('owner_salary'), profit_paid: paid('profit_share'),
       withdrawn: paid('owner_withdrawal'), dues_taken: duesTaken, owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
       owes_business: owesBusiness, loans_given: loansGiven, settle: r2(owedToThem - owesBusiness),
-      opening_owed: s.opening_owed || 0, opening_owes: s.opening_owes || 0, held, profit_overdue: profitOverdue,
+      opening_owed: s.opening_owed || 0, opening_owes: s.opening_owes || 0, held, profit_overdue: profitOverdue, buyout, items,
     };
   });
 }

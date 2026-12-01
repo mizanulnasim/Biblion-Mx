@@ -94,6 +94,13 @@ export const TABLES = Object.freeze({
   },
   // Shareholders' shares from a date: shares:j [{shareholder_id, percent}],
   // adding up to 100.
+  // What the business owes a leaving shareholder for their share (a change
+  // of shares), paid through owner withdrawals; status active or cancelled.
+  Buyouts: {
+    group: 'accounts',
+    prefix: 'BUY',
+    columns: ['shareholder_id', 'amount:n', 'date', 'due_by', 'change_id', 'note', 'status'],
+  },
   Share_History: {
     group: 'accounts',
     prefix: 'SHH',
