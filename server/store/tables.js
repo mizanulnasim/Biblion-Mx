@@ -186,6 +186,8 @@ export const TABLES = Object.freeze({
       'date', 'publisher_id', 'challan', 'lines:j', 'total_cost:n', 'paid:n', 'payment_id', 'note', 'entered_by', 'requisition_id', 'charge:n', 'charge_id', 'file_id',
       // waiting (input: what was typed, done on approval), approved or rejected.
       'status', 'input:j', 'approved_by', 'approved_at', 'reject_reason',
+      // Paid on delivery by someone who doesn't record money: to be recorded.
+      'pay_todo:n',
     ],
   },
   // The stock ledger. qty is signed (+ in, − out). Stock on hand is the sum

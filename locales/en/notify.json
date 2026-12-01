@@ -69,5 +69,6 @@
   "chk.late_sales": "{count, plural, one {# book sale was} other {# book sales were}} entered for days already paid for or ordered.",
   "ntf.delivery_waiting": "{name}'s book delivery of {date} waits for approval.",
   "ntf.stock_waiting": "{name}'s book stock change of {date} waits for approval.",
-  "ntf.sales_waiting": "{name}'s typed book sales of {date} wait for approval."
+  "ntf.sales_waiting": "{name}'s typed book sales of {date} wait for approval.",
+  "ntf.delivery_payment": "{name} paid {amount} on a delivery of {date}: record it."
 }

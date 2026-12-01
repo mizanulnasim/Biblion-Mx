@@ -468,6 +468,8 @@ export const ACTIONS = Object.freeze({
   },
   'books.deliveries': { perm: 'books.view', schema: PAGED },
   'books.move.approve': { write: true, perm: 'books.view', area: 'books', schema: { id: { type: 'id', required: true } } },
+  // A payment made on delivery, recorded by someone who records money.
+  'books.delivery.pay': { write: true, perm: 'acc.entry', area: 'books', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
   'books.delivery.approve': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true } } },
   'books.delivery.reject': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'books.delivery.get': { perm: 'books.view', schema: { id: { type: 'id', required: true } } },

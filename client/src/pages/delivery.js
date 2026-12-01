@@ -15,6 +15,7 @@ import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
+import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { openStoredFile } from '../ui/open-file.js';
@@ -160,21 +161,22 @@ export const deliveryPage = {
             <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
             <p class="delivery-total"></p>
           </section>
-          <section class="panel">
+          ${money_ ? html`<section class="panel">
             <h2 class="section-title">${t('books.charge_title')}</h2>
             <div class="pair">
               ${f({ name: 'charge', label: t('books.charge'), inputmode: 'decimal' })}
               ${f({ name: 'charge_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: money_.accounts.map((a) => ({ value: a.id, label: a.name })) })}
               ${f({ name: 'charge_category_id', label: t('money.field.category'), type: 'select', placeholder: t('money.choose'), options: money_.categories.map((c) => ({ value: c.id, label: c.name })) })}
             </div>
-          </section>
+          </section>` : ''}
           <section class="panel">
             <h2 class="section-title">${t('books.paid_on_delivery')}</h2>
             ${f({ name: 'paid_in_full', label: t('books.paid_in_full'), type: 'checkbox', help: t('books.paid_in_full_help') })}
             <div class="pair">
               ${values.paid_in_full ? '' : f({ name: 'paid', label: t('books.paid'), inputmode: 'decimal' })}
-              ${f({ name: 'paid_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: money_.accounts.map((a) => ({ value: a.id, label: a.name })) })}
+              ${money_ ? f({ name: 'paid_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: money_.accounts.map((a) => ({ value: a.id, label: a.name })) }) : ''}
             </div>
+            ${money_ ? '' : html`<p class="help">${t('books.paid_by_other_help')}</p>`}
           </section>
           ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
           <!-- Where "add at least one title" is shown. -->
@@ -295,7 +297,8 @@ export const deliveryPage = {
       try {
         [boot, money_, reqs] = await Promise.all([
           read('books.boot').then((r) => r.data),
-          read('money.boot').then((r) => r.data),
+          // Without money rights: a payment is passed to those who record money.
+          can('acc.entry') ? read('money.boot').then((r) => r.data) : null,
           read('books.reqs', { limit: 100 }).then((r) => r.data.items.filter((x) => x.status === 'sent' || x.status === 'part')),
         ]);
         if (query.requisition) {
@@ -339,6 +342,9 @@ function openDelivery(id, onChanged) {
     render(body, html`
       <p>${statusChip(d.status)} <span class="muted">${t('books.entered_by', { name: d.entered_by_name })}${d.decided_by_name ? ` · ${t(d.status === 'rejected' ? 'books.rejected_by' : 'books.approved_by', { name: d.decided_by_name })}` : ''}</span></p>
       ${d.reject_reason ? html`<p class="notice notice-warn">${d.reject_reason}</p>` : ''}
+      ${d.can_pay ? html`<div class="notice notice-warn pay-todo"><span>${t('books.pay_todo', { amount: money(d.pay_todo), name: d.entered_by_name })}</span>
+        <select data-role="pay-account" aria-label="${t('money.field.from_account')}"><option value="">${t('money.choose')}</option></select>
+        <button type="button" class="btn btn-small" data-act="pay">${t('books.record_payment')}</button></div>` : ''}
       <dl class="details">
         <dt>${t('books.publisher')}</dt><dd>${d.publisher}</dd>
         <dt>${t('money.field.date')}</dt><dd>${dateShort(d.date)}</dd>
@@ -357,6 +363,23 @@ function openDelivery(id, onChanged) {
           <td data-label="${t('books.unit_cost')}" class="num nowrap"><span>${money(l.unit_cost)}</span></td></tr>`)}</tbody>
       </table></div>`);
     body.querySelector('[data-act="file"]')?.addEventListener('click', () => openStoredFile(d.file_id));
+    if (d.can_pay) {
+      const select = body.querySelector('[data-role="pay-account"]');
+      read('money.boot').then(({ data }) => {
+        for (const a of data.accounts) select.add(new Option(a.name, a.id));
+      }).catch((err) => toast(errorText(err), 'error'));
+      body.querySelector('[data-act="pay"]').addEventListener('click', (e) => whileBusy(e.currentTarget, t('common.saving'), async () => {
+        try {
+          const reply = await write('books.delivery.pay', { id: d.id, account_id: select.value });
+          if (reply.status !== 'saved') return toast(t('books.choose_account'), 'error');
+          dialog.close();
+          toast(t('books.payment_recorded'));
+          return onChanged();
+        } catch (err) {
+          return toast(errorText(err), 'error');
+        }
+      }));
+    }
     if (d.can_decide) {
       render(body.appendChild(document.createElement('div')), html`<div class="form-actions">
         <button type="button" class="btn" data-act="reject">${t('books.delivery_reject')}</button>

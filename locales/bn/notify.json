@@ -67,7 +67,8 @@
   "chk.waiting_long": "{count}টি এন্ট্রি এক দিনের বেশি অপেক্ষায়।",
   "chk.running": "যাচাই হচ্ছে…",
   "chk.late_sales": "{count}টি বই বিক্রি এমন দিনে লেখা হয়েছে যার টাকা দেওয়া বা অর্ডার হয়ে গেছে।",
-  "ntf.delivery_waiting": "{name}-এর {date} তারিখের বই ডেলিভারি অনুমোদনের অপেক্ষায়।",
-  "ntf.stock_waiting": "{name}-এর {date} তারিখের বইয়ের স্টক পরিবর্তন অনুমোদনের অপেক্ষায়।",
-  "ntf.sales_waiting": "{name}-এর {date} তারিখের লেখা বই বিক্রি অনুমোদনের অপেক্ষায়।"
+  "ntf.delivery_waiting": "{name}-এর {date}-এর বই ডেলিভারি অনুমোদনের অপেক্ষায়।",
+  "ntf.stock_waiting": "{name}-এর {date}-এর স্টক পরিবর্তন অনুমোদনের অপেক্ষায়।",
+  "ntf.sales_waiting": "{name}-এর {date}-এর বই বিক্রি অনুমোদনের অপেক্ষায়।",
+  "ntf.delivery_payment": "{name} {date}-এর ডেলিভারিতে {amount} দিয়েছেন: লিখে রাখুন।"
 }

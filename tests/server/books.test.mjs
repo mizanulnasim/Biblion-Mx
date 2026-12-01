@@ -296,3 +296,18 @@ test('a challan number entered twice for a publisher is blocked', () => {
   const again = deliver(s, s.manager, { challan: ' ch-1 ' });
   assert.equal(again.error.fields.challan.code, 'dup.challan');
 });
+
+test('a delivery paid by someone who doesn\'t record money: those who do record it, and staff\'s delivery waits for a manager', () => {
+  const s = bookshop();
+  const role = s.call(s.owner, 'roles.save', { name: 'Receiver', level: 1, permissions: [{ perm: 'books.view' }, { perm: 'books.receive' }], status: 'active' }).data.record_id;
+  const staff = s.call(s.owner, 'users.list', {}).data.items.find((u) => u.username === 'staff');
+  s.call(s.owner, 'users.save', { ...staff, role_id: role, grants: [], denies: [], accounts: [] });
+  const r = deliver(s, s.staff, { paid: 500 });
+  assert.equal(r.data.status, 'waiting');
+  assert.equal(s.call(s.manager, 'books.delivery.approve', { id: r.record_id }).data.status, 'saved');
+  const d = s.call(s.manager, 'books.delivery.get', { id: r.record_id }).data;
+  assert.deepEqual([d.paid, d.pay_todo, d.can_pay], [0, 500, true]);
+  assert.equal(s.call(s.manager, 'books.delivery.pay', { id: r.record_id, account_id: s.ids.cash }).data.status, 'saved');
+  const after = s.call(s.manager, 'books.delivery.get', { id: r.record_id }).data;
+  assert.deepEqual([after.paid, after.pay_todo, Boolean(after.payment_id)], [500, 0, true]);
+});

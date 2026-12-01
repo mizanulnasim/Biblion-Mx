@@ -14,7 +14,7 @@ import { detailsWaiting } from './staff.js';
 import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
-import { deliveriesWaiting, movesWaiting } from './books.js';
+import { deliveriesWaiting, deliveryPaymentsToRecord, movesWaiting } from './books.js';
 
 // The request context a job uses to see what a user would see.
 export function ctxFor(db, user) {
@@ -44,6 +44,9 @@ const SOURCES = [
   (ctx, name) => detailsWaiting(ctx).map((c) => ({ key: `Detail_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.details_waiting', p: { name: name.staff(c.staff_id) } }, link: '/staff/changes' })),
   (ctx, name) => claimsWaiting(ctx).map((c) => ({ key: `Expense_Claims:${c.id}`, area: 'accounts', text: { t: 'ntf.claim_waiting', p: { name: name.staff(c.staff_id), amount: { m: c.amount } } }, link: '/claims' })),
   (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),
+  (ctx, name) => deliveryPaymentsToRecord(ctx).map((d) => ({
+    key: `Deliveries:${d.id}:pay`, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
+  })),
   // Stock changes one by one; a day's typed sales as one.
   (ctx, name) => {
     const seen = new Set();
@@ -74,7 +77,9 @@ const DECIDER = ['looked_by', 'decided_by', 'approved_by', 'checked_by', 'applie
 export function decidedBy(db, key) {
   const [table, id, what] = key.split(':');
   const row = db.get(table, id);
-  const by = row && (what === 'flag' ? row.looked_by : DECIDER.map((c) => row[c]).find(Boolean));
+  // A delivery payment: whoever recorded it.
+  const payment = what === 'pay' && row && row.payment_id ? db.get('Transactions', row.payment_id) : null;
+  const by = row && (what === 'flag' ? row.looked_by : what === 'pay' ? payment && payment.entered_by : DECIDER.map((c) => row[c]).find(Boolean));
   const user = by ? db.get('Users', by) : null;
   return user ? user.display_name : '';
 }

@@ -194,5 +194,11 @@
   "set.approve.book_stock": "A manager's book stock change",
   "set.approve.book_sale": "A manager's typed book sales",
   "books.change_waiting": "Stock change saved. It counts once it is approved.",
-  "books.sales_waiting": "Sales saved. They count once they are approved."
+  "books.sales_waiting": "Sales saved. They count once they are approved.",
+  "books.paid_by_other_help": "Someone who records money is asked to record this payment.",
+  "books.pay_todo": "{name} paid {amount} on delivery: record it from an account.",
+  "books.record_payment": "Record the payment",
+  "books.choose_account": "Choose the account it was paid from.",
+  "books.payment_recorded": "Payment recorded.",
+  "val.no_money_rights": "Only someone who records money can add a delivery charge."
 }
