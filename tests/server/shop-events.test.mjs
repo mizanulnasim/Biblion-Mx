@@ -143,6 +143,9 @@ test('an event\'s registrations download as PDF and Excel, kept for those who ru
   const r = s.call(s.manager, 'shop_events.export', { id: ev }).data;
   assert.equal(s.call(s.manager, 'files.get', { id: r.data.xlsx }).data.name.endsWith('.xlsx'), true);
   assert.equal(s.call(s.staff, 'files.get', { id: r.data.pdf }).error.code, 'NOT_FOUND');
+  // A sensitive list says so on the page.
+  const pdf = Buffer.from(s.call(s.manager, 'files.get', { id: r.data.pdf }).data.data, 'base64').toString('utf8');
+  assert.match(pdf, /class="secret">Confidential: for Biblion's managers and shareholders only/);
 });
 
 test('an unchecked payment holds its places only for a while; a transaction ID pays once', () => {

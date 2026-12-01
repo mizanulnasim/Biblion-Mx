@@ -386,5 +386,6 @@
   "rep.hr.leavers": "যারা চলে গেছেন",
   "rep.hr.why": "কারণ",
   "rep.hr.person": "ব্যক্তি: {name}",
-  "rep.hr.person_col": "ব্যক্তি"
+  "rep.hr.person_col": "ব্যক্তি",
+  "rep.confidential": "গোপনীয়: শুধু বিবলিয়নের ম্যানেজার ও শেয়ারহোল্ডারদের জন্য"
 }

@@ -37,6 +37,7 @@ h3 { margin: 16px 0 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-
 table.grid { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } .grid td, .grid th { padding: 4px 6px; border-bottom: 1px solid var(--brand-line); text-align: left; }
 .grid th { font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 9pt; letter-spacing: 1px; text-transform: uppercase; color: var(--brand-muted); border-bottom: 2px dotted var(--brand-dots); }
 .muted { color: var(--brand-muted); }
+.secret { margin: 0 0 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 9pt; letter-spacing: 1px; text-transform: uppercase; color: var(--danger); }
 .n { text-align: right; } .grid .tot td { font-weight: bold; background: var(--brand-tint); border: 0; }
 .foot { margin-top: 24px; border-top: 1px solid var(--brand-ink); padding-top: 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 9pt; letter-spacing: 1px; color: var(--brand-sage); }
 `;
@@ -59,7 +60,8 @@ function textOf(lang) {
 }
 
 // The report as a page for Google to turn into a PDF.
-function pageHtml(model, lang, shop) {
+// sensitive: marked confidential under the head (customer and booking lists).
+function pageHtml(model, lang, shop, sensitive = false) {
   const DOC_CSS = withTokens(DOC_CSS_RAW);
   const words = textOf(lang);
   const cell = (x, type) => (typeof x === 'number' && (type === 'percent' || type === 'number') ? digitsFor(lang, x) : esc(words(x)));
@@ -80,6 +82,7 @@ function pageHtml(model, lang, shop) {
   const logo = globalThis.BIBLION_LOGO ? `<img src="${globalThis.BIBLION_LOGO}" alt="">` : '';
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><style>${DOC_CSS}</style></head><body>
 <table class="lh"><tr><td>${logo}</td><td class="who"><div class="tag">${esc(shop.tagline || shop.name)}</div>${esc(shop.address)}<br>${contact}</td></tr></table>
+${sensitive ? `<p class="secret">${esc(words({ t: 'rep.confidential' }))}</p>` : ''}
 <h2>${esc(words(model.title))}</h2>
 ${model.sub.length ? `<div class="meta">${model.sub.map((x) => `<p>${esc(words(x))}</p>`).join('')}</div>` : ''}
 ${blocks}
@@ -121,8 +124,8 @@ function keepFiles(ctx, model, folderPath, base, lang, recordIds, { sheets = nul
   const { db } = ctx;
   const folder = folderFor(folderPath);
   const made = [
-    { name: `${base}.pdf`, mime: 'application/pdf', bytes: htmlToPdf(pageHtml(model, lang, shopDetails(db)), base) },
-    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(sheets || reportSheets(model, textOf(lang))) },
+    { name: `${base}.pdf`, mime: 'application/pdf', bytes: htmlToPdf(pageHtml(model, lang, shopDetails(db), sensitive), base) },
+    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(sheets || reportSheets(sensitive ? { ...model, sub: [{ t: 'rep.confidential' }, ...model.sub] } : model, textOf(lang))) },
   ];
   return made.map((f) => {
     const row = db.insert('Files', {
@@ -161,7 +164,7 @@ function exportCustomers(ctx) {
   const model = customerListDoc(db);
   const sheets = model.blocks.filter((b) => b.kind === 'table').map((b, i) => ({
     name: words(i ? { t: 'cust.tab.loyalty', p: {} } : { t: 'cust.tab.members', p: {} }),
-    rows: [b.columns.map((c) => ({ v: words(c.label), bold: true })), ...b.rows.map((r) => r.map((x) => (x && typeof x === 'object' && 'n' in x ? x.n : words(x))))],
+    rows: [[{ v: words({ t: 'rep.confidential' }), bold: true }], [], b.columns.map((c) => ({ v: words(c.label), bold: true })), ...b.rows.map((r) => r.map((x) => (x && typeof x === 'object' && 'n' in x ? x.n : words(x))))],
   }));
   const row = db.insert('Customer_Exports', { date: db.nowIso.slice(0, 10), file_ids: [], by: ctx.user.id });
   const files = keepFiles(ctx, model, `Customers/${row.date.slice(0, 4)}`, `${words(model.title)} ${row.date}`, lang, [row.id], { sheets, sensitive: true });

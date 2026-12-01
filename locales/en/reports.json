@@ -386,5 +386,6 @@
   "rep.hr.leavers": "Who left",
   "rep.hr.why": "Why",
   "rep.hr.person": "Person: {name}",
-  "rep.hr.person_col": "Person"
+  "rep.hr.person_col": "Person",
+  "rep.confidential": "Confidential: for Biblion's managers and shareholders only"
 }

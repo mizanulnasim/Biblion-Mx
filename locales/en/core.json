@@ -155,5 +155,6 @@
   "home.over_limit": "{name} is owed {owed}, over their credit limit of {limit}.",
   "date.short_year": "{wd} {day} {mon} {year}",
   "date.doc": "{day} {mon} {year}",
-  "shell.find_page": "Find on this page"
+  "shell.find_page": "Find on this page",
+  "files.allow_popups": "Your browser blocked the new tab, so the file was saved instead. To open files and print, allow pop-ups for this app in the browser's settings (the icon in the address bar)."
 }
