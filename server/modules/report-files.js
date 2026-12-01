@@ -25,6 +25,7 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 // The page's look, with the design tokens' values put in (Google's PDF
 // maker may not know CSS variables).
 const DOC_CSS_RAW = `
+@page { size: A4; margin: 14mm 16mm 16mm; }
 body { font-family: Barlow, 'Noto Sans Bengali', Arial, Helvetica, sans-serif; font-size: 10pt; color: var(--brand-ink); }
 .lh { width: 100%; border-collapse: collapse; border-bottom: 1px solid var(--brand-ink); margin-bottom: 14px; }
 .lh td { border: 0; padding: 0 0 8px; vertical-align: middle; }

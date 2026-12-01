@@ -565,7 +565,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 12px 12px 0; font-si
   body, .app, .outlet { background: none; }
   .doc { max-width: none; border: 0; padding: 0; box-shadow: none; }
   .doc::after { display: none; }
-  @page { margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
+  @page { size: A4; margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
   .print-page { break-before: page; }
   .report-grid th, .report-grid td { white-space: normal; }
 }
