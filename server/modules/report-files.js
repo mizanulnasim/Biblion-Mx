@@ -25,13 +25,20 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 // The page's look, with the design tokens' values put in (Google's PDF
 // maker may not know CSS variables).
 const DOC_CSS_RAW = `
-body { font-family: var(--font-doc); font-size: 11pt; color: var(--text); }
-.lh { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; }
-.lh img { height: 56px; } .lh .name { font-size: 18pt; } .muted { color: var(--text-muted); }
-h2 { margin: 4px 0; } h3 { margin: 16px 0 4px; font-size: 12pt; }
-table { border-collapse: collapse; width: 100%; } td, th { padding: 3px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-th { font-size: 9pt; color: var(--text-muted); } .n { text-align: right; } .tot td { font-weight: bold; border-top: 1px solid var(--text); }
-.sign td { border: 0; border-top: 1px solid var(--text); padding-top: 6px; width: 30%; } .sign { margin-top: 48px; border-spacing: 24px 0; border-collapse: separate; }
+body { font-family: Outfit, Arial, Helvetica, sans-serif; font-size: 10pt; color: var(--brand-ink); }
+.lh { width: 100%; border-collapse: collapse; border-bottom: 2px dotted var(--brand-dots); margin-bottom: 14px; }
+.lh td { border: 0; padding: 0 0 8px; vertical-align: middle; }
+.lh img { height: 44px; } .lh .who { text-align: right; font-size: 8pt; line-height: 1.45; color: var(--brand-muted); }
+.lh .tag { font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 10pt; letter-spacing: 1px; text-transform: uppercase; color: var(--brand-sage); }
+h2 { margin: 6px 0 8px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 18pt; letter-spacing: 1px; text-transform: uppercase; }
+h3 { margin: 16px 0 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 12pt; letter-spacing: 1px; text-transform: uppercase; }
+.meta { background: var(--brand-tint); border-radius: 10px; padding: 6px 12px; margin: 0 0 12px; color: var(--brand-muted); }
+.meta p { margin: 2px 0; }
+table.grid { border-collapse: collapse; width: 100%; } .grid td, .grid th { padding: 4px 6px; border-bottom: 1px solid var(--brand-line); text-align: left; }
+.grid th { font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 9pt; letter-spacing: 1px; text-transform: uppercase; color: var(--brand-muted); border-bottom: 2px dotted var(--brand-dots); }
+.muted { color: var(--brand-muted); }
+.n { text-align: right; } .grid .tot td { font-weight: bold; background: var(--brand-tint); border: 0; }
+.foot { margin-top: 24px; border-top: 2px dotted var(--brand-dots); padding-top: 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 9pt; letter-spacing: 1px; color: var(--brand-sage); }
 `;
 const withTokens = (css) => css.replace(/var\((--[\w-]+)\)/g, (m, name) => (globalThis.BIBLION_TOKENS || {})[name] || 'inherit');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,13 +76,14 @@ function pageHtml(model, lang, shop) {
       + (b.total ? `<tr class="tot">${b.total.map((x, i) => `<td${n(b.columns[i])}>${cell(x, b.columns[i].type)}</td>`).join('')}</tr>` : '')
       + '</table>';
   }).join('\n');
-  const contact = [shop.address, shop.phone, shop.email].filter(Boolean).map(esc).join(' · ');
+  const contact = [shop.phone, shop.email].filter(Boolean).map(esc).join(' · ');
   const logo = globalThis.BIBLION_LOGO ? `<img src="${globalThis.BIBLION_LOGO}" alt="">` : '';
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><style>${DOC_CSS}</style></head><body>
-<div class="lh">${logo}<div><div class="name">${esc(shop.name)}</div><div class="muted">${esc(shop.tagline)}</div><div class="muted">${contact}</div></div></div>
+<table class="lh"><tr><td>${logo}</td><td class="who"><div class="tag">${esc(shop.tagline || shop.name)}</div>${esc(shop.address)}<br>${contact}</td></tr></table>
 <h2>${esc(words(model.title))}</h2>
-${model.sub.map((x) => `<p class="muted">${esc(words(x))}</p>`).join('')}
+${model.sub.length ? `<div class="meta">${model.sub.map((x) => `<p>${esc(words(x))}</p>`).join('')}</div>` : ''}
 ${blocks}
+<div class="foot">BIBLION</div>
 </body></html>`;
 }
 
