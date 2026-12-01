@@ -22,6 +22,7 @@ export const REPORTS = Object.freeze({
   payables: { perm: 'acc.view_all', input: 'range' },
   utilities: { perm: 'acc.view_all', input: 'range' },
   book_stock: { perm: 'acc.view_all', input: 'date' },
+  book_selling: { perm: 'books.view', input: 'range' },
   book_discrepancies: { perm: 'acc.view_all', input: 'range' },
   book_movements: { perm: 'acc.view_all', input: 'range' },
   book_low: { perm: 'books.view', input: 'date' },

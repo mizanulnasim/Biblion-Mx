@@ -327,3 +327,12 @@ test('book reports: stock with value, discrepancies, movements, low stock, requi
   assert.equal(model('book_low', { date: '2026-11-30' }).blocks[0].kind, 'note');
   assert.equal(model('requisitions', { from: '2026-11-01', to: '2026-11-30' }).blocks[0].kind, 'note');
 });
+
+test('selling strength: copies, per 30 days, over at least 30 days', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 3, amount: 1080 }] });
+  const model = s.call(s.owner, 'reports.get', { report: 'book_selling', from: '2026-11-25', to: '2026-11-30' }).data.model;
+  // Six days asked: 30 kept, so the 12th is in.
+  assert.deepEqual(model.blocks[0].rows[0].slice(2, 4), [{ n: 3 }, 3]);
+});

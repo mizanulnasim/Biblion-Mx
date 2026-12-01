@@ -24,7 +24,7 @@ function textOf(x) {
 
 function cellText(cell, type) {
   if (typeof cell !== 'number') return textOf(cell);
-  return type === 'percent' ? localDigits(String(cell)) : figure(cell);
+  return type === 'percent' || type === 'number' ? localDigits(String(cell)) : figure(cell);
 }
 
 function blockView(b) {

@@ -19,6 +19,7 @@ import { addDays } from '../../shared/hr/plan.js';
 import { KINDS, cashEffect, dueEffect, payEffect } from '../../shared/money/kinds.js';
 import { UTILITIES } from '../../shared/money/utility.js';
 import { scheduleOf } from '../../shared/money/terms.js';
+import { forecast } from '../../shared/books/forecast.js';
 import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
@@ -710,6 +711,35 @@ function bookLow(db, { date }) {
   };
 }
 
+// How well each title sells over a range (30 to 730 days): copies, copies
+// per 30 days, and its forecast a week now.
+function bookSelling(db, range) {
+  const { to } = range;
+  const asked = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86400000 + 1;
+  const days = Math.min(730, Math.max(30, asked));
+  const from = addDays(to, 1 - days);
+  const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
+  const sales = new Map();
+  const onHand = new Map();
+  for (const m of db.all('Stock_Movements')) {
+    if (m.status !== 'active') continue;
+    onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
+    if (m.kind === 'sale' && m.date <= to) sales.set(m.book_id, [...(sales.get(m.book_id) || []), { date: m.date, qty: -m.qty }]);
+  }
+  const rows = db.all('Books').map((b) => {
+    const all = sales.get(b.id) || [];
+    const copies = all.filter((x) => x.date >= from).reduce((acc, x) => acc + x.qty, 0);
+    const weekly = forecast(all, to);
+    return [s(b.title), s(pubs.get(b.publisher_id) || ''), n(copies), r2((copies / days) * 30), weekly === null ? '' : r2(weekly), n(onHand.get(b.id) || 0)];
+  }).filter((r) => r[2].n).sort((a, b) => b[2].n - a[2].n);
+  return {
+    title: 'rep.title.book_selling',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [table([['rep.col.title'], ['rep.col.publisher'], ['rep.col.copies', 'count'], ['rep.col.per_30_days', 'number'], ['rep.col.forecast_week', 'number'], ['rep.col.on_hand', 'count']], rows),
+      note(t('rep.selling_note'))] : [note(t('rep.no_sales'))],
+  };
+}
+
 // Requisitions sent in a range: ordered against received, and what is
 // still expected.
 function requisitions(db, { from, to }) {
@@ -740,7 +770,7 @@ function requisitions(db, { from, to }) {
 const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
   tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities,
-  book_stock: bookStock, book_discrepancies: bookDiscrepancies, book_movements: bookMovements, book_low: bookLow, requisitions,
+  book_stock: bookStock, book_selling: bookSelling, book_discrepancies: bookDiscrepancies, book_movements: bookMovements, book_low: bookLow, requisitions,
 };
 
 // What each report is asked for; left out, a sensible default.

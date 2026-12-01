@@ -310,5 +310,10 @@
   "rep.title.book_low": "কম ও শেষ হওয়া বই",
   "rep.title.book_movements": "বইয়ের স্টকের আসা-যাওয়া",
   "rep.title.book_stock": "বইয়ের স্টক",
-  "rep.title.requisitions": "রিকুইজিশন"
+  "rep.title.requisitions": "রিকুইজিশন",
+  "rep.title.book_selling": "বিক্রির জোর",
+  "rep.col.per_30_days": "৩০ দিনে",
+  "rep.col.forecast_week": "সপ্তাহে পূর্বাভাস",
+  "rep.selling_note": "সময় ৩০ থেকে ৭৩০ দিনের মধ্যে রাখা হয়। পূর্বাভাসে ৪ সপ্তাহের বিক্রি লাগে।",
+  "rep.no_sales": "এই সময়ে কোনো কপি বিক্রি হয়নি।"
 }

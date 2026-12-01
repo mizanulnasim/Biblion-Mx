@@ -18,7 +18,7 @@ const TITLES = {
   loans: 'rep.title.loans', dues: 'rep.title.dues', all_money: 'rep.title.all_money', books_monthly: 'rep.title.books_monthly',
   publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
   vendor_statement: 'rep.title.vendor_statement', payables: 'rep.title.payables',
-  book_stock: 'rep.title.book_stock', book_discrepancies: 'rep.title.book_discrepancies', book_movements: 'rep.title.book_movements', book_low: 'rep.title.book_low', requisitions: 'rep.title.requisitions',
+  book_stock: 'rep.title.book_stock', book_selling: 'rep.title.book_selling', book_discrepancies: 'rep.title.book_discrepancies', book_movements: 'rep.title.book_movements', book_low: 'rep.title.book_low', requisitions: 'rep.title.requisitions',
 };
 // What each kind of report is asked for, as query keys.
 const KEYS = { date: ['date'], month: ['month'], range: ['from', 'to'], publisher: ['party_id', 'from', 'to'], vendor: ['party_id', 'from', 'to'] };

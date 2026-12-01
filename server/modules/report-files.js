@@ -50,7 +50,7 @@ function textOf(lang) {
 function pageHtml(model, lang, shop) {
   const DOC_CSS = withTokens(DOC_CSS_RAW);
   const words = textOf(lang);
-  const cell = (x, type) => (typeof x === 'number' && type === 'percent' ? digitsFor(lang, x) : esc(words(x)));
+  const cell = (x, type) => (typeof x === 'number' && (type === 'percent' || type === 'number') ? digitsFor(lang, x) : esc(words(x)));
   const blocks = model.blocks.map((b) => {
     if (b.kind === 'section') return `<h3>${esc(words(b.title))}</h3>`;
     if (b.kind === 'note') return `<p class="muted">${esc(words(b.text))}</p>`;
