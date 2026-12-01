@@ -14,11 +14,11 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { onTick, tickButton, tickedBy } from '../ui/steps.js';
 
 const TITLE = {
-  date: 'start.step.date', accounts: 'start.step.accounts', shareholders: 'start.step.shareholders', dues: 'start.step.dues',
+  date: 'start.step.date', accounts: 'start.step.accounts', shareholders: 'start.step.shareholders', loans: 'start.step.loans', dues: 'start.step.dues',
   suppliers: 'start.step.suppliers', advances: 'start.step.advances', leave: 'start.step.leave', stock: 'start.step.stock', cafe: 'start.step.cafe',
 };
 const HELP = {
-  date: 'start.help.date', accounts: 'start.help.accounts', shareholders: 'start.help.shareholders', dues: 'start.help.dues',
+  date: 'start.help.date', accounts: 'start.help.accounts', shareholders: 'start.help.shareholders', loans: 'start.help.loans', dues: 'start.help.dues',
   suppliers: 'start.help.suppliers', advances: 'start.help.advances', leave: 'start.help.leave', stock: 'start.help.stock', cafe: 'start.help.cafe',
 };
 

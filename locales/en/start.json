@@ -48,5 +48,7 @@
   "val.start_date_first": "Set the start date in Getting started first.",
   "val.opening_done": "The opening stock is already approved.",
   "val.start_date_closed": "A month is closed: the start date can't change.",
-  "val.start_date_stock": "The opening stock is approved as of the start date: it can't change."
+  "val.start_date_stock": "The opening stock is approved as of the start date: it can't change.",
+  "start.step.loans": "Shareholder loans open at the start",
+  "start.help.loans": "Each loan to or from a shareholder that was open on the start date, with what was owed on it then."
 }

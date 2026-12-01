@@ -239,12 +239,16 @@ export const ACTIONS = Object.freeze({
       note: { type: 'text', max: 300 },
     },
   },
+  // Names the loan of a loan entry that has none.
+  'shareholders.loan.link': { write: true, perm: 'acc.loans', area: 'money', schema: { id: { type: 'id', required: true }, loan_id: { type: 'id', required: true } } },
   'shareholders.loan.save': {
     write: true, perm: 'acc.loans', area: 'money',
     schema: {
       id: { type: 'id' }, version: { type: 'int', min: 1 }, shareholder_id: { type: 'id', required: true },
       direction: { type: 'enum', required: true, values: ['taken', 'given'] }, rate: { type: 'number', min: 0, max: 100 },
       opened: { type: 'date', required: true }, note: { type: 'text', max: 300 }, status: { type: 'enum', required: true, values: ['open', 'closed'] },
+      // Owed on it when records start.
+      opening: { type: 'money', zero: true },
     },
   },
 

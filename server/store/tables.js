@@ -91,7 +91,7 @@ export const TABLES = Object.freeze({
   Loans: {
     group: 'accounts',
     prefix: 'LON',
-    columns: ['number', 'shareholder_id', 'direction', 'rate:n', 'opened', 'note', 'status'],
+    columns: ['number', 'shareholder_id', 'direction', 'rate:n', 'opened', 'note', 'status', 'opening:n'],
   },
   // A closed accounting month: figures:j the month's figures as closed
   // (profit, loss carried, each share). Status: closed, reopened.

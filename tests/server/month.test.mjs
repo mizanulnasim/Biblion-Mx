@@ -160,3 +160,18 @@ test('an advance to a publisher written off is book cost in the month', () => {
   const after = s.call(s.owner, 'month.view', { month }).data.figures;
   assert.deepEqual([after.book_cost - before.book_cost, before.profit - after.profit, after.areas.books.costs - before.areas.books.costs], [400, 400, 400]);
 });
+
+test('a loan open at the start date carries what was owed then; loan entries naming no loan are listed until linked', () => {
+  const s = books();
+  const start = plus(today(), -200);
+  const loan = s.call(s.owner, 'shareholders.loan.save', { shareholder_id: s.ids.nadia, direction: 'given', rate: 0, opened: plus(start, -30), status: 'open', opening: 10000 }).data.record_id;
+  const view = () => s.call(s.owner, 'shareholders.view').data;
+  assert.equal(view().loans.find((l) => l.id === loan).balance, 10000);
+  assert.equal(s.call(s.owner, 'start.view').data.steps.find((x) => x.id === 'loans').info.count, 1);
+  // Repaid by the shop, without naming the loan.
+  const id = save(s, { kind: 'loan_repayment', date: today(), amount: 4000, party_id: s.ids.nadia, direction: 'out' }).record_id;
+  assert.deepEqual(view().unlinked.map((e) => [e.id, e.amount]), [[id, 4000]]);
+  assert.equal(s.call(s.owner, 'shareholders.loan.link', { id, loan_id: loan }).data.status, 'saved');
+  assert.deepEqual([view().unlinked.length, view().loans.find((l) => l.id === loan).balance], [0, 6000]);
+  assert.equal(s.call(s.manager, 'shareholders.loan.link', { id, loan_id: loan }).error.code, 'FORBIDDEN');
+});

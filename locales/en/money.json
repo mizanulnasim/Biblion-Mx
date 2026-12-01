@@ -251,5 +251,11 @@
   "money.looked_done": "Marked as looked at.",
   "money.flagged_done": "Flagged for a shareholder.",
   "money.state.to_check": "To check",
-  "money.category_ask": "Not in the list? Ask someone who manages setup to add it."
+  "money.category_ask": "Not in the list? Ask someone who manages setup to add it.",
+  "sh.loan_opening": "Owed on it at the start date",
+  "sh.loan_opening_help": "For a loan already open when the app's records start. No money moves for it: the accounts' opening balances already stand after it.",
+  "sh.unlinked": "Loan entries naming no loan ({count})",
+  "sh.unlinked_help": "No interest is worked out on these until their loan is named. The money stays as it is.",
+  "sh.link": "Name this loan",
+  "sh.no_loan_for": "This shareholder has no loan yet. Add one above."
 }

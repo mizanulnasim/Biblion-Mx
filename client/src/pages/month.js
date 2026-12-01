@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -17,6 +17,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
+import { kindLabel } from './money-common.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -143,12 +144,13 @@ function sharesDialog(data, onDone) {
 function loanDialog(loan, data, onDone) {
   const dialog = formDialog(loan ? loan.number : t('sh.add_loan'), formView({
     submit: t('common.save'),
-    values: loan ? { ...loan, rate: String(loan.rate) } : { opened: today(), direction: 'given', status: 'open' },
+    values: loan ? { ...loan, rate: String(loan.rate), opening: loan.opening ? String(loan.opening) : '' } : { opened: today(), direction: 'given', status: 'open' },
     fields: [
       { name: 'shareholder_id', label: t('money.field.shareholder'), type: 'select', required: true, placeholder: t('money.choose'), options: data.shareholders.map((s) => ({ value: s.id, label: s.name })) },
       { name: 'direction', label: t('sh.direction'), type: 'select', required: true, options: [{ value: 'given', label: t('sh.given') }, { value: 'taken', label: t('sh.taken') }] },
       { name: 'rate', label: t('sh.rate'), inputmode: 'decimal', help: t('sh.rate_help') },
       { name: 'opened', label: t('sh.opened'), type: 'date', required: true },
+      { name: 'opening', label: t('sh.loan_opening'), inputmode: 'decimal', help: t('sh.loan_opening_help') },
       { name: 'note', label: t('pay.note'), type: 'textarea' },
       { name: 'status', label: t('users.status'), type: 'select', required: true, options: [{ value: 'open', label: t('sh.open') }, { value: 'closed', label: t('sh.closed') }] },
     ],
@@ -156,7 +158,7 @@ function loanDialog(loan, data, onDone) {
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['shareholders.loan.save'].schema,
     busyLabel: t('common.saving'),
-    mapValues: (v) => ({ ...v, rate: v.rate || 0, id: loan ? loan.id : null, version: loan ? loan.version : null }),
+    mapValues: (v) => ({ ...v, rate: v.rate || 0, opening: v.opening || 0, id: loan ? loan.id : null, version: loan ? loan.version : null }),
     onSubmit: (v) => write('shareholders.loan.save', v),
     onSaved: () => {
       dialog.close();
@@ -164,6 +166,18 @@ function loanDialog(loan, data, onDone) {
       onDone();
     },
   });
+}
+
+// Loan entries naming no loan: each with its shareholder's loans to pick.
+function unlinkedView(data) {
+  return html`<section class="panel"><h2 class="section-title">${t('sh.unlinked', { count: data.unlinked.length })}</h2><p class="help">${t('sh.unlinked_help')}</p>
+    <ul class="punches">${data.unlinked.map((e) => {
+    const loans = data.loans.filter((l) => l.shareholder_id === e.shareholder_id);
+    return html`<li class="punch"><span><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${e.name} · ${day(e.date)}</span></span>
+      ${can('acc.loans') && loans.length ? html`<span class="field-inline"><select data-role="loan-for" data-id="${e.id}" aria-label="${t('money.field.loan')}">
+        ${loans.map((l) => html`<option value="${l.id}">${l.number}</option>`)}</select>
+        <button type="button" class="btn btn-small" data-act="link" data-id="${e.id}">${t('sh.link')}</button></span>` : html`<span class="muted">${t('sh.no_loan_for')}</span>`}</li>`;
+  })}</ul></section>`;
 }
 
 function statementsView(rows) {
@@ -197,7 +211,8 @@ export const shareholdersPage = {
               <span class="muted">${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')} · ${t('sh.rate_line', { rate: l.rate })} · ${t('sh.balance', { amount: money(l.balance) })}</span></span>
               ${l.status === 'open' ? '' : chip(t('sh.closed'), 'muted')}
               ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan" data-id="${l.id}">${t('common.edit')}</button>` : ''}</li>`)}</ul>` : emptyState(t('sh.no_loans'))}
-            ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>`);
+            ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>
+          ${data.unlinked.length ? unlinkedView(data) : ''}`);
       } catch (err) {
         render(el, errorBox(errorText(err)));
       }
@@ -205,6 +220,11 @@ export const shareholdersPage = {
     const offClick = on(el, 'click', {
       shares: () => sharesDialog(data, load),
       loan: (e, btn) => loanDialog(btn.dataset.id ? data.loans.find((l) => l.id === btn.dataset.id) : null, data, load),
+      link: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+        const loanId = el.querySelector(`[data-role="loan-for"][data-id="${btn.dataset.id}"]`).value;
+        const reply = await write('shareholders.loan.link', { id: btn.dataset.id, loan_id: loanId });
+        if (reply.status === 'saved') load();
+      }),
     });
     const offArea = onArea('money', load);
     render(el, html`<div aria-busy="true"></div>`);

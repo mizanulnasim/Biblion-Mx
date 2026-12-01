@@ -4,6 +4,7 @@
 //   date         the day records start (opening figures are as of then)
 //   accounts     money account balances
 //   shareholders shop cash each shareholder held, and what was owed each way
+//   loans        what was owed on each shareholder loan
 //   dues         other people's dues
 //   suppliers    what was owed to each vendor and publisher
 //   advances     staff advances and pay owed
@@ -14,6 +15,7 @@ export const START_STEPS = Object.freeze([
   { id: 'date', manual: false, path: '' },
   { id: 'accounts', manual: true, path: '/setup/money' },
   { id: 'shareholders', manual: true, path: '/setup/money' },
+  { id: 'loans', manual: true, path: '/shareholders' },
   { id: 'dues', manual: true, path: '/setup/money' },
   { id: 'suppliers', manual: true, path: '/suppliers' },
   { id: 'advances', manual: true, path: '/payroll' },

@@ -22,7 +22,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
-import { cashEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
+import { KINDS, cashEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { setting } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
@@ -40,10 +40,14 @@ const previous = (db, key) => periodKey(addDays(period(db, key).from, -1), start
 
 // ---- Loans and interest --------------------------------------------------------
 
-// A loan's balance (what is owed on it) after each entry, in date order.
+// A loan's balance (what is owed on it) after each entry, in date order. A
+// loan open when records start has what was owed on it then, on the start
+// date; no money moves for it (the accounts' opening balances already
+// stand after it).
 function loanEntries(db, loan) {
-  return db.all('Transactions').filter((e) => counts(e) && e.details && e.details.loan_id === loan.id)
-    .map((e) => ({ date: e.date, amount: loan.direction === 'taken' ? loanEffect(e) : -loanEffect(e) }))
+  const opening = loan.opening ? [{ date: setting(db, 'accounting.start_date') || loan.opened, amount: loan.opening }] : [];
+  return [...opening, ...db.all('Transactions').filter((e) => counts(e) && e.details && e.details.loan_id === loan.id)
+    .map((e) => ({ date: e.date, amount: loan.direction === 'taken' ? loanEffect(e) : -loanEffect(e) }))]
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
@@ -265,10 +269,27 @@ function shareholders(ctx) {
       .map((h) => ({ id: h.id, from: h.from, note: h.note, shares: h.shares.map((x) => ({ ...x, name: names.get(x.shareholder_id) || '' })) })),
     loans: db.all('Loans').sort((a, b) => (a.number < b.number ? -1 : 1)).map((l) => ({
       id: l.id, version: l.version, number: l.number, shareholder_id: l.shareholder_id, name: names.get(l.shareholder_id) || '', direction: l.direction,
-      rate: l.rate, opened: l.opened, note: l.note, status: l.status, balance: loanBalance(db, l, today(db)),
+      rate: l.rate, opened: l.opened, note: l.note, status: l.status, opening: l.opening || 0, balance: loanBalance(db, l, today(db)),
     })),
+    // Loan entries that name no loan: no interest is worked out on them
+    // until someone names their loan.
+    unlinked: db.all('Transactions').filter((e) => counts(e) && KINDS[e.kind].loan && !(e.details && e.details.loan_id))
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .map((e) => ({ id: e.id, date: e.date, kind: e.kind, amount: e.amount, shareholder_id: e.party_id, name: names.get(e.party_id) || '' })),
     statements: statements(db),
   };
+}
+
+// Names the loan a loan entry belongs to (the same shareholder's). The
+// money is unchanged; only its interest now counts.
+function linkLoan(ctx, { id, loan_id: loanId }) {
+  const { db } = ctx;
+  const entry = db.get('Transactions', id);
+  if (!entry || entry.status !== 'active' || !KINDS[entry.kind].loan) throw new AppError('NOT_FOUND');
+  const loan = db.get('Loans', loanId);
+  if (!loan || loan.shareholder_id !== entry.party_id) throw fieldError('loan_id', 'val.not_found');
+  db.update('Transactions', entry, { details: { ...(entry.details || {}), loan_id: loan.id } });
+  return saved(entry.id);
 }
 
 function saveShares(ctx, input) {
@@ -291,7 +312,9 @@ function saveLoan(ctx, input) {
   const { db } = ctx;
   const holder = db.get('Shareholders', input.shareholder_id);
   if (!holder) throw fieldError('shareholder_id', 'val.not_found');
-  const fields = { shareholder_id: holder.id, direction: input.direction, rate: input.rate || 0, opened: input.opened, note: input.note || '', status: input.status };
+  const fields = { shareholder_id: holder.id, direction: input.direction, rate: input.rate || 0, opened: input.opened, note: input.note || '', status: input.status, opening: input.opening || 0 };
+  // An opening figure asks for the password again.
+  if (fields.opening !== ((input.id && (db.get('Loans', input.id) || {}).opening) || 0)) ctx.confirm();
   if (!input.id) {
     const number = `L${String(db.all('Loans').length + 1).padStart(3, '0')}`;
     return saved(db.insert('Loans', { number, ...fields }).id);
@@ -351,4 +374,5 @@ export const MONTH_HANDLERS = {
   'shareholders.view': shareholders,
   'shareholders.shares.save': saveShares,
   'shareholders.loan.save': saveLoan,
+  'shareholders.loan.link': linkLoan,
 };
