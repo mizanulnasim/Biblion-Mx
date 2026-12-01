@@ -20,6 +20,7 @@ import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ticketsPdf } from './event-tickets.js';
+import { showQr } from './event-qr.js';
 
 const STATUS = { draft: ['sev.status.draft', 'muted'], published: ['sev.status.published', 'ok'], done: ['sev.status.done', 'ok'], cancelled: ['sev.status.cancelled', 'muted'] };
 const REG = { pending: ['sev.reg.pending', 'warn'], pay_at_shop: ['sev.reg.pay_at_shop', 'warn'], paid: ['sev.reg.paid', 'ok'], free: ['sev.reg.free', 'ok'], cancelled: ['sev.reg.cancelled', 'muted'], expired: ['sev.reg.expired', 'muted'] };
@@ -198,6 +199,7 @@ export const shopEventsPage = {
         key: `shop-events-${tab}`, action: 'shop_events.list', area: 'core', fixed: { when: tab }, searchLabel: t('sev.search'),
         empty: t(tab === 'upcoming' ? 'sev.none_upcoming' : 'ev.none_earlier'), emptySearch: t('list.no_match'),
         tools: html`<a class="btn" href="${publicLink()}" target="_blank" rel="noopener">${t('sev.public_page')}</a>
+          <button type="button" class="btn" data-act="tool" data-tool="qr">${t('qr.button')}</button>
           ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('sev.add')}</button>` : ''}`,
         columns: [
           { label: t('money.field.date'), cell: (e) => html`${dateShort(e.date)}<br><span class="muted">${e.start}–${e.end}</span>`, kind: 'nowrap' },
@@ -209,9 +211,9 @@ export const shopEventsPage = {
         onRow: (e) => {
           location.hash = `#/shop-event?id=${e.id}`;
         },
-        onTool: () => loadTypes().then(() => editEvent(null, types, (id) => {
+        onTool: (tool) => (tool === 'qr' ? showQr({ link: publicLink(), all: true }) : loadTypes().then(() => editEvent(null, types, (id) => {
           location.hash = `#/shop-event?id=${id}`;
-        })).catch((err) => toast(errorText(err), 'error')),
+        })).catch((err) => toast(errorText(err), 'error'))),
       });
       return null;
     }
@@ -312,7 +314,8 @@ function eventView(e) {
       ${e.pay_methods ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${e.price ? t('sev.pay_methods', { methods: e.pay_methods.map((m) => t(METHOD[m])).join(', ') }) : ''}
         ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
       ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener">${t('sev.public_link')}</a>
-        <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button></p>` : ''}
+        <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button>
+        <button type="button" class="btn btn-small" data-act="qr">${t('qr.button')}</button></p>` : ''}
       ${manage && open ? html`<div class="form-actions">
         <button type="button" class="btn" data-act="edit">${t('common.edit')}</button>
         <label class="btn">${t(e.photo ? 'sev.change_photo' : 'sev.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>
@@ -389,6 +392,7 @@ export const shopEventPage = {
           },
         });
       },
+      qr: () => showQr({ link: publicLink(e.id), title: e.title, type: e.type, date: e.date, start: e.start, end: e.end, venue: e.venue, photo_id: e.photo_id }, e.public_open === false),
       'copy-link': async () => {
         await navigator.clipboard.writeText(publicLink(e.id));
         toast(t('sev.link_copied'));

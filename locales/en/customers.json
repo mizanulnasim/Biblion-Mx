@@ -249,5 +249,16 @@
   "sev.reg.expired": "not checked in time",
   "sev.held_until": "places held till {time}",
   "tkt.task_title": "Check payment: {name}, Tk {amount} by {method} · {title}",
-  "tkt.task_details": "Transaction ID {txn} · mobile {phone} · event {number} · reference {code}. Verify it on the event's page; this task closes itself."
+  "tkt.task_details": "Transaction ID {txn} · mobile {phone} · event {number} · reference {code}. Verify it on the event's page; this task closes itself.",
+  "qr.button": "QR code",
+  "qr.title": "Scan to book",
+  "qr.label": "QR code to the events page",
+  "qr.scan": "SCAN TO BOOK YOUR PLACES",
+  "qr.scan_all": "SCAN TO SEE OUR EVENTS AND BOOK",
+  "qr.all_title": "Events at Biblion",
+  "qr.all_line": "Films, readings, talks and music",
+  "qr.pay": "Pay by bKash or bank transfer on your own phone.",
+  "qr.help": "Let the customer scan this with their phone camera: they book and pay on their own phone. Or print the poster for the counter or the door.",
+  "qr.poster": "Print the poster",
+  "qr.public_off": "The public events pages are off in Setup: the code opens a page saying registration isn't open."
 }
