@@ -20,6 +20,7 @@ function list(ctx) {
     categories: live(db.all('Expense_Categories')).map(pick).sort(byName),
     contacts: live(db.all('Due_Contacts')).map(pick).sort(byName),
     shareholders: live(db.all('Shareholders')).map(pick).sort(byName),
+    staff: db.all('Staff').filter((s) => s.status === 'active').map((s) => ({ id: s.id, name: s.name })).sort(byName),
     can_delete: ctx.level === 3,
   };
 }
@@ -111,11 +112,18 @@ function saveCategory(ctx, input) {
   return saved(row.id, pick(row));
 }
 
+// A contact may be a staff member or a shareholder (one of them), whose
+// dues can then be taken back from their pay.
 function saveContact(ctx, input) {
-  const current = input.id ? ctx.db.get('Due_Contacts', input.id) : null;
+  const { db } = ctx;
+  const current = input.id ? db.get('Due_Contacts', input.id) : null;
+  if (input.staff_id && input.shareholder_id) throw fieldError('shareholder_id', 'val.one_of');
+  if (input.staff_id && !db.get('Staff', input.staff_id)) throw fieldError('staff_id', 'val.not_found');
+  if (input.shareholder_id && !db.get('Shareholders', input.shareholder_id)) throw fieldError('shareholder_id', 'val.not_found');
   if (current && (input.opening_due || 0) !== (current.opening_due || 0)) ctx.confirm();
-  const row = upsert(ctx.db, 'Due_Contacts', input, {
+  const row = upsert(db, 'Due_Contacts', input, {
     name: input.name, phone: input.phone || '', opening_due: input.opening_due || 0, status: input.status,
+    staff_id: input.staff_id || '', shareholder_id: input.shareholder_id || '',
   });
   return saved(row.id, pick(row));
 }

@@ -154,7 +154,7 @@ function boot(ctx) {
     categories: active(db.all('Expense_Categories')).map((c) => ({ id: c.id, name: c.name, area: c.area, needs_shareholder: c.needs_shareholder })),
     // Open loans, for loan entries to name theirs (interest is worked out on it).
     loans: db.all('Loans').filter((l) => l.status === 'open').map((l) => ({ id: l.id, number: l.number, shareholder_id: l.shareholder_id, direction: l.direction, rate: l.rate })),
-    contacts: active(db.all('Due_Contacts')).map((c) => ({ id: c.id, name: c.name, phone: c.phone, due: sums.dues[c.id] })),
+    contacts: active(db.all('Due_Contacts')).map((c) => ({ id: c.id, name: c.name, phone: c.phone, due: sums.dues[c.id], from_pay: Boolean(c.staff_id || c.shareholder_id) })),
     shareholders: active(db.all('Shareholders')).map((s) => ({
       id: s.id, name: s.name, loan: ctx.can('acc.view_all') ? sums.loans[s.id] : null, advance: ctx.can('acc.view_all') ? sums.advances[s.id] : null,
     })),
@@ -292,7 +292,9 @@ function shape(db, input) {
   activeIn('Money_Accounts', 'account_id');
   activeIn('Money_Accounts', 'to_account_id');
   const category = kind.party === 'category' ? activeIn('Expense_Categories', 'category_id') : null;
-  if (kind.party === 'contact') activeIn('Due_Contacts', 'party_id');
+  const contact = kind.party === 'contact' ? activeIn('Due_Contacts', 'party_id') : null;
+  // Only a staff member's or shareholder's due is taken back from pay.
+  if (input.kind === 'due_from_pay' && contact && !contact.staff_id && !contact.shareholder_id) fields.party_id = { code: 'val.not_pay_person', params: {} };
   if (kind.party === 'shareholder') activeIn('Shareholders', 'party_id');
   if (kind.party === 'staff' && input.party_id) {
     const person = db.get('Staff', input.party_id);

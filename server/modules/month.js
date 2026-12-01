@@ -360,14 +360,17 @@ export function statements(db, asOf = today(db)) {
     const dueShares = closed.filter((c) => addDays(c.figures.period_to, overdueDays) < asOf)
       .reduce((t, c) => t + (c.figures.shares.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount, 0);
     const profitOverdue = r2(Math.max(0, dueShares - paid('profit_share')));
-    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal'));
+    // Their own dues taken back from what the shop owes them.
+    const contacts = new Set(db.all('Due_Contacts').filter((c) => c.shareholder_id === s.id).map((c) => c.id));
+    const duesTaken = r2(entries.filter((e) => e.kind === 'due_from_pay' && contacts.has(e.party_id)).reduce((t, e) => t + e.amount, 0));
+    const owedToThem = r2((s.opening_owed || 0) + salary + profit + interestEarned - paid('owner_salary') - paid('profit_share') - paid('owner_withdrawal') - duesTaken);
     // The shop's money they hold now, in accounts held by them.
     const held = r2(db.all('Money_Accounts').filter((a) => a.kind === 'owner' && a.shareholder_id === s.id)
       .reduce((t, a) => t + entries.reduce((u, e) => u + cashEffect(e, a.id), a.opening || 0), 0));
     const owesBusiness = r2((s.opening_owes || 0) + held + advance + loansTaken + interestCharged);
     return {
       id: s.id, name: s.name, salary, profit, interest_earned: interestEarned, salary_paid: paid('owner_salary'), profit_paid: paid('profit_share'),
-      withdrawn: paid('owner_withdrawal'), owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
+      withdrawn: paid('owner_withdrawal'), dues_taken: duesTaken, owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
       owes_business: owesBusiness, loans_given: loansGiven, settle: r2(owedToThem - owesBusiness),
       opening_owed: s.opening_owed || 0, opening_owes: s.opening_owes || 0, held, profit_overdue: profitOverdue,
     };

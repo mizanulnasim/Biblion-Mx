@@ -56,10 +56,12 @@ const SECTIONS = [
   },
   {
     key: 'contacts', action: 'setup.contact.save', title: 'setup.contacts', add: 'setup.add_contact', help: 'setup.contacts_help',
-    fields: () => [
+    fields: (data) => [
       { name: 'name', label: t('users.name'), required: true },
       { name: 'phone', label: t('setup.phone'), inputmode: 'tel' },
       { name: 'opening_due', label: t('setup.opening_due'), inputmode: 'numeric', help: t('setup.opening_due_help') },
+      { name: 'staff_id', label: t('setup.contact_staff'), type: 'select', placeholder: '—', options: data.staff.map((x) => ({ value: x.id, label: x.name })), help: t('setup.contact_staff_help') },
+      { name: 'shareholder_id', label: t('setup.contact_shareholder'), type: 'select', placeholder: '—', options: data.shareholders.filter((h) => h.status === 'active').map((h) => ({ value: h.id, label: h.name })) },
       { name: 'status', label: t('users.status'), type: 'select', required: true, options: STATUS_OPTIONS() },
     ],
     defaults: { status: 'active' },
@@ -133,7 +135,7 @@ function openRecord(section, record, data, onSaved) {
     busyLabel: t('common.saving'),
     mapValues: (v) => {
       const out = { ...v, id: record ? record.id : null, version: record ? record.version : null };
-      if ('shareholder_id' in out && !out.shareholder_id) out.shareholder_id = null;
+      for (const key of ['shareholder_id', 'staff_id']) if (key in out && !out[key]) out[key] = null;
       for (const key of ['opening', 'opening_due', 'salary', 'opening_owed', 'opening_owes']) if (key in out && out[key] === '') out[key] = null;
       return out;
     },

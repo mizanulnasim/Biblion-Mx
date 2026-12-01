@@ -28,6 +28,8 @@ export const KINDS = Object.freeze({
   expense: { group: 'money', label: 'money.kind.expense', help: 'money.help.expense', perm: 'acc.expense', requestable: true, rule: 'expense', party: 'category', cash: 'out' },
   income: { group: 'money', label: 'money.kind.income', help: 'money.help.income', perm: 'acc.income', requestable: true, rule: 'income', party: null, cash: 'in' },
   due_taken: { group: 'money', label: 'money.kind.due_taken', help: 'money.help.due_taken', perm: 'acc.dues', requestable: true, rule: 'other', party: 'contact', cash: 'none' },
+  // A staff member's or shareholder's due taken back from what the shop owes them.
+  due_from_pay: { group: 'money', label: 'money.kind.due_from_pay', help: 'money.help.due_from_pay', perm: 'acc.dues', requestable: false, rule: 'other', party: 'contact', cash: 'none', period: true },
   due_collected: { group: 'money', label: 'money.kind.due_collected', help: 'money.help.due_collected', perm: 'acc.dues', requestable: true, rule: 'other', party: 'contact', cash: 'in' },
   loan_to_shareholder: { group: 'money', label: 'money.kind.loan_to_shareholder', help: 'money.help.loan_to_shareholder', perm: 'acc.loans', requestable: true, rule: 'other', party: 'shareholder', cash: 'out', loan: true },
   loan_from_shareholder: { group: 'money', label: 'money.kind.loan_from_shareholder', help: 'money.help.loan_from_shareholder', perm: 'acc.loans', requestable: true, rule: 'other', party: 'shareholder', cash: 'in', loan: true },
@@ -108,7 +110,7 @@ export function dueEffect(entry, contactId) {
   if (entry.kind === 'daily_shift') return entry.details.dues.filter((d) => d.party_id === contactId).reduce((s, d) => s + d.amount, 0);
   if (entry.party_id !== contactId) return 0;
   if (entry.kind === 'due_taken') return entry.amount;
-  return entry.kind === 'due_collected' ? -entry.amount : 0;
+  return entry.kind === 'due_collected' || entry.kind === 'due_from_pay' ? -entry.amount : 0;
 }
 
 // What the shop owes a vendor or publisher changes with these entries;

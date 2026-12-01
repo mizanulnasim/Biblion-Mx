@@ -214,7 +214,7 @@ export const ACTIONS = Object.freeze({
   },
   'setup.contact.save': {
     write: true, perm: 'acc.setup', area: 'money',
-    schema: { ...SETUP_BASE, phone: { type: 'text', max: 20 }, opening_due: { type: 'int', min: 0 } },
+    schema: { ...SETUP_BASE, phone: { type: 'text', max: 20 }, opening_due: { type: 'int', min: 0 }, staff_id: { type: 'id' }, shareholder_id: { type: 'id' } },
   },
   'setup.shareholder.save': {
     write: true, perm: 'acc.setup', area: 'money',

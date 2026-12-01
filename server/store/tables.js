@@ -67,7 +67,8 @@ export const TABLES = Object.freeze({
   Due_Contacts: {
     group: 'accounts',
     prefix: 'DUC',
-    columns: ['name', 'phone', 'opening_due:n', 'status'],
+    // A staff member's or shareholder's own dues name them (taken back from pay).
+    columns: ['name', 'phone', 'opening_due:n', 'status', 'staff_id', 'shareholder_id'],
   },
   // salary: the owner salary a month. Opening figures as of the start date:
   // what the business owed them, and what they owed the business. (The

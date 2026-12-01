@@ -259,5 +259,12 @@
   "sh.link": "Name this loan",
   "sh.no_loan_for": "This shareholder has no loan yet. Add one above.",
   "dup.uploaded": "A paper for this, with the same amount, was uploaded and read but isn't entered yet. Enter it from the upload instead, so it is kept with the entry.",
-  "dup.open_upload": "Open the upload"
+  "dup.open_upload": "Open the upload",
+  "money.kind.due_from_pay": "Due taken back from pay",
+  "money.help.due_from_pay": "A staff member's or shareholder's due, taken out of what the shop owes them: from a month's salary (it counts as paid towards it), or from what is owed to a shareholder. No money moves.",
+  "setup.contact_staff": "A staff member's own dues",
+  "setup.contact_staff_help": "Their dues can then be taken back from their salary.",
+  "setup.contact_shareholder": "A shareholder's own dues",
+  "val.not_pay_person": "Only a staff member's or shareholder's dues can be taken back from pay. Link this contact to one in Setup: money.",
+  "val.one_of": "Choose a staff member or a shareholder, not both."
 }

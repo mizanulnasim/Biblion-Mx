@@ -272,3 +272,26 @@ test('food allowance: weeks from the day set, paid oldest first, and the day it 
   pay(s, { kind: 'food_paid', amount: 450 });
   assert.equal(account().food_paid_up_to, plus(today(), 3));
 });
+
+test('a staff member\'s or shareholder\'s due is taken back from their pay', () => {
+  const s = payroll();
+  const month = lastMonth();
+  const contact = (fields) => s.call(s.owner, 'setup.contact.save', { name: 'x', status: 'active', ...fields }).data;
+  assert.equal(contact({ name: 'Both', staff_id: s.ids.sumi, shareholder_id: s.ids.karim }).error.fields.shareholder_id.code, 'val.one_of');
+  const sumiDue = contact({ name: 'Sumi (staff)', staff_id: s.ids.sumi }).record_id;
+  const karimDue = contact({ name: 'Karim (shareholder)', shareholder_id: s.ids.karim }).record_id;
+  const plain = contact({ name: 'A customer' }).record_id;
+  const save = (fields) => s.call(s.owner, 'money.save', { date: today(), account_id: s.ids.cash, ...fields }).data;
+  save({ kind: 'due_taken', amount: 500, party_id: sumiDue });
+  const before = row(s, month, 'Sumi');
+  assert.equal(save({ kind: 'due_from_pay', amount: 500, party_id: plain, period: month }).error.fields.party_id.code, 'val.not_pay_person');
+  assert.equal(save({ kind: 'due_from_pay', amount: 500, party_id: sumiDue, period: month }).status, 'saved');
+  const after = row(s, month, 'Sumi');
+  assert.deepEqual([after.paid - before.paid, before.account.owed - after.account.owed, after.account.dues_taken], [500, 500, 500]);
+  assert.equal(s.call(s.owner, 'money.boot').data.contacts.find((c) => c.id === sumiDue).due, 0);
+  // A shareholder's: off what the shop owes them.
+  const owed = () => s.call(s.owner, 'shareholders.view').data.statements.find((x) => x.id === s.ids.karim);
+  const was = owed().owed_to_them;
+  save({ kind: 'due_from_pay', amount: 300, party_id: karimDue, period: month });
+  assert.deepEqual([was - owed().owed_to_them, owed().dues_taken], [300, 300]);
+});

@@ -128,7 +128,8 @@ export function payAccount(db, staff, p = planner(db)) {
   // notice short (server/modules/separation.js).
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed'))
     .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut, 0);
-  let owed = (opening.owed || 0) + slips.reduce((t, s) => t + s.net, 0) + food + settled;
+  const dues = duesFromPay(db, staff.id).reduce((t, e) => t + e.amount, 0);
+  let owed = (opening.owed || 0) + slips.reduce((t, s) => t + s.net, 0) + food + settled - dues;
   let advance = opening.advance || 0;
   for (const e of entries) {
     const effect = payEffect(e);
@@ -146,7 +147,7 @@ export function payAccount(db, staff, p = planner(db)) {
   const due = Math.max(0, instalmentDue(advances, sum('staff_deduction') - deductedNow) - deductedNow);
   return {
     opening_owed: opening.owed || 0, opening_advance: opening.advance || 0, payslips: slips.reduce((t, s) => t + s.net, 0), food_earned: food, settlement: settled,
-    salary_paid: sum('salary_paid'), food_paid: sum('food_paid'), deductions: sum('staff_deduction'), advances: sum('staff_advance'), bonuses: sum('bonus_paid'),
+    salary_paid: sum('salary_paid'), food_paid: sum('food_paid'), dues_taken: dues, deductions: sum('staff_deduction'), advances: sum('staff_advance'), bonuses: sum('bonus_paid'),
     owed: Math.round(owed), advance: Math.round(advance), instalment_due: Math.min(due, Math.round(advance)),
     food_weeks: foodWeeks(foodRate(db, staff), foodDates(db, staff, p), Number(setting(db, 'food.week_start')), sum('food_paid')).slice(-FOOD_WEEKS_SHOWN),
     food_paid_up_to: foodPaidUpTo(foodRate(db, staff), foodDates(db, staff, p), sum('food_paid'), today(db)),
@@ -174,8 +175,17 @@ const slipView = (s) => ({
   net: s.net, note: s.note, status: s.status, cancel_reason: s.cancel_reason, issued_at: s.issued_at,
 });
 
-const paidFor = (db, staffId, month) => db.all('Transactions')
-  .filter((e) => counts(e) && e.kind === 'salary_paid' && e.party_id === staffId && e.period === month).reduce((t, e) => t + e.amount, 0);
+// The person's dues taken back from their pay (their due contacts' entries).
+function duesFromPay(db, staffId) {
+  const mine = new Set(db.all('Due_Contacts').filter((c) => c.staff_id === staffId).map((c) => c.id));
+  return mine.size ? db.all('Transactions').filter((e) => counts(e) && e.kind === 'due_from_pay' && mine.has(e.party_id)) : [];
+}
+
+// Paid for a month's salary: salary paid for it and dues taken back from it.
+const paidFor = (db, staffId, month) => [
+  ...db.all('Transactions').filter((e) => counts(e) && e.kind === 'salary_paid' && e.party_id === staffId && e.period === month),
+  ...duesFromPay(db, staffId).filter((e) => e.period === month),
+].reduce((t, e) => t + e.amount, 0);
 
 // The last day a month's salary may be paid: this many days after the
 // month ends (the 11 Nov – 10 Dec month is due by 17 Dec).

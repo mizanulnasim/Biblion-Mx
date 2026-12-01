@@ -99,7 +99,8 @@ export function fieldsFor(kind, boot, { links = false } = {}) {
   if (k.party === 'contact') {
     fields.push({
       name: 'party_id', label: t('money.field.contact'), type: 'select', required: true, placeholder: t('money.choose'),
-      options: boot.contacts.map((c) => ({ value: c.id, label: t('money.contact_due', { name: c.name, due: money(c.due) }) })),
+      // Only a staff member's or shareholder's due is taken back from pay.
+      options: boot.contacts.filter((c) => kind !== 'due_from_pay' || c.from_pay).map((c) => ({ value: c.id, label: t('money.contact_due', { name: c.name, due: money(c.due) }) })),
     });
   }
   if (k.party === 'shareholder') {
