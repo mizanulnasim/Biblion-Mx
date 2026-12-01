@@ -82,7 +82,7 @@ export function mountList(el, options) {
       ${options.tools || ''}
     </div>
     <div class="list-notice"></div>
-    <div class="list-body" aria-live="polite"></div>
+    <div class="list-body" data-paged aria-live="polite"></div>
     <div class="list-pager"></div>`);
   const notice = el.querySelector('.list-notice');
   const body = el.querySelector('.list-body');
