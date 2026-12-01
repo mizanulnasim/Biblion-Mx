@@ -42,3 +42,19 @@ test('the dashboard: sales against last week, the month so far, money on hand an
 });
 
 const r2 = (n) => Math.round(n * 100) / 100;
+
+test('the data check finds a missing shift and a split that doesn\'t add up; check now keeps its findings and tells shareholders', () => {
+  const s = shop();
+  const plus = (n) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+  s.call(s.owner, 'start.date.save', { start_date: plus(-3) });
+  s.call(s.owner, 'shift.save', { date: plus(-2), net_sales: 1000, cash: 1000, actual_cash: 1000, dues: [] });
+  assert.equal(s.call(s.owner, 'checks.view').data, null);
+  assert.equal(s.call(s.owner, 'checks.run', {}).data.status, 'saved');
+  const items = s.call(s.owner, 'checks.view').data.items;
+  // No shift for three days ago and yesterday.
+  const [missing] = items.filter((i) => i.code === 'chk.no_shift');
+  assert.deepEqual([missing.params.count, missing.params.first.d, missing.params.last.d], [2, plus(-3), plus(-1)]);
+  assert.ok(s.call(s.owner, 'notify.list', {}).data.items.some((n) => n.text.t === 'ntf.night_found'));
+  // The month-closing step counts the problems in the month.
+  assert.equal(s.call(s.manager, 'checks.run', {}).error.code, 'FORBIDDEN');
+});

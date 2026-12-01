@@ -71,6 +71,12 @@ export const TABLES = Object.freeze({
     prefix: 'ECL',
     columns: ['date', 'staff_id', 'category_id', 'amount:n', 'note', 'file_id', 'status', 'decided_by', 'decided_at', 'decide_note', 'entry_id'],
   },
+  // What each nightly check (or "Check now") found: items:j [{code, params, link}].
+  Night_Checks: {
+    group: 'core',
+    prefix: 'NCK',
+    columns: ['date', 'items:j', 'ran_at', 'by'],
+  },
   Due_Contacts: {
     group: 'accounts',
     prefix: 'DUC',

@@ -4,13 +4,13 @@
 // accent colour, each bar labelled on hover, with the same figures as a
 // table below it.
 
-import { html, render } from '../ui/html.js';
+import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
-import { errorText } from '../ui/form.js';
+import { errorText, whileBusy } from '../ui/form.js';
 import { t } from '../core/i18n.js';
-import { read } from '../core/api.js';
+import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShort, money, monthLabel } from '../core/format.js';
+import { dateShort, dateShortTime, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { messageText } from './notify-common.js';
 
@@ -43,13 +43,22 @@ function weekdayChart(rows) {
       <td class="num" data-label="${t('dash.average')}">${money(r.average)}</td><td class="num" data-label="${t('dash.days')}">${r.days}</td></tr>`)}</tbody></table></details>`;
 }
 
-function view(d) {
+// The nightly check's last findings, each opening what it is about.
+function checksView(c) {
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('chk.title')}</h2>
+    <button type="button" class="btn btn-small" data-act="check">${t('chk.run')}</button></div>
+    ${!c ? emptyState(t('chk.never')) : html`<p class="muted">${t('chk.ran', { time: dateShortTime(c.ran_at) })}</p>
+      ${c.items.length ? html`<ul class="notify-list">${c.items.map((i) => html`<li class="notify-item">${i.link ? html`<a href="#${i.link}">${messageText({ t: i.code, p: i.params })}</a>` : messageText({ t: i.code, p: i.params })}</li>`)}</ul>` : html`<p>${t('chk.clean')}</p>`}`}</section>`;
+}
+
+function view(d, checks) {
   const s = d.sales;
   const m = d.money;
   const monthHref = `/reports?report=monthly&month=${s.month.key}`;
   return html`
     <section class="panel"><h2 class="section-title">${t('dash.waiting', { count: d.waiting.length })}</h2>
       ${d.waiting.length ? html`<ul class="notify-list">${d.waiting.map((w) => html`<li class="notify-item"><a href="#${w.link}">${messageText(w.text)}</a></li>`)}</ul>` : emptyState(t('dash.nothing_waiting'))}</section>
+    ${checksView(checks)}
     <section class="panel"><h2 class="section-title">${t('dash.sales')}</h2><ul class="tiles">
       ${stat(t('dash.sales_today'), s.today.amount === null ? t('dash.no_shift') : money(s.today.amount), `/reports?report=daily&date=${d.today}`, against(s.today, s.last_week))}
       ${stat(t('dash.same_day_last_month'), s.last_month.amount === null ? '—' : money(s.last_month.amount), `/reports?report=daily&date=${s.last_month.date}`, day(s.last_month.date))}
@@ -87,7 +96,8 @@ export const dashboardPage = {
   mount(el) {
     const load = async () => {
       try {
-        render(el, view((await read('dashboard.get')).data));
+        const [d, checks] = await Promise.all([read('dashboard.get'), read('checks.view')]);
+        render(el, view(d.data, checks.data));
       } catch (err) {
         render(el, errorBox(errorText(err)));
       }
@@ -96,9 +106,15 @@ export const dashboardPage = {
     load();
     const offMoney = onArea('money', load);
     const offHr = onArea('hr', load);
+    const offClick = on(el, 'click', {
+      check: (e, btn) => whileBusy(btn, t('chk.running'), async () => {
+        if ((await write('checks.run', {})).status === 'saved') load();
+      }),
+    });
     return () => {
       offMoney();
       offHr();
+      offClick();
     };
   },
 };

@@ -57,9 +57,9 @@ test('closing: the days must be closed; then figures are kept, entries locked, a
   s.call(s.owner, 'start.date.save', { start_date: plus(today(), 1) });
   // Every review ticked but one: closing without it needs a reason, kept.
   const view = () => s.call(s.owner, 'month.view', { month }).data;
-  for (const step of view().steps.filter((x) => x.manual && x.id !== 'data_check')) s.call(s.owner, 'steps.tick', { list: 'month', ref: month, step: step.id, done: true });
-  assert.deepEqual(view().steps.filter((x) => x.state === 'todo').map((x) => x.id), ['data_check']);
-  const closed = s.call(s.owner, 'month.close', { month, skip_reason: 'Data check not built yet' }).data;
+  for (const step of view().steps.filter((x) => x.manual && x.id !== 'reports')) s.call(s.owner, 'steps.tick', { list: 'month', ref: month, step: step.id, done: true });
+  assert.deepEqual(view().steps.filter((x) => x.state === 'todo').map((x) => x.id), ['reports']);
+  const closed = s.call(s.owner, 'month.close', { month, skip_reason: 'Reports looked over by phone' }).data;
   assert.equal(closed.data.profit, 10000);
   // Locked: a manager can't add to it, and the shares can't reach back.
   assert.equal(save(s, { kind: 'income', date: `${month}-04`, amount: 1 }).status, 'rejected');
@@ -190,4 +190,23 @@ test('a loan open at the start date carries what was owed then; loan entries nam
   assert.equal(s.call(s.owner, 'shareholders.loan.link', { id, loan_id: loan }).data.status, 'saved');
   assert.deepEqual([view().unlinked.length, view().loans.find((l) => l.id === loan).balance], [0, 6000]);
   assert.equal(s.call(s.manager, 'shareholders.loan.link', { id, loan_id: loan }).error.code, 'FORBIDDEN');
+});
+
+test('month steps the app works out: salaries left to pay, a utility billed before but not this month, the data check', () => {
+  const s = books();
+  const month = lastMonth();
+  const before = (() => {
+    const d = new Date(`${month}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+  })();
+  const users = s.call(s.owner, 'users.list', {}).data.items;
+  s.call(s.owner, 'staff.save', { status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: plus(today(), -200), salary: 12000, work_start: '10:00', work_end: '18:00', days_off: [] });
+  save(s, { kind: 'expense', date: `${month}-03`, amount: 900, category_id: s.ids.cat, utility: 'electricity', bill_month: before });
+  const step = (id) => s.call(s.owner, 'month.view', { month }).data.steps.find((x) => x.id === id);
+  assert.deepEqual([step('salaries').state, step('salaries').params.count], ['todo', 1]);
+  assert.deepEqual([step('utilities').state, step('utilities').params.count], ['todo', 1]);
+  save(s, { kind: 'expense', date: `${month}-20`, amount: 950, category_id: s.ids.cat, utility: 'electricity', bill_month: month });
+  assert.equal(step('utilities').state, 'done');
+  assert.equal(step('data_check').manual, undefined);
 });

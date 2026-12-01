@@ -14,6 +14,7 @@ import { syncSalaries } from '../modules/payroll.js';
 import { dailyEmail } from '../modules/daily-email.js';
 import { emailNotifications, remindWaiting } from '../modules/notifications.js';
 import { remindRecurring } from '../modules/recurring.js';
+import { nightlyCheck } from '../modules/checks.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
@@ -24,6 +25,7 @@ const JOBS = [
   { id: 'daily_email', area: 'core', run: dailyEmail },
   { id: 'remind_waiting', area: 'core', run: remindWaiting },
   { id: 'recurring', area: 'core', run: remindRecurring },
+  { id: 'nightly_check', area: 'core', run: nightlyCheck },
   { id: 'notify_email', area: 'core', run: emailNotifications },
 ];
 

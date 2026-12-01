@@ -305,5 +305,8 @@
   "util.late_fee": "বিলম্ব ফি",
   "util.late_fee_help": "উপরের টাকার মধ্যে ধরা আছে।",
   "util.due_date": "শেষ তারিখ",
-  "month.shares_provisional": "লাভের ভাগ (মাস বন্ধ না হওয়া পর্যন্ত অস্থায়ী)"
+  "month.shares_provisional": "লাভের ভাগ (মাস বন্ধ না হওয়া পর্যন্ত অস্থায়ী)",
+  "month.step.salaries": "বেতন দেওয়া হয়েছে{count, plural, =0 {} other { (# জনের বাকি, বা কারণ লিখুন)}}",
+  "month.step.utilities": "ইউটিলিটি বিল লেখা হয়েছে{count, plural, =0 {} other { (#টি বাকি)}}",
+  "month.step.data_check": "ডেটা যাচাই ঠিক আছে{count, plural, =0 {} other { (#টি সমস্যা)}}"
 }

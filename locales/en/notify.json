@@ -50,5 +50,20 @@
   "ntf.claim_waiting": "{name}'s expense claim of {amount} waits for you.",
   "msg.claim_approved": "Your expense claim of {amount} is approved.",
   "msg.claim_declined": "Your expense claim of {amount} wasn't approved: {note}",
-  "msg.claim_paid": "Your expense claim of {amount} is paid."
+  "msg.claim_paid": "Your expense claim of {amount} is paid.",
+  "ntf.night_found": "The nightly check found {count, plural, one {# thing} other {# things}} to look at.",
+  "chk.title": "Checks",
+  "chk.ran": "Last checked {time}",
+  "chk.never": "Not checked yet.",
+  "chk.run": "Check now",
+  "chk.clean": "Nothing found.",
+  "chk.broken_link": "Entry {id} names a {field} that no longer exists.",
+  "chk.shift_split": "The shift on {date}: cash, bKash, card and dues don't add up to its sales.",
+  "chk.delivery_total": "Delivery {id}: its lines don't add up to its total.",
+  "chk.no_shift": "No shift entered for {count, plural, one {{first}} other {# days, {first} to {last}}}.",
+  "chk.duplicate": "Entries {id} and {other} may be the same.",
+  "chk.balance_below": "{name} is below zero: {amount}.",
+  "chk.stock_below": "“{title}” is below zero copies: {qty}.",
+  "chk.waiting_long": "{count, plural, one {# entry has} other {# entries have}} waited more than a day.",
+  "chk.running": "Checking…"
 }

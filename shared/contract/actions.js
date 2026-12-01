@@ -678,6 +678,9 @@ export const ACTIONS = Object.freeze({
   'team.today': { perm: 'attendance.view' },
   // The Dashboard's figures.
   'dashboard.get': { perm: 'acc.view_all' },
+  // The nightly check's last findings, and running it now.
+  'checks.view': { perm: 'acc.view_all' },
+  'checks.run': { write: true, replay: false, perm: 'acc.view_all', area: 'core' },
   'attendance.checks': { perm: 'attendance.manage' },
   'attendance.fix': {
     write: true, area: 'hr',

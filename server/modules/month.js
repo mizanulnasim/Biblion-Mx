@@ -27,7 +27,8 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { setting } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
 import { bookCosts } from './suppliers.js';
-import { monthPay } from './payroll.js';
+import { monthPay, payrollMonth } from './payroll.js';
+import { dataCheck } from './checks.js';
 import { planner } from './rota.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
@@ -189,7 +190,24 @@ export function withShares(db, month) {
 // The month's checklist. The month must have ended, always; which other
 // steps are required is a setting (closing.month_steps). Every day closed
 // (from the day records start) is seen by the app; the reviews are ticked.
-const REVIEWS = ['salaries', 'vendors', 'publishers', 'cafe_stock', 'utilities', 'reports', 'data_check'];
+// Ticked by a person: what only they can judge.
+const REVIEWS = ['vendors', 'publishers', 'cafe_stock', 'reports'];
+
+// Utility bills: done when each utility billed in the three months before
+// has a bill for this month; with none ever billed, ticked by a person.
+function utilitiesStep(db, month) {
+  const bills = db.all('Transactions').filter((e) => e.status === 'active' && e.details && e.details.utility).map((e) => e.details.utility);
+  const before = new Set(bills.filter((u) => u.month < month && u.month >= monthsBack(month, 3)).map((u) => u.kind));
+  if (!before.size) return { id: 'utilities', manual: true };
+  const missing = [...before].filter((kind) => !bills.some((u) => u.kind === kind && u.month === month));
+  return { id: 'utilities', state: missing.length ? 'todo' : 'done', params: { count: missing.length } };
+}
+
+function monthsBack(month, n) {
+  const d = new Date(`${month}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d.toISOString().slice(0, 7);
+}
 
 defineChecklist('month', {
   perm: 'closing.month',
@@ -201,9 +219,15 @@ defineChecklist('month', {
     const closedDays = new Set(db.all('Day_Closings').filter((d) => d.status === 'closed').map((d) => d.date));
     const ended = per.to < today(db);
     const open = ended ? datesBetween(per.from, per.to).filter((d) => d >= start && !closedDays.has(d)) : [];
+    const unpaid = payrollMonth(db, month).rows.filter((r) => r.to_pay > 0).length;
+    const problems = dataCheck(db, per.from, per.to).length;
     return [
       { id: 'ended', state: ended ? 'done' : 'todo', params: { date: per.to } },
       { id: 'days', state: ended && !open.length ? 'done' : 'todo', params: { count: open.length, first: open[0] || '' } },
+      // Salaries: nothing left to pay for the month (paid, or noted with a reason to go ahead).
+      { id: 'salaries', state: unpaid ? 'todo' : 'done', params: { count: unpaid } },
+      utilitiesStep(db, month),
+      { id: 'data_check', state: problems ? 'todo' : 'done', params: { count: problems } },
       ...REVIEWS.map((id) => ({ id, manual: true })),
     ];
   },

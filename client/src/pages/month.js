@@ -22,15 +22,17 @@ import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
 const STEP = {
-  ended: 'month.step.ended', days: 'month.step.days', salaries: 'steps.month.salaries', vendors: 'steps.month.vendors', publishers: 'steps.month.publishers',
-  cafe_stock: 'steps.month.cafe_stock', utilities: 'steps.month.utilities', reports: 'steps.month.reports', data_check: 'steps.month.data_check',
+  ended: 'month.step.ended', days: 'month.step.days', salaries: 'month.step.salaries', vendors: 'steps.month.vendors', publishers: 'steps.month.publishers',
+  cafe_stock: 'steps.month.cafe_stock', utilities: 'month.step.utilities', reports: 'steps.month.reports', data_check: 'month.step.data_check',
 };
+// Utility bills are ticked by hand when none was ever entered.
+const stepLabel = (s) => (s.id === 'utilities' && s.manual ? 'steps.month.utilities' : STEP[s.id]);
 const STATE_CHIP = { done: ['month.done', 'ok'], todo: ['month.todo', 'danger'], warn: ['steps.optional', 'warn'] };
 
 // The month's checklist: what the app sees, and the reviews people tick.
 function stepsView(data) {
   return html`<ul class="waiting-list">${data.steps.map((s) => html`<li class="check-item"><span>${chip(t(STATE_CHIP[s.state][0]), STATE_CHIP[s.state][1])}
-      ${t(STEP[s.id], { date: day(s.params.date || today()), count: s.params.count || 0 })}</span>
+      ${t(stepLabel(s), { date: day(s.params.date || today()), count: s.params.count || 0 })}</span>
       ${s.manual ? html`${tickedBy(s)} ${tickButton('month', data.month, s)}` : ''}</li>`)}</ul>
     ${data.steps.some((s) => s.required && s.state === 'todo') ? html`<p class="help">${t('steps.left', { count: data.steps.filter((s) => s.required && s.state === 'todo').length })}</p>` : ''}
     <div class="form-actions"><button type="button" class="btn btn-primary" data-act="close" ${data.steps[0].state === 'done' ? '' : 'disabled'}>${t('month.close')}</button></div>`;

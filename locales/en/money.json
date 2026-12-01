@@ -305,5 +305,8 @@
   "util.late_fee": "Late fee",
   "util.late_fee_help": "Included in the amount above.",
   "util.due_date": "Due date",
-  "month.shares_provisional": "Profit shares (provisional until the month is closed)"
+  "month.shares_provisional": "Profit shares (provisional until the month is closed)",
+  "month.step.salaries": "Salaries paid{count, plural, =0 {} one { (# person still to pay, or note why)} other { (# people still to pay, or note why)}}",
+  "month.step.utilities": "Utility bills entered{count, plural, =0 {} one { (# utility missing)} other { (# utilities missing)}}",
+  "month.step.data_check": "Data check clean{count, plural, =0 {} one { (# problem)} other { (# problems)}}"
 }

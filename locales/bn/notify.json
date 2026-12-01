@@ -50,5 +50,20 @@
   "ntf.claim_waiting": "{name}-এর {amount} খরচের দাবি আপনার অপেক্ষায়।",
   "msg.claim_approved": "আপনার {amount} খরচের দাবি অনুমোদিত হয়েছে।",
   "msg.claim_declined": "আপনার {amount} খরচের দাবি অনুমোদিত হয়নি: {note}",
-  "msg.claim_paid": "আপনার {amount} খরচের দাবি দেওয়া হয়েছে।"
+  "msg.claim_paid": "আপনার {amount} খরচের দাবি দেওয়া হয়েছে।",
+  "ntf.night_found": "রাতের যাচাইয়ে দেখার মতো {count}টি বিষয় পাওয়া গেছে।",
+  "chk.title": "যাচাই",
+  "chk.ran": "শেষ যাচাই {time}",
+  "chk.never": "এখনো যাচাই হয়নি।",
+  "chk.run": "এখনই যাচাই করুন",
+  "chk.clean": "কিছু পাওয়া যায়নি।",
+  "chk.broken_link": "এন্ট্রি {id}-এ এমন {field} আছে যা আর নেই।",
+  "chk.shift_split": "{date}-এর শিফট: নগদ, বিকাশ, কার্ড আর বাকি মিলে বিক্রির সমান হয় না।",
+  "chk.delivery_total": "ডেলিভারি {id}: লাইনগুলো মোটের সমান হয় না।",
+  "chk.no_shift": "শিফট লেখা হয়নি: {count, plural, one {{first}} other {# দিন, {first} থেকে {last}}}।",
+  "chk.duplicate": "এন্ট্রি {id} আর {other} একই হতে পারে।",
+  "chk.balance_below": "{name} শূন্যের নিচে: {amount}।",
+  "chk.stock_below": "“{title}” শূন্যের নিচে: {qty}টি।",
+  "chk.waiting_long": "{count}টি এন্ট্রি এক দিনের বেশি অপেক্ষায়।",
+  "chk.running": "যাচাই হচ্ছে…"
 }
