@@ -1316,11 +1316,32 @@ export const ACTIONS = Object.freeze({
     write: true, area: 'hr',
     schema: {
       id: { type: 'id' }, version: { type: 'int', min: 1 }, staff_id: { type: 'id' },
-      kind: { type: 'enum', values: ['plan', 'recognition', 'disciplinary'] },
+      kind: { type: 'enum', values: ['plan', 'recognition', 'disciplinary', 'note'] },
       date: { type: 'date', required: true }, title: { type: 'text', required: true, max: 120 }, details: { type: 'text', max: 2000 },
       goals: { type: 'list', max: 12, of: { goal: { type: 'text', max: 200 }, by: { type: 'date' }, done: { type: 'bool' } } },
       action: { type: 'enum', values: ['verbal_warning', 'written_warning', 'final_warning', 'suspension', 'other'] },
       status: { type: 'enum', values: ['open', 'closed'] },
+    },
+  },
+  'incidents.list': { perm: 'staff.edit', schema: { ...PAGED, kind: { type: 'enum', values: ['incident', 'complaint'] }, status: { type: 'enum', values: ['open', 'closed'] } } },
+  'incidents.save': {
+    write: true, perm: 'staff.edit', area: 'hr',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, date: { type: 'date', required: true },
+      kind: { type: 'enum', required: true, values: ['incident', 'complaint'] }, title: { type: 'text', required: true, max: 120 },
+      details: { type: 'text', max: 2000 }, customer: { type: 'text', max: 120 },
+      staff: { type: 'list', max: 20, of: { id: { type: 'id', required: true } } },
+      severity: { type: 'enum', required: true, values: ['low', 'medium', 'high'] }, actions: { type: 'text', max: 2000 },
+      status: { type: 'enum', values: ['open', 'closed'] },
+    },
+  },
+  'trainings.list': { perm: 'staff.edit', schema: { ...PAGED } },
+  'trainings.save': {
+    write: true, perm: 'staff.edit', area: 'hr',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, date: { type: 'date', required: true }, title: { type: 'text', required: true, max: 120 },
+      trainer: { type: 'text', max: 80 }, note: { type: 'text', max: 2000 },
+      attendees: { type: 'list', max: 60, of: { id: { type: 'id', required: true } } },
     },
   },
   'settings.reviews': { perm: 'setup.hr' },

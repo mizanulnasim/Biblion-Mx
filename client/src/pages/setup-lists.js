@@ -180,3 +180,10 @@ export const vacanciesPage = {
   perm: 'recruitment.manage',
   mount: (el) => mountLists(el, 'recruitment'),
 };
+
+export const assetsPage = {
+  path: '/assets',
+  title: 'lists.assets',
+  perm: 'staff.edit',
+  mount: (el) => mountLists(el, 'assets'),
+};

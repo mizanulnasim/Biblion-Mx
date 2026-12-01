@@ -59,5 +59,20 @@
   "lists.opens_on": "শুরু",
   "lists.closes_on": "শেষ",
   "lists.description": "বিবরণ",
-  "lists.requirements": "যোগ্যতা"
+  "lists.requirements": "যোগ্যতা",
+  "lists.assets": "সম্পদ",
+  "lists.add_asset": "সম্পদ যোগ করুন",
+  "lists.assets_help": "দোকানের যন্ত্রপাতি ও কার কাছে আছে। প্রতিটির আলাদা নাম দিন, যেমন \"ট্যাবলেট ২\"।",
+  "lists.asset_category": "শ্রেণি",
+  "lists.serial": "সিরিয়াল নম্বর",
+  "lists.purchased_on": "কেনার তারিখ",
+  "lists.value": "মূল্য (টাকা)",
+  "lists.condition": "অবস্থা",
+  "lists.condition.new": "নতুন",
+  "lists.condition.good": "ভালো",
+  "lists.condition.fair": "চলনসই",
+  "lists.condition.poor": "খারাপ",
+  "lists.condition.broken": "নষ্ট",
+  "lists.holder": "কার কাছে আছে",
+  "lists.note": "নোট"
 }

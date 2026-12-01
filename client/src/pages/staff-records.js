@@ -15,7 +15,9 @@ const KIND = {
   plan: ['rec.kind.plan', 'rec.add.plan', 'warn'],
   recognition: ['rec.kind.recognition', 'rec.add.recognition', 'ok'],
   disciplinary: ['rec.kind.disciplinary', 'rec.add.disciplinary', 'danger'],
+  note: ['rec.kind.note', 'rec.add.note', 'muted'],
 };
+const PRIVATE_HELP = { disciplinary: 'rec.sensitive_help', note: 'rec.note_help' };
 const ACTION = {
   verbal_warning: 'rec.action.verbal_warning', written_warning: 'rec.action.written_warning', final_warning: 'rec.action.final_warning',
   suspension: 'rec.action.suspension', other: 'rec.action.other',
@@ -50,7 +52,7 @@ function recordDialog(staffId, kind, r, onDone) {
     fields.push({ name: 'action', label: t('rec.action'), type: 'select', required: true, placeholder: t('money.choose'), options: Object.keys(ACTION).map((a) => ({ value: a, label: t(ACTION[a]) })) });
   }
   const dialog = formDialog(t(r ? KIND[kind][0] : KIND[kind][1]), formView({
-    submit: t('common.save'), values, fields, extra: kind === 'disciplinary' ? html`<p class="help">${t('rec.sensitive_help')}</p>` : '',
+    submit: t('common.save'), values, fields, extra: PRIVATE_HELP[kind] ? html`<p class="help">${t(PRIVATE_HELP[kind])}</p>` : '',
   }));
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['staff_records.save'].schema,

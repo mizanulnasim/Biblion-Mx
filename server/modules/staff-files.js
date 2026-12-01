@@ -12,6 +12,7 @@ import { missingDetails, staffView } from './staff.js';
 import { mayOpen } from './file-access.js';
 import { placeStored, storeFile } from './files.js';
 import { checklist } from '../kernel/steps.js';
+import { staffExtras } from './hr-records.js';
 
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
 const named = (db, table, id) => (id ? (db.get(table, id) || { name: '' }).name : '');
@@ -46,6 +47,8 @@ function get(ctx, { id }) {
     missing: missingDetails(s),
     // Documents needed at onboarding not yet in the file (rulebook 16.8).
     docs_missing: onboardingDocsMissing(db, s.id),
+    // What they hold, and (for those who keep them) incidents and training naming them.
+    ...(ctx.can('staff.edit') ? staffExtras(db, s.id) : { assets: staffExtras(db, s.id).assets, incidents: [], trainings: [] }),
     probation: (s.probation || []).map((p) => ({ ...p, by: (users.get(p.by) || { display_name: '' }).display_name })),
     documents: documents(ctx, s),
     // The ID card's valid-until (from the setting, counted from today).

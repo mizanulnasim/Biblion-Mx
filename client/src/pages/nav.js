@@ -65,6 +65,7 @@ const NAV = Object.freeze([
   { path: '/payroll', group: 'people', title: 'nav.payroll', hint: 'nav.payroll_hint', icon: 'wallet', perm: 'payroll.view' },
   { path: '/recruitment', group: 'people', title: 'nav.recruitment', hint: 'nav.recruitment_hint', icon: 'users', perm: 'recruitment.manage' },
   { path: '/leaving', group: 'people', title: 'nav.leaving', hint: 'nav.leaving_hint', icon: 'signout', perm: 'separation.manage' },
+  { path: '/hr-records', group: 'people', title: 'nav.hr_records', hint: 'nav.hr_records_hint', icon: 'badge', perm: 'staff.edit' },
   { path: '/setup', group: 'end', title: 'nav.setup', hint: 'nav.setup_hint', icon: 'settings', perm: SETUP_PERM },
   { path: '/me', group: 'end', title: 'nav.me', hint: 'nav.me_hint', icon: 'settings' },
   // Listed on the Setup page.

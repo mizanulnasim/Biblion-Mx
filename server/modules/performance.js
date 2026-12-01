@@ -170,9 +170,12 @@ function saveSettings(ctx, input) {
 
 // Improvement plans (goals with dates) and recognitions, kept with
 // performance.manage and shown to the person; disciplinary records
-// (warnings and actions) need performance.sensitive and are never shown to
-// anyone without it, the person included. Nobody records about themselves.
-const KIND_PERM = { plan: 'performance.manage', recognition: 'performance.manage', disciplinary: 'performance.sensitive' };
+// (warnings and actions) need performance.sensitive, and management notes
+// are for shareholders only; neither is shown to anyone else, the person
+// included. Nobody records about themselves.
+const KIND_PERM = { plan: 'performance.manage', recognition: 'performance.manage', disciplinary: 'performance.sensitive', note: 'staff.view' };
+const PRIVATE_KINDS = ['disciplinary', 'note'];
+const mayKeep = (ctx, staff, kind) => mayDecideFor(ctx, staff, KIND_PERM[kind]) && (kind !== 'note' || ctx.level === 3);
 
 function recordView(db, r) {
   const by = db.get('Users', r.entered_by);
@@ -188,7 +191,7 @@ function records(ctx, { staff_id: staffId }) {
   const staff = staffId ? db.get('Staff', staffId) : me;
   if (!staff) return { items: [], kinds: [] };
   const own = me && me.id === staff.id;
-  const kinds = Object.keys(KIND_PERM).filter((k) => (own ? k !== 'disciplinary' : mayDecideFor(ctx, staff, KIND_PERM[k])));
+  const kinds = Object.keys(KIND_PERM).filter((k) => (own ? !PRIVATE_KINDS.includes(k) : mayKeep(ctx, staff, k)));
   const items = db.all('Staff_Records').filter((r) => r.staff_id === staff.id && kinds.includes(r.kind)).sort((a, b) => (a.date < b.date ? 1 : -1));
   return { items: items.map((r) => recordView(db, r)), kinds: own ? [] : kinds };
 }
@@ -201,7 +204,7 @@ function saveRecord(ctx, input) {
   const staff = db.get('Staff', current ? current.staff_id : input.staff_id);
   if (!staff) throw new AppError('NOT_FOUND');
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
-  if (!mayDecideFor(ctx, staff, KIND_PERM[kind])) throw new AppError('FORBIDDEN');
+  if (!mayKeep(ctx, staff, kind)) throw new AppError('FORBIDDEN');
   if (kind === 'plan' && !(input.goals || []).some((g) => g.goal)) throw fieldError('goals', 'val.required');
   if (kind === 'disciplinary' && !input.action) throw fieldError('action', 'val.required');
   const fields = {
@@ -214,7 +217,7 @@ function saveRecord(ctx, input) {
     return saved(current.id);
   }
   const row = db.insert('Staff_Records', { staff_id: staff.id, kind, ...fields, entered_by: ctx.user.id });
-  if (kind !== 'disciplinary') tell(ctx, staff.user_id, 'hr', kind === 'plan' ? 'msg.plan_added' : 'msg.recognition_added', { title: input.title }, '/reviews');
+  if (!PRIVATE_KINDS.includes(kind)) tell(ctx, staff.user_id, 'hr', kind === 'plan' ? 'msg.plan_added' : 'msg.recognition_added', { title: input.title }, '/reviews');
   return saved(row.id);
 }
 

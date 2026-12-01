@@ -59,5 +59,20 @@
   "lists.opens_on": "Opens on",
   "lists.closes_on": "Closes on",
   "lists.description": "Description",
-  "lists.requirements": "Requirements"
+  "lists.requirements": "Requirements",
+  "lists.assets": "Assets",
+  "lists.add_asset": "Add an asset",
+  "lists.assets_help": "The shop's equipment and who has it. Give each its own name, such as \"Tablet 2\".",
+  "lists.asset_category": "Category",
+  "lists.serial": "Serial number",
+  "lists.purchased_on": "Bought on",
+  "lists.value": "Value (Tk)",
+  "lists.condition": "Condition",
+  "lists.condition.new": "New",
+  "lists.condition.good": "Good",
+  "lists.condition.fair": "Fair",
+  "lists.condition.poor": "Poor",
+  "lists.condition.broken": "Broken",
+  "lists.holder": "Who has it",
+  "lists.note": "Note"
 }

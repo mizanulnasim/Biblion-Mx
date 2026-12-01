@@ -114,5 +114,8 @@
   "rec.closed": "Closed",
   "rec.action": "Action taken",
   "rec.by_date": "by {date}",
-  "rec.sensitive_help": "Only people allowed to see disciplinary records see this. The staff member doesn't see it here."
+  "rec.sensitive_help": "Only people allowed to see disciplinary records see this. The staff member doesn't see it here.",
+  "rec.kind.note": "Management note",
+  "rec.add.note": "Add a management note",
+  "rec.note_help": "Only shareholders see management notes. The staff member never sees them."
 }

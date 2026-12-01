@@ -292,6 +292,10 @@ function profileView(s, photoUrl) {
         ${d.current ? '' : chip(t('hr.earlier_version'), 'muted')} ${d.sensitive ? chip(t('docs.sensitive'), 'warn') : ''}</span>
         <span class="muted">${d.doc_date ? dateShort(d.doc_date) : dateShort(d.created_at)}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
     : emptyState(t('hr.no_documents'))}</section>
+    ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><ul class="moves">
+      ${s.assets.map((a) => html`<li><span><strong>${a.name}</strong>${a.serial ? ` · ${a.serial}` : ''}</span><span class="muted">${t('hr.holds')}</span></li>`)}
+      ${s.incidents.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t(r.kind === 'complaint' ? 'hrr.kind.complaint' : 'hrr.kind.incident')}</span></li>`)}
+      ${s.trainings.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t('hr.training')}</span></li>`)}</ul></section>` : ''}
     <div data-role="records"></div>`;
 }
 

@@ -668,14 +668,28 @@ export const TABLES = Object.freeze({
       'started_by', 'shared_by', 'shared_at', 'acked_at',
     ],
   },
-  // Improvement plans, recognitions and disciplinary records about a staff
-  // member. kind: plan, recognition, disciplinary. goals:j (plans) [{goal,
+  // Improvement plans, recognitions, disciplinary records and management
+  // notes about a staff member. kind: plan, recognition, disciplinary, note. goals:j (plans) [{goal,
   // by, done}]; action (disciplinary): verbal_warning, written_warning,
   // final_warning, suspension, other; status (plans): open, closed.
   Staff_Records: {
     group: 'hr',
     prefix: 'SRC',
     columns: ['staff_id', 'kind', 'date', 'title', 'details', 'goals:j', 'action', 'status', 'entered_by'],
+  },
+  // Incidents and customer complaints. kind: incident, complaint;
+  // staff_ids:j the people involved; severity: low, medium, high; status:
+  // open, closed.
+  Incidents: {
+    group: 'hr',
+    prefix: 'INC',
+    columns: ['date', 'kind', 'title', 'details', 'customer', 'staff_ids:j', 'severity', 'actions', 'status', 'entered_by'],
+  },
+  // Training sessions; attendee_ids:j the staff who attended.
+  Trainings: {
+    group: 'hr',
+    prefix: 'TRN',
+    columns: ['date', 'title', 'trainer', 'attendee_ids:j', 'note', 'entered_by'],
   },
   // People applying for a job. stage: new, screening, interview,
   // reference_check, selected, approved, onboarding, hired, rejected,

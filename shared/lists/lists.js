@@ -88,6 +88,24 @@ export const LISTS = Object.freeze({
       { name: 'Intern', name_bn: 'শিক্ষানবিশ' },
     ],
   },
+  // The shop's assets (rulebook 16.9), on the Assets & more page; who has
+  // each is shown on their staff record and in their clearance.
+  assets: {
+    table: 'Assets', prefix: 'AST', group: 'hr', page: 'assets', perm: 'staff.edit',
+    title: 'lists.assets', add: 'lists.add_asset', help: 'lists.assets_help',
+    fields: {
+      category: { kind: 'text', max: 60, label: 'lists.asset_category' },
+      serial: { kind: 'text', max: 60, label: 'lists.serial' },
+      purchased_on: { kind: 'date', label: 'lists.purchased_on' },
+      value: { kind: 'number', min: 0, max: 100000000, label: 'lists.value' },
+      condition: { kind: 'choice', choices: { new: 'lists.condition.new', good: 'lists.condition.good', fair: 'lists.condition.fair', poor: 'lists.condition.poor', broken: 'lists.condition.broken' }, label: 'lists.condition' },
+      holder_id: { kind: 'ref', ref: 'Staff', label: 'lists.holder' },
+      note: { kind: 'long', max: 1000, label: 'lists.note' },
+    },
+    columns: ['category', 'holder_id', 'condition'],
+    usedBy: [],
+    start: [],
+  },
   // Optional job openings, on the Recruitment page; an applicant may be for one.
   vacancies: {
     table: 'Vacancies', prefix: 'VAC', group: 'hr', page: 'recruitment', perm: 'recruitment.manage',
