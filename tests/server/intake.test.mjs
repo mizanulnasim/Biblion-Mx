@@ -250,3 +250,70 @@ test('an upload left unconfirmed for 30 days is set aside (its file in the bin) 
   assert.equal(s.call(s.manager, 'intake.get', { id }).data.status, 'needs_kind');
   assert.equal(Object.values(s.state.files).find((f) => f.name === 'forgotten.jpg').trashed, false);
 });
+
+// ---- Lists, bills and cards ---------------------------------------------------------
+
+const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+
+test('our order list becomes a sent requisition, titles not in the catalogue by name', () => {
+  const s = withSuppliers();
+  const { id } = { id: photo(s, 'order.jpg', 'Pathak\nRequisition\nSL Title Author Qty\n1 Padma Nadir Majhi Manik 5\n2 Lalsalu 3').record_id };
+  s.call(s.manager, 'intake.kind', { id, kind: 'order_list' });
+  const p = s.call(s.manager, 'intake.get', { id }).data.proposal;
+  assert.equal(p.publisher_id, s.ids.pathak);
+  assert.deepEqual(p.lines.map((l) => [l.name, l.qty, Boolean(l.book_id)]), [['Padma Nadir Majhi Manik', 5, true], ['Lalsalu', 3, false]]);
+  const reply = s.call(s.manager, 'intake.confirm', { id, date: today(), publisher_id: s.ids.pathak, titles: p.lines.map((l) => ({ book_id: l.book_id || null, title: l.name, qty: l.qty })) }).data;
+  const rqn = reply.data.records[0].id;
+  const req = s.call(s.manager, 'books.req.get', { id: rqn }).data;
+  assert.deepEqual([req.status, req.lines.map((l) => [l.title, l.qty])], ['sent', [['Padma Nadir Majhi', 5], ['Lalsalu', 3]]]);
+});
+
+test('a shopping list becomes a café order for any shop; names not in the list become supply items when approved', () => {
+  const s = withSuppliers();
+  s.call(s.owner, 'cafe.starter.add', { keys: [{ key: 'milk' }, { key: 'sugar' }] });
+  const id = photo(s, 'list.jpg', 'Shopping list\n1. Milk 10 L\n২. চিনি ২ কেজি\n3. Tissue box 3').record_id;
+  s.call(s.manager, 'intake.kind', { id, kind: 'shopping_list' });
+  const p = s.call(s.manager, 'intake.get', { id }).data.proposal;
+  assert.deepEqual(p.lines.map((l) => [l.name, l.qty, Boolean(l.item_id)]), [['Milk', 10, true], ['চিনি', 2, true], ['Tissue box', 3, false]]);
+  const reply = s.call(s.manager, 'intake.confirm', { id, date: today(), order: p.lines.map((l) => ({ item_id: l.item_id || null, name: l.name, qty: l.qty, unit: l.unit || null })) }).data;
+  const order = s.call(s.manager, 'cafe.order.get', { id: reply.data.records[0].id }).data;
+  assert.equal(order.vendor_id, '');
+  assert.deepEqual(order.lines.map((l) => [l.name, l.qty, Boolean(l.item_id)]), [['Milk', 10, true], ['Sugar', 2, true], ['Tissue box', 3, reply.data.status === 'approved']]);
+});
+
+test('our bill to a customer: book sales with the customer\'s discount', () => {
+  const s = withSuppliers();
+  const id = photo(s, 'bill.jpg', `Biblion\nBill To: Sunrise School\nDate ${today().split('-').reverse().join('/')}\nPadma Nadir Majhi 10 x 400 = 4000\nDiscount 800\nTotal 3200`).record_id;
+  s.call(s.manager, 'intake.kind', { id, kind: 'customer_bill' });
+  const p = s.call(s.manager, 'intake.get', { id }).data.proposal;
+  assert.deepEqual([p.bill_to, p.discount_pct, p.lines[0].qty, p.lines[0].amount], ['Sunrise School', 20, 10, 3200]);
+  s.call(s.manager, 'intake.confirm', { id, date: p.date, bill_to: p.bill_to, sales: [{ date: p.date, book_id: p.lines[0].book_id, qty: 10, amount: 3200, discount: 800 }] });
+  const day = s.call(s.manager, 'books.sales.day', { date: p.date }).data;
+  assert.deepEqual(day.items.map((m) => [m.title, m.qty, m.amount, m.discount]), [['Padma Nadir Majhi', 10, 3200, 800]]);
+});
+
+test('cards: a membership card makes the member (customer by mobile), a full loyalty card a free drink; the ledger line by line', () => {
+  const s = withSuppliers();
+  const card = photo(s, 'card.jpg', 'BIBLION MEMBERSHIP CARD\nCard No: 106\nName: Nadia Rahman\nMobile: 01711-222333').record_id;
+  s.call(s.manager, 'intake.kind', { id: card, kind: 'membership_card' });
+  const c = s.call(s.manager, 'intake.get', { id: card }).data.proposal.card;
+  assert.deepEqual([c.number, c.name, c.mobile, c.customer_id], [106, 'Nadia Rahman', '01711222333', '']);
+  const made = s.call(s.manager, 'intake.confirm', { id: card, date: today(), name: c.name, mobile: c.mobile, number: c.number }).data;
+  const customer = made.data.records.find((r) => r.type === 'cus').id;
+  assert.equal(s.call(s.manager, 'customers.get', { id: customer }).data.member.number, 106);
+  // The card's photo opens for those who see customers.
+  const fileId = s.call(s.manager, 'intake.get', { id: card }).data.file.id;
+  assert.equal(s.call(s.owner, 'files.get', { id: fileId }).data.name, 'card.jpg');
+  const loyal = photo(s, 'loyalty.jpg', 'Loyalty card\n01711222333\n10 stamps').record_id;
+  s.call(s.manager, 'intake.kind', { id: loyal, kind: 'loyalty_card' });
+  assert.equal(s.call(s.manager, 'intake.get', { id: loyal }).data.proposal.card.customer_id, customer);
+  s.call(s.manager, 'intake.confirm', { id: loyal, date: today(), customer_id: customer });
+  assert.equal(s.call(s.manager, 'customers.get', { id: customer }).data.loyalty.free, 1);
+  const ledger = photo(s, 'ledger.jpg', 'Members\n1 Arif Hossain 01811000001 107 21/11/2025\n2 Mitu Akter 01911000002 106\n3 Lima 01611000003').record_id;
+  s.call(s.manager, 'intake.kind', { id: ledger, kind: 'members_ledger' });
+  const rows = s.call(s.manager, 'intake.get', { id: ledger }).data.proposal.rows;
+  assert.deepEqual(rows.map((r) => [r.name, r.number]), [['Arif Hossain', 107], ['Mitu Akter', 106], ['Lima', null]]);
+  const done = s.call(s.manager, 'intake.confirm', { id: ledger, date: today(), members: rows.map(({ name, mobile, number, issued_on: on }) => ({ name, mobile, number, issued_on: on || null })) }).data;
+  // Card 106 is Nadia's already: that line is listed, the others kept.
+  assert.deepEqual([done.data.made, done.data.skipped.map((x) => [x.line, x.code])], [2, [[2, 'val.number_taken']]]);
+});

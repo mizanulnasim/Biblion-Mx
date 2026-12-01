@@ -27,6 +27,13 @@ export function mobileOf(text) {
   return /^01\d{9}$/.test(digits) ? digits : '';
 }
 
+// The customer with this mobile (11-digit form), made if new.
+export function customerFor(db, name, mobile, email) {
+  const found = db.all('Customers').find((c) => c.mobile === mobile && c.status === 'active');
+  if (found) return found.id;
+  return db.insert('Customers', { name, mobile, email: email || '', note: '', status: 'active' }).id;
+}
+
 const activeCard = (db, customerId) => db.all('Member_Cards').filter((c) => c.customer_id === customerId && c.status === 'active')
   .sort((a, b) => (a.expires_on < b.expires_on ? 1 : -1))[0] || null;
 
@@ -114,7 +121,7 @@ function nextNumber(db) {
   return db.all('Member_Cards').reduce((max, c) => Math.max(max, c.number || 0), 0) + 1;
 }
 
-function addCard(ctx, input) {
+export function addCard(ctx, input) {
   const { db } = ctx;
   const c = db.get('Customers', input.customer_id);
   if (!c) throw fieldError({ customer_id: { code: 'val.not_found', params: {} } });
@@ -152,7 +159,7 @@ function cancelCard(ctx, { id, reason }) {
 }
 
 // A full loyalty card: one free drink. A second the same day is asked about.
-function freeDrink(ctx, input) {
+export function freeDrink(ctx, input) {
   const { db } = ctx;
   const c = db.get('Customers', input.customer_id);
   if (!c) throw fieldError({ customer_id: { code: 'val.not_found', params: {} } });

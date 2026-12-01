@@ -104,6 +104,23 @@ function create(ctx, { vendor_id: vendorId, cover }) {
   return saved(row.id);
 }
 
+// A shopping list, uploaded: a café order for any shop with its lines
+// (an item, or a name kept for a new supply item), sent on like Submit.
+export function listOrder(ctx, lines, note) {
+  const { db } = ctx;
+  const kept = lines.filter((l) => l.qty > 0).map((l) => {
+    const item = l.item_id ? db.get('Cafe_Items', l.item_id) : null;
+    return item ? { item_id: item.id, name: item.name, unit: l.unit || item.unit, kind: item.kind, on_hand: onHand(db, item.id), suggested: null, qty: l.qty, reason: '', bought: 0 }
+      : { item_id: '', name: l.name.trim(), unit: l.unit || '', kind: 'supply', on_hand: 0, suggested: null, qty: l.qty, reason: '', bought: 0 };
+  });
+  if (!kept.length) throw fieldError({ lines: { code: 'val.no_lines', params: {} } });
+  const row = db.insert('Cafe_Orders', {
+    number: nextNumber(db.all('Cafe_Orders'), 'CO'), date: dhakaDate(db.now), vendor_id: '', cover: 'item', status: 'draft',
+    lines: kept, note: note || '', entry_ids: [], approved_by: '', approved_at: '', closed_reason: '', entered_by: ctx.user.id,
+  });
+  return submit(ctx, { id: row.id });
+}
+
 function openOrder(db, id, states) {
   const o = db.get('Cafe_Orders', id);
   if (!o) throw new AppError('NOT_FOUND');

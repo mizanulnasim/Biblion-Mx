@@ -9,7 +9,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES } from '../../shared/intake/kinds.js';
-import { extract, guessKind, readBkash, readShiftReport } from '../../shared/intake/extract.js';
+import { extract, findDate, guessKind, readBkash, readShiftReport } from '../../shared/intake/extract.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
@@ -17,7 +17,12 @@ import {
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
 import { storeFile } from './files.js';
-import { createDelivery, importItemList, importSales } from './books.js';
+import { createDelivery, importItemList, importSales, saveSales } from './books.js';
+import { sentRequisition } from './requisitions.js';
+import { listOrder } from './cafe-orders.js';
+import { addCard, customerFor, freeDrink, mobileOf } from './customers.js';
+import { readCard, readLedger, readListLines } from '../../shared/intake/lists.js';
+import { matchItem, similarItem } from '../../shared/cafe/match.js';
 import { isBookCategory, loyverseKind, readItemList, readReceipts } from '../../shared/intake/loyverse.js';
 import { dhakaDate } from './requisitions.js';
 import { createTask } from './tasks.js';
@@ -73,17 +78,25 @@ function matchBook(books, name) {
     || null;
 }
 
-// The optional Gemini reading, for receipts and bills only: when the free
-// reading left something unsure, for every one, or never (intake.ai).
-function readWithAi(db, file, found) {
+// What Gemini is asked, by what the document is.
+const AI_ASK = {
+  bill: 'Read this receipt or bill. Reply with JSON only: {"date":"YYYY-MM-DD","total":number,"bill_no":"","seller":""}. Use "" or null when not shown.',
+  card: 'Read this customer card (it may be handwritten, in English or Bangla). Reply with JSON only: {"number":number,"name":"","mobile":"","date":"YYYY-MM-DD"}. Use "" or null when not shown.',
+  ledger: 'Read this handwritten list of members (English or Bangla). Reply with JSON only: {"rows":[{"name":"","mobile":"","number":number,"date":"YYYY-MM-DD"}]}, one row for each line. Use "" or null when not shown.',
+};
+
+// The optional Gemini reading: for receipts and bills, and handwriting on
+// customers' cards and the ledger; when the free reading left something
+// unsure, for every one, or never (intake.ai).
+function readWithAi(db, file, unsure, ask = 'bill') {
   const key = getProp('GEMINI_KEY');
   const mode = setting(db, 'intake.ai');
-  if (!key || mode === 'never' || (mode === 'hard' && !found.unsure.length)) return null;
+  if (!key || mode === 'never' || (mode === 'hard' && !unsure)) return null;
   const body = {
     contents: [{
       parts: [
         { inline_data: { mime_type: file.mime, data: bytesToBase64(fileBytes(file.drive_id)) } },
-        { text: 'Read this receipt or bill. Reply with JSON only: {"date":"YYYY-MM-DD","total":number,"bill_no":"","seller":""}. Use "" or null when not shown.' },
+        { text: AI_ASK[ask] },
       ],
     }],
     generationConfig: { response_mime_type: 'application/json' },
@@ -209,8 +222,71 @@ function prepareItems(db, doc, columns) {
   return { target: 'loyverse_items', header: read.header, col: read.col, missing: read.missing, lines, unsure: read.missing.length ? ['columns'] : [] };
 }
 
+// The customer already kept with this mobile, if any.
+const customerOf = (db, mobile) => (mobile ? db.all('Customers').find((c) => c.mobile === mobile && c.status === 'active') : null);
+
+// Lists, bills and cards: what the free reading (or Gemini, for
+// handwriting) found, line by line, to check.
+function prepareList(db, doc, def) {
+  const books = db.all('Books').filter((b) => b.status === 'active');
+  const date = findDate(doc.text) || dhakaDate(db.now);
+  if (def.target === 'book_sale') {
+    const found = extract(doc.text, 'book_delivery', []);
+    const gross = found.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const pct = found.discount && gross ? round((found.discount / gross) * 100) : 0;
+    const to = /(?:bill to|customer|to|নাম)\s*[:：-]\s*([^\n]{2,60})/i.exec(doc.text);
+    const lines = found.items.map((i) => {
+      const book = matchBook(books, i.name);
+      return { name: i.name, book_id: book ? book.id : '', qty: i.qty, price: i.price, amount: round(i.price * i.qty * (1 - pct / 100)) };
+    });
+    return { target: def.target, date, bill_to: to ? to[1].trim() : '', discount_pct: pct, lines, unsure: lines.some((l) => !l.book_id) ? ['new_titles'] : [] };
+  }
+  if (def.target === 'requisition') {
+    const publishers = db.all('Suppliers').filter((x) => x.status === 'active' && x.kind === 'publisher');
+    const publisher = extract(doc.text, 'book_delivery', publishers).party_id || '';
+    const own = publisher ? books.filter((b) => b.publisher_id === publisher) : books;
+    const lines = readListLines(doc.text).map((l) => {
+      const book = matchBook(own, l.name) || matchBook(books, l.name);
+      return { name: l.name, book_id: book ? book.id : '', qty: l.qty };
+    });
+    return { target: def.target, date, publisher_id: publisher, lines, unsure: publisher ? [] : ['party'] };
+  }
+  if (def.target === 'cafe_order') {
+    const items = db.all('Cafe_Items').filter((i) => i.status === 'active');
+    const lines = readListLines(doc.text).map((l) => {
+      const item = matchItem(items, l.name) || similarItem(items, l.name);
+      return { name: l.name, item_id: item ? item.id : '', qty: l.qty, unit: l.unit };
+    });
+    return { target: def.target, lines, unsure: [] };
+  }
+  const file = db.get('Files', doc.file_id);
+  if (def.target === 'members') {
+    let rows = readLedger(doc.text);
+    const ai = readWithAi(db, file, rows.length === 0, 'ledger');
+    if (ai && Array.isArray(ai.rows) && ai.rows.length) rows = ai.rows.map((r) => ({ name: r.name || '', mobile: mobileOf(r.mobile), number: Number(r.number) || null, issued_on: r.date || '' }));
+    return {
+      target: def.target, ai: Boolean(ai), unsure: [],
+      rows: rows.map((r) => ({ ...r, customer_id: (customerOf(db, r.mobile) || {}).id || '' })),
+    };
+  }
+  let card = readCard(doc.text);
+  const ai = readWithAi(db, file, !card.mobile || (def.target === 'member_card' && !card.number), 'card');
+  if (ai) card = { number: card.number || Number(ai.number) || null, name: card.name || ai.name || '', mobile: card.mobile || mobileOf(ai.mobile), date: card.date || ai.date || '' };
+  const known = customerOf(db, card.mobile);
+  return {
+    target: def.target, ai: Boolean(ai), card: { ...card, date: card.date || dhakaDate(db.now), customer_id: known ? known.id : '', known_name: known ? known.name : '' },
+    unsure: [!card.mobile && 'mobile', def.target === 'member_card' && !card.number && 'number'].filter(Boolean),
+  };
+}
+
+const LIST_TARGETS = new Set(['book_sale', 'requisition', 'cafe_order', 'member_card', 'free_drink', 'members']);
+
 function prepare(db, doc, kind, columns = {}) {
   const def = INTAKE_KINDS[kind];
+  if (LIST_TARGETS.has(def.target)) {
+    const proposal = prepareList(db, doc, def);
+    return { aiUsed: Boolean(proposal.ai), proposal };
+  }
   if (def.target === 'loyverse_sales') return { aiUsed: false, proposal: prepareReceipts(db, doc, columns) };
   if (def.target === 'loyverse_items') return { aiUsed: false, proposal: prepareItems(db, doc, columns) };
   const supplierKind = kind === 'book_delivery' ? 'publisher' : kind === 'vendor_bill' ? 'vendor' : null;
@@ -218,7 +294,7 @@ function prepare(db, doc, kind, columns = {}) {
   const found = { ...extract(doc.text, kind, suppliers), text: doc.text };
   let aiUsed = false;
   if (def.ai) {
-    const ai = readWithAi(db, db.get('Files', doc.file_id), found);
+    const ai = readWithAi(db, db.get('Files', doc.file_id), found.unsure.length > 0);
     if (ai) {
       aiUsed = true;
       if (ai.date && !found.date) found.date = ai.date;
@@ -340,6 +416,7 @@ function confirm(ctx, input) {
     fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });
   }
+  if (LIST_TARGETS.has(def.target)) return confirmList(ctx, doc, def, input);
   if (def.target === 'loyverse_sales') {
     if (!ctx.can('books.sell')) throw new AppError('FORBIDDEN');
     // Amounts follow the sign of the copies (refunds outweighing sales).
@@ -358,6 +435,71 @@ function confirm(ctx, input) {
     return saved(doc.id, done);
   }
   return fileDoc(ctx, doc, def, input);
+}
+
+// ---- Lists, bills and cards --------------------------------------------------------
+
+const PERM = { book_sale: 'books.sell', requisition: 'books.requisition', cafe_order: 'cafe.order', member_card: 'customers.manage', free_drink: 'customers.manage', members: 'customers.manage' };
+
+// The customer a card is for: one already kept, or made from its name and mobile.
+function cardCustomer(db, input) {
+  if (input.customer_id) {
+    if (!db.get('Customers', input.customer_id)) throw fieldError({ customer_id: { code: 'val.not_found', params: {} } });
+    return input.customer_id;
+  }
+  const mobile = mobileOf(input.mobile);
+  if (!mobile) throw fieldError({ mobile: { code: 'val.mobile', params: {} } });
+  if (!input.name) throw required('name');
+  return customerFor(db, input.name.trim(), mobile, '');
+}
+
+function confirmList(ctx, doc, def, input) {
+  const { db } = ctx;
+  if (!ctx.can(PERM[def.target])) throw new AppError('FORBIDDEN');
+  let records = [];
+  let extra = {};
+  if (def.target === 'book_sale') {
+    const lines = (input.sales || []).filter((l) => l.qty > 0).map((l) => ({ book_id: l.book_id, qty: l.qty, amount: l.amount, discount: l.discount, alias: l.alias }));
+    const reply = saveSales(ctx, { date: input.date, lines, reason: input.reason, bill_to: input.bill_to });
+    records = [{ type: 'sales', id: reply.record_id }];
+    extra = reply.data;
+  } else if (def.target === 'requisition') {
+    const lines = (input.titles || []).map((l) => ({ book_id: l.book_id, title: l.title, qty: l.qty }));
+    const r = sentRequisition(ctx, { publisher_id: input.publisher_id, date: input.date, lines, note: input.note });
+    records = [{ type: 'rqn', id: r.id }];
+  } else if (def.target === 'cafe_order') {
+    const reply = listOrder(ctx, (input.order || []).map((l) => ({ item_id: l.item_id, name: l.name, qty: l.qty, unit: l.unit })), input.note);
+    records = [{ type: 'cor', id: reply.record_id }];
+    extra = reply.data;
+  } else if (def.target === 'member_card') {
+    const customerId = cardCustomer(db, input);
+    const reply = addCard(ctx, { customer_id: customerId, number: input.number, issued_on: input.date, file_id: doc.file_id });
+    records = [{ type: 'cus', id: customerId }, { type: 'mcd', id: reply.record_id }];
+  } else if (def.target === 'free_drink') {
+    const customerId = cardCustomer(db, input);
+    const reply = freeDrink(ctx, { customer_id: customerId, date: input.date, file_id: doc.file_id, confirm_same_day: input.confirm_same_day });
+    records = [{ type: 'cus', id: customerId }, { type: 'fdr', id: reply.record_id }];
+  } else {
+    // The ledger, a member at a time: a line that can't be taken is listed
+    // with why, and the others are kept.
+    const skipped = [];
+    let made = 0;
+    for (const [i, r] of (input.members || []).entries()) {
+      try {
+        const customerId = cardCustomer(db, r);
+        if (r.number) addCard(ctx, { customer_id: customerId, number: r.number, issued_on: r.issued_on, file_id: doc.file_id });
+        made++;
+      } catch (err) {
+        if (!(err instanceof AppError) || !err.fields) throw err;
+        const [field, why] = Object.entries(err.fields)[0];
+        skipped.push({ line: i + 1, name: r.name, field, code: why.code, params: why.params });
+      }
+    }
+    extra = { made, skipped };
+  }
+  fileOn(ctx, doc, records, 'confirmed', null);
+  db.update('Intake_Docs', db.get('Intake_Docs', doc.id), { result: { records, list: extra } });
+  return saved(doc.id, { records, ...extra });
 }
 
 // ---- Papers for the library ----------------------------------------------------------

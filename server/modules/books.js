@@ -577,7 +577,7 @@ function lateReason(db, book, date) {
 // Whether a day's book sales came from a Loyverse upload.
 const uploadedDay = (db, date) => db.all('Stock_Movements').some((m) => m.kind === 'sale' && m.ref_type === 'loyverse' && m.date === date && (m.status === 'active' || m.status === 'waiting'));
 
-function saveSales(ctx, input) {
+export function saveSales(ctx, input) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
   // A day already uploaded from Loyverse: typing more needs a reason, and the lines are flagged.
@@ -599,7 +599,11 @@ function saveSales(ctx, input) {
     const printed = outPrice(byPrice, db.get('Books', l.book_id), l.printed_price);
     const reason = afterUpload ? 'after_upload' : lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
-    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status, printed_price: printed });
+    move(ctx, {
+      date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status, printed_price: printed,
+      // Our own bill to a customer: who it was to.
+      reason: input.bill_to ? `Bill to ${input.bill_to}` : '',
+    });
   }
   // Titles sold with fewer copies in stock than that: offered as opening stock.
   const stock = onHandMap(db);

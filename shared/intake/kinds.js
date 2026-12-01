@@ -11,8 +11,13 @@
 //            member's leave), applicant, supplier, account, or nothing
 //   sensitive file: opened only by those who may see staff papers (or
 //            the applicant's), and each opening is logged
-//   ai       the optional Gemini reading may be used (receipts and bills
-//            only; never staff or customer papers)
+//   ai       the optional Gemini reading may be used: true for receipts
+//            and bills; 'card' and 'ledger' for handwriting on customers'
+//            cards and the members ledger (rulebook M84); never staff papers
+//   book_sale: our own bill to a customer as book sales; requisition: our
+//            order list as a sent requisition; cafe_order: a shopping list
+//            as a café order for any shop; member_card, free_drink,
+//            members: a membership card, a full loyalty card, the ledger
 
 export const INTAKE_KINDS = Object.freeze({
   expense: { group: 'money', label: 'intake.kind.expense', target: 'money', kinds: ['expense'], ai: true },
@@ -28,6 +33,12 @@ export const INTAKE_KINDS = Object.freeze({
   book_delivery: { group: 'shop', label: 'intake.kind.book_delivery', target: 'delivery', kinds: [], ai: false },
   loyverse_receipts: { group: 'shop', label: 'intake.kind.loyverse_receipts', target: 'loyverse_sales', kinds: [], ai: false },
   loyverse_items: { group: 'shop', label: 'intake.kind.loyverse_items', target: 'loyverse_items', kinds: [], ai: false },
+  customer_bill: { group: 'shop', label: 'intake.kind.customer_bill', target: 'book_sale', kinds: [], ai: false },
+  order_list: { group: 'shop', label: 'intake.kind.order_list', target: 'requisition', kinds: [], ai: false },
+  shopping_list: { group: 'shop', label: 'intake.kind.shopping_list', target: 'cafe_order', kinds: [], ai: false },
+  membership_card: { group: 'customers', label: 'intake.kind.membership_card', target: 'member_card', kinds: [], ai: 'card' },
+  loyalty_card: { group: 'customers', label: 'intake.kind.loyalty_card', target: 'free_drink', kinds: [], ai: 'card' },
+  members_ledger: { group: 'customers', label: 'intake.kind.members_ledger', target: 'members', kinds: [], ai: 'ledger' },
   staff_doc: { group: 'staff', label: 'intake.kind.staff_doc', target: 'file', link: 'staff', kinds: [], ai: false },
   leave_paper: { group: 'staff', label: 'intake.kind.leave_paper', target: 'file', link: 'leave', sensitive: true, kinds: [], ai: false },
   resignation: { group: 'staff', label: 'intake.kind.resignation', target: 'file', link: 'staff', kinds: [], ai: false },
@@ -35,7 +46,9 @@ export const INTAKE_KINDS = Object.freeze({
   other: { group: 'other', label: 'intake.kind.other', target: 'file', kinds: [], ai: false },
 });
 
-export const INTAKE_GROUPS = Object.freeze({ money: 'intake.group.money', shop: 'intake.group.shop', staff: 'intake.group.staff', other: 'intake.group.other' });
+export const INTAKE_GROUPS = Object.freeze({
+  money: 'intake.group.money', shop: 'intake.group.shop', customers: 'intake.group.customers', staff: 'intake.group.staff', other: 'intake.group.other',
+});
 
 export const UPLOAD_TYPES = Object.freeze(['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/csv', 'text/plain']);
 

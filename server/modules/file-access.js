@@ -22,6 +22,7 @@ const BY_PREFIX = {
   SEV: (ctx) => ctx.can('events.manage') || ctx.can('customers.view'),
   MCD: (ctx) => ctx.can('customers.view'),
   FDR: (ctx) => ctx.can('customers.view'),
+  CUS: (ctx) => ctx.can('customers.view'),
   // Papers in the library: a staff member's (sensitive ones only for those
   // who see identity papers; the person's own too), their leave's, an
   // applicant's, a supplier's or an account's.
@@ -33,7 +34,7 @@ const BY_PREFIX = {
 };
 const TABLE = {
   TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events',
-  MCD: 'Member_Cards', FDR: 'Free_Drinks', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
+  MCD: 'Member_Cards', FDR: 'Free_Drinks', CUS: 'Customers', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
 };
 
 function mayOpen(ctx, file) {

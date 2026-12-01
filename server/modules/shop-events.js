@@ -23,7 +23,7 @@ import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { record } from './money.js';
-import { mobileOf } from './customers.js';
+import { customerFor, mobileOf } from './customers.js';
 import { createTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
@@ -178,13 +178,6 @@ function setPhoto(ctx, input) {
 }
 
 // ---- Registrations ------------------------------------------------------------------
-
-// The customer for a registration: by mobile, made if new.
-function customerFor(db, name, mobile, email) {
-  const found = db.all('Customers').find((c) => c.mobile === mobile && c.status === 'active');
-  if (found) return found.id;
-  return db.insert('Customers', { name, mobile, email: email || '', note: '', status: 'active' }).id;
-}
 
 // A short random reference for the customer (no 0/O or 1/I to mix up).
 function refCode() {

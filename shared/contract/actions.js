@@ -622,6 +622,14 @@ export const ACTIONS = Object.freeze({
       // negative qty, the amounts as they are), or its item list's book lines.
       sales: { type: 'list', max: 3000, of: { date: { type: 'date', required: true }, book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: -10000, max: 10000 }, amount: { type: 'money', zero: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 } } },
       items: { type: 'list', max: 3000, of: { book_id: { type: 'id' }, item: { type: 'text', required: true, max: 200 }, sku: { type: 'text', max: 60 }, price: { type: 'money', zero: true, required: true } } },
+      // … or our bill to a customer (sales, bill_to), our order list
+      // (titles), a shopping list (order), a card (customer_id, or name and
+      // mobile; its number), or the members ledger (members).
+      bill_to: { type: 'text', max: 120 },
+      titles: { type: 'list', max: 500, of: { book_id: { type: 'id' }, title: { type: 'text', max: 200 }, qty: { type: 'int', required: true, min: 1, max: 10000 } } },
+      order: { type: 'list', max: 300, of: { item_id: { type: 'id' }, name: { type: 'text', required: true, max: 120 }, qty: { type: 'number', required: true, min: 0.01, max: 100000 }, unit: { type: 'text', max: 20 } } },
+      customer_id: { type: 'id' }, name: { type: 'text', max: 80 }, mobile: { type: 'text', max: 20 }, number: { type: 'int', min: 1, max: 999999 }, confirm_same_day: { type: 'bool' },
+      members: { type: 'list', max: 1000, of: { customer_id: { type: 'id' }, name: { type: 'text', max: 80 }, mobile: { type: 'text', max: 20 }, number: { type: 'int', min: 1, max: 999999 }, issued_on: { type: 'date' } } },
     },
   },
   'intake.file_choices': { perm: 'intake.upload' },

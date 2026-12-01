@@ -20,6 +20,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
 import { fileForm } from './upload-file.js';
 import { loyverseForm, loyverseResult } from './upload-loyverse.js';
+import { linesForm, listResult } from './upload-lines.js';
 import { approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
@@ -30,6 +31,7 @@ const UNSURE = {
   date: 'intake.unsure.date', amount: 'intake.unsure.amount', party: 'intake.unsure.party', ref: 'intake.unsure.ref',
   lines: 'intake.unsure.lines', new_titles: 'intake.unsure.new_titles',
   net_sales: 'intake.unsure.net_sales', cash: 'intake.unsure.cash', actual_cash: 'intake.unsure.actual_cash', columns: 'intake.unsure.columns',
+  mobile: 'intake.unsure.mobile', number: 'intake.unsure.number',
 };
 const PAID = { now: 'intake.paid_now', later: 'intake.paid_later' };
 const MONEY_FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'ref', 'note'];
@@ -68,8 +70,11 @@ function unsureView(proposal) {
 // What each record a document was filed on is, after Confirm.
 const MADE = {
   money: 'intake.made_money', delivery: 'intake.made_delivery', stf: 'intake.made_staff', lev: 'intake.made_leave', apl: 'intake.made_applicant',
-  sup: 'intake.made_supplier', mac: 'intake.made_account', tsk: 'intake.made_task',
+  sup: 'intake.made_supplier', mac: 'intake.made_account', tsk: 'intake.made_task', sales: 'intake.made_sales', rqn: 'intake.made_requisition',
+  cor: 'intake.made_cafe_order', cus: 'intake.made_customer', mcd: 'intake.made_card', fdr: 'intake.made_free_drink',
 };
+// Where each made record opens.
+const OPEN_AT = { rqn: (id) => `#/books/req?id=${id}`, cor: (id) => `#/cafe/order?id=${id}`, cus: (id) => `#/customer?id=${id}` };
 
 function resultView(doc) {
   const records = (doc.result && doc.result.records) || [];
@@ -80,8 +85,9 @@ function resultView(doc) {
     ${gone ? html`<p>${t('intake.discarded_because', { reason: doc.discard_reason })}</p><p class="help">${t('intake.bring_back_help')}</p>` : ''}
     ${records.length ? html`<ul class="moves">${records.map((r) => html`<li><span>${t(MADE[r.type])} <code>${r.id}</code></span>
       ${r.type === 'money' ? html`<button type="button" class="btn btn-small" data-act="open-entry" data-id="${r.id}">${t('shift.open')}</button>` : ''}
-      ${r.type === 'delivery' ? html`<a class="btn btn-small" href="#/books/deliveries">${t('nav.deliveries')}</a>` : ''}</li>`)}</ul>` : ''}
-    ${doc.result ? loyverseResult(doc.result) : ''}
+      ${r.type === 'delivery' ? html`<a class="btn btn-small" href="#/books/deliveries">${t('nav.deliveries')}</a>` : ''}
+      ${OPEN_AT[r.type] ? html`<a class="btn btn-small" href="${OPEN_AT[r.type](r.id)}">${t('intake.open')}</a>` : ''}</li>`)}</ul>` : ''}
+    ${doc.result ? html`${loyverseResult(doc.result)}${listResult(doc.result)}` : ''}
     ${next ? html`<p class="notice">${can(next.perm) ? html`<a href="#${next.to}">${t(next.text)}</a>` : html`${t(next.text)} ${t('intake.next.not_yours')}`}</p>` : ''}
     ${doc.status === 'confirmed' && !records.length && !(doc.result || {}).sales && !(doc.result || {}).items ? html`<p>${t('intake.kept_only')}</p>` : ''}
     <div class="form-actions">${gone ? html`<button type="button" class="btn" data-act="bring-back">${t('intake.bring_back')}</button>` : ''}
@@ -321,6 +327,8 @@ export const uploadDocPage = {
           }),
         };
         deliveryForm(slot);
+      } else if (['book_sale', 'requisition', 'cafe_order', 'member_card', 'free_drink', 'members'].includes(target)) {
+        linesForm(slot, doc, books, load);
       } else if (target === 'loyverse_sales' || target === 'loyverse_items') {
         loyverseForm(slot, doc, books, load);
       } else if (target === 'shift') {

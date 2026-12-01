@@ -190,6 +190,25 @@ function saveDraft(ctx, input) {
   return saved(row.id);
 }
 
+// Our own order list, uploaded (rulebook 14.4): a requisition already
+// sent, a line for each title (one not in the catalogue by its name),
+// matched title by title when the books come.
+export function sentRequisition(ctx, { publisher_id: publisherId, date, lines, note }) {
+  const { db } = ctx;
+  const publisher = db.get('Suppliers', publisherId);
+  if (!publisher || publisher.kind !== 'publisher') throw fieldError({ publisher_id: { code: 'val.not_found', params: {} } });
+  const kept = [];
+  for (const l of lines.filter((x) => x.qty > 0)) {
+    const book = l.book_id ? db.get('Books', l.book_id) : null;
+    kept.push({ key: nextKey([{ key: 'L0' }, ...kept]), book_id: book ? book.id : '', title: book ? book.title : l.title, qty: l.qty, received: 0, cancelled: 0, special_order_ids: [] });
+  }
+  if (!kept.length) throw fieldError({ lines: { code: 'val.no_lines', params: {} } });
+  return db.insert('Requisitions', {
+    number: nextNumber(db.all('Requisitions'), 'RQ'), publisher_id: publisherId, date, status: 'sent', lines: kept, sales_from: '', sales_to: '',
+    note: note || '', sent_at: db.nowIso, sent_by: ctx.user.id, closed_reason: '', closed_by: '', entered_by: ctx.user.id,
+  });
+}
+
 function send(ctx, { id }) {
   const { db } = ctx;
   const r = db.get('Requisitions', id);
