@@ -627,3 +627,5 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 /* A short list of choices in a dialog, one under the other. */
 .choice-list { display: grid; gap: var(--space-2); }
 .choice-list .btn { width: 100%; justify-content: center; }
+.hand-to { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hand-to select, .hand-to input { min-width: 0; flex: 1 1 10rem; }

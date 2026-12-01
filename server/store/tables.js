@@ -580,7 +580,7 @@ export const TABLES = Object.freeze({
   // priority: low, normal, high, urgent. checklist:j [{id, label, type: check,
   // number, text or photo, required, min, max, unit}]; evidence:j {before,
   // after, note}: photos or a note the person must give. Status: active,
-  // paused, ended.
+  // paused, ended, held (kept for the next person in its position).
   Task_Templates: {
     group: 'hr',
     prefix: 'TTP',
@@ -593,7 +593,8 @@ export const TABLES = Object.freeze({
   // or a role (whoever of it does the task becomes its staff_id). Status:
   // open, to_check (done, waiting for the check by someone more senior),
   // done, not_done (with the person's reason), skipped (cancelled, or the
-  // person was on leave). comments:j [{by, name, at, text}]. moved_from:
+  // person was on leave), held (someone left; kept for the next person who
+  // joins in its position). comments:j [{by, name, at, text}]. moved_from:
   // the date it was due before approved leave moved it; move_flag no_day:
   // there was no earlier working day to move it to. record_id: the record a
   // linked task was done with; override_reason: a manager let it be done

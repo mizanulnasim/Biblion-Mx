@@ -1253,7 +1253,7 @@ export const ACTIONS = Object.freeze({
     write: true, area: 'hr',
     schema: {
       staff_id: { type: 'id' },
-      kind: { type: 'enum', required: true, values: ['resignation', 'termination'] },
+      kind: { type: 'enum', required: true, values: ['resignation', 'termination', 'end_of_contract', 'retirement', 'other'] },
       notice_date: { type: 'date' },
       last_day: { type: 'date', required: true },
       reason: { type: 'text', required: true, max: 500 },
@@ -1261,7 +1261,20 @@ export const ACTIONS = Object.freeze({
   },
   'separation.accept': { write: true, perm: 'separation.manage', area: 'hr', schema: { id: { type: 'id', required: true }, last_day: { type: 'date' } } },
   'separation.withdraw': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
-  'separation.handover': { write: true, perm: 'separation.manage', area: 'hr', schema: { id: { type: 'id', required: true }, to_staff_id: { type: 'id', required: true } } },
+  'separation.handover': {
+    write: true, perm: 'separation.manage', area: 'hr',
+    schema: {
+      id: { type: 'id', required: true },
+      items: {
+        type: 'list', required: true, max: 200,
+        of: {
+          kind: { type: 'enum', required: true, values: ['task', 'template'] }, ref: { type: 'id', required: true },
+          to: { type: 'enum', required: true, values: ['person', 'role', 'team', 'hold', 'cancel'] },
+          staff_id: { type: 'id' }, role: { type: 'enum', values: ['manager', 'staff'] }, team_id: { type: 'id' }, reason: { type: 'text', max: 200 },
+        },
+      },
+    },
+  },
   'separation.settlement': { perm: 'payroll.view', schema: { id: { type: 'id', required: true }, leave_days: LEAVE_DAYS } },
   'separation.confirm': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, leave_days: LEAVE_DAYS } },
   'separation.reopen': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },

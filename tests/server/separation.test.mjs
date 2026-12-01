@@ -33,11 +33,17 @@ test('a resignation: asked, accepted, tasks handed over, settled, completed', ()
   assert.equal(s.call(s.staff, 'separation.submit', { kind: 'termination', staff_id: s.ids.rafi, last_day: last, reason: 'x' }).data.error.code, 'FORBIDDEN');
   const id = asked.record_id;
   assert.equal(s.call(s.manager, 'separation.accept', { id }).data.status, 'saved');
-  // Tasks go to Rafi.
+  // Each task is placed: one to Rafi, one held for the next café assistant, one cancelled.
   s.call(s.manager, 'tasks.create', { title: 'Order cups', staff_id: s.ids.sumi, due_date: today() });
+  s.call(s.manager, 'tasks.create', { title: 'Count napkins', staff_id: s.ids.sumi, due_date: today() });
   s.call(s.manager, 'tasks.template.save', { title: 'Wipe tables', staff_id: s.ids.sumi, repeat: 'daily', start_date: today(), status: 'active' });
-  // The one-off task and the repeating task (none is made after the last day).
-  assert.equal(s.call(s.manager, 'separation.handover', { id, to_staff_id: s.ids.rafi }).data.data.moved, 2);
+  const hand = s.call(s.manager, 'separation.list').data.items.find((x) => x.id === id).handover;
+  assert.equal(hand.length, 3);
+  const item = (title) => hand.find((x) => x.title === title);
+  const ref = (x) => ({ kind: x.kind, ref: x.id });
+  assert.equal(s.call(s.manager, 'separation.handover', { id, items: [{ ...ref(item('Order cups')), to: 'cancel' }] }).data.error.fields['items.0.reason'].code, 'val.required');
+  const placed = s.call(s.manager, 'separation.handover', { id, items: [{ ...ref(item('Order cups')), to: 'person', staff_id: s.ids.rafi }, { ...ref(item('Wipe tables')), to: 'hold' }] }).data;
+  assert.equal(placed.data.left, 1);
   // Settlement: payslips must be issued first.
   const draft = s.call(s.owner, 'separation.settlement', { id }).data.figures;
   assert.ok(draft.missing_payslips.length >= 1);
@@ -50,8 +56,17 @@ test('a resignation: asked, accepted, tasks handed over, settled, completed', ()
   const account = s.call(s.owner, 'payroll.month', { month: last.slice(0, 7) }).data.rows.find((r) => r.staff.name === 'Sumi').account;
   assert.equal(account.settlement, 800 - 8000);
   assert.equal(account.owed, figures.owed - 7200);
+  // Not archived until every task has gone somewhere.
+  assert.equal(s.call(s.manager, 'separation.complete', { id }).data.error.fields.handover.params.count, 1);
+  s.call(s.manager, 'separation.handover', { id, items: [{ ...ref(item('Count napkins')), to: 'cancel', reason: 'Not needed any more' }] });
   assert.equal(s.call(s.manager, 'separation.complete', { id }).data.status, 'saved');
   assert.equal(s.call(s.staff, 'meta.get').error.code, 'AUTH_REQUIRED');
+  // The next café assistant gets the held repeating task once their record is activated.
+  const nila = s.call(s.owner, 'staff.save', { reason: 'New café assistant', name: 'Nila', position: 'Café assistant', status: 'draft', days_off: [] }).data.record_id;
+  assert.ok(!s.call(s.manager, 'tasks.templates', {}).data.items.some((x) => x.title === 'Wipe tables' && x.staff_id === nila));
+  s.call(s.owner, 'staff.activate', { id: nila, reason: 'Details come later' });
+  const wipe = s.call(s.manager, 'tasks.templates', {}).data.items.find((x) => x.title === 'Wipe tables');
+  assert.deepEqual([wipe.staff_id, wipe.status], [nila, 'active']);
   const sumi = s.call(s.owner, 'staff.list', { status: 'left' }).data.items.find((x) => x.name === 'Sumi');
   assert.equal(sumi.left_on, last);
 });
@@ -67,6 +82,19 @@ test('a manager\'s leaving is for a shareholder; the last day pays only the days
   assert.equal(row.slip.base, Math.round((20000 * 10) / 30));
   assert.equal(s.call(s.owner, 'separation.settlement', { id: asked.record_id }).data.figures.notice_short, 0);
   assert.ok(daysIn(last) >= 28);
+});
+
+test('tasks a repeating task made ahead are dropped after the last day; more kinds of leaving', () => {
+  const s = team();
+  s.call(s.manager, 'tasks.template.save', { title: 'Wipe tables', staff_id: s.ids.sumi, repeat: 'daily', start_date: today(), status: 'active' });
+  s.server.job();
+  const tomorrow = () => s.call(s.owner, 'tasks.list', { staff_id: s.ids.sumi, date: plus(today(), 1) }).data.items.filter((x) => x.status === 'open' && x.due_date === plus(today(), 1));
+  assert.equal(tomorrow().length, 1);
+  const ended = s.call(s.owner, 'separation.submit', { staff_id: s.ids.sumi, kind: 'end_of_contract', last_day: today(), reason: 'Contract ends' }).data;
+  assert.equal(ended.status, 'saved', JSON.stringify(ended.error));
+  assert.equal(tomorrow().length, 0);
+  // Notice not served is cut for resignations only.
+  assert.equal(s.call(s.owner, 'separation.settlement', { id: ended.record_id }).data.figures.notice_short, 0);
 });
 
 test('a withdrawn resignation clears the last day', () => {

@@ -24,7 +24,10 @@ const STATUS = {
   completed: ['leaving.status.completed', 'muted'],
   withdrawn: ['leaving.status.withdrawn', 'muted'],
 };
-const KIND = { resignation: 'leaving.kind.resignation', termination: 'leaving.kind.termination' };
+const KIND = {
+  resignation: 'leaving.kind.resignation', termination: 'leaving.kind.termination', end_of_contract: 'leaving.kind.end_of_contract',
+  retirement: 'leaving.kind.retirement', other: 'leaving.kind.other',
+};
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
 const statusChip = (s) => chip(t(STATUS[s][0]), STATUS[s][1]);
 const payLink = (fields) => `#/money/new?${new URLSearchParams(fields).toString()}`;
@@ -101,6 +104,25 @@ export const leavingPage = {
   },
 };
 
+// Each open task and repeating task of the person, with where it goes: a
+// person, a role, a team, held for the next person in their position, or
+// cancelled with a reason. They can't be archived until all have gone.
+function handoverView(d, staff, teams) {
+  const choices = html`<option value="">${t('leaving.hand_choose')}</option>
+    <optgroup label="${t('leaving.hand_people')}">${staff.filter((s) => s.id !== d.staff.id).map((s) => html`<option value="person:${s.id}">${s.name}</option>`)}</optgroup>
+    <optgroup label="${t('leaving.hand_roles')}"><option value="role:staff">${t('leaving.hand_role_staff')}</option><option value="role:manager">${t('leaving.hand_role_manager')}</option></optgroup>
+    ${teams.length ? html`<optgroup label="${t('leaving.hand_teams')}">${teams.map((x) => html`<option value="team:${x.id}">${x.name}</option>`)}</optgroup>` : ''}
+    ${d.staff.position ? html`<option value="hold">${t('leaving.hand_hold', { position: d.staff.position })}</option>` : ''}
+    <option value="cancel">${t('leaving.hand_cancel')}</option>`;
+  return html`<section class="panel"><h2 class="section-title">${t('leaving.handover')}</h2>
+    ${d.handover.length ? html`<p class="help">${t('leaving.handover_help')}</p><ul class="moves">${d.handover.map((x) => html`<li><span><strong>${x.title}</strong>
+      <span class="muted">${x.kind === 'task' ? shortDate(x.due_date) : t('leaving.repeating')}</span></span>
+      <span class="hand-to"><select data-hand="${x.kind}:${x.id}" aria-label="${t('leaving.hand_choose')}">${choices}</select>
+        <input type="text" data-reason="${x.kind}:${x.id}" placeholder="${t('leaving.hand_reason')}" aria-label="${t('leaving.hand_reason')}"></span></li>`)}</ul>
+      <div class="form-actions"><button type="button" class="btn btn-primary" data-act="handover">${t('leaving.handover_go')}</button></div>`
+    : html`<p>${t('leaving.handover_done')}</p>`}</section>`;
+}
+
 function settlementView(d, leaveDays) {
   const f = d.figures;
   const a = d.account;
@@ -135,10 +157,12 @@ export const leavingOnePage = {
     let d = null;
     let leaveDays = null;
     let staff = [];
+    let teams = [];
     async function load() {
       try {
         const [list, people] = await Promise.all([read('separation.list'), read('staff.list', { status: 'active', limit: 100 })]);
         staff = people.data.items;
+        teams = list.data.teams;
         d = list.data.items.find((x) => x.id === query.id);
         if (!d) throw new Error('missing');
         if (can('payroll.view')) {
@@ -163,11 +187,7 @@ export const leavingOnePage = {
           </div>
           ${(d.status === 'settled' || (d.status === 'accepted' && !d.staff.salary)) && d.last_day > today() ? html`<p class="help">${t('leaving.complete_after', { date: shortDate(d.last_day) })}</p>` : ''}
         </section>
-        ${open ? html`<section class="panel"><h2 class="section-title">${t('leaving.handover')}</h2>
-          <p>${t('leaving.handover_count', { tasks: d.handover.tasks, templates: d.handover.templates })}</p>
-          ${d.handover.tasks + d.handover.templates ? html`<div class="list-bar"><label class="field-inline">${t('leaving.handover_to')}
-            <select data-role="handover-to"><option value="">${t('money.choose')}</option>${staff.filter((s) => s.id !== d.staff.id).map((s) => html`<option value="${s.id}">${s.name}</option>`)}</select></label>
-            <button type="button" class="btn" data-act="handover">${t('leaving.handover_go')}</button></div>` : ''}</section>` : ''}
+        ${open ? handoverView(d, staff, teams) : ''}
         ${d.figures && d.status !== 'requested' && d.status !== 'withdrawn' ? settlementView(d, leaveDays) : ''}
         <section class="panel"><h2 class="section-title">${t('leaving.letters')}</h2>
           <div class="form-actions">
@@ -193,8 +213,15 @@ export const leavingOnePage = {
       withdraw: () => textDialog(t('leaving.withdraw'), 'reason', t('hr.fix_reason'), 'separation.withdraw', { id: d.id }, load, t('leaving.withdrawn')),
       complete: () => act('separation.complete', { id: d.id }, t('leaving.completed')),
       handover: () => {
-        const to = el.querySelector('[data-role="handover-to"]').value;
-        if (to) act('separation.handover', { id: d.id, to_staff_id: to }, t('leaving.handed_over'));
+        const items = [...el.querySelectorAll('[data-hand]')].filter((sel) => sel.value).map((sel) => {
+          const [to, target] = sel.value.split(':');
+          const [kind, ref] = sel.dataset.hand.split(':');
+          return {
+            kind, ref, to, staff_id: to === 'person' ? target : null, role: to === 'role' ? target : null, team_id: to === 'team' ? target : null,
+            reason: to === 'cancel' ? el.querySelector(`[data-reason="${sel.dataset.hand}"]`).value || null : null,
+          };
+        });
+        if (items.length) act('separation.handover', { id: d.id, items }, t('leaving.handed_over'));
       },
       confirm: () => act('separation.confirm', { id: d.id, leave_days: leaveDays }, t('leaving.confirmed')),
       reopen: () => textDialog(t('leaving.reopen'), 'reason', t('hr.fix_reason'), 'separation.reopen', { id: d.id }, load, t('leaving.reopened')),

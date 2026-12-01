@@ -218,11 +218,18 @@ function onboardingCheck(ctx, s, reason) {
   return reason;
 }
 
-// Activating a new person's record ends their onboarding and hires them.
+// Activating a new person's record ends their onboarding, hires them and
+// hands them the tasks held for their position.
 function finishRecruitment(ctx, s) {
   const { db } = ctx;
   const o = db.all('Onboarding').find((x) => x.staff_id === s.id && x.status === 'open');
   if (o) db.update('Onboarding', o, { status: 'done', done_at: db.nowIso });
+  // Tasks held for this position since someone left go to the new person.
+  if (s.position) {
+    const mine = { staff_id: s.id, user_id: '', role: '', position: '', team_id: '' };
+    for (const t of db.all('Tasks').filter((x) => x.status === 'held' && x.position === s.position)) db.update('Tasks', t, { ...mine, status: 'open' });
+    for (const t of db.all('Task_Templates').filter((x) => x.status === 'held' && x.position === s.position)) db.update('Task_Templates', t, { ...mine, status: 'active' });
+  }
   const a = db.all('Applicants').find((x) => x.staff_id === s.id && x.stage === 'onboarding');
   if (a) db.update('Applicants', a, { stage: 'hired', history: [...(a.history || []), { stage: 'hired', at: db.nowIso, by: ctx.user.display_name, note: '' }] });
 }

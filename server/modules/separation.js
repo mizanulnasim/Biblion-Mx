@@ -28,6 +28,14 @@ const DAY_MS = 86400000;
 const OPEN = ['requested', 'accepted', 'settled'];
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
+// Tasks are never made after the last day: those a repeating task made
+// ahead before the last day was set are skipped.
+function dropTasksAfter(db, staffId, lastDay) {
+  for (const t of db.all('Tasks').filter((x) => x.staff_id === staffId && x.template_id && x.status === 'open' && x.due_date > lastDay)) {
+    db.update('Tasks', t, { status: 'skipped', skip_reason: 'left' });
+  }
+}
+
 function openFor(db, staffId) {
   return db.all('Separations').find((x) => x.staff_id === staffId && OPEN.includes(x.status)) || null;
 }
@@ -72,12 +80,10 @@ function settlementFor(db, sep, leaveDays) {
 
 function view(db, sep) {
   const staff = db.get('Staff', sep.staff_id);
-  const tasks = db.all('Tasks').filter((t) => t.staff_id === staff.id && t.status === 'open').length;
-  const templates = db.all('Task_Templates').filter((t) => t.staff_id === staff.id && t.status === 'active').length;
   return {
     id: sep.id, version: sep.version, staff: { id: staff.id, name: staff.name, position: staff.position, salary: staff.salary || 0, joined_on: joinedOn(staff) },
     kind: sep.kind, notice_date: sep.notice_date, last_day: sep.last_day, reason: sep.reason, status: sep.status,
-    settlement: sep.settlement, handover: { tasks, templates },
+    settlement: sep.settlement, handover: OPEN.includes(sep.status) ? toHandOver(db, staff.id) : [],
     letters: db.all('Letters').filter((l) => l.staff_id === staff.id).map((l) => ({ id: l.id, kind: l.kind, issued_at: l.issued_at })),
   };
 }
@@ -101,7 +107,10 @@ function submit(ctx, input) {
     status: accept ? 'accepted' : 'requested', settlement: null, accepted_by: accept ? ctx.user.id : '', accepted_at: accept ? db.nowIso : '',
     settled_by: '', settled_at: '', completed_by: '', completed_at: '', asked_by: ctx.user.id,
   });
-  if (accept) db.update('Staff', staff, { left_on: input.last_day });
+  if (accept) {
+    db.update('Staff', staff, { left_on: input.last_day });
+    dropTasksAfter(db, staff.id, input.last_day);
+  }
   return saved(row.id, { accepted: accept });
 }
 
@@ -124,6 +133,7 @@ function accept(ctx, { id, last_day: lastDay }) {
   if (day < sep.notice_date) throw fieldError('last_day', 'val.date_order');
   db.update('Separations', sep, { status: 'accepted', last_day: day, accepted_by: ctx.user.id, accepted_at: db.nowIso });
   db.update('Staff', staff, { left_on: day });
+  dropTasksAfter(db, staff.id, day);
   return saved(sep.id);
 }
 
@@ -141,23 +151,52 @@ function withdraw(ctx, { id, reason }) {
   return saved(sep.id);
 }
 
-// Hands every open task and active repeating task of the person to someone else.
-function handover(ctx, { id, to_staff_id: toId }) {
+// The person's open tasks and active repeating tasks, each to be placed.
+function toHandOver(db, staffId) {
+  return [
+    ...db.all('Tasks').filter((x) => x.staff_id === staffId && x.status === 'open').map((x) => ({ kind: 'task', id: x.id, title: x.title, due_date: x.due_date })),
+    ...db.all('Task_Templates').filter((x) => x.staff_id === staffId && x.status === 'active').map((x) => ({ kind: 'template', id: x.id, title: x.title, repeat: x.repeat })),
+  ];
+}
+
+const NOBODY = { staff_id: '', user_id: '', role: '', position: '', team_id: '' };
+
+// Each task goes to a person, a role or a team; is held for the next
+// person who joins in the same position (given to them when their record
+// is activated); or is cancelled with a reason (a repeating one ended).
+function handover(ctx, { id, items }) {
   const { db } = ctx;
   const { sep, staff } = managed(ctx, id);
   if (!OPEN.includes(sep.status)) throw new AppError('CONFLICT', { by: '' });
-  const to = db.get('Staff', toId);
-  if (!to || to.status !== 'active' || to.id === staff.id) throw fieldError('to_staff_id', 'val.not_found');
-  let moved = 0;
-  for (const t of db.all('Tasks').filter((x) => x.staff_id === staff.id && x.status === 'open')) {
-    db.update('Tasks', t, { staff_id: to.id });
-    moved++;
-  }
-  for (const t of db.all('Task_Templates').filter((x) => x.staff_id === staff.id && x.status === 'active')) {
-    db.update('Task_Templates', t, { staff_id: to.id });
-    moved++;
-  }
-  return saved(sep.id, { moved });
+  const mine = new Map(toHandOver(db, staff.id).map((x) => [`${x.kind}:${x.id}`, x]));
+  items.forEach((item, i) => {
+    const key = `${item.kind}:${item.ref}`;
+    if (!mine.has(key)) throw fieldError(`items.${i}.ref`, 'val.not_found');
+    const table = item.kind === 'task' ? 'Tasks' : 'Task_Templates';
+    const row = db.get(table, item.ref);
+    let patch;
+    if (item.to === 'person') {
+      const to = item.staff_id ? db.get('Staff', item.staff_id) : null;
+      if (!to || to.status !== 'active' || to.id === staff.id) throw fieldError(`items.${i}.staff_id`, 'val.not_found');
+      patch = { ...NOBODY, staff_id: to.id };
+    } else if (item.to === 'role') {
+      if (!item.role) throw fieldError(`items.${i}.role`, 'val.required');
+      patch = { ...NOBODY, role: item.role };
+    } else if (item.to === 'team') {
+      const team = item.team_id ? db.get('Teams', item.team_id) : null;
+      if (!team || team.status !== 'active') throw fieldError(`items.${i}.team_id`, 'val.not_found');
+      patch = { ...NOBODY, team_id: team.id };
+    } else if (item.to === 'hold') {
+      if (!staff.position) throw fieldError(`items.${i}.to`, 'val.no_position');
+      patch = { ...NOBODY, position: staff.position, status: 'held' };
+    } else {
+      if (!item.reason) throw fieldError(`items.${i}.reason`, 'val.required');
+      db.setReason(item.reason);
+      patch = item.kind === 'task' ? { status: 'skipped', skip_reason: item.reason } : { status: 'ended' };
+    }
+    db.update(table, row, patch);
+  });
+  return saved(sep.id, { left: toHandOver(db, staff.id).length });
 }
 
 function settlement(ctx, { id, leave_days: leaveDays }) {
@@ -197,18 +236,22 @@ function complete(ctx, { id }) {
   const { sep, staff } = managed(ctx, id);
   if (!(sep.status === 'settled' || (sep.status === 'accepted' && !staff.salary))) throw new AppError('CONFLICT', { by: '' });
   if (sep.last_day > today(db)) throw fieldError('last_day', 'val.not_yet', { date: sep.last_day });
+  const left = toHandOver(db, staff.id).length;
+  if (left) throw fieldError('handover', 'val.handover_left', { count: left });
   db.update('Separations', sep, { status: 'completed', completed_by: ctx.user.id, completed_at: db.nowIso });
   db.update('Staff', staff, { status: 'left', left_on: sep.last_day });
   const user = staff.user_id ? db.get('Users', staff.user_id) : null;
   if (user && user.status === 'active') db.update('Users', user, { status: 'inactive' });
-  for (const t of db.all('Tasks').filter((x) => x.staff_id === staff.id && x.status === 'open')) db.update('Tasks', t, { status: 'skipped', skip_reason: 'left' });
-  for (const t of db.all('Task_Templates').filter((x) => x.staff_id === staff.id && x.status === 'active')) db.update('Task_Templates', t, { status: 'ended' });
   return saved(sep.id);
 }
 
 function list(ctx) {
   const { db } = ctx;
-  return { items: db.all('Separations').sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((s) => view(db, s)) };
+  return {
+    items: db.all('Separations').sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((s) => view(db, s)),
+    // Where tasks can be handed over to, besides people.
+    teams: db.all('Teams').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name })),
+  };
 }
 
 function mine(ctx) {
