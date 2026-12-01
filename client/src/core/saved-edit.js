@@ -1,14 +1,23 @@
 // Changing an entry saved on this phone (rulebook 18.4): its own screen
 // opens filled in (?edit=<op_id>), and saving sends it with the same
-// operation id. Sent, it leaves the phone; still offline, it replaces the
-// saved one; either way the server applies it once.
+// operation id. The entry is held back from sending meanwhile. Sent, it
+// leaves the phone; still offline, it replaces the saved one in its place
+// in line; either way the server applies it once.
 
-import { queueItems, removeItem } from './api.js';
+import { claimItem, removeItem } from './api.js';
+import { t } from './i18n.js';
+import { toast } from '../ui/toast.js';
 
-// The saved entry being changed, or null.
+// The saved entry being changed, or null. One already sent (or being sent)
+// isn't opened as a blank form: the person goes back to the list.
 export async function savedItem(query) {
   if (!query.edit) return null;
-  return (await queueItems()).find((i) => i.op_id === query.edit && i.status !== 'sending') || null;
+  const item = await claimItem(query.edit);
+  if (!item) {
+    toast(t('err.already_sent'), 'error');
+    location.hash = '#/saved';
+  }
+  return item;
 }
 
 // After a save from an edit: a reply the server took removes it here.

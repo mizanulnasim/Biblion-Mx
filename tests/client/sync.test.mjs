@@ -119,3 +119,24 @@ test('"permission denied" is not retried', async () => {
   assert.equal(queue.map.get('a1').status, 'failed');
   assert.equal(queue.map.get('a1').attempts, 0);
 });
+
+test('an entry being changed on its screen waits; let go, it is sent', async () => {
+  const { queue, sent, sync, tick } = setup([item('a1', { editing_until: 1000 + 60000 })], { a1: ok('saved') });
+  await sync.run('U1');
+  assert.deepEqual(sent, []);
+  tick(61000);
+  await sync.run('U1');
+  assert.deepEqual(sent, ['a1']);
+  assert.equal(queue.map.size, 0);
+});
+
+test('an entry removed while it was being sent is not put back', async () => {
+  let queueRef;
+  const { queue, sync } = setup([item('a1')], () => {
+    queueRef.map.delete('a1');
+    return { ok: false, error: { code: 'NETWORK', params: {} } };
+  });
+  queueRef = queue;
+  await sync.run('U1');
+  assert.equal(queue.map.size, 0);
+});

@@ -52,30 +52,34 @@ export function createSync({ queue, send, lock, now }) {
     const items = await queue.all();
     const waiting = new Set(items.map((i) => i.op_id));
     const next = items
-      .filter((i) => i.owner_user_id === owner && i.status === 'pending' && i.next_try_at <= now())
+      // One being changed on its screen waits (rulebook 18.4).
+      .filter((i) => i.owner_user_id === owner && i.status === 'pending' && i.next_try_at <= now() && !(i.editing_until > now()))
       .sort((a, b) => a.created_at - b.created_at)
       .find((i) => !i.depends_on || !waiting.has(i.depends_on));
     if (!next) return null;
 
     await queue.put({ ...next, status: 'sending' });
     const res = await send(next);
+    // Removed meanwhile (another tab): it is not put back.
+    const still = (await queue.all()).some((i) => i.op_id === next.op_id);
+    const keep = (item) => (still ? queue.put(item) : null);
     if (res.ok && res.data.status === SAVED) {
-      await queue.remove(next.op_id);
+      if (still) await queue.remove(next.op_id);
       return 'sent';
     }
     if (res.ok && res.data.status === NEEDS_INPUT) {
-      await queue.put({ ...next, status: 'needs_input', prompt: res.data.prompt });
+      await keep({ ...next, status: 'needs_input', prompt: res.data.prompt });
       return 'attention';
     }
     if (res.ok && res.data.status === REJECTED) {
-      await queue.put({ ...next, status: 'failed', last_error: res.data.error });
+      await keep({ ...next, status: 'failed', last_error: res.data.error });
       return 'attention';
     }
     const error = res.ok ? { code: 'SERVER', params: {} } : res.error;
     if (RETRY_LATER.has(error.code)) {
       const attempts = next.attempts + 1;
       const failed = attempts >= MAX_TRIES;
-      await queue.put({
+      await keep({
         ...next,
         attempts,
         next_try_at: now() + delayFor(attempts),
@@ -85,7 +89,7 @@ export function createSync({ queue, send, lock, now }) {
       if (failed) return 'attention';
       return STOP_ALL.has(error.code) ? 'stop' : 'retry';
     }
-    await queue.put({ ...next, status: 'failed', last_error: error });
+    await keep({ ...next, status: 'failed', last_error: error });
     return 'attention';
   }
 

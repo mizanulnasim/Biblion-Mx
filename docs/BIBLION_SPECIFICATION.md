@@ -1197,6 +1197,7 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - **When an entry is saved offline** the person sees "Saved on this phone".
 - **The connection light** on the top bar shows online or offline and the number waiting; orange while something waits; tapping it opens "Saved on this phone".
 - **"Saved on this phone"** lists each item: send now, edit (the same form, filled in), remove (with a reason), and answer a question.
+- **While an item is being changed** on its screen it is held back from sending (for up to 15 minutes, or until the list is opened again). If it went from another tab meanwhile, the change is not saved and the person is told to correct the entry instead. An item being sent can't be changed or removed. A removal's reason is kept before the item leaves.
 
 ### 18.5 Sending
 - **When:** when the connection returns, when the app comes back into view, and every 60 seconds while online.

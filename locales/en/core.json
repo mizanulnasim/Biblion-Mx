@@ -89,6 +89,7 @@
   "err.forbidden": "You don't have permission for this.",
   "err.validation": "Please check the marked fields.",
   "err.conflict": "Someone changed this while you were editing. Open it again to see the latest.",
+  "err.already_sent": "This entry was sent from this phone while you were changing it, so your change wasn't saved. Find the entry in the app and correct it there.",
   "err.not_found": "This record no longer exists.",
   "err.not_initialized": "The app hasn't been set up yet.",
   "err.already_set_up": "The app is already set up. Please sign in.",

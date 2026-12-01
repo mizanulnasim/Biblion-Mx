@@ -17,6 +17,7 @@ const ERRORS = Object.freeze({
   BUSY: 'err.busy',
   SERVER: 'err.server',
   NETWORK: 'err.network',
+  ALREADY_SENT: 'err.already_sent',
   NO_STAFF: 'err.no_staff',
   SEQUENCE: 'err.sequence',
   NOT_IN: 'err.not_in',

@@ -116,6 +116,13 @@ export async function read(action, payload = {}) {
 // punch device ('device:<id>').
 export async function write(action, payload = {}, { opId = newOpId(), label = '', owner = userId() } = {}) {
   const def = ACTIONS[action];
+  // A change to an entry saved on this phone goes only if the entry is
+  // still here: sent meanwhile, the server would just repeat its answer.
+  const held = editing.has(opId) ? await queue.get(opId) : null;
+  if (editing.has(opId) && !held) {
+    editing.delete(opId);
+    throw new ApiError('ALREADY_SENT');
+  }
   let reply = await post(action, payload, opId);
   // A risky action asks for the password again; the same op_id is sent.
   while (reply.ok && reply.data.status === 'rejected' && reply.data.error.code === 'REAUTH') {
@@ -128,7 +135,11 @@ export async function write(action, payload = {}, { opId = newOpId(), label = ''
     return reply.data;
   }
   if (reply.error.code === 'NETWORK' && def.offline && owner) {
-    await queue.put(newItem({ op_id: opId, owner, action, payload, label, now: Date.now() }));
+    // A changed entry keeps its place in line.
+    await queue.put(held
+      ? { ...held, payload, label: label || held.label, status: 'pending', editing_until: 0, next_try_at: 0, attempts: 0, prompt: null, last_error: null }
+      : newItem({ op_id: opId, owner, action, payload, label, now: Date.now() }));
+    editing.delete(opId);
     await refreshQueueCount();
     return { status: 'queued', op_id: opId };
   }
@@ -177,16 +188,42 @@ export async function retryItem(opId, payload) {
   await sendQueue();
 }
 
-// Saves an edit to a waiting entry's details, without sending it yet.
-export async function editItem(opId, payload) {
+// Entries being changed on their own screen: held back from sending for a
+// while (or until the list is opened again).
+const editing = new Set();
+const EDIT_HOLD_MS = 15 * 60000;
+
+// The entry, held for changing; null when it was sent or is being sent.
+export async function claimItem(opId) {
   const item = await queue.get(opId);
-  if (!item || item.status === 'sending') return;
-  await queue.put({ ...item, payload, status: item.status === 'needs_input' ? 'pending' : item.status, prompt: null });
+  if (!item || item.status === 'sending') return null;
+  await queue.put({ ...item, editing_until: Date.now() + EDIT_HOLD_MS });
+  editing.add(opId);
+  return item;
 }
 
+export async function releaseClaims() {
+  editing.clear();
+  for (const item of await queue.all()) if (item.editing_until) await queue.put({ ...item, editing_until: 0 });
+}
+
+// Saves an edit to a waiting entry's details, without sending it yet;
+// false when it is being sent or was sent.
+export async function editItem(opId, payload) {
+  const item = await queue.get(opId);
+  if (!item || item.status === 'sending') return false;
+  await queue.put({ ...item, payload, status: item.status === 'needs_input' ? 'pending' : item.status, prompt: null });
+  return true;
+}
+
+// False when it is being sent.
 export async function removeItem(opId) {
+  const item = await queue.get(opId);
+  if (item && item.status === 'sending') return false;
+  editing.delete(opId);
   await queue.remove(opId);
   await refreshQueueCount();
+  return true;
 }
 
 // Sign-out: copies of business data are deleted from this phone. Unsent

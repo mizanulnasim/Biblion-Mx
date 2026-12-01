@@ -9,7 +9,7 @@ import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { dateShortTime } from '../core/format.js';
-import { editItem, queueItems, removeItem, retryItem, sendQueue, write } from '../core/api.js';
+import { ApiError, editItem, queueItems, releaseClaims, removeItem, retryItem, sendQueue, write } from '../core/api.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { getState, subscribe } from '../core/state.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -63,7 +63,7 @@ function itemView(item) {
         ? html`<button type="button" class="btn btn-primary" data-act="answer" data-id="${item.op_id}">${t('saved.answer')}</button>`
         : html`<button type="button" class="btn" data-act="send" data-id="${item.op_id}">${t('saved.send_now')}</button>`}
       ${item.status !== 'sending' && (SCREENS[item.action] || editable(item).length) ? html`<button type="button" class="btn" data-act="edit" data-id="${item.op_id}">${t('saved.edit')}</button>` : ''}
-      <button type="button" class="btn btn-danger-quiet" data-act="remove" data-id="${item.op_id}">${t('saved.remove')}</button>
+      ${item.status !== 'sending' ? html`<button type="button" class="btn btn-danger-quiet" data-act="remove" data-id="${item.op_id}">${t('saved.remove')}</button>` : ''}
     </div>
   </li>`;
 }
@@ -130,7 +130,7 @@ export const savedPage = {
           return [key, inputmode[rule.type] && !Number.isNaN(Number(x)) ? Number(x) : x];
         })),
         onSubmit: async (v) => {
-          await editItem(item.op_id, { ...item.payload, ...v });
+          if (!await editItem(item.op_id, { ...item.payload, ...v })) throw new ApiError('ALREADY_SENT');
           return { status: 'saved' };
         },
         onSaved: async () => {
@@ -180,10 +180,12 @@ export const savedPage = {
           schema: ACTIONS['saved.removed'].schema,
           busyLabel: t('common.saving'),
           mapValues: (v) => ({ reason: v.reason, label: (item.label || item.action).slice(0, 120), action: item.action, op_id: item.op_id }),
+          // The reason is kept first; only then does the entry leave.
           onSubmit: async (v) => {
-            await removeItem(item.op_id);
             const reply = await write('saved.removed', v, { label: t('saved.removed_label') });
-            return reply.status === 'rejected' ? { status: 'saved' } : reply;
+            if (reply.status === 'rejected') return reply;
+            if (!await removeItem(item.op_id)) throw new ApiError('ALREADY_SENT');
+            return reply;
           },
           onSaved: async () => {
             dialog.close();
@@ -194,7 +196,8 @@ export const savedPage = {
       },
     });
     const unsubscribe = subscribe(() => draw());
-    draw();
+    // Back at the list: nothing is being changed any more.
+    releaseClaims().then(draw);
     return () => {
       off();
       unsubscribe();
