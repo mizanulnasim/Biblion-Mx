@@ -269,6 +269,10 @@ export const TABLES = Object.freeze({
     columns: [
       'name', 'name_bn', 'aliases', 'kind', 'unit', 'vendor_id', 'shelf_life_days:n', 'cover_days:n', 'lead_days:n',
       'min_order:n', 'order_multiple:n', 'unit_cost:n', 'status',
+      // Details: its category, the usual stock level, selling price and
+      // Loyverse name, not counted at the daily closing, notes, and its
+      // place in lists (lower first).
+      'category', 'par_level:n', 'sell_price:n', 'loyverse_name', 'not_daily:b', 'notes', 'sort:n',
     ],
   },
   // A count of one item on one date: the daily closing count for stock, or

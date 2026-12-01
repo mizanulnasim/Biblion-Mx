@@ -19,11 +19,16 @@ function pick(item) {
     id: item.id, version: item.version, name: item.name, name_bn: item.name_bn, aliases: item.aliases, kind: item.kind, unit: item.unit,
     vendor_id: item.vendor_id, shelf_life_days: item.shelf_life_days || 0, cover_days: item.cover_days || 14, lead_days: item.lead_days || 0,
     min_order: item.min_order || 0, order_multiple: item.order_multiple || 1, unit_cost: item.unit_cost || 0, status: item.status,
+    category: item.category || '', par_level: item.par_level || 0, sell_price: item.sell_price || 0, loyverse_name: item.loyverse_name || '',
+    daily: !item.not_daily, notes: item.notes || '', sort: item.sort || 0,
   };
 }
 
+// Items in their set order, then by name.
+export const byPlace = (a, b) => (a.sort || 0) - (b.sort || 0) || a.name.localeCompare(b.name);
+
 function items(ctx) {
-  return { items: ctx.db.all('Cafe_Items').map(pick).sort((a, b) => a.name.localeCompare(b.name)), starter: STARTER_ITEMS };
+  return { items: ctx.db.all('Cafe_Items').map(pick).sort(byPlace), starter: STARTER_ITEMS };
 }
 
 function saveItem(ctx, input) {
@@ -37,6 +42,8 @@ function saveItem(ctx, input) {
     name: input.name, name_bn: input.name_bn || '', aliases: input.aliases || '', kind: input.kind, unit: input.unit,
     vendor_id: input.vendor_id || '', shelf_life_days: input.shelf_life_days || 0, cover_days: input.cover_days || 14,
     lead_days: input.lead_days || 0, min_order: input.min_order || 0, order_multiple: input.order_multiple || 1, status: input.status,
+    category: input.category || '', par_level: input.par_level || 0, sell_price: input.sell_price || 0, loyverse_name: input.loyverse_name || '',
+    not_daily: input.daily === false, notes: input.notes || '', sort: input.sort || 0,
   };
   let row;
   if (!input.id) {
@@ -123,7 +130,8 @@ export function putCount(db, userId, date, line) {
 function countSheet(ctx, { date }) {
   const { db } = ctx;
   const counts = db.all('Cafe_Counts');
-  const lines = db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock').sort((a, b) => a.name.localeCompare(b.name)).map((item) => {
+  // Stock items counted at the daily closing, in their set order.
+  const lines = db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock' && !i.not_daily).sort(byPlace).map((item) => {
     const mine = counts.filter((c) => c.item_id === item.id);
     const prev = mine.filter((c) => c.date < date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const today = mine.find((c) => c.date === date);

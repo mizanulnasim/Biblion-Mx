@@ -624,6 +624,15 @@ export const ACTIONS = Object.freeze({
       lead_days: { type: 'int', min: 0, max: 60 },
       min_order: { type: 'int', min: 0, max: 100000 },
       order_multiple: { type: 'int', min: 1, max: 10000 },
+      category: { type: 'text', max: 40 },
+      // The usual stock level: an order tops up to it when there is no use to go on.
+      par_level: { type: 'number', min: 0, max: 100000 },
+      sell_price: { type: 'money', zero: true },
+      loyverse_name: { type: 'text', max: 120 },
+      // Counted at the daily closing (stock items).
+      daily: { type: 'bool' },
+      notes: { type: 'text', max: 500 },
+      sort: { type: 'int', min: 0, max: 9999 },
       status: STATUS,
     },
   },

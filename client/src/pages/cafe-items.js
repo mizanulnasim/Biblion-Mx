@@ -16,7 +16,8 @@ import { itemName } from './cafe-common.js';
 const KIND = { stock: 'cafe.kind.stock', supply: 'cafe.kind.supply' };
 
 function editItem(item, vendors, onSaved) {
-  const values = item ? Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === 'number' ? String(v) : v])) : { kind: 'stock', status: 'active', order_multiple: '1', cover_days: '7', lead_days: '1' };
+  // Empty for a 0, so an unset level or price shows blank.
+  const values = item ? Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === 'number' ? (v ? String(v) : '') : v])) : { kind: 'stock', status: 'active', order_multiple: '1', cover_days: '7', lead_days: '1', daily: true };
   const dialog = formDialog(item ? itemName(item) : t('cafe.add_item'), formView({
     submit: t('common.save'),
     values,
@@ -32,6 +33,13 @@ function editItem(item, vendors, onSaved) {
       { name: 'min_order', label: t('cafe.min_order'), inputmode: 'numeric' },
       { name: 'order_multiple', label: t('cafe.order_multiple'), inputmode: 'numeric', help: t('cafe.order_multiple_help') },
       { name: 'aliases', label: t('books.aliases'), help: t('cafe.aliases_help') },
+      { name: 'category', label: t('money.field.category'), help: t('cafe.category_help') },
+      { name: 'par_level', label: t('cafe.par_level'), inputmode: 'decimal', help: t('cafe.par_level_help') },
+      { name: 'daily', label: t('cafe.daily'), type: 'checkbox', help: t('cafe.daily_help') },
+      { name: 'sell_price', label: t('cafe.sell_price'), inputmode: 'decimal' },
+      { name: 'loyverse_name', label: t('cafe.loyverse_name') },
+      { name: 'sort', label: t('cafe.sort'), inputmode: 'numeric', help: t('cafe.sort_help') },
+      { name: 'notes', label: t('books.notes'), type: 'textarea' },
       { name: 'status', label: t('users.status'), type: 'select', required: true, options: [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }] },
     ],
   }));
@@ -40,7 +48,7 @@ function editItem(item, vendors, onSaved) {
     busyLabel: t('common.saving'),
     mapValues: (v) => {
       const out = { ...v, id: item ? item.id : null, version: item ? item.version : null };
-      for (const k of ['shelf_life_days', 'cover_days', 'lead_days', 'min_order', 'order_multiple', 'vendor_id']) if (out[k] === '') out[k] = null;
+      for (const k of ['shelf_life_days', 'cover_days', 'lead_days', 'min_order', 'order_multiple', 'vendor_id', 'par_level', 'sell_price', 'sort', 'category', 'loyverse_name', 'notes']) if (out[k] === '') out[k] = null;
       return out;
     },
     onSubmit: (v) => write('cafe.item.save', v),
@@ -101,7 +109,7 @@ export const cafeItemsPage = {
           <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('cafe.unit')}</th><th scope="col">${t('money.field.vendor')}</th><th scope="col">${t('cafe.shelf_life')}</th><th scope="col">${t('users.status')}</th></tr></thead>
           <tbody>${rows.map((i) => html`<tr data-act="${can('cafe.setup') ? 'edit' : ''}" data-id="${i.id}" tabindex="0">
             <td data-label="${t('users.name')}"><span><strong>${itemName(i)}</strong>${i.name_bn && itemName(i) !== i.name_bn ? html` <span class="muted">${i.name_bn}</span>` : ''}</span></td>
-            <td data-label="${t('cafe.unit')}"><span>${i.unit}</span></td>
+            <td data-label="${t('cafe.unit')}"><span>${i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
             <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>
             <td data-label="${t('users.status')}" class="nowrap"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>

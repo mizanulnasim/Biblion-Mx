@@ -107,5 +107,15 @@
   "settings.cafe_warn": "Warn before expiry (days)",
   "settings.cafe_warn_help": "Items expiring within this many days are listed on the count page.",
   "settings.cafe_history": "Days of counts before suggesting",
-  "settings.cafe_history_help": "Suggestions need at least this many days of counts from the last four weeks."
+  "settings.cafe_history_help": "Suggestions need at least this many days of counts from the last four weeks.",
+  "cafe.category_help": "For lists and reports, e.g. Dairy, Bakery.",
+  "cafe.par_level": "Usual stock level",
+  "cafe.par_level_help": "An order tops up to this until there is enough use to go on.",
+  "cafe.daily": "Counted at the daily closing",
+  "cafe.daily_help": "Untick for stock checked only when ordering.",
+  "cafe.sell_price": "Selling price",
+  "cafe.loyverse_name": "Name in Loyverse",
+  "cafe.sort": "Place in lists",
+  "cafe.sort_help": "Lower comes first; the same place goes by name.",
+  "cafe.not_daily": "not counted daily"
 }

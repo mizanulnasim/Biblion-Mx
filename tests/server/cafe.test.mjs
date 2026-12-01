@@ -170,3 +170,14 @@ test('the vendor purchases report: by vendor with delivery and full cost, by ite
   assert.deepEqual(itemTable.rows, [[{ s: 'Milk Vita' }, { s: 'Milk' }, { n: 20 }, { s: 'litre' }, 90, 80, 100, 25]]);
   assert.deepEqual(serviceTable.rows, [[{ s: 'Pathao' }, { n: 2 }, 100]]);
 });
+
+test('item details: not counted daily leaves the count sheet; an order tops up to the usual level with no use yet', () => {
+  const s = cafe();
+  const milk = s.call(s.manager, 'cafe.items').data.items.find((i) => i.name === 'Milk');
+  assert.equal(s.call(s.owner, 'cafe.item.save', { ...milk, category: 'Dairy', par_level: 12, sort: 1, daily: false }).data.status, 'saved');
+  const saved = s.call(s.manager, 'cafe.items').data.items.find((i) => i.name === 'Milk');
+  assert.deepEqual([saved.category, saved.par_level, saved.daily, saved.sort], ['Dairy', 12, false, 1]);
+  assert.equal(s.call(s.manager, 'cafe.count.get', { date: day(0) }).data.lines.some((l) => l.item_id === milk.id), false);
+  const id = s.call(s.manager, 'cafe.order.new', { vendor_id: s.ids.dairy, cover: '7' }).data.record_id;
+  assert.equal(s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === milk.id).suggested, 12);
+});

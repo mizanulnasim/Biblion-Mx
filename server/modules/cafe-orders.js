@@ -16,7 +16,7 @@ import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { record } from './money.js';
-import { addBatches, onHand, putCount } from './cafe.js';
+import { addBatches, byPlace, onHand, putCount } from './cafe.js';
 import { dhakaDate } from './requisitions.js';
 import { alreadyDecided } from '../kernel/decided.js';
 
@@ -27,6 +27,8 @@ const round = (n) => Math.round(n * 100) / 100;
 function suggestion(db, item, cover, stock) {
   const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days }));
   const daily = dailyUse(history, dhakaDate(db.now), USE_WINDOW, setting(db, 'cafe.min_history_days'));
+  // No use to go on yet: top up to the usual stock level, if set.
+  if (daily === null && item.par_level) return round(Math.max(0, item.par_level - stock));
   return suggestQty(item, daily, stock, coverDays(item, cover));
 }
 
@@ -53,7 +55,7 @@ function create(ctx, { vendor_id: vendorId, cover }) {
   }
   const lines = db.all('Cafe_Items')
     .filter((i) => i.status === 'active' && (!vendorId || i.vendor_id === vendorId))
-    .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === 'stock' ? -1 : 1))
+    .sort((a, b) => (a.kind === b.kind ? byPlace(a, b) : a.kind === 'stock' ? -1 : 1))
     .map((item) => {
       const stock = onHand(db, item.id);
       const suggested = suggestion(db, item, cover, stock);
