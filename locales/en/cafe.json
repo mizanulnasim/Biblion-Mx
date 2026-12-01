@@ -166,5 +166,6 @@
   "cafe.buy_unit_help": "What a bill line counts: cake, box, loaf.",
   "cafe.bought_as": "{buy_unit} of {count} {unit}",
   "cafe.why.pieces": "{pieces} {unit} needed: {wholes} {buy_unit}",
-  "cafe.blind": "Count what is there; what should be there shows once saved."
+  "cafe.blind": "Count what is there; what should be there shows once saved.",
+  "cafe.why.unused": "none used lately"
 }

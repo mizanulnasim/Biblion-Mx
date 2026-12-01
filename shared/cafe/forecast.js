@@ -73,6 +73,8 @@ export function weekdayFactors(counts, today, window) {
 export function useRate(daily, unit) {
   if (daily >= 1) return { t: 'cafe.why.use', p: { daily: r2(daily), unit } };
   if (daily * 7 >= 1) return { t: 'cafe.why.use_week', p: { weekly: Math.round(daily * 70) / 10, unit } };
+  // Counted, but none used lately.
+  if (!(daily > 0)) return { t: 'cafe.why.unused', p: {} };
   return { t: 'cafe.why.use_every', p: { days: Math.round(1 / daily), unit } };
 }
 

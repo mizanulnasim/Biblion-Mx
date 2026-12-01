@@ -201,7 +201,7 @@ const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.01);
 function rowFigures(line) {
   const amounts = amountsIn(line);
   const counted = countIn(line);
-  if (counted !== null && amounts.length >= 1) {
+  if (counted && amounts.length >= 1) {
     const amount = amounts[amounts.length - 1];
     return { qty: counted, price: Math.round((amount / counted) * 100) / 100, amount };
   }

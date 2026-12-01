@@ -470,10 +470,10 @@ function vendorPurchases(db, { from, to }) {
     for (const l of (e.details && e.details.items) || []) {
       const key = `${e.party_id}|${l.item_id || l.name.toLowerCase()}`;
       const x = items.get(key) || { vendor: names.get(e.party_id) || '', name: l.name, unit: l.unit, qty: 0, cost: 0, first: l.rate, last: l.rate };
-      items.set(key, { ...x, qty: r2(x.qty + l.qty), cost: r2(x.cost + l.qty * l.rate), last: l.rate });
+      items.set(key, { ...x, qty: x.qty + l.qty, cost: r2(x.cost + l.qty * l.rate), last: l.rate });
     }
   }
-  const itemRows = [...items.values()].map((x) => [s(x.vendor), s(x.name), n(x.qty), s(x.unit), r2(x.cost / x.qty), x.first, x.last, x.first ? r2(((x.last - x.first) / x.first) * 100) : ''])
+  const itemRows = [...items.values()].map((x) => [s(x.vendor), s(x.name), n(r2(x.qty)), s(x.unit), x.qty > 0 ? r2(x.cost / x.qty) : '', x.first, x.last, x.first ? r2(((x.last - x.first) / x.first) * 100) : ''])
     .sort((a, b) => (a[0].s + a[1].s < b[0].s + b[1].s ? -1 : 1));
   const services = new Map();
   for (const e of deliveryBills) {

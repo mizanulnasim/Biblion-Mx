@@ -33,3 +33,12 @@ test('slow sellers: one copy a month is forecast and ordered; the speed reads as
   assert.deepEqual(sellRate(weekly), { t: 'books.rate_every', p: { weeks: Math.round(1 / weekly) } });
   assert.deepEqual(sellRate(3.24), { t: 'books.rate_week', p: { weekly: 3.2 } });
 });
+
+test('no speed is a word, never Infinity: nothing used, nothing (or less than nothing) sold', async () => {
+  const { useRate } = await import('../../shared/cafe/forecast.js');
+  const { sellRate } = await import('../../shared/books/forecast.js');
+  assert.deepEqual(useRate(0, 'litre'), { t: 'cafe.why.unused', p: {} });
+  assert.equal(sellRate(0), null);
+  assert.equal(sellRate(-0.5), null);
+  assert.equal(useRate(0.1, 'kg').p.days, 10);
+});

@@ -295,7 +295,7 @@ function prepare(db, doc, kind, columns = {}) {
     const lines = found.items.map((item) => {
       const book = matchBook(own, item.name) || matchBook(books, item.name);
       // A row with its own commission ("price, commission %, copies, amount") costs what it says.
-      const unitCost = item.discount_pct !== undefined ? Math.round((item.amount / item.qty) * 100) / 100 : null;
+      const unitCost = item.discount_pct !== undefined && item.qty ? Math.round((item.amount / item.qty) * 100) / 100 : null;
       return { book_id: book ? book.id : '', title: book ? book.title : item.name, printed_price: item.price, qty: item.qty, unit_cost: unitCost, matched: Boolean(book), read: item.name, isbn: item.isbn || '' };
     });
     const unsure = [...found.unsure];

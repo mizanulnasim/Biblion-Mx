@@ -63,5 +63,6 @@ export function toOrder(weekly, onHand, expected) {
 // A title's selling speed in words that read well at any speed: copies a
 // week, or one every so many weeks.
 export function sellRate(weekly) {
+  if (!(weekly > 0)) return null;
   return weekly >= 1 ? { t: 'books.rate_week', p: { weekly: Math.round(weekly * 10) / 10 } } : { t: 'books.rate_every', p: { weeks: Math.round(1 / weekly) } };
 }

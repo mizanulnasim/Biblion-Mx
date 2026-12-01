@@ -166,5 +166,6 @@
   "cafe.buy_unit_help": "বিলের লাইনে যা গোনা হয়: কেক, বাক্স, পাউরুটি।",
   "cafe.bought_as": "{count} {unit}-এর {buy_unit}",
   "cafe.why.pieces": "{pieces} {unit} লাগবে: {wholes} {buy_unit}",
-  "cafe.blind": "যা আছে তা গুনুন; কত থাকার কথা, তা সেভ করার পর দেখা যাবে।"
+  "cafe.blind": "যা আছে তা গুনুন; কত থাকার কথা, তা সেভ করার পর দেখা যাবে।",
+  "cafe.why.unused": "সম্প্রতি ব্যবহার হয়নি"
 }

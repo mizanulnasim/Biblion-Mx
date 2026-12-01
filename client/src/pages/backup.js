@@ -27,7 +27,7 @@ function size(bytes) {
   if (bytes >= 1048576) return t('bkp.mb', { n: localDigits((bytes / 1048576).toFixed(1)) });
   return t('bkp.kb', { n: localDigits(Math.max(1, Math.round(bytes / 1024))) });
 }
-const pct = (part, whole) => localDigits(String(Math.round((part / whole) * 1000) / 10));
+const pct = (part, whole) => (whole > 0 ? localDigits(String(Math.round((part / whole) * 1000) / 10)) : '–');
 
 function storageView(s) {
   if (!s) return html`<p class="muted">${t('bkp.storage_none')}</p>`;

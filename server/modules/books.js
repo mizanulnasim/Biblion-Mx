@@ -112,7 +112,8 @@ function salesByBook(db) {
 // for 4 weeks.
 function bookForecast(sales, stock, today) {
   const weekly = forecast(sales, today);
-  if (!weekly) return null;
+  // None sold lately, or more returned than sold: no speed to show.
+  if (!(weekly > 0)) return null;
   const lasts = Math.max(0, Math.floor(stock / (weekly / 7)));
   const by = new Date(Date.parse(`${today}T00:00:00Z`) + Math.max(0, lasts - LEAD_DAYS) * 86400000).toISOString().slice(0, 10);
   return { weekly: Math.round(weekly * 100) / 100, rate: sellRate(weekly), lasts, order_by: by };
