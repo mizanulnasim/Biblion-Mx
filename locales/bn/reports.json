@@ -263,5 +263,21 @@
   "rep.col.overdue": "বকেয়া",
   "rep.no_open_bills": "কোনো বিক্রেতার খোলা বিল নেই।",
   "suppliers.delivery_service": "ডেলিভারি সার্ভিস",
-  "suppliers.delivery_service_help": "যেমন পাঠাও: কেনাকাটায় এদের চার্জ আলাদা বিল হতে পারে।"
+  "suppliers.delivery_service_help": "যেমন পাঠাও: কেনাকাটায় এদের চার্জ আলাদা বিল হতে পারে।",
+  "rep.title.vendor_purchases": "বিক্রেতার কেনাকাটা",
+  "rep.by_vendor": "বিক্রেতা অনুযায়ী",
+  "rep.by_item": "পণ্য অনুযায়ী",
+  "rep.delivery_services": "ডেলিভারি সার্ভিস",
+  "rep.col.purchases": "কেনাকাটা",
+  "rep.col.delivery": "ডেলিভারি চার্জ",
+  "rep.col.full_cost": "মোট খরচ",
+  "rep.col.item": "পণ্য",
+  "rep.col.qty": "পরিমাণ",
+  "rep.col.unit": "একক",
+  "rep.col.avg_rate": "গড় দর",
+  "rep.col.first_rate": "প্রথম দর",
+  "rep.col.last_rate": "শেষ দর",
+  "rep.col.service": "সার্ভিস",
+  "rep.col.deliveries": "ডেলিভারি",
+  "rep.no_item_lines": "এই তারিখগুলোর কোনো কেনাকাটায় পণ্যের তালিকা নেই।"
 }

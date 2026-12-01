@@ -16,7 +16,7 @@ import { xlsx } from '../../../shared/lib/xlsx.js';
 const TITLES = {
   daily: 'rep.title.daily', monthly: 'month.report', shareholders: 'rep.title.shareholders', salary: 'rep.title.salary',
   loans: 'rep.title.loans', dues: 'rep.title.dues', all_money: 'rep.title.all_money', books_monthly: 'rep.title.books_monthly',
-  publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
+  publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
   vendor_statement: 'rep.title.vendor_statement', payables: 'rep.title.payables',
 };
 // What each kind of report is asked for, as query keys.

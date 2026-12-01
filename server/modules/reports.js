@@ -434,6 +434,64 @@ function vendorTracker(db, { date }) {
   };
 }
 
+// Vendor purchases over a range: by vendor (purchases, delivery charges
+// and the full cost), by item (quantity, average rate, first and last rate
+// and the change), and the delivery services' charges.
+function vendorPurchases(db, { from, to }) {
+  const BILLS = ['vendor_purchase_credit', 'vendor_purchase_paid'];
+  const names = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
+  const all = db.all('Transactions').filter((e) => counts(e) && BILLS.includes(e.kind) && e.date >= from && e.date <= to)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const deliveryBills = all.filter((e) => e.details && e.details.delivery_of);
+  const purchases = all.filter((e) => !(e.details && e.details.delivery_of));
+  const chargeOf = (e) => {
+    const dlv = e.details && e.details.delivery;
+    if (!dlv) return 0;
+    if (dlv.mode === 'vendor') return dlv.amount;
+    const linked = dlv.entry_id ? db.get('Transactions', dlv.entry_id) : null;
+    return linked && counts(linked) ? linked.amount : 0;
+  };
+  const byVendor = new Map();
+  for (const e of purchases) {
+    const v = byVendor.get(e.party_id) || { count: 0, amount: 0, delivery: 0, extra: 0 };
+    const charge = chargeOf(e);
+    // A charge on the vendor's bill is in its amount already; a service's is on top.
+    const onTop = e.details && e.details.delivery && e.details.delivery.mode === 'service' ? charge : 0;
+    byVendor.set(e.party_id, { count: v.count + 1, amount: r2(v.amount + e.amount), delivery: r2(v.delivery + charge), extra: r2(v.extra + onTop) });
+  }
+  const vendorRows = [...byVendor].map(([id, v]) => [s(names.get(id) || ''), n(v.count), v.amount, v.delivery, r2(v.amount + v.extra)]).sort((a, b) => b[4] - a[4]);
+  const items = new Map();
+  for (const e of purchases) {
+    for (const l of (e.details && e.details.items) || []) {
+      const key = `${e.party_id}|${l.item_id || l.name.toLowerCase()}`;
+      const x = items.get(key) || { vendor: names.get(e.party_id) || '', name: l.name, unit: l.unit, qty: 0, cost: 0, first: l.rate, last: l.rate };
+      items.set(key, { ...x, qty: r2(x.qty + l.qty), cost: r2(x.cost + l.qty * l.rate), last: l.rate });
+    }
+  }
+  const itemRows = [...items.values()].map((x) => [s(x.vendor), s(x.name), n(x.qty), s(x.unit), r2(x.cost / x.qty), x.first, x.last, x.first ? r2(((x.last - x.first) / x.first) * 100) : ''])
+    .sort((a, b) => (a[0].s + a[1].s < b[0].s + b[1].s ? -1 : 1));
+  const services = new Map();
+  for (const e of deliveryBills) {
+    const x = services.get(e.party_id) || { count: 0, amount: 0 };
+    services.set(e.party_id, { count: x.count + 1, amount: r2(x.amount + e.amount) });
+  }
+  const serviceRows = [...services].map(([id, x]) => [s(names.get(id) || ''), n(x.count), x.amount]);
+  return {
+    title: 'rep.title.vendor_purchases',
+    sub: [rangeText(from, to)],
+    blocks: [
+      section('rep.by_vendor'),
+      vendorRows.length ? table([['rep.col.vendor'], ['rep.col.purchases', 'count'], ['rep.col.amount', 'money'], ['rep.col.delivery', 'money'], ['rep.col.full_cost', 'money']], vendorRows,
+        [t('rep.col.total'), '', sum(vendorRows, (r) => r[2]), sum(vendorRows, (r) => r[3]), sum(vendorRows, (r) => r[4])]) : note(t('rep.none')),
+      section('rep.by_item'),
+      itemRows.length ? table([['rep.col.vendor'], ['rep.col.item'], ['rep.col.qty', 'count'], ['rep.col.unit'], ['rep.col.avg_rate', 'money'], ['rep.col.first_rate', 'money'], ['rep.col.last_rate', 'money'], ['rep.col.change', 'percent']], itemRows)
+        : note(t('rep.no_item_lines')),
+      section('rep.delivery_services'),
+      serviceRows.length ? table([['rep.col.service'], ['rep.col.deliveries', 'count'], ['rep.col.amount', 'money']], serviceRows) : note(t('rep.none')),
+    ],
+  };
+}
+
 // Each vendor over a range: owed before, bought on credit or paid on the
 // spot, credit notes, paid, owed after, and the cost in the range.
 function vendors(db, { from, to }) {
@@ -553,7 +611,7 @@ function utilities(db, { from, to }) {
 
 const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
-  tracker, vendor_tracker: vendorTracker, vendors, vendor_statement: vendorStatement, payables, utilities,
+  tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities,
 };
 
 // What each report is asked for; left out, a sensible default.

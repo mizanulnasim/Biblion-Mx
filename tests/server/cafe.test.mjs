@@ -153,3 +153,20 @@ test('a delivery service\'s charge is its own linked bill; cancelling the purcha
   s.call(s.owner, 'money.cancel', { id, reason: 'Wrong bill' });
   assert.equal(s.call(s.owner, 'money.get', { id: linked.id }).data.entry.status, 'cancelled');
 });
+
+test('the vendor purchases report: by vendor with delivery and full cost, by item with rates and their change, and delivery services', () => {
+  const s = shop();
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const pathao = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Pathao', status: 'active', delivery_service: true }).data.record_id;
+  const buy = (date, rate, ref) => s.call(s.owner, 'money.save', {
+    kind: 'vendor_purchase_credit', date, amount: 10 * rate, party_id: vendor, ref, items: [{ name: 'Milk', unit: 'litre', qty: 10, rate }],
+    delivery_mode: 'service', delivery_service_id: pathao, delivery_amount: 50, delivery_paid: 'later',
+  }).data;
+  buy('2026-11-03', 80, 'A1');
+  buy('2026-11-10', 100, 'A2');
+  const blocks = s.call(s.owner, 'reports.get', { report: 'vendor_purchases', from: '2026-11-01', to: '2026-11-30' }).data.model.blocks;
+  const [vendorTable, itemTable, serviceTable] = blocks.filter((b) => b.kind === 'table');
+  assert.deepEqual(vendorTable.rows, [[{ s: 'Milk Vita' }, { n: 2 }, 1800, 100, 1900]]);
+  assert.deepEqual(itemTable.rows, [[{ s: 'Milk Vita' }, { s: 'Milk' }, { n: 20 }, { s: 'litre' }, 90, 80, 100, 25]]);
+  assert.deepEqual(serviceTable.rows, [[{ s: 'Pathao' }, { n: 2 }, 100]]);
+});

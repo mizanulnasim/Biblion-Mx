@@ -263,5 +263,21 @@
   "rep.col.overdue": "Overdue",
   "rep.no_open_bills": "No vendor has a bill open.",
   "suppliers.delivery_service": "A delivery service",
-  "suppliers.delivery_service_help": "Such as Pathao: its charges can be their own bill on a purchase."
+  "suppliers.delivery_service_help": "Such as Pathao: its charges can be their own bill on a purchase.",
+  "rep.title.vendor_purchases": "Vendor purchases",
+  "rep.by_vendor": "By vendor",
+  "rep.by_item": "By item",
+  "rep.delivery_services": "Delivery services",
+  "rep.col.purchases": "Purchases",
+  "rep.col.delivery": "Delivery charges",
+  "rep.col.full_cost": "Full cost",
+  "rep.col.item": "Item",
+  "rep.col.qty": "Quantity",
+  "rep.col.unit": "Unit",
+  "rep.col.avg_rate": "Average rate",
+  "rep.col.first_rate": "First rate",
+  "rep.col.last_rate": "Last rate",
+  "rep.col.service": "Service",
+  "rep.col.deliveries": "Deliveries",
+  "rep.no_item_lines": "No purchase in these dates has its items listed."
 }
