@@ -267,3 +267,25 @@ test('a manager\'s delivery waits for a shareholder when the switch says so, and
   assert.equal(s.call(s.owner, 'books.delivery.reject', { id: second.record_id, reason: 'Wrong shop' }).data.status, 'saved');
   assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
 });
+
+test('a manager\'s stock change and typed sales wait for a shareholder by their switches', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  setSettings(s, 'books', { 'approve.book_stock': 'shareholder', 'approve.book_sale': 'shareholder' });
+  const change = s.call(s.manager, 'books.adjust', { date: '2026-11-11', book_id: s.ids.book, kind: 'lost', qty: 2, reason: 'Missing from the shelf' }).data;
+  assert.equal(change.data.status, 'waiting');
+  const sales = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }, { book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
+  assert.equal(sales.data.status, 'waiting');
+  const onHand = () => s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand;
+  assert.equal(onHand(), 9);
+  assert.equal(s.call(s.owner, 'books.list', { stock: 'waiting' }).data.items.length, 1);
+  const moves = s.call(s.owner, 'books.moves', { book_id: s.ids.book }).data.items;
+  const sale = moves.find((m) => m.kind === 'sale');
+  assert.equal(sale.can_approve, true);
+  assert.equal(s.call(s.owner, 'books.move.approve', { id: sale.id }).data.data.count, 2);
+  assert.equal(onHand(), 7);
+  const lost = moves.find((m) => m.kind === 'lost');
+  assert.equal(s.call(s.owner, 'books.move.cancel', { id: lost.id, reason: 'Found it' }).data.status, 'saved');
+  assert.equal(onHand(), 7);
+  assert.equal(s.call(s.owner, 'books.list', { stock: 'waiting' }).data.items.length, 0);
+});

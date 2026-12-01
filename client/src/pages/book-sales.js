@@ -61,7 +61,7 @@ export const bookSalesPage = {
       try {
         const { data } = await read('books.sales.day', { date });
         render(slot, data.items.length ? html`
-          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
+          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
           <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day')));
       } catch (err) {
         render(slot, errorBox(errorText(err)));
@@ -154,7 +154,7 @@ export const bookSalesPage = {
           return write('books.sales.save', payload, { opId, label: t('books.sales_label', { date: dateShort(date) }) });
         },
         onSaved: (reply) => {
-          toast(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved'), reply.data && reply.data.late ? 'error' : undefined);
+          toast(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.status === 'waiting' ? t('books.sales_waiting') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved'), reply.data && reply.data.late ? 'error' : undefined);
           lines = [emptyLine()];
           opId = crypto.randomUUID();
           draw();

@@ -399,7 +399,7 @@ export const ACTIONS = Object.freeze({
 
   // Books: the catalogue, stock, deliveries and typed sales.
   'books.boot': { perm: 'books.view', cache: true },
-  'books.list': { perm: 'books.view', cache: true, schema: { ...PAGED, publisher_id: { type: 'id' }, stock: { type: 'enum', values: ['in', 'out', 'low', 'slow'] } } },
+  'books.list': { perm: 'books.view', cache: true, schema: { ...PAGED, publisher_id: { type: 'id' }, stock: { type: 'enum', values: ['in', 'out', 'low', 'slow', 'waiting'] } } },
   'books.save': {
     write: true, perm: 'books.catalog', area: 'books',
     schema: {
@@ -428,7 +428,8 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.moves': { perm: 'books.view', schema: { book_id: { type: 'id', required: true } } },
-  'books.move.cancel': { write: true, perm: 'books.adjust', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  // Who may cancel depends on the kind (a sale: books.sell), checked in the handler.
+  'books.move.cancel': { write: true, perm: 'books.view', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'books.delivery.save': {
     write: true, perm: 'books.receive', area: 'books',
     schema: {
@@ -466,6 +467,7 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.deliveries': { perm: 'books.view', schema: PAGED },
+  'books.move.approve': { write: true, perm: 'books.view', area: 'books', schema: { id: { type: 'id', required: true } } },
   'books.delivery.approve': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true } } },
   'books.delivery.reject': { write: true, perm: 'books.receive', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'books.delivery.get': { perm: 'books.view', schema: { id: { type: 'id', required: true } } },

@@ -200,6 +200,8 @@ export const TABLES = Object.freeze({
       'late',
       // A sale's discount to the customer (sale_amount is after it).
       'discount:n',
+      // status waiting (a stock change or sale by the approval switches) until approved.
+      'approved_by', 'approved_at',
     ],
   },
   // A requisition to a publisher. lines: [{key, book_id, title, qty,

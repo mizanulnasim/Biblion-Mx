@@ -14,7 +14,7 @@ import { detailsWaiting } from './staff.js';
 import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
-import { deliveriesWaiting } from './books.js';
+import { deliveriesWaiting, movesWaiting } from './books.js';
 
 // The request context a job uses to see what a user would see.
 export function ctxFor(db, user) {
@@ -44,6 +44,14 @@ const SOURCES = [
   (ctx, name) => detailsWaiting(ctx).map((c) => ({ key: `Detail_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.details_waiting', p: { name: name.staff(c.staff_id) } }, link: '/staff/changes' })),
   (ctx, name) => claimsWaiting(ctx).map((c) => ({ key: `Expense_Claims:${c.id}`, area: 'accounts', text: { t: 'ntf.claim_waiting', p: { name: name.staff(c.staff_id), amount: { m: c.amount } } }, link: '/claims' })),
   (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),
+  // Stock changes one by one; a day's typed sales as one.
+  (ctx, name) => {
+    const seen = new Set();
+    return movesWaiting(ctx).filter((m) => m.kind !== 'sale' || (!seen.has(m.ref_id) && seen.add(m.ref_id))).map((m) => ({
+      key: `Stock_Movements:${m.id}`, area: 'books',
+      text: { t: m.kind === 'sale' ? 'ntf.sales_waiting' : 'ntf.stock_waiting', p: { name: name.user(m.entered_by), date: { d: m.date } } }, link: '/books?stock=waiting',
+    }));
+  },
   (ctx, name) => tasksToCheck(ctx).map((t) => ({ key: `Tasks:${t.id}`, area: 'tasks', text: { t: 'ntf.task_check', p: { name: name.staff(t.staff_id), title: t.title } }, link: '/tasks' })),
   (ctx) => {
     const take = openingWaiting(ctx);

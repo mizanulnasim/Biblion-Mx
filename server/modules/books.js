@@ -85,6 +85,10 @@ function list(ctx, query) {
   if (query.publisher_id) rows = rows.filter((b) => b.publisher_id === query.publisher_id);
   if (query.stock === 'in') rows = rows.filter((b) => (onHand.get(b.id) || 0) > 0);
   if (query.stock === 'out') rows = rows.filter((b) => (onHand.get(b.id) || 0) <= 0);
+  if (query.stock === 'waiting') {
+    const waiting = new Set(movesWaiting(ctx).map((m) => m.book_id));
+    rows = rows.filter((b) => waiting.has(b.id));
+  }
   const shop = shopFigures(db, ctx.can('acc.view_all'));
   // Low: at the title's own level or the shop's, or fewer; slow: in stock
   // and unsold for the set days (never sold: since it came in).
@@ -131,6 +135,39 @@ function move(ctx, fields) {
   });
 }
 
+// Stock changes and typed sales follow the same ladder as deliveries, each
+// by its own switch: a waiting one doesn't count until it is approved.
+const MOVE_SWITCH = { sale: 'approve.book_sale' };
+const MOVE_PERM = { sale: 'books.sell' };
+const moveStatus = (ctx, kind) => (deciderLevel(ctx.db, ctx.level, MOVE_SWITCH[kind] || 'approve.book_stock') ? 'waiting' : 'active');
+
+function moveDecider(db, m) {
+  const user = db.get('Users', m.entered_by);
+  return user ? deciderLevel(db, roleById(user.role_id).level, MOVE_SWITCH[m.kind] || 'approve.book_stock') || 2 : 2;
+}
+
+const canDecideMove = (ctx, m) => m.status === 'waiting' && m.entered_by !== ctx.user.id && ctx.can(MOVE_PERM[m.kind] || 'books.adjust') && ctx.level >= moveDecider(ctx.db, m);
+
+// Stock changes and sales waiting for this person's decision.
+export function movesWaiting(ctx) {
+  return ctx.level < 2 ? [] : ctx.db.all('Stock_Movements').filter((m) => canDecideMove(ctx, m));
+}
+
+// A stock change, or a day's typed sales, approved.
+function approveMove(ctx, { id }) {
+  const { db } = ctx;
+  const m = db.get('Stock_Movements', id);
+  if (!m) throw new AppError('NOT_FOUND');
+  if (m.status !== 'waiting') throw alreadyDecided(ctx, m, 'approved_by', 'approved_at');
+  if (m.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
+  if (!canDecideMove(ctx, m)) throw new AppError('FORBIDDEN');
+  assertDayOpen(ctx, m.date, 'id');
+  // A day's typed sales are decided together.
+  const rows = m.kind === 'sale' ? db.all('Stock_Movements').filter((x) => x.ref_id === m.ref_id && x.status === 'waiting') : [m];
+  for (const x of rows) db.update('Stock_Movements', x, { status: 'active', approved_by: ctx.user.id, approved_at: db.nowIso });
+  return saved(m.id, { count: rows.length });
+}
+
 function adjust(ctx, input) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
@@ -139,9 +176,9 @@ function adjust(ctx, input) {
   db.setReason(input.reason);
   const row = move(ctx, {
     date: input.date, book_id: book.id, kind: input.kind, qty: SIGN[input.kind] * input.qty,
-    unit_cost: input.kind === 'returned' ? bookCosts(db).get(book.id) : 0, ref_type: 'adjust', ref_id: '', reason: input.reason,
+    unit_cost: input.kind === 'returned' ? bookCosts(db).get(book.id) : 0, ref_type: 'adjust', ref_id: '', reason: input.reason, status: moveStatus(ctx, input.kind),
   });
-  return saved(row.id);
+  return saved(row.id, { status: row.status });
 }
 
 function moves(ctx, { book_id: bookId }) {
@@ -152,7 +189,8 @@ function moves(ctx, { book_id: bookId }) {
     .map((m) => ({
       id: m.id, date: m.date, kind: m.kind, qty: m.qty, sale_amount: m.sale_amount, reason: m.reason, ref_id: m.ref_id,
       status: m.status, cancel_reason: m.cancel_reason, entered_by: users.get(m.entered_by) || '',
-      can_cancel: m.status === 'active' && (ctx.can('acc.approve') || m.entered_by === ctx.user.id),
+      can_cancel: (m.status === 'active' || m.status === 'waiting') && (ctx.can('acc.approve') || m.entered_by === ctx.user.id || canDecideMove(ctx, m)),
+      can_approve: canDecideMove(ctx, m),
     }));
   return { items };
 }
@@ -161,8 +199,9 @@ function cancelMove(ctx, { id, reason }) {
   const { db } = ctx;
   const m = db.get('Stock_Movements', id);
   if (!m) throw new AppError('NOT_FOUND');
-  if (m.status !== 'active') throw new AppError('CONFLICT', { by: '' });
-  if (!ctx.can('acc.approve') && m.entered_by !== ctx.user.id) throw new AppError('FORBIDDEN');
+  if (m.status !== 'active' && m.status !== 'waiting') throw new AppError('CONFLICT', { by: '' });
+  if (!ctx.can(MOVE_PERM[m.kind] || 'books.adjust')) throw new AppError('FORBIDDEN');
+  if (!ctx.can('acc.approve') && m.entered_by !== ctx.user.id && !canDecideMove(ctx, m)) throw new AppError('FORBIDDEN');
   assertDayOpen(ctx, m.date, 'id');
   db.setReason(reason);
   db.update('Stock_Movements', m, { status: 'cancelled', cancel_reason: reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
@@ -219,8 +258,9 @@ function saveDelivery(ctx, input) {
   return createDelivery(ctx, input, '');
 }
 
-// The level that decides a delivery entered by someone of this level.
-const deciderLevel = (db, level) => (level >= 3 ? 0 : level === 2 ? (setting(db, 'approve.book_delivery') === 'shareholder' ? 3 : 0) : 2);
+// The level that decides an entry by someone of this level (0: final),
+// by the switch for its kind.
+const deciderLevel = (db, level, key) => (level >= 3 ? 0 : level === 2 ? (setting(db, key) === 'shareholder' ? 3 : 0) : 2);
 
 // Used by the delivery form and by an uploaded challan (with its file).
 export function createDelivery(ctx, input, fileId) {
@@ -232,7 +272,7 @@ export function createDelivery(ctx, input, fileId) {
     id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', note: input.note || '', entered_by: ctx.user.id,
     requisition_id: input.requisition_id || '', file_id: fileId,
   };
-  if (deciderLevel(db, ctx.level)) {
+  if (deciderLevel(db, ctx.level, 'approve.book_delivery')) {
     // Waiting: the lines as typed; nothing in stock, paid or charged yet.
     const cost = supplierCostRule(publisher);
     const lines = input.lines.map((l) => ({
@@ -256,7 +296,7 @@ export function deliveriesWaiting(ctx) {
 
 function deciderOf(db, d) {
   const user = db.get('Users', d.entered_by);
-  return user ? deciderLevel(db, roleById(user.role_id).level) || 2 : 2;
+  return user ? deciderLevel(db, roleById(user.role_id).level, 'approve.book_delivery') || 2 : 2;
 }
 
 function openWaiting(ctx, id) {
@@ -417,17 +457,18 @@ function saveSales(ctx, input) {
   });
   if (Object.keys(fields).length) throw fieldError(fields);
   const batch = newId('BSL');
+  const status = moveStatus(ctx, 'sale');
   let late = 0;
   for (const l of input.lines) {
     const reason = lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
-    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason });
+    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status });
   }
   // Titles sold with fewer copies in stock than that: offered as opening stock.
   const stock = onHandMap(db);
   const noStock = [...new Set(input.lines.map((l) => l.book_id))].filter((id) => (stock.get(id) || 0) < 0)
     .map((id) => ({ book_id: id, title: db.get('Books', id).title, short: -stock.get(id) }));
-  return saved(batch, { lines: input.lines.length, late, no_stock: noStock });
+  return saved(batch, { lines: input.lines.length, late, no_stock: noStock, status });
 }
 
 // A customer brings copies back: they come back into stock (the sale itself
@@ -470,9 +511,10 @@ function addOpening(ctx, { book_id: bookId, qty, date }) {
 function salesDay(ctx, { date }) {
   const { db } = ctx;
   const books = new Map(db.all('Books').map((b) => [b.id, b.title]));
-  const items = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && m.date === date && m.status === 'active')
-    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, discount: m.discount || 0, late: m.late || '' }));
-  return { date, items, total: round(items.reduce((s, m) => s + m.amount, 0)) };
+  // Waiting sales are shown, marked, but not in the total.
+  const items = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && m.date === date && (m.status === 'active' || m.status === 'waiting'))
+    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, discount: m.discount || 0, late: m.late || '', waiting: m.status === 'waiting' }));
+  return { date, items, total: round(items.filter((m) => !m.waiting).reduce((s, m) => s + m.amount, 0)) };
 }
 
 export const BOOK_HANDLERS = {
@@ -489,6 +531,7 @@ export const BOOK_HANDLERS = {
   'books.sales.opening': addOpening,
   'books.return': customerReturn,
   'books.delivery.approve': approveDelivery,
+  'books.move.approve': approveMove,
   'books.delivery.reject': rejectDelivery,
   'books.sales.day': salesDay,
 };

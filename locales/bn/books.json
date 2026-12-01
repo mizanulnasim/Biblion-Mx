@@ -188,5 +188,11 @@
   "books.entered_by": "লিখেছেন {name}",
   "books.approved_by": "অনুমোদন করেছেন {name}",
   "books.rejected_by": "বাতিল করেছেন {name}",
-  "set.approve.book_delivery": "ম্যানেজারের বই ডেলিভারি"
+  "set.approve.book_delivery": "ম্যানেজারের বই ডেলিভারি",
+  "books.approve_sales": "দিনের বিক্রি অনুমোদন",
+  "books.waiting": "অনুমোদনের অপেক্ষায়",
+  "set.approve.book_stock": "ম্যানেজারের বইয়ের স্টক পরিবর্তন",
+  "set.approve.book_sale": "ম্যানেজারের লেখা বই বিক্রি",
+  "books.change_waiting": "স্টক পরিবর্তন সংরক্ষিত। অনুমোদনের পর গণ্য হবে।",
+  "books.sales_waiting": "বিক্রি সংরক্ষিত। অনুমোদনের পর গণ্য হবে।"
 }

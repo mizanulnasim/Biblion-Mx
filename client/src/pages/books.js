@@ -5,13 +5,14 @@ import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { errorMessageId } from '../../../shared/contract/errors.js';
 
 const MOVE_KINDS = {
   receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged',
@@ -69,9 +70,9 @@ function changeStock(book, onSaved) {
     busyLabel: t('common.saving'),
     mapValues: (v) => ({ ...v, book_id: book.id }),
     onSubmit: (v) => write('books.adjust', v),
-    onSaved: () => {
+    onSaved: (reply) => {
       dialog.close();
-      toast(t('books.stock_changed'));
+      toast(reply.data && reply.data.status === 'waiting' ? t('books.change_waiting') : t('books.stock_changed'));
       onSaved();
     },
   });
@@ -79,10 +80,12 @@ function changeStock(book, onSaved) {
 
 function movesView(items) {
   if (!items.length) return html`<p class="empty">${t('books.no_moves')}</p>`;
-  return html`<ul class="moves">${items.map((m) => html`<li class="${m.status === 'active' ? '' : 'is-cancelled'}">
+  return html`<ul class="moves">${items.map((m) => html`<li class="${m.status === 'cancelled' ? 'is-cancelled' : ''}">
     <span>${dateShort(m.date)} · ${t(MOVE_KINDS[m.kind])} · <strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${m.reason ? html` · ${m.reason}` : ''}</span>
-    <span class="muted">${m.entered_by}${m.status === 'active' ? '' : html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}`}</span>
-    ${m.can_cancel ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-move" data-id="${m.id}">${t('books.cancel_move')}</button>` : ''}
+    <span class="muted">${m.entered_by}${m.status === 'cancelled' ? html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}` : ''}</span>
+    ${m.status === 'waiting' ? chip(t('books.delivery_status.waiting'), 'warn') : ''}
+    ${m.can_approve ? html`<button type="button" class="btn btn-small" data-act="approve-move" data-id="${m.id}">${t(m.kind === 'sale' ? 'books.approve_sales' : 'books.delivery_approve')}</button>` : ''}
+    ${m.can_cancel ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-move" data-id="${m.id}">${t(m.status === 'waiting' ? 'books.delivery_reject' : 'books.cancel_move')}</button>` : ''}
   </li>`)}</ul>`;
 }
 
@@ -157,6 +160,15 @@ function openBook(book, publishers, onChanged) {
       dialog.close();
       editBook(book, publishers, onChanged);
     },
+    'approve-move': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+      try {
+        const reply = await write('books.move.approve', { id: btn.dataset.id });
+        if (reply.status === 'saved') changed();
+        else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+      } catch (err) {
+        toast(errorText(err), 'error');
+      }
+    }),
     'cancel-move': (e, btn) => {
       const reasonDialog = formDialog(t('books.cancel_move'), formView({ submit: t('books.cancel_move'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true }] }));
       bindForm(reasonDialog.querySelector('form.form'), {
@@ -178,7 +190,7 @@ export const booksPage = {
   path: '/books',
   title: 'nav.books',
   perm: 'books.view',
-  mount(el) {
+  mount(el, { query }) {
     let publishers = [];
     render(el, html`<div class="list-bar book-links">
         ${can('books.receive') ? html`<a class="btn" href="#/books/delivery">${t('books.new_delivery')}</a>` : ''}
@@ -203,9 +215,11 @@ export const booksPage = {
         searchLabel: t('books.search'),
         empty: t('books.empty'),
         emptySearch: t('list.no_match'),
+        // From a notification: the titles with entries waiting.
+        initial: query.stock ? { stock: query.stock } : {},
         filters: [
           { name: 'publisher_id', label: t('books.all_publishers'), options: publishers.map((p) => ({ value: p.id, label: p.name })) },
-          { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }] },
+          { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }, { value: 'waiting', label: t('books.waiting') }] },
         ],
         tools: can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('books.add')}</button>` : '',
         columns: [

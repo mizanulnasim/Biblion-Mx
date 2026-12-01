@@ -188,5 +188,11 @@
   "books.entered_by": "Entered by {name}",
   "books.approved_by": "approved by {name}",
   "books.rejected_by": "turned down by {name}",
-  "set.approve.book_delivery": "A manager's book delivery"
+  "set.approve.book_delivery": "A manager's book delivery",
+  "books.approve_sales": "Approve the day's sales",
+  "books.waiting": "Waiting for approval",
+  "set.approve.book_stock": "A manager's book stock change",
+  "set.approve.book_sale": "A manager's typed book sales",
+  "books.change_waiting": "Stock change saved. It counts once it is approved.",
+  "books.sales_waiting": "Sales saved. They count once they are approved."
 }
