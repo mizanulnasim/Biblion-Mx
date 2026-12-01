@@ -120,3 +120,20 @@ test('day closing asks for the café count', () => {
   count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 3 }]);
   assert.equal(step(), 'done');
 });
+
+test('a vendor purchase with item lines: they add up to the amount, and café items come in as batches', () => {
+  const s = shop();
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const milk = s.call(s.owner, 'cafe.item.save', { name: 'Fresh milk', kind: 'stock', unit: 'litre', status: 'active', shelf_life_days: 3 }).data.record_id;
+  const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const buy = (amount) => s.call(s.owner, 'money.save', {
+    kind: 'vendor_purchase_credit', date, amount, party_id: vendor, ref: 'MV-1',
+    items: [{ item_id: milk, qty: 10, rate: 90 }, { name: 'Paper cups', qty: 100, unit: 'pcs', rate: 2 }],
+  }).data;
+  assert.deepEqual(buy(1000).error.fields.amount, { code: 'val.items_total', params: { total: 1100 } });
+  const id = buy(1100).record_id;
+  const entry = s.call(s.owner, 'money.get', { id }).data.entry;
+  assert.deepEqual(entry.details.items.map((l) => [l.name, l.qty, l.unit, l.rate]), [['Fresh milk', 10, 'litre', 90], ['Paper cups', 100, 'pcs', 2]]);
+  const item = s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === milk);
+  assert.equal(item.unit_cost, 90);
+});

@@ -79,7 +79,20 @@ function receivedBetween(db, itemId, after, upTo) {
 // count entered or corrected for an earlier day flows into the later ones.
 // Before an item's first count it had nothing on hand except what came in;
 // that use counts for expiry, but not for daily averages (its days are unknown).
-export function recount(db, itemId) {
+// Café items bought on a vendor purchase come in as batches, with their
+// expiry (else the item's shelf life from the day bought); each item's cost
+// becomes its latest rate. lines: [{item_id, qty, rate, expiry}].
+export function addBatches(db, lines, date, entryId, orderId = '') {
+  for (const l of lines.filter((x) => x.item_id)) {
+    const item = db.get('Cafe_Items', l.item_id);
+    const expiry = l.expiry || (item.shelf_life_days ? new Date(Date.parse(`${date}T00:00:00Z`) + item.shelf_life_days * 86400000).toISOString().slice(0, 10) : '');
+    db.insert('Cafe_Batches', { item_id: item.id, received_date: date, expiry_date: expiry, qty: l.qty, unit_cost: l.rate, order_id: orderId, entry_id: entryId });
+    if (l.rate) db.update('Cafe_Items', item, { unit_cost: l.rate });
+    recount(db, item.id);
+  }
+}
+
+function recount(db, itemId) {
   const rows = db.all('Cafe_Counts').filter((c) => c.item_id === itemId).sort((a, b) => (a.date < b.date ? -1 : 1));
   rows.forEach((c, i) => {
     const prev = rows[i - 1];

@@ -18,7 +18,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
-import { duplicateDialog } from './money-form.js';
+import { duplicateDialog } from './money-fields.js';
 import { qtyUnit } from './cafe-common.js';
 
 const STATES = {

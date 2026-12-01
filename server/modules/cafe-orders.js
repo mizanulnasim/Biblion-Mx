@@ -16,11 +16,10 @@ import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { record } from './money.js';
-import { onHand, putCount, recount } from './cafe.js';
+import { addBatches, onHand, putCount } from './cafe.js';
 import { dhakaDate } from './requisitions.js';
 import { alreadyDecided } from '../kernel/decided.js';
 
-const DAY_MS = 86400000;
 const USE_WINDOW = 28;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const round = (n) => Math.round(n * 100) / 100;
@@ -142,19 +141,18 @@ function receive(ctx, input) {
   });
   if (Object.keys(fields).length) throw fieldError(fields);
   const amount = round(input.lines.reduce((s, l) => s + l.qty * l.cost, 0));
+  // The purchase keeps its lines, for the vendor purchases report.
+  const items = input.lines.map((l) => {
+    const item = db.get('Cafe_Items', l.item_id);
+    return { item_id: item.id, name: item.name, qty: l.qty, unit: item.unit, rate: l.cost, expiry: l.expiry || '' };
+  });
   const reply = record(ctx, {
     kind: input.paid === 'now' ? 'vendor_purchase_paid' : 'vendor_purchase_credit', date: input.date, amount,
     account_id: input.paid === 'now' ? input.account_id : '', to_account_id: '', category_id: '', party_id: vendor.id,
-    direction: '', note: o.number, ref: input.bill_no || '', covers_up_to: '',
+    direction: '', note: o.number, ref: input.bill_no || '', covers_up_to: '', details: { items },
   }, input);
   if (reply.status !== 'saved') return reply;
-  for (const l of input.lines) {
-    const item = db.get('Cafe_Items', l.item_id);
-    const expiry = l.expiry || (item.shelf_life_days ? new Date(Date.parse(`${input.date}T00:00:00Z`) + item.shelf_life_days * DAY_MS).toISOString().slice(0, 10) : '');
-    db.insert('Cafe_Batches', { item_id: item.id, received_date: input.date, expiry_date: expiry, qty: l.qty, unit_cost: l.cost, order_id: o.id, entry_id: reply.record_id });
-    if (l.cost) db.update('Cafe_Items', item, { unit_cost: l.cost });
-    recount(db, item.id);
-  }
+  addBatches(db, items, input.date, reply.record_id, o.id);
   const lines = o.lines.map((x) => ({ ...x, bought: round((x.bought || 0) + input.lines.filter((l) => l.item_id === x.item_id).reduce((s, l) => s + l.qty, 0)) }));
   const done = lines.every((x) => x.bought >= x.qty);
   db.update('Cafe_Orders', o, { lines, status: done ? 'bought' : 'part', entry_ids: [...o.entry_ids, reply.record_id] });

@@ -299,6 +299,8 @@ export const ACTIONS = Object.freeze({
       pair_id: { type: 'id' },
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
+      // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
+      items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
       // A utility bill's details (an expense).
       utility: { type: 'enum', values: Object.keys(UTILITIES) },
       bill_month: { type: 'month' },

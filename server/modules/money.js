@@ -17,6 +17,7 @@ import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
 import { matchStatement } from '../../shared/money/statement.js';
+import { addBatches } from './cafe.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -317,6 +318,16 @@ function shape(db, input) {
     const supplier = activeIn('Suppliers', 'party_id');
     if (supplier && supplier.kind !== kind.party) fields.party_id = { code: 'val.not_found', params: {} };
   }
+  // A purchase's lines add up to its amount; a café item must be one.
+  const lines = kind.bill && input.items && input.items.length ? input.items : null;
+  if (lines) {
+    lines.forEach((l, i) => {
+      if (l.item_id && !db.get('Cafe_Items', l.item_id)) fields[`items.${i}.item_id`] = { code: 'val.not_found', params: {} };
+      if (!l.item_id && !l.name) fields[`items.${i}.name`] = { code: 'val.required', params: {} };
+    });
+    const total = Math.round(lines.reduce((t, l) => t + l.qty * l.rate, 0) * 100) / 100;
+    if (total !== input.amount) fields.amount = { code: 'val.items_total', params: { total } };
+  }
   // A utility bill names the month it is for.
   if (input.kind === 'expense' && input.utility && !input.bill_month) fields.bill_month = { code: 'val.required', params: {} };
   if (Object.keys(fields).length) throw fieldError(fields);
@@ -341,6 +352,7 @@ function shape(db, input) {
     ...(kind.instalment && input.instalment ? { details: { instalment: input.instalment } } : {}),
     ...(kind.loan && input.loan_id ? { details: { loan_id: input.loan_id } } : {}),
     ...(utility ? { details: utility } : {}),
+    ...(lines ? { details: { items: lines.map((l) => ({ item_id: l.item_id || '', name: l.item_id ? db.get('Cafe_Items', l.item_id).name : l.name, qty: l.qty, unit: l.unit || (l.item_id ? db.get('Cafe_Items', l.item_id).unit : ''), rate: l.rate, expiry: l.expiry || '' })) } } : {}),
     category_needs_shareholder: Boolean(category && category.needs_shareholder),
   };
 }
@@ -475,7 +487,12 @@ export function prepareEntry(ctx, input) {
 }
 
 function save(ctx, input) {
-  return record(ctx, prepareEntry(ctx, input), input);
+  const entry = prepareEntry(ctx, input);
+  const reply = record(ctx, entry, input);
+  // Café items bought come in as stock batches (not on a correction: its
+  // batches came in with the first).
+  if (reply.status === 'saved' && entry.details && entry.details.items && !input.replaces) addBatches(ctx.db, entry.details.items, entry.date, reply.record_id);
+  return reply;
 }
 
 function cancel(ctx, input) {

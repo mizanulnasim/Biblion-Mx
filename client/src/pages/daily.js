@@ -14,7 +14,7 @@ import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { decide } from '../../../shared/rules/approval.js';
 import { reasonTexts, stateChip } from './money-common.js';
-import { duplicateDialog } from './money-form.js';
+import { duplicateDialog } from './money-fields.js';
 import { openEntry } from './money-entry.js';
 
 const AMOUNTS = ['net_sales', 'books_sales', 'cash', 'bkash', 'card', 'handed', 'actual_cash', 'pos_expected'];

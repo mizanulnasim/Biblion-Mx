@@ -17,7 +17,7 @@ import { money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { INTAKE_KINDS } from '../../../shared/intake/kinds.js';
-import { approvalNotice, duplicateDialog, fieldsFor } from './money-form.js';
+import { approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
