@@ -122,6 +122,10 @@ function monthly(db, { month }) {
         ['rep.area.cafe_sales', f.areas.cafe.sales], ['rep.area.cafe_costs', -f.areas.cafe.costs], ['rep.area.cafe_profit', f.areas.cafe.profit, true],
         ['rep.area.shared_income', f.areas.shared.income], ['rep.area.shared_costs', -f.areas.shared.costs], ['month.profit', f.profit, true],
       ])] : []),
+      // Months closed before break-even was worked out don't have it.
+      ...(f.areas && f.areas.books.break_even !== undefined ? [section('rep.break_even'), note(t('rep.break_even_note')), kv([
+        ['rep.area.books_break_even', f.areas.books.break_even], ['rep.area.cafe_break_even', f.areas.cafe.break_even],
+      ])] : []),
       section('month.shares'),
       f.shares.length ? table([['rep.col.shareholder'], ['rep.col.percent', 'percent'], ['rep.col.amount', 'money']], f.shares.map((x) => [x.name, x.percent, x.amount]))
         : note(t('month.no_shares')),

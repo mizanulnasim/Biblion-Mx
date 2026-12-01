@@ -120,11 +120,26 @@ test('profit by area: each area\'s own sales and costs, the rest shared, adding 
   save(s, { kind: 'income', date: day, amount: 2000, note: 'Hall hire' });
   const f = s.call(s.owner, 'month.view', { month }).data.figures;
   // Café: Milk 700 and Milk Vita 1,200 of its own; Hall hire costs are shared.
-  assert.deepEqual(f.areas.cafe, { sales: 0, costs: 1900, profit: -1900 });
+  // No sales: shared costs less shared income (9,000) split half each for break-even.
+  assert.deepEqual(f.areas.cafe, { sales: 0, costs: 1900, profit: -1900, break_even: 1900 + 4500 });
+  assert.equal(f.areas.books.break_even, f.areas.books.costs + 4500);
   assert.equal(f.areas.shared.income, 2000);
   // Shared costs: 6,000 and Nadia's owner salary of 5,000.
   assert.equal(f.areas.shared.costs, 11000);
   assert.equal(Math.round(f.areas.books.profit + f.areas.cafe.profit + f.areas.shared.income - f.areas.shared.costs), f.profit);
+});
+
+test('break-even shares the shared costs by each area\'s part of the sales', () => {
+  const s = books();
+  const month = lastMonth();
+  // Sales of 10,000: books 4,000, café 6,000; shared costs: Nadia's 5,000.
+  assert.equal(s.call(s.owner, 'shift.save', { date: `${month}-05`, net_sales: 10000, books_sales: 4000, cash: 10000, actual_cash: 10000, dues: [] }).data.status, 'saved');
+  const f = s.call(s.owner, 'month.view', { month }).data.figures;
+  const shared = f.areas.shared.costs - f.areas.shared.income;
+  assert.equal(f.areas.books.break_even, Math.round((f.areas.books.costs + shared * 0.4) * 100) / 100);
+  assert.equal(f.areas.cafe.break_even, Math.round((f.areas.cafe.costs + shared * 0.6) * 100) / 100);
+  const report = s.call(s.owner, 'reports.get', { report: 'monthly', month }).data.model;
+  assert.ok(report.blocks.some((b) => b.kind === 'section' && b.title.t === 'rep.break_even'));
 });
 
 test('closing keeps the month\'s reports as PDF and Excel, listed on the closing and emailed to shareholders with an address', () => {

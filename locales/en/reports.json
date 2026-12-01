@@ -209,5 +209,9 @@
   "rep.area.cafe_profit": "Café: profit before shared costs",
   "rep.area.shared_income": "Shared: other income, interest and the drawer's over/short",
   "rep.area.shared_costs": "Shared: shared expenses, salaries, food allowance, bonuses, owner salaries and interest",
-  "suppliers.area_help": "Whose cost this vendor's bills are, for profit by area. Shared: not books' or café's own."
+  "suppliers.area_help": "Whose cost this vendor's bills are, for profit by area. Shared: not books' or café's own.",
+  "rep.break_even": "Break-even sales",
+  "rep.break_even_note": "The sales each area needs to cover its own costs and a share of the shared costs (shared costs less shared income, shared by each area's part of the sales). For break-even only: profit by area above isn't split.",
+  "rep.area.books_break_even": "Books need",
+  "rep.area.cafe_break_even": "Café needs"
 }

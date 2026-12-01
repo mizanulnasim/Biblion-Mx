@@ -145,10 +145,16 @@ function monthFigures(db, month) {
   // Profit by area: books' and café's own, then what is shared (not split).
   const booksOwn = r2(own('books') + bookCost);
   const cafeOwn = own('cafe');
+  const shared = { income: r2(otherIncome + interestFrom + drawer), costs: r2(own('shared') + staffSalaries + food + bonuses + ownerSalaries + interestOwed) };
+  // Break-even (for this only, shared costs less shared income are shared
+  // by each area's part of the sales; half each with no sales): the sales an
+  // area needs to cover its own costs and its share.
+  const sharedNet = Math.max(0, shared.costs - shared.income);
+  const part = (sales) => (net > 0 ? sales / net : 0.5);
   const areas = {
-    books: { sales: books, costs: booksOwn, profit: r2(books - booksOwn) },
-    cafe: { sales: r2(net - books), costs: cafeOwn, profit: r2(net - books - cafeOwn) },
-    shared: { income: r2(otherIncome + interestFrom + drawer), costs: r2(own('shared') + staffSalaries + food + bonuses + ownerSalaries + interestOwed) },
+    books: { sales: books, costs: booksOwn, profit: r2(books - booksOwn), break_even: r2(booksOwn + sharedNet * part(books)) },
+    cafe: { sales: r2(net - books), costs: cafeOwn, profit: r2(net - books - cafeOwn), break_even: r2(cafeOwn + sharedNet * part(net - books)) },
+    shared,
   };
   return {
     month, period_from: per.from, period_to: per.to,
