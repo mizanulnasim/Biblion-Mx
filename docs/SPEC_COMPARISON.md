@@ -482,6 +482,7 @@ Asked one by one on 28 Nov 2026.
 - M129 Build: opening-figure extras in Getting started (salary from; owed since; leave openings with the reason; GPS location and users).
 - M130 Bangla digits in Bangla (as now).
 - M131 Leaving policies: the owner will check against the appointment letters and the law; kept as settings until then.
+  - Settled 1 Dec 2026: 30 days' notice; notice not served is cut from a resigner's final pay, which a shareholder can waive with a reason; unused leave is decided by a shareholder for each person. All three stay settings.
 
 ### Added by the owner while answering
 - Optional extras: vacancies, exit interviews, reference checks, interview scores, training and asset records are optional and never block; only what the owner marks required blocks (closing steps, leave attachments by type, onboarding documents marked needed).

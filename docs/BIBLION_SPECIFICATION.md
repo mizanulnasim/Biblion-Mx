@@ -1118,13 +1118,13 @@ All optional:
 
 ### 16.11 When a staff member leaves
 - **Starting it.** A manager or owner records a resignation, termination, end of contract, retirement or other (with a note), or the employee resigns from My settings → Resigning (notice date and last day). Notice not served is deducted for resignations only. It is approved up the ladder (a staff member's by a manager or shareholder, a manager's by a shareholder). It can be withdrawn. Accepting sets the last day; pay counts up to it.
-- **Notice required:** 30 days (`separation.notice_days`).
+- **Notice required:** 30 days (`separation.notice_days`; owner's choice, 1 Dec 2026).
 - **Step 1: hand over tasks.** Every open and repeating task of the person is listed. Each goes to a person, a role or a team; or is **held for the next person who joins in the same position** (given to them when their onboarding completes); or is cancelled (a repeating one ended) with a reason. The person can't be archived until every task has gone somewhere. Tasks are never made after the last day.
 - **Step 2: final settlement**, from payroll and the money records:
   - salary and allowances owed to the last working day (every payslip up to it issued first);
   - food allowance owed;
-  - **unused leave, decided case by case** (`separation.leave_encash` = ask): a shareholder chooses pay out (days × daily rate) or leave out, with a reason kept on the statement;
-  - **notice not served, deducted** (days short × daily rate) (`separation.notice_deduct`); a shareholder can waive it for one person, with a reason;
+  - **unused leave, decided case by case** (owner's choice; `separation.leave_encash` = ask): a shareholder chooses pay out (days × daily rate) or leave out, with a reason kept on the statement;
+  - **notice not served, deducted** (owner's choice; days short × daily rate) (`separation.notice_deduct`); a shareholder can waive it for one person, with a reason;
   - adjustments a shareholder adds, with a reason;
   - less advances and dues owed to the business.
 
@@ -1539,7 +1539,7 @@ Left out by the owners:
 
 ## 31. Open questions
 
-- **Leaving policies:** 30 days' notice, notice not served deducted, unused leave decided case by case. The owners are checking these against Biblion's appointment letters and the law. The app applies whatever is set.
+- None. (Leaving policies were settled by the owner on 1 Dec 2026: see 16.11.)
 
 ---
 ## 32. Reference tables
@@ -1636,7 +1636,7 @@ Left out by the owners:
 | performance.criteria | Review criteria (1–5) | Punctuality, Task completion, Work quality, Responsibility, Customer interaction, Teamwork, Communication, Policy compliance | |
 | performance.self_assessment | Self-assessment first | true | |
 | onboarding.steps | Onboarding checklist | (seven steps) | |
-| separation.notice_days | Notice (days) | 30 | Open question (31) |
+| separation.notice_days | Notice (days) | 30 | Owner's choice (16.11) |
 | separation.notice_deduct | Deduct notice not served | true | A shareholder can waive it per person |
 | separation.leave_encash | Unused leave when leaving | ask | ask / not paid / paid |
 | letters.offer, .appointment, .experience, .release | Letter templates | (written templates) | Plain text with placeholders |
