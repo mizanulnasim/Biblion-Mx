@@ -15,15 +15,23 @@ import { mayDecideFor, staffOfUser } from './staff.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
-// What happened in the period: days worked, late, absent and on leave, and
-// the person's tasks.
+// What happened in the period: days worked, late, absent and on leave, the
+// hours short and over, the average break, and the person's tasks (those
+// done by their day counted as on time).
 function factsFor(db, staff, from, to) {
-  const facts = { worked_days: 0, worked_min: 0, late_days: 0, absent_days: 0, leave_days: 0, tasks_done: 0, tasks_not_done: 0, tasks_missed: 0 };
+  const facts = {
+    worked_days: 0, worked_min: 0, late_days: 0, absent_days: 0, leave_days: 0, short_min: 0, overtime_min: 0, avg_break_min: 0,
+    tasks_done: 0, tasks_on_time: 0, tasks_not_done: 0, tasks_missed: 0,
+  };
+  let breaks = 0;
   for (let m = from.slice(0, 7); m <= to.slice(0, 7);) {
     for (const d of attendanceMonth(db, staff, { month: m }).days) {
       if (d.date < from || d.date > to) continue;
       if (['in', 'out', 'incomplete'].includes(d.state)) facts.worked_days++;
       facts.worked_min += d.worked_min;
+      facts.short_min += d.short_min || 0;
+      facts.overtime_min += d.overtime_min || 0;
+      breaks += d.break_min || 0;
       if (d.late_min) facts.late_days++;
       if (d.state === 'absent') facts.absent_days++;
       if (d.state === 'leave') facts.leave_days++;
@@ -34,10 +42,13 @@ function factsFor(db, staff, from, to) {
   }
   for (const t of db.all('Tasks')) {
     if (t.staff_id !== staff.id || t.due_date < from || t.due_date > to) continue;
-    if (t.status === 'done' || t.status === 'to_check') facts.tasks_done++;
-    else if (t.status === 'not_done') facts.tasks_not_done++;
+    if (t.status === 'done' || t.status === 'to_check') {
+      facts.tasks_done++;
+      if (t.done_at && dhakaDate(Date.parse(t.done_at)) <= t.due_date) facts.tasks_on_time++;
+    } else if (t.status === 'not_done') facts.tasks_not_done++;
     else if (t.status === 'open' && t.due_date < dhakaDate(db.now.getTime())) facts.tasks_missed++;
   }
+  facts.avg_break_min = facts.worked_days ? Math.round(breaks / facts.worked_days) : 0;
   return facts;
 }
 
@@ -157,7 +168,59 @@ function saveSettings(ctx, input) {
   return saved(null, readSettings(ctx.db));
 }
 
+// Improvement plans (goals with dates) and recognitions, kept with
+// performance.manage and shown to the person; disciplinary records
+// (warnings and actions) need performance.sensitive and are never shown to
+// anyone without it, the person included. Nobody records about themselves.
+const KIND_PERM = { plan: 'performance.manage', recognition: 'performance.manage', disciplinary: 'performance.sensitive' };
+
+function recordView(db, r) {
+  const by = db.get('Users', r.entered_by);
+  return {
+    id: r.id, version: r.version, kind: r.kind, date: r.date, title: r.title, details: r.details, goals: r.goals || [], action: r.action, status: r.status,
+    by: by ? by.display_name : '',
+  };
+}
+
+function records(ctx, { staff_id: staffId }) {
+  const { db } = ctx;
+  const me = staffOfUser(db, ctx.user.id);
+  const staff = staffId ? db.get('Staff', staffId) : me;
+  if (!staff) return { items: [], kinds: [] };
+  const own = me && me.id === staff.id;
+  const kinds = Object.keys(KIND_PERM).filter((k) => (own ? k !== 'disciplinary' : mayDecideFor(ctx, staff, KIND_PERM[k])));
+  const items = db.all('Staff_Records').filter((r) => r.staff_id === staff.id && kinds.includes(r.kind)).sort((a, b) => (a.date < b.date ? 1 : -1));
+  return { items: items.map((r) => recordView(db, r)), kinds: own ? [] : kinds };
+}
+
+function saveRecord(ctx, input) {
+  const { db } = ctx;
+  const current = input.id ? db.get('Staff_Records', input.id) : null;
+  if (input.id && !current) throw new AppError('NOT_FOUND');
+  const kind = current ? current.kind : input.kind;
+  const staff = db.get('Staff', current ? current.staff_id : input.staff_id);
+  if (!staff) throw new AppError('NOT_FOUND');
+  if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
+  if (!mayDecideFor(ctx, staff, KIND_PERM[kind])) throw new AppError('FORBIDDEN');
+  if (kind === 'plan' && !(input.goals || []).some((g) => g.goal)) throw fieldError('goals', 'val.required');
+  if (kind === 'disciplinary' && !input.action) throw fieldError('action', 'val.required');
+  const fields = {
+    date: input.date, title: input.title, details: input.details || '',
+    goals: kind === 'plan' ? input.goals.filter((g) => g.goal).map((g) => ({ goal: g.goal, by: g.by || '', done: Boolean(g.done) })) : [],
+    action: kind === 'disciplinary' ? input.action : '', status: kind === 'plan' ? input.status || 'open' : '',
+  };
+  if (current) {
+    db.update('Staff_Records', current, fields, input.version);
+    return saved(current.id);
+  }
+  const row = db.insert('Staff_Records', { staff_id: staff.id, kind, ...fields, entered_by: ctx.user.id });
+  if (kind !== 'disciplinary') tell(ctx, staff.user_id, 'hr', kind === 'plan' ? 'msg.plan_added' : 'msg.recognition_added', { title: input.title }, '/reviews');
+  return saved(row.id);
+}
+
 export const PERFORMANCE_HANDLERS = {
+  'staff_records.list': records,
+  'staff_records.save': saveRecord,
   'reviews.list': list,
   'reviews.start': start,
   'reviews.self': selfView,

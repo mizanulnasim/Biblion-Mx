@@ -1311,6 +1311,18 @@ export const ACTIONS = Object.freeze({
     schema: { id: { type: 'id', required: true }, version: { type: 'int', min: 1 }, lines: SCORE_LINES, summary: { type: 'text', max: 2000 }, share: { type: 'bool' } },
   },
   'reviews.ack': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, comment: { type: 'text', max: 1000 } } },
+  'staff_records.list': { schema: { staff_id: { type: 'id' } } },
+  'staff_records.save': {
+    write: true, area: 'hr',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, staff_id: { type: 'id' },
+      kind: { type: 'enum', values: ['plan', 'recognition', 'disciplinary'] },
+      date: { type: 'date', required: true }, title: { type: 'text', required: true, max: 120 }, details: { type: 'text', max: 2000 },
+      goals: { type: 'list', max: 12, of: { goal: { type: 'text', max: 200 }, by: { type: 'date' }, done: { type: 'bool' } } },
+      action: { type: 'enum', values: ['verbal_warning', 'written_warning', 'final_warning', 'suspension', 'other'] },
+      status: { type: 'enum', values: ['open', 'closed'] },
+    },
+  },
   'settings.reviews': { perm: 'setup.hr' },
   'settings.reviews.save': {
     write: true, perm: 'setup.hr', area: 'hr',

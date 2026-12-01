@@ -17,6 +17,7 @@ import { dateShort, money } from '../core/format.js';
 import { dataUrl, shrinkPhoto, thumbOf, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { idCardsPdf } from './staff-card.js';
+import { mountRecords } from './staff-records.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { hoursText } from './attendance-common.js';
 import { decideRequest } from './decide-common.js';
@@ -289,7 +290,8 @@ function profileView(s, photoUrl) {
       ${s.documents.length ? html`<ul class="moves">${s.documents.map((d) => html`<li><span><button type="button" class="link-btn" data-act="open-doc" data-id="${d.id}"><strong>${d.category}</strong></button>
         ${d.current ? '' : chip(t('hr.earlier_version'), 'muted')} ${d.sensitive ? chip(t('docs.sensitive'), 'warn') : ''}</span>
         <span class="muted">${d.doc_date ? dateShort(d.doc_date) : dateShort(d.created_at)}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
-    : emptyState(t('hr.no_documents'))}</section>`;
+    : emptyState(t('hr.no_documents'))}</section>
+    <div data-role="records"></div>`;
 }
 
 function addDocument(s, categories, onDone) {
@@ -357,6 +359,7 @@ export const staffOnePage = {
     let s = null;
     let photoUrl = '';
     let choicesOf = null;
+    let offRecords = () => {};
     async function load() {
       try {
         s = (await read('staff.get', { id: query.id })).data;
@@ -365,6 +368,8 @@ export const staffOnePage = {
           photoUrl = dataUrl(data.mime, data.data);
         }
         render(el, profileView(s, photoUrl));
+        offRecords();
+        offRecords = mountRecords(el.querySelector('[data-role="records"]'), s.id);
       } catch (err) {
         render(el, errorBox(errorText(err)));
       }
@@ -415,6 +420,7 @@ export const staffOnePage = {
     load();
     return () => {
       off();
+      offRecords();
       el.removeEventListener('change', onChange);
       if (photoUrl) URL.revokeObjectURL(photoUrl);
     };

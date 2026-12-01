@@ -668,6 +668,15 @@ export const TABLES = Object.freeze({
       'started_by', 'shared_by', 'shared_at', 'acked_at',
     ],
   },
+  // Improvement plans, recognitions and disciplinary records about a staff
+  // member. kind: plan, recognition, disciplinary. goals:j (plans) [{goal,
+  // by, done}]; action (disciplinary): verbal_warning, written_warning,
+  // final_warning, suspension, other; status (plans): open, closed.
+  Staff_Records: {
+    group: 'hr',
+    prefix: 'SRC',
+    columns: ['staff_id', 'kind', 'date', 'title', 'details', 'goals:j', 'action', 'status', 'entered_by'],
+  },
   // People applying for a job. stage: new, interview, offered, hired,
   // rejected, withdrawn; history:j [{stage, at, by, note}]. When hired,
   // staff_id is their new staff record.

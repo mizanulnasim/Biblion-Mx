@@ -157,7 +157,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .help { margin: 0; font-size: 0.875rem; color: var(--text-muted); }
 .field-error, .form-error { margin: 0; color: var(--danger); font-size: 0.9rem; }
 .field-error:empty, .form-error:empty { display: none; }
-.form-actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 .auth-card .form-actions .btn { width: 100%; }
 
 /* ---- Dialogs and toasts ---- */
@@ -417,6 +417,8 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .moves { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .moves li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .moves li.is-cancelled > span:first-child { text-decoration: line-through; color: var(--text-muted); }
+.goal-list { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
+.goal-list li { display: block; padding: 0; border: 0; }
 .book-links { justify-content: flex-start; }
 .line-choices { grid-column: 1 / -1; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .line-choices:not(:has(> .field:not([hidden]))) { display: none; }

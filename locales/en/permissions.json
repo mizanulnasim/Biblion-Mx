@@ -101,5 +101,6 @@
   "perm.customers_view": "See customers and their cards",
   "perm.customers_manage": "Add and edit customers and cards",
   "perm.events_manage": "Event bookings",
-  "perm.area.customers": "Customers and events"
+  "perm.area.customers": "Customers and events",
+  "perm.performance_sensitive": "Disciplinary records (sensitive)"
 }

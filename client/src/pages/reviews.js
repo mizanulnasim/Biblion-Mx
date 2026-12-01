@@ -14,6 +14,7 @@ import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, duration, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { mountRecords } from './staff-records.js';
 
 const STATUS = {
   self: ['reviews.status.self', 'warn'], draft: ['reviews.status.draft', 'muted'],
@@ -23,11 +24,14 @@ const SCALE = { 1: 'reviews.scale.1', 2: 'reviews.scale.2', 3: 'reviews.scale.3'
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
 const period = (r) => t('leave.span', { from: shortDate(r.from), to: shortDate(r.to) });
 
+// Reviews shared before the hours and breaks were counted have only the rest.
 function factsView(f) {
   return html`<p class="muted">${t('reviews.facts', {
     worked: f.worked_days, hours: duration(f.worked_min), late: f.late_days, absent: f.absent_days, leave: f.leave_days,
     done: f.tasks_done, not_done: f.tasks_not_done, missed: f.tasks_missed,
-  })}</p>`;
+  })}${'short_min' in f ? html`<br>${t('reviews.facts_more', {
+    short: duration(f.short_min), over: duration(f.overtime_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time,
+  })}` : ''}</p>`;
 }
 
 function linesView(lines, title) {
@@ -157,15 +161,20 @@ export const reviewsPage = {
   perm: 'performance.manage|self.staff',
   mount(el) {
     let data = null;
+    let offRecords = () => {};
     async function load() {
       try {
         data = (await read('reviews.list')).data;
         render(el, html`
           ${can('self.staff') ? html`<section class="panel"><h2 class="section-title">${t('reviews.mine')}</h2>
-            ${data.mine.length ? html`<ul class="waiting-list">${data.mine.map((r) => reviewItem(r, { manager: false }))}</ul>` : emptyState(t('reviews.none_mine'))}</section>` : ''}
+            ${data.mine.length ? html`<ul class="waiting-list">${data.mine.map((r) => reviewItem(r, { manager: false }))}</ul>` : emptyState(t('reviews.none_mine'))}</section>
+            <div data-role="records"></div>` : ''}
           ${can('performance.manage') ? html`<section class="panel"><h2 class="section-title">${t('reviews.theirs')}</h2>
             <div class="list-bar"><button type="button" class="btn btn-primary" data-act="start">${t('reviews.start')}</button></div>
             ${data.theirs.length ? html`<ul class="waiting-list">${data.theirs.map((r) => reviewItem(r, { manager: true }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>` : ''}`);
+        const holder = el.querySelector('[data-role="records"]');
+        offRecords();
+        offRecords = holder ? mountRecords(holder) : () => {};
       } catch (err) {
         render(el, errorBox(errorText(err)));
       }
@@ -183,6 +192,7 @@ export const reviewsPage = {
     return () => {
       offClick();
       offArea();
+      offRecords();
     };
   },
 };

@@ -67,7 +67,7 @@ test('a review: own view first, scored, shared with the facts, acknowledged; nob
   assert.equal(shared.status, 'saved', JSON.stringify(shared.error));
   const mine = s.call(s.staff, 'reviews.list').data.mine[0];
   assert.deepEqual([mine.status, mine.criteria[0].score, mine.summary], ['shared', 4, 'Good month.']);
-  assert.ok('worked_days' in mine.facts && 'tasks_done' in mine.facts);
+  assert.ok(['worked_days', 'tasks_done', 'short_min', 'overtime_min', 'avg_break_min', 'tasks_on_time'].every((k) => k in mine.facts));
   assert.equal(s.call(s.staff, 'people.waiting').data.reviews, 1);
   assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.review_shared'));
   s.call(s.staff, 'reviews.ack', { id, comment: 'Thank you' });
@@ -75,4 +75,38 @@ test('a review: own view first, scored, shared with the facts, acknowledged; nob
   assert.equal(s.call(s.manager, 'reviews.score', { id, lines: lines(1) }).data.error.code, 'CONFLICT');
   // A manager's review is a shareholder's.
   assert.equal(s.call(s.owner, 'reviews.start', { staff_id: s.ids.rafi, from: today(), to: today() }).data.status, 'saved');
+});
+
+test('improvement plans and recognitions reach the person; disciplinary records stay with those allowed', () => {
+  const s = team();
+  const plan = s.call(s.manager, 'staff_records.save', {
+    staff_id: s.ids.sumi, kind: 'plan', date: today(), title: 'Be on time', goals: [{ goal: 'No late days for a month', by: plus(today(), 30) }, { goal: '' }],
+  }).data;
+  assert.equal(plan.status, 'saved');
+  assert.equal(s.call(s.manager, 'staff_records.save', { staff_id: s.ids.sumi, kind: 'plan', date: today(), title: 'Empty', goals: [] }).data.error.fields.goals.code, 'val.required');
+  s.call(s.manager, 'staff_records.save', { staff_id: s.ids.sumi, kind: 'recognition', date: today(), title: 'Best shelf display' });
+  // Nobody records about themselves; a manager's records are a shareholder's.
+  assert.equal(s.call(s.manager, 'staff_records.save', { staff_id: s.ids.rafi, kind: 'recognition', date: today(), title: 'Me' }).data.error.code, 'OWN_ENTRY');
+  assert.equal(s.call(s.owner, 'staff_records.save', { staff_id: s.ids.rafi, kind: 'recognition', date: today(), title: 'Good month' }).data.status, 'saved');
+  // Disciplinary records need performance.sensitive (shareholders have it; managers don't).
+  const warn = { staff_id: s.ids.sumi, kind: 'disciplinary', date: today(), title: 'Left the till open', action: 'written_warning' };
+  assert.equal((s.call(s.manager, 'staff_records.save', warn).data.error || {}).code, 'FORBIDDEN');
+  assert.equal(s.call(s.owner, 'staff_records.save', { ...warn, action: null }).data.error.fields.action.code, 'val.required');
+  assert.equal(s.call(s.owner, 'staff_records.save', warn).data.status, 'saved');
+  const mine = s.call(s.staff, 'staff_records.list', {}).data;
+  assert.deepEqual(mine.items.map((r) => r.kind).sort(), ['plan', 'recognition']);
+  assert.deepEqual(mine.kinds, []);
+  assert.deepEqual(mine.items.find((r) => r.kind === 'plan').goals, [{ goal: 'No late days for a month', by: plus(today(), 30), done: false }]);
+  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.recognition_added'));
+  assert.deepEqual(s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.kinds, ['plan', 'recognition']);
+  assert.equal(s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.items.length, 2);
+  const owner = s.call(s.owner, 'staff_records.list', { staff_id: s.ids.sumi }).data;
+  assert.equal(owner.items.length, 3);
+  // A goal ticked off and the plan closed.
+  const p = s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.items.find((r) => r.kind === 'plan');
+  s.call(s.manager, 'staff_records.save', { id: p.id, version: p.version, date: p.date, title: p.title, goals: [{ ...p.goals[0], done: true }], status: 'closed' });
+  const after = s.call(s.staff, 'staff_records.list', {}).data.items.find((r) => r.kind === 'plan');
+  assert.deepEqual([after.goals[0].done, after.status], [true, 'closed']);
+  // Someone else's records are not for a staff member.
+  assert.deepEqual(s.call(s.staff, 'staff_records.list', { staff_id: s.ids.rafi }).data.items, []);
 });

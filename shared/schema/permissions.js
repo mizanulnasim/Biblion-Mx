@@ -65,7 +65,9 @@
 //   announcements.manage  write announcements and see who read them
 //   responsibilities.manage  job descriptions and procedures, and who
 //                     acknowledged them
-//   performance.manage  performance reviews (a manager's are a shareholder's)
+//   performance.manage  performance reviews (a manager's are a shareholder's),
+//                     improvement plans and recognitions
+//   performance.sensitive  disciplinary records (warnings and actions)
 //   recruitment.manage  applicants (names and phones) and onboarding
 //   acc.staffpay      staff pay kinds on the money screen (salary, food
 //                     allowance, bonus, advance, deduction)
@@ -84,7 +86,7 @@ export const PERMISSIONS = Object.freeze([
   'attendance.view', 'attendance.manage', 'schedule.view', 'schedule.manage', 'leave.approve', 'leave.adjust',
   'payroll.view', 'payroll.manage', 'acc.staffpay',
   'tasks.create', 'tasks.manage', 'tasks.view_all', 'tasks.verify', 'separation.manage',
-  'announcements.manage', 'responsibilities.manage', 'performance.manage', 'recruitment.manage',
+  'announcements.manage', 'responsibilities.manage', 'performance.manage', 'performance.sensitive', 'recruitment.manage',
   'customers.view', 'customers.manage', 'events.manage',
 ]);
 
@@ -153,6 +155,7 @@ export const PERMISSION_INFO = Object.freeze({
   'announcements.manage': ['hr', 'manage', 'perm.announcements_manage'],
   'responsibilities.manage': ['hr', 'manage', 'perm.responsibilities_manage'],
   'performance.manage': ['hr', 'manage', 'perm.performance_manage'],
+  'performance.sensitive': ['hr', 'manage', 'perm.performance_sensitive'],
   'recruitment.manage': ['hr', 'manage', 'perm.recruitment_manage'],
   'customers.view': ['customers', 'view', 'perm.customers_view'],
   'customers.manage': ['customers', 'manage', 'perm.customers_manage'],
