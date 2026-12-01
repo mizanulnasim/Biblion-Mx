@@ -25,6 +25,7 @@ import { remindChoices } from '../modules/rota.js';
 import { expireHolds } from '../modules/shop-events.js';
 import { backupJob, storageJob } from '../modules/backup.js';
 import { archiveAudit } from '../modules/audit.js';
+import { weeklyDigest } from '../modules/weekly-digest.js';
 
 const JOBS = [
   { id: 'event_holds', area: 'core', run: expireHolds },
@@ -41,6 +42,7 @@ const JOBS = [
   { id: 'tasks_remind', area: 'core', run: remindTasks },
   { id: 'salaries', area: 'hr', run: syncSalaries },
   { id: 'daily_email', area: 'core', run: dailyEmail },
+  { id: 'weekly_digest', area: 'core', run: weeklyDigest },
   { id: 'remind_waiting', area: 'core', run: remindWaiting },
   { id: 'recurring', area: 'core', run: remindRecurring },
   { id: 'nightly_check', area: 'core', run: nightlyCheck },

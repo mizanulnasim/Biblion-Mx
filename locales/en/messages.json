@@ -76,5 +76,13 @@
   "mail.cancel_subject": "Cancelled: {title}",
   "mail.booking_cancelled": "Your booking for {title} on {date} (reference {code}) is cancelled.",
   "mail.event_cancelled": "We are sorry: {title} on {date} is cancelled. Your booking (reference {code}) is cancelled with it.",
-  "mail.refund_coming": "We will send your {amount} back by {way}."
+  "mail.refund_coming": "We will send your {amount} back by {way}.",
+  "digest.subject": "{shop}: the week to {date}",
+  "digest.sales": "Sales {from} to {to}: {amount} (books {books}, café {cafe}), {days} shifts.",
+  "digest.profit": "Profit so far this month: {amount}.",
+  "digest.on_hand": "Money on hand in every account: {amount}.",
+  "digest.owed": "Owed to vendors and publishers: {amount}.",
+  "digest.top": "Top books: {list}.",
+  "digest.waste": "Café waste and expired: {list}.",
+  "digest.footer": "This is the weekly digest from {shop}, every Saturday morning. Turn email off or change the address in My settings."
 }

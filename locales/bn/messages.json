@@ -76,5 +76,13 @@
   "mail.cancel_subject": "বাতিল: {title}",
   "mail.booking_cancelled": "{date}-এর {title}-এ আপনার বুকিং (রেফারেন্স {code}) বাতিল হয়েছে।",
   "mail.event_cancelled": "দুঃখিত: {date}-এর {title} বাতিল হয়েছে। আপনার বুকিং (রেফারেন্স {code})-ও বাতিল।",
-  "mail.refund_coming": "আপনার {amount} {way}-এ ফেরত পাঠানো হবে।"
+  "mail.refund_coming": "আপনার {amount} {way}-এ ফেরত পাঠানো হবে।",
+  "digest.subject": "{shop}: {date} পর্যন্ত সপ্তাহ",
+  "digest.sales": "বিক্রি {from} থেকে {to}: {amount} (বই {books}, ক্যাফে {cafe}), {days}টি শিফট।",
+  "digest.profit": "এ মাসে এখন পর্যন্ত লাভ: {amount}।",
+  "digest.on_hand": "সব হিসাবে হাতে টাকা: {amount}।",
+  "digest.owed": "বিক্রেতা আর প্রকাশকদের পাওনা: {amount}।",
+  "digest.top": "সবচেয়ে বেশি বিক্রি: {list}।",
+  "digest.waste": "ক্যাফের নষ্ট আর মেয়াদোত্তীর্ণ: {list}।",
+  "digest.footer": "এটি {shop}-এর সাপ্তাহিক সারাংশ, প্রতি শনিবার সকালে। আমার সেটিংসে ইমেইল বন্ধ করুন বা ঠিকানা বদলান।"
 }

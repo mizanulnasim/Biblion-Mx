@@ -61,3 +61,21 @@ test('nothing to say, turned off, or no address: no email; Bangla for a Bangla r
   s.server.job();
   assert.match(daily(s)[0].body, /আপনার অনুমোদনের অপেক্ষায়/);
 });
+
+test('the weekly digest: Saturday morning, once, to every shareholder, by email when on', () => {
+  const s = shop();
+  s.call(s.owner, 'me.notify', { email: 'owner@example.com', enabled: true });
+  const job = () => s.server.job().weekly_digest;
+  // Friday: nothing; Saturday 08:00: not yet; 09:30: sent, once.
+  s.state.now = Date.parse('2026-12-11T10:00:00+06:00');
+  assert.equal(job(), 0);
+  s.state.now = Date.parse('2026-12-12T08:00:00+06:00');
+  assert.equal(job(), 0);
+  s.state.now = Date.parse('2026-12-12T09:30:00+06:00');
+  const before = s.state.mails.length;
+  assert.equal(job(), 2);
+  assert.equal(job(), 0);
+  const mail = s.state.mails.slice(before).find((m) => m.to === 'owner@example.com');
+  assert.match(mail.subject, /the week to/);
+  assert.match(mail.body, /Profit so far this month/);
+});
