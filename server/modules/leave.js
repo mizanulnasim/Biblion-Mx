@@ -49,7 +49,9 @@ function earningStart(db, staff) {
 export function balanceOf(db, staff) {
   const rules = leaveRules(db);
   const start = earningStart(db, staff);
-  const earned = earnedLeave({ start, as_of: dhakaDate(db.now.getTime()), ...rules });
+  // Leave is earned up to the last day, however late it is settled.
+  const now = dhakaDate(db.now.getTime());
+  const earned = earnedLeave({ start, as_of: staff.left_on && staff.left_on < now ? staff.left_on : now, ...rules });
   const adjusted = db.all('Leave_Adjustments').filter((a) => a.staff_id === staff.id).reduce((t, a) => t + a.days, 0);
   const fromBalance = new Set(leaveTypes(db).filter((t) => t.from_balance).map((t) => t.id));
   const taken = db.all('Leaves').filter((l) => l.staff_id === staff.id && fromBalance.has(l.kind));

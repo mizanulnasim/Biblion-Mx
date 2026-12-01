@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { shop, setSettings } from './shop.mjs';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
+import { earnedLeave } from '../../shared/hr/leave.js';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+const lastMonth = () => { const d = new Date(`${today().slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
 const plus = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 
 // A shop from 200 days ago, calendar months, only Karim on a salary.
@@ -89,4 +91,62 @@ test('H3: months with a changed start day join end to end, either way', () => {
       day = plus(p.to, 1);
     }
   }
+});
+
+test('H4: a punch-out after midnight closes the day it started', () => {
+  const s = shop();
+  const users = s.call(s.owner, 'users.list', {}).data.items;
+  const sumi = s.call(s.owner, 'staff.save', { reason: 'Test', status: 'active', work_start: '15:00', work_end: '23:00', days_off: [], name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01', salary: 12000 }).data.record_id;
+  const punch = (type, local) => {
+    s.state.now = Date.parse(`${local}+06:00`);
+    return s.call(s.staff, 'attendance.punch', { type, device_ts: new Date(s.state.now).toISOString(), lat: null, lng: null, accuracy: null }).data;
+  };
+  assert.equal(punch('in', '2026-12-02T15:00:00').status, 'saved');
+  assert.equal(punch('out', '2026-12-03T00:20:00').status, 'saved');
+  s.state.now = Date.parse('2026-12-03T10:00:00+06:00');
+  const days = s.call(s.owner, 'attendance.staff', { staff_id: sumi, month: '2026-12' }).data.days;
+  const second = days.find((d) => d.date === '2026-12-02');
+  assert.equal(second.worked_min, 560);
+  assert.notEqual(second.state, 'incomplete');
+  // The next day starts afresh.
+  assert.equal(punch('in', '2026-12-03T15:00:00').status, 'saved');
+});
+
+const addStaff = (s, f) => s.call(s.owner, 'staff.save', { reason: 'Test', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...f }).data.record_id;
+
+test('M1, M8: an advance taken back from pay settles the month; the payables report adds up', () => {
+  const s = base();
+  const sumi = addStaff(s, { name: 'Sumi', joined_on: plus(today(), -200), salary: 12000 });
+  const month = lastMonth();
+  const pay = (f) => s.call(s.owner, 'money.save', { date: today(), account_id: s.ids.cash, party_id: sumi, ...f }).data;
+  pay({ kind: 'staff_advance', amount: 3000, date: `${month}-05` });
+  const { net } = s.call(s.owner, 'payroll.issue', { staff_id: sumi, month, unpaid_absent_days: 0 }).data.data;
+  pay({ kind: 'staff_deduction', amount: 3000 });
+  pay({ kind: 'salary_paid', amount: net - 3000, period: month });
+  const row = s.call(s.owner, 'payroll.month', { month }).data.rows.find((x) => x.staff.name === 'Sumi');
+  assert.deepEqual([row.paid, row.to_pay, row.overdue, row.account.owed, row.account.advance], [net, 0, false, 0, 0]);
+  assert.equal(s.call(s.owner, 'month.view', { month }).data.steps.find((x) => x.id === 'salaries').state, 'done');
+  pay({ kind: 'salary_adjustment', amount: 500, direction: 'in', period: month, date: `${month}-20` });
+  const blocks = s.call(s.owner, 'reports.get', { report: 'payables', from: `${month}-01`, to: today() }).data.model.blocks;
+  assert.ok(!blocks.some((b) => b.kind === 'note' && /payables_off|Sumi/.test(JSON.stringify(b))));
+});
+
+test('M3, M4, M5: a leaver has no absences after the last day, leave earned to it, and dues taken off', () => {
+  const s = base();
+  s.call(s.owner, 'start.date.save', { start_date: plus(today(), -400) });
+  const sumi = addStaff(s, { name: 'Sumi', joined_on: plus(today(), -400), salary: 12000 });
+  const confirmed = plus(today(), -300);
+  s.call(s.owner, 'staff.probation', { id: sumi, decision: 'confirm', on: confirmed });
+  const month = lastMonth();
+  const last = `${month}-10`;
+  const contact = s.call(s.owner, 'setup.contact.save', { name: 'Sumi (due)', status: 'active', staff_id: sumi }).data.record_id;
+  s.call(s.owner, 'money.save', { kind: 'due_taken', date: `${month}-03`, amount: 800, party_id: contact });
+  const sep = s.call(s.owner, 'separation.submit', { staff_id: sumi, kind: 'termination', notice_date: plus(last, -30), last_day: last, reason: 'Test' }).data.record_id;
+  const fig = s.call(s.owner, 'separation.settlement', { id: sep }).data.figures;
+  assert.equal(fig.unused_leave, earnedLeave({ start: confirmed, as_of: last, rate: 1.5, timing: 'calendar_month', partial: 'prorate_days' }));
+  assert.equal(fig.dues, 800);
+  assert.equal(fig.final, fig.owed + fig.leave_pay - fig.notice_cut + fig.adjust_total - fig.advance - 800);
+  const slip = s.call(s.owner, 'payroll.month', { month }).data.rows.find((x) => x.staff.name === 'Sumi').slip;
+  assert.equal(slip.employed_days, 10);
+  assert.ok(slip.absent_days <= 10);
 });

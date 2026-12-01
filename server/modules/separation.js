@@ -16,6 +16,7 @@
 // leave paid out and the notice cut then join their pay account, and the
 // money is paid with the usual staff pay kinds.
 
+import { dueEffect } from '../../shared/money/kinds.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
@@ -87,11 +88,15 @@ function settlementFor(db, sep, leaveDays) {
   const noticeCut = waiver ? 0 : Math.round(short * rate);
   const adjustments = sep.adjustments || [];
   const adjustTotal = adjustments.reduce((t, a) => t + (a.kind === 'add' ? a.amount : -a.amount), 0);
+  // What they still owe on due (rulebook 16.11: "less advances and dues").
+  const entries = db.all('Transactions').filter((e) => e.status === 'active');
+  const dues = Math.round(db.all('Due_Contacts').filter((c) => c.staff_id === staff.id)
+    .reduce((t, c) => t + entries.reduce((u, e) => u + dueEffect(e, c.id), c.opening_due || 0), 0));
   return {
     owed: account.owed, advance: account.advance, unused_leave: unused, encash, leave_days: days, day_rate: Math.round(rate),
     leave_pay: leavePay, notice_expected: expected, notice_given: given, notice_short: short, notice_cut: noticeCut,
     notice_waived: waiver ? waiver.reason : '', adjustments, adjust_total: adjustTotal,
-    final: account.owed + leavePay - noticeCut + adjustTotal - account.advance,
+    dues, final: account.owed + leavePay - noticeCut + adjustTotal - account.advance - dues,
     missing_payslips: missingPayslips(db, staff, sep.last_day),
   };
 }

@@ -216,6 +216,7 @@ function settlementView(d, leaveDays) {
         ${f.notice_waived ? html`<br><span class="muted">${t('leaving.waived', { reason: f.notice_waived })}</span>` : ''}</dt><dd>− ${money(f.notice_cut)}</dd>
       ${(f.adjustments || []).map((x) => html`<dt>${x.label} <span class="muted">${x.reason}</span></dt><dd>${x.kind === 'add' ? '' : '− '}${money(x.amount)}</dd>`)}
       <dt>${t('leaving.line.advance')}</dt><dd>− ${money(f.advance)}</dd>
+      ${f.dues ? html`<dt>${t('leaving.line.dues')}</dt><dd>− ${money(f.dues)}</dd>` : ''}
       <dt class="slip-total">${t('leaving.line.final')}</dt><dd class="slip-total">${money(f.final)}</dd>
     </dl>
     ${f.leave_reason ? html`<p class="muted">${t('leaving.leave_reason_was', { reason: f.leave_reason })}</p>` : ''}

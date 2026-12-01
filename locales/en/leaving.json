@@ -46,6 +46,7 @@
   "leaving.line.leave": "Unused leave paid: {days} of {unused} days at {rate} a day",
   "leaving.line.notice": "Notice short: {given} days given of {expected}, {short} short",
   "leaving.line.advance": "Advance still owed back",
+  "leaving.line.dues": "Taken on due, still to pay",
   "leaving.line.final": "Final amount to pay",
   "leaving.leave_days": "Days of unused leave to pay",
   "leaving.confirm": "Confirm the settlement",

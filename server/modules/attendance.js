@@ -25,6 +25,8 @@ import { alreadyDecided } from '../kernel/decided.js';
 
 const DAY_MS = 86400000;
 const MINUTE_MS = 60000;
+// The longest a session may run past midnight and still belong to its day.
+const OVERNIGHT_MS = 16 * 3600000;
 // A shop device's request for its staff list is good for this long.
 const DEVICE_READ_MS = 10 * MINUTE_MS;
 
@@ -72,8 +74,13 @@ function recordPunch(ctx, staff, p, source, deviceId) {
   const { at, skewMs } = punchMoment(Date.parse(p.device_ts), ctx.clientNow ? Date.parse(ctx.clientNow) : null, now);
   const offline = now - at > OFFLINE_AFTER_MS;
   if (now - at > rules.offline_max_age_days * DAY_MS) throw new AppError('TOO_OLD', { days: rules.offline_max_age_days });
-  const date = dhakaDate(at);
   const mine = db.all('Punches').filter((x) => x.staff_id === staff.id && counted(x));
+  // An overnight session belongs to the day it started (rulebook 16.4):
+  // a break, back or out after midnight, with yesterday's session still
+  // open and nothing punched today, goes with yesterday.
+  let date = dhakaDate(at);
+  const earlier = mine.filter((x) => Date.parse(x.at) < at).sort((a, b) => (a.at < b.at ? -1 : 1)).pop();
+  if (p.type !== 'in' && earlier && earlier.date < date && earlier.type !== 'out' && at - Date.parse(earlier.at) <= OVERNIGHT_MS) date = earlier.date;
 
   // The same punch sent twice (a double tap, or two phones) is one punch:
   // the person's latest punch, of the same kind, moments apart.
@@ -117,7 +124,7 @@ function recordPunch(ctx, staff, p, source, deviceId) {
   if (p.type === 'out') {
     const before = mine.filter((x) => x.date === date && Date.parse(x.at) <= at).sort((a, b) => (a.at < b.at ? -1 : 1));
     const plan = planner(db).plan(staff, date);
-    const early = plan.kind === 'work' && plan.end && dhakaMinutes(at) < timeMinutes(plan.end);
+    const early = plan.kind === 'work' && plan.end && date === dhakaDate(at) && dhakaMinutes(at) < timeMinutes(plan.end);
     if (before.length && before[before.length - 1].type === 'break' && early) flags.push('break_out');
   }
   const check = ['outside', 'no_location', 'hours', 'break_out'].some((f) => flags.includes(f)) || (offline && !rules.offline_auto_validate);
@@ -200,7 +207,8 @@ export function attendanceMonth(db, staff, input) {
   const today = dhakaDate(db.now.getTime());
   const m = input.month || today.slice(0, 7);
   const dates = input.from ? datesBetween(input.from, input.to < today ? input.to : today).reverse() : monthDates(m, today);
-  const days = daysFor(db, staff, dates.filter((d) => d >= joinedOn(staff)));
+  // Only the days employed: none before joining or after the last day.
+  const days = daysFor(db, staff, dates.filter((d) => d >= joinedOn(staff) && (!staff.left_on || d <= staff.left_on)));
   const totals = { worked_min: 0, short_min: 0, overtime_min: 0, late_days: 0, absent_days: 0, incomplete_days: 0, leave_days: 0 };
   for (const d of days) {
     totals.worked_min += d.worked_min;

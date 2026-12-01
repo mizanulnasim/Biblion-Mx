@@ -46,6 +46,7 @@
   "leaving.line.leave": "অব্যবহৃত ছুটির টাকা: {unused} দিনের মধ্যে {days} দিন, দিনে {rate}",
   "leaving.line.notice": "কম নোটিশ: {expected} দিনের মধ্যে {given} দিন দেওয়া, {short} দিন কম",
   "leaving.line.advance": "অগ্রিম ফেরত বাকি",
+  "leaving.line.dues": "বাকিতে নেওয়া, এখনো শোধ হয়নি",
   "leaving.line.final": "চূড়ান্ত দেয় টাকা",
   "leaving.leave_days": "অব্যবহৃত ছুটির কত দিনের টাকা দেওয়া হবে",
   "leaving.confirm": "পাওনা চূড়ান্ত করুন",

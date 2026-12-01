@@ -19,6 +19,7 @@ function lines(f) {
     [t('leaving.line.notice', { given: f.notice_given, expected: f.notice_expected, short: f.notice_short }), -f.notice_cut, f.notice_waived ? t('leaving.waived', { reason: f.notice_waived }) : ''],
     ...(f.adjustments || []).map((a) => [a.label, a.kind === 'add' ? a.amount : -a.amount, a.reason]),
     [t('leaving.line.advance'), -f.advance, ''],
+    ...(f.dues ? [[t('leaving.line.dues'), -f.dues, '']] : []),
   ];
 }
 

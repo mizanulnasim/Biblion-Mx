@@ -185,11 +185,38 @@ function duesFromPay(db, staffId) {
   return mine.size ? db.all('Transactions').filter((e) => counts(e) && e.kind === 'due_from_pay' && mine.has(e.party_id)) : [];
 }
 
-// Paid for a month's salary: salary paid for it and dues taken back from it.
-const paidFor = (db, staffId, month) => [
-  ...db.all('Transactions').filter((e) => counts(e) && e.kind === 'salary_paid' && e.party_id === staffId && e.period === month),
-  ...duesFromPay(db, staffId).filter((e) => e.period === month),
-].reduce((t, e) => t + e.amount, 0);
+// Paid for a month's salary (`net`): salary paid for it, dues taken back
+// from it and advances taken back from pay. What names no month, or is
+// more than its month's salary, settles the oldest open item first
+// (rulebook 6.7): the opening figure, then each issued payslip in turn.
+function paidFor(db, staffId, month, net) {
+  const pay = [
+    ...db.all('Transactions').filter((e) => counts(e) && e.party_id === staffId && (e.kind === 'salary_paid' || e.kind === 'staff_deduction')),
+    ...duesFromPay(db, staffId),
+  ];
+  const sum = (list) => list.reduce((t, e) => t + e.amount, 0);
+  const opening = (db.all('Pay_Openings').find((o) => o.staff_id === staffId) || { owed: 0 }).owed || 0;
+  const items = [
+    { month: '', net: opening },
+    ...db.all('Payslips').filter((s) => s.staff_id === staffId && s.status === 'issued' && s.month !== month).map((s) => ({ month: s.month, net: s.net + adjustmentsFor(db, staffId, s.month) })),
+    { month, net },
+  ].sort((a, b) => (a.month < b.month ? -1 : 1));
+  let pool = sum(pay.filter((e) => !e.period));
+  for (const item of items) {
+    const named = item.month ? sum(pay.filter((e) => e.period === item.month)) : 0;
+    item.paid = Math.min(Math.max(item.net, 0), named);
+    item.extra = named - item.paid;
+    pool += item.extra;
+  }
+  for (const item of items) {
+    const more = Math.min(Math.max(item.net - item.paid, 0), pool);
+    item.paid += more;
+    pool -= more;
+  }
+  // What nothing needed stays shown with the month it named.
+  const mine = items.find((x) => x.month === month);
+  return mine.paid + Math.min(mine.extra, pool);
+}
 
 // The last day a month's salary may be paid: this many days after the
 // month ends (the 11 Nov – 10 Dec month is due by 17 Dec).
@@ -215,7 +242,7 @@ function monthView(ctx, input) {
     .map((s) => {
       const slip = slips.find((x) => x.staff_id === s.id);
       const figures = adjusted(db, s.id, slip ? slipView(slip) : draft(db, s, month, p));
-      const paid = paidFor(db, s.id, month);
+      const paid = paidFor(db, s.id, month, figures.net);
       const toPay = Math.max(0, figures.net - paid);
       return {
         staff: { id: s.id, name: s.name, position: s.position, status: s.status }, issued: Boolean(slip), slip: figures,
@@ -264,7 +291,8 @@ function staffOwedOn(db, staff, date, p) {
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed') && x.last_day <= date)
     .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut + (x.settlement.adjust_total || 0), 0);
   const paid = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && e.date <= date).reduce((t, e) => t + payEffect(e).owed, 0);
-  return Math.round(opening + slips + food + settled + paid);
+  const dues = duesFromPay(db, staff.id).filter((e) => e.date <= date).reduce((t, e) => t + e.amount, 0);
+  return Math.round(opening + slips + food + settled + paid - dues);
 }
 
 // A person's pay over a range of dates, for the payables report: owed
@@ -278,9 +306,13 @@ export function staffPayFigures(db, staff, from, to, p = planner(db)) {
   const settled = db.all('Separations').filter((x) => x.staff_id === staff.id && (x.status === 'settled' || x.status === 'completed') && inR(x.last_day))
     .reduce((t, x) => t + x.settlement.leave_pay - x.settlement.notice_cut + (x.settlement.adjust_total || 0), 0);
   const sum = (kinds) => db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && kinds.includes(e.kind) && inR(e.date)).reduce((t, e) => t + e.amount, 0);
+  // Salary adjustments add to (or cut) what was earned; dues taken back
+  // from pay settle it like a deduction.
+  const adjustments = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && e.kind === 'salary_adjustment' && inR(e.date)).reduce((t, e) => t + payEffect(e).owed, 0);
+  const dues = duesFromPay(db, staff.id).filter((e) => inR(e.date)).reduce((t, e) => t + e.amount, 0);
   return {
-    start: staffOwedOn(db, staff, addDays(from, -1), p), earned: Math.round(slips + food + settled), paid: sum(['salary_paid', 'food_paid']),
-    other: sum(['staff_deduction']), end: staffOwedOn(db, staff, to, p),
+    start: staffOwedOn(db, staff, addDays(from, -1), p), earned: Math.round(slips + food + settled + adjustments), paid: sum(['salary_paid', 'food_paid']),
+    other: sum(['staff_deduction']) + dues, end: staffOwedOn(db, staff, to, p),
   };
 }
 
@@ -312,7 +344,7 @@ function overdueFor(db, staff, p) {
   return pastDue(db).filter((per) => employedDates(per, joinedOn(staff), staff.left_on).length).map((per) => {
     const slip = db.all('Payslips').find((s) => s.staff_id === staff.id && s.month === per.key && s.status === 'issued');
     const net = (slip ? slip.net : salaryChanges(db, staff).length ? draft(db, staff, per.key, p).net : 0) + adjustmentsFor(db, staff.id, per.key);
-    return { month: per.key, due_by: dueBy(db, per), left: Math.max(0, net - paidFor(db, staff.id, per.key)), issued: Boolean(slip) };
+    return { month: per.key, due_by: dueBy(db, per), left: Math.max(0, net - paidFor(db, staff.id, per.key, net)), issued: Boolean(slip) };
   }).filter((x) => x.left > 0);
 }
 

@@ -561,8 +561,9 @@ function payables(db, { from, to }) {
   const startS = statements(db, before);
   groups.push(['rep.pay.shareholders', statements(db, to).map((x, i) => {
     const b = startS[i];
-    return [x.name, b.owed_to_them, r2(x.salary + x.profit + x.interest_earned - b.salary - b.profit - b.interest_earned),
-      r2(x.salary_paid + x.profit_paid + x.withdrawn - b.salary_paid - b.profit_paid - b.withdrawn), 0, x.owed_to_them];
+    return [x.name, b.owed_to_them, r2(x.salary + x.profit + x.interest_earned + x.buyout - b.salary - b.profit - b.interest_earned - b.buyout),
+      r2(x.salary_paid + x.profit_paid + x.withdrawn - b.salary_paid - b.profit_paid - b.withdrawn),
+      r2(x.dues_taken + x.deducted - b.dues_taken - b.deducted), x.owed_to_them];
   })]);
   for (const [kind, title, paidKind] of [['vendor', 'rep.pay.vendors', 'vendor_payment'], ['publisher', 'rep.pay.publishers', 'publisher_payment']]) {
     groups.push([title, suppliersOf(db, kind).map((x) => {
