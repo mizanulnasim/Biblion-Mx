@@ -1667,6 +1667,7 @@ Left out by the owners:
 | loyalty.drinks_per_free | Drinks for one free drink | 10 | |
 | members.ai | Gemini may read handwritten cards | yes | |
 | events.public | Public events pages | false | |
+| events.intro, events.intro_bn | Line under the heading of the events page (English, Bangla) | (blank) | Blank: the standard line |
 | events.max_seats | Places one person may take | 5 | 1–50 |
 | events.hold_hours | Hours an unchecked payment holds its places | 24 | 1–72; never past the event's start |
 | events.bkash_number | bKash merchant number (Payment option) | (blank) | Blank: bKash not offered |

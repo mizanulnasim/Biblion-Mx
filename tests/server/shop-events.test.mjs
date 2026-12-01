@@ -125,6 +125,9 @@ test('the public pages show events and how to pay, and nothing about customers, 
   s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811000001', email: 'arif@example.com', method: 'shop', account_id: s.ids.cash });
   const all = JSON.stringify([s.call(null, 'public.events', {}).data, s.call(null, 'public.event', { id: ev }).data]);
   for (const secret of ['Arif', '01811000001', 'arif@example.com', 'REG-', 'entered_by', 'task', 'Test projector']) assert.ok(!all.includes(secret), secret);
+  // The line under the list's heading is the shop's own, when set.
+  setSettings(s, 'events', { 'events.intro': 'Films every Friday.', 'events.intro_bn': 'প্রতি শুক্রবার সিনেমা।' });
+  assert.deepEqual(s.call(null, 'public.events', {}).data.intro, { en: 'Films every Friday.', bn: 'প্রতি শুক্রবার সিনেমা।' });
   // A draft or unlisted event isn't there at all.
   const hidden = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'event_types.list').data.items[0].id, title: 'Staff party', date: shift(today, 9), start: '18:00', end: '20:00', capacity: 20, listed: false, publish: true }).data.record_id;
   assert.equal(s.call(null, 'public.event', { id: hidden }).error.code, 'NOT_FOUND');

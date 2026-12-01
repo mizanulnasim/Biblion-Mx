@@ -69,5 +69,8 @@
   "set.events.bank_routing": "Routing number",
   "set.events.bkash_number_help": "Biblion's bKash merchant number. Customers pay with the Payment option in the bKash app.",
   "set.events.hold_hours": "Hours an unchecked payment holds its places",
-  "set.events.hold_hours_help": "A bKash or bank registration whose payment isn't checked in this time (and never past the event's start) lets its places go."
+  "set.events.hold_hours_help": "A bKash or bank registration whose payment isn't checked in this time (and never past the event's start) lets its places go.",
+  "set.events.intro": "Line under the heading of the events page (English)",
+  "set.events.intro_bn": "Line under the heading of the events page (Bangla)",
+  "set.events.intro_help": "Shown to customers under \"Events at Biblion\". Blank: \"Films, readings, talks and music at Biblion. Book your places here.\""
 }

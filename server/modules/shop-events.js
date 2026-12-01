@@ -409,7 +409,7 @@ const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(
 function publicEvents(ctx) {
   const { db } = ctx;
   if (!setting(db, 'events.public')) return { open: false, items: [] };
-  return { open: true, shop: shopContact(db), items: listed(db).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1)).map((e) => publicView(db, e)) };
+  return { open: true, shop: shopContact(db), intro: { en: setting(db, 'events.intro'), bn: setting(db, 'events.intro_bn') }, items: listed(db).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1)).map((e) => publicView(db, e)) };
 }
 
 function publicEvent(ctx, { id }) {

@@ -84,7 +84,7 @@ async function listPage() {
   const d = await call('public.events');
   if (!d.open) return frame(`<p>${t('pub.closed')}</p>`);
   shop = d.shop;
-  frame(`<section class="pub-intro"><h1 class="pub-title">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${t('pub.intro')}</p></section>
+  frame(`<section class="pub-intro"><h1 class="pub-title">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${d.intro[lang] ? esc(d.intro[lang]) : t('pub.intro')}</p></section>
     ${d.items.length ? `<div class="pub-list">${d.items.map(card).join('')}</div>` : `<p>${t('pub.none')}</p>`}`, leaf('right:-140px; top:-40px; width:320px; transform:rotate(180deg) scaleY(-1);'));
   return photos();
 }

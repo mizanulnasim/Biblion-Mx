@@ -245,6 +245,8 @@ export const SETTINGS = Object.freeze({
   // ---- The shop's events: the public events pages on or off; how customers
   // pay (only what is filled in is offered); places one person may take.
   'events.public': { area: 'events', kind: 'bool', start: false, label: 'set.events.public', help: 'set.events.public_help' },
+  'events.intro': { area: 'events', kind: 'text', max: 200, start: '', label: 'set.events.intro', help: 'set.events.intro_help' },
+  'events.intro_bn': { area: 'events', kind: 'text', max: 200, start: '', label: 'set.events.intro_bn', help: 'set.events.intro_help' },
   'events.max_seats': { area: 'events', kind: 'int', min: 1, max: 50, required: true, start: 5, label: 'set.events.max_seats' },
   'events.hold_hours': { area: 'events', kind: 'int', min: 1, max: 72, required: true, start: 24, label: 'set.events.hold_hours', help: 'set.events.hold_hours_help' },
   // Customers pay with the Payment option in the bKash app, to this merchant number.
