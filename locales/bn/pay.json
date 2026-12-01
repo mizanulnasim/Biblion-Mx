@@ -111,7 +111,6 @@
   "pay.salary_change": "বেতন বদলান",
   "pay.salary_change_from": "নতুন বেতন যেদিন থেকে",
   "pay.salary_change_help": "অংশগুলো যোগ করে বেতন। নাম ছাড়া অংশ মানে শুধু \"বেতন\"।",
-  "pay.overdue": "বাকি পড়েছে",
   "pay.deduct_instalment": "কিস্তি {amount} কাটুন",
   "pay.salary_history": "বেতন",
   "val.before_joining": "এটি যোগদানের আগের তারিখ।",
@@ -139,5 +138,9 @@
   "money.adjust.add": "যোগ (বোনাস)",
   "money.adjust.cut": "কাটা",
   "pay.line.adjustments": "সমন্বয়",
-  "pay.set.food_skip_absent": "অবৈতনিক ছুটি আর অনুপস্থিত দিন ছাড়া প্রতিদিন"
+  "pay.set.food_skip_absent": "অবৈতনিক ছুটি আর অনুপস্থিত দিন ছাড়া প্রতিদিন",
+  "pay.state.paid": "পরিশোধিত",
+  "pay.state.pending": "বাকি",
+  "pay.state.partial": "আংশিক পরিশোধিত · {amount} বাকি",
+  "pay.state.overdue": "{days} দিন দেরি · {amount} বাকি"
 }

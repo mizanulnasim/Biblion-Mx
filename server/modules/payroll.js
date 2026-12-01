@@ -28,6 +28,7 @@ import { leaveDays } from '../../shared/hr/leave.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { employedDates, foodEarned, foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
 import { payEffect } from '../../shared/money/kinds.js';
+import { owedStatus } from '../../shared/money/owed.js';
 import { setting } from '../kernel/settings.js';
 import { attendanceMonth } from './attendance.js';
 import { planner } from './rota.js';
@@ -201,7 +202,8 @@ function monthView(ctx, input) {
       const toPay = Math.max(0, figures.net - paid);
       return {
         staff: { id: s.id, name: s.name, position: s.position, status: s.status }, issued: Boolean(slip), slip: figures,
-        paid, to_pay: toPay, overdue: overdue(db, per, toPay), account: payAccount(db, s, p),
+        paid, to_pay: toPay, overdue: overdue(db, per, toPay), state: owedStatus({ amount: figures.net, paid, dueBy: dueBy(db, per), today: today(db) }),
+        account: payAccount(db, s, p),
       };
     });
   return { month, current: thisPeriod(db), period_from: per.from, period_to: per.to, due_by: dueBy(db, per), rows };

@@ -150,3 +150,13 @@ test('closing keeps the month\'s reports as PDF and Excel, listed on the closing
   assert.equal(mail.to, 'owner@example.com');
   assert.equal(mail.attachments.length, 6);
 });
+
+test('an advance to a publisher written off is book cost in the month', () => {
+  const s = books();
+  const month = lastMonth();
+  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'sale', status: 'active' }).data.record_id;
+  const before = s.call(s.owner, 'month.view', { month }).data.figures;
+  assert.equal(save(s, { kind: 'publisher_writeoff', date: `${month}-06`, amount: 400, party_id: pub, note: 'Advance not coming back' }).status, 'saved');
+  const after = s.call(s.owner, 'month.view', { month }).data.figures;
+  assert.deepEqual([after.book_cost - before.book_cost, before.profit - after.profit, after.areas.books.costs - before.areas.books.costs], [400, 400, 400]);
+});

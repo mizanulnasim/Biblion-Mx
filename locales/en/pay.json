@@ -111,7 +111,6 @@
   "pay.salary_change": "Change the salary",
   "pay.salary_change_from": "New salary from",
   "pay.salary_change_help": "The salary is the parts added up. A part without a name is just \"salary\".",
-  "pay.overdue": "Overdue",
   "pay.deduct_instalment": "Deduct instalment {amount}",
   "pay.salary_history": "Salary",
   "val.before_joining": "That is before the person joined.",
@@ -139,5 +138,9 @@
   "money.adjust.add": "Add (bonus)",
   "money.adjust.cut": "Cut",
   "pay.line.adjustments": "Adjustments",
-  "pay.set.food_skip_absent": "Every day employed except unpaid leave and days absent"
+  "pay.set.food_skip_absent": "Every day employed except unpaid leave and days absent",
+  "pay.state.paid": "Paid",
+  "pay.state.pending": "Pending",
+  "pay.state.partial": "Partly paid · {amount} left",
+  "pay.state.overdue": "Overdue {days, plural, one {# day} other {# days}} · {amount} left"
 }

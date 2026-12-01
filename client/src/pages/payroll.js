@@ -156,13 +156,17 @@ function salaryDialog(row, onDone) {
   }).catch((err) => render(body, errorBox(errorText(err))));
 }
 
+// Paid, Pending, Partly paid, or Overdue with the days late.
+const OWED = { paid: ['pay.state.paid', 'ok'], pending: ['pay.state.pending', 'muted'], partial: ['pay.state.partial', 'warn'], overdue: ['pay.state.overdue', 'danger'] };
+const owedChip = (s) => (OWED[s.status] ? chip(t(OWED[s.status][0], { days: s.days_late, amount: money(s.left) }), OWED[s.status][1]) : '');
+
 function monthTable(data) {
   if (!data.rows.length) return emptyState(t('pay.nobody'));
   return html`<div class="list-body"><table class="table">
     <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('hr.salary')}</th><th scope="col">${t('pay.days')}</th><th scope="col">${t('pay.unpaid_days')}</th><th scope="col">${t('pay.net')}</th><th scope="col">${t('pay.paid')}</th><th scope="col">${t('pay.to_pay')}</th></tr></thead>
     <tbody>${data.rows.map((r) => html`<tr data-act="slip" data-id="${r.staff.id}" tabindex="0">
       <td data-label="${t('users.name')}"><span><strong>${r.staff.name}</strong> ${r.issued ? chip(t('pay.issued_chip'), 'ok') : chip(t('pay.draft'), 'muted')}
-        ${r.overdue ? chip(t(r.issued ? 'pay.overdue' : 'pay.overdue_not_issued'), 'danger') : ''}</span></td>
+        ${owedChip(r.state)} ${r.overdue && !r.issued ? chip(t('pay.overdue_not_issued'), 'danger') : ''}</span></td>
       <td data-label="${t('hr.salary')}" class="num"><span>${money(r.slip.salary)}</span></td>
       <td data-label="${t('pay.days')}" class="num"><span>${t('pay.days_of', { days: r.slip.employed_days, of: r.slip.month_days })}</span></td>
       <td data-label="${t('pay.unpaid_days')}" class="num"><span>${t('pay.unpaid_summary', { leave: r.slip.unpaid_leave_days, absent: r.slip.absent_days })}</span></td>

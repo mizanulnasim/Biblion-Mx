@@ -111,16 +111,23 @@ test('a salary adjustment adds to or cuts the month\'s pay, is paid with it and 
   assert.equal(pay(s, { kind: 'salary_adjustment', amount: 500, period: month }).error.fields.direction.code, 'val.required');
   const after = row(s, month, 'Sumi');
   assert.deepEqual([after.slip.adjustments, after.slip.net, after.account.owed], [1000, before.slip.net + 1000, before.account.owed + 1000]);
+  // Not yet due, so pending until paid.
+  setSettings(s, 'payroll', { 'payroll.overdue_days': 60 });
   const id = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.record_id;
   const slip = s.call(s.staff, 'payroll.payslip', { id }).data.slip;
   assert.deepEqual([slip.adjustments, slip.net], [1000, before.slip.net + 1000]);
-  pay(s, { kind: 'salary_paid', amount: slip.net, period: month });
-  assert.equal(row(s, month, 'Sumi').to_pay, 0);
+  assert.equal(row(s, month, 'Sumi').state.status, 'pending');
+  pay(s, { kind: 'salary_paid', amount: 1000, period: month });
+  assert.deepEqual(row(s, month, 'Sumi').state, { status: 'partial', left: slip.net - 1000, days_late: 0 });
+  pay(s, { kind: 'salary_paid', amount: slip.net - 1000, period: month });
+  assert.deepEqual([row(s, month, 'Sumi').to_pay, row(s, month, 'Sumi').state.status], [0, 'paid']);
 });
 
 test('people see their own payslips, and only those with payroll.view see others\'', () => {
   const s = payroll();
   const month = lastMonth();
+  // Not yet due, so pending until paid.
+  setSettings(s, 'payroll', { 'payroll.overdue_days': 60 });
   const id = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.record_id;
   pay(s, { kind: 'salary_paid', amount: 12000, period: month });
   const mine = s.call(s.staff, 'payroll.mine').data;
@@ -192,6 +199,8 @@ test('unpaid leave cut is chosen when paying; an unpaid month is overdue after t
   pay(s, { kind: 'salary_paid', amount: 10000, period: month });
   assert.equal(row(s, month, 'Sumi').to_pay, 2000);
   assert.equal(row(s, month, 'Sumi').overdue, true);
+  const late = Math.round((Date.parse(today()) - Date.parse(`${month}-${String(daysIn(month)).padStart(2, '0')}`)) / DAY);
+  assert.deepEqual(row(s, month, 'Sumi').state, { status: 'overdue', left: 2000, days_late: late });
   pay(s, { kind: 'salary_paid', amount: 2000, period: month });
   assert.equal(row(s, month, 'Sumi').overdue, false);
 });
