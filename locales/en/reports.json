@@ -22,7 +22,7 @@
   "rep.title.all_money": "All money in and out",
   "rep.range": "{from} to {to}",
   "rep.as_of": "As of {date}",
-  "rep.not_closed": "Not closed yet: the figures can still change",
+  "rep.not_closed": "Provisional: the month isn't closed yet, so these figures can still change",
   "rep.no_shift": "No daily shift has been entered for this date.",
   "rep.sales": "Sales",
   "rep.cash": "Cash",
@@ -220,5 +220,18 @@
   "rep.col.units": "Units",
   "rep.col.per_unit": "Per unit",
   "rep.col.change": "Change %",
-  "rep.no_utilities": "No utility bills in these dates."
+  "rep.no_utilities": "No utility bills in these dates.",
+  "rep.title.payroll": "Payroll",
+  "rep.col.payslip": "Payslip",
+  "rep.col.days": "Days",
+  "rep.col.base": "Base",
+  "rep.col.unpaid_days": "Unpaid days",
+  "rep.col.cut": "Cut",
+  "rep.col.overtime": "Overtime",
+  "rep.col.adjustments": "Adjustments",
+  "rep.state.paid": "Paid",
+  "rep.state.pending": "Pending",
+  "rep.state.partial": "Partly paid",
+  "rep.state.overdue": "Overdue {days, plural, one {# day} other {# days}}",
+  "rep.state.none": "Nothing to pay"
 }

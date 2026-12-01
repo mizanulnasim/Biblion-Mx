@@ -32,6 +32,12 @@ function drawerBefore(db, drawer, date, except) {
     .reduce((sum, e) => sum + cashEffect(e, drawer.id), drawer.opening || 0));
 }
 
+// The day's book sales entered (typed or uploaded), for the shift's books
+// sales when they are left empty.
+function bookSalesOn(db, date) {
+  return round(db.all('Stock_Movements').filter((m) => m.status === 'active' && m.kind === 'sale' && m.date === date).reduce((t, m) => t + (m.sale_amount || 0), 0));
+}
+
 function prepare(ctx, { date }) {
   const { db } = ctx;
   const drawer = drawerOf(db);
@@ -43,6 +49,7 @@ function prepare(ctx, { date }) {
     existing: existing ? view(existing, lookups(db)) : null,
     drawer: drawer ? { id: drawer.id, name: drawer.name } : null,
     drawer_before: drawer ? drawerBefore(db, drawer, date, '') : 0,
+    books_entered: bookSalesOn(db, date),
     accounts: active('Money_Accounts').map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
     contacts: active('Due_Contacts').map((c) => ({ id: c.id, name: c.name })),
     approval: approvalSettings(db),
@@ -67,7 +74,9 @@ function save(ctx, input) {
   const dues = input.dues || [];
   const split = round(cash + bkash + card + dues.reduce((s, d) => s + d.amount, 0));
   if (split !== input.net_sales) err('net_sales', 'val.split', { split, diff: round(input.net_sales - split) });
-  if ((input.books_sales || 0) > input.net_sales) err('books_sales', 'val.more_than_sales');
+  // Left empty: the day's book sales entered.
+  const booksSales = input.books_sales ?? bookSalesOn(db, input.date);
+  if (booksSales > input.net_sales) err('books_sales', 'val.more_than_sales');
 
   const account = (field, required) => {
     if (!required) return '';
@@ -101,7 +110,7 @@ function save(ctx, input) {
     ref: '',
     short_over: shortOver,
     details: {
-      books_sales: input.books_sales || 0,
+      books_sales: booksSales,
       cash, bkash, card, dues, handed,
       handed_to: handedTo,
       bkash_account_id: bkashAccount,

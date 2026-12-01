@@ -152,3 +152,12 @@ test('bought with cash: the copies and the whole payment together, so nothing is
   const payment = s.call(s.owner, 'money.list', { kind: 'publisher_payment' }).data.items.find((e) => e.party_id === s.ids.prothoma);
   assert.equal(payment.amount, 1600);
 });
+
+test('a shift with books sales left empty takes the day\'s book sales entered', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
+  assert.equal(s.call(s.manager, 'shift.prepare', { date: '2026-11-12' }).data.books_entered, 720);
+  const id = s.call(s.owner, 'shift.save', { date: '2026-11-12', net_sales: 5000, cash: 5000, actual_cash: 5000, dues: [] }).data.record_id;
+  assert.equal(s.call(s.owner, 'money.get', { id }).data.entry.details.books_sales, 720);
+});

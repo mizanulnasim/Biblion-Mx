@@ -222,6 +222,9 @@ function monthView(ctx, input) {
   return { month, current: thisPeriod(db), period_from: per.from, period_to: per.to, due_by: dueBy(db, per), rows };
 }
 
+// The month's payslips (issued or draft) for the payroll report.
+export const payrollMonth = (db, month) => monthView({ db }, { month });
+
 // The month's salaries for the salary report: each person's payslip (or
 // draft), paid for the month and still to pay; food allowance earned and
 // paid in it; and their advance before, given, taken back and after.

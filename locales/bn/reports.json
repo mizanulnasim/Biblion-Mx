@@ -22,7 +22,7 @@
   "rep.title.all_money": "সব টাকার আসা-যাওয়া",
   "rep.range": "{from} থেকে {to}",
   "rep.as_of": "{date} পর্যন্ত",
-  "rep.not_closed": "এখনো বন্ধ হয়নি: হিসাব বদলাতে পারে",
+  "rep.not_closed": "অস্থায়ী: মাস এখনো বন্ধ হয়নি, তাই এই হিসাব বদলাতে পারে",
   "rep.no_shift": "এই তারিখের দৈনিক শিফট লেখা হয়নি।",
   "rep.sales": "বিক্রি",
   "rep.cash": "নগদ",
@@ -220,5 +220,18 @@
   "rep.col.units": "ইউনিট",
   "rep.col.per_unit": "প্রতি ইউনিট",
   "rep.col.change": "পরিবর্তন %",
-  "rep.no_utilities": "এই তারিখগুলোতে কোনো ইউটিলিটি বিল নেই।"
+  "rep.no_utilities": "এই তারিখগুলোতে কোনো ইউটিলিটি বিল নেই।",
+  "rep.title.payroll": "বেতন তালিকা",
+  "rep.col.payslip": "পে-স্লিপ",
+  "rep.col.days": "দিন",
+  "rep.col.base": "মূল",
+  "rep.col.unpaid_days": "অবৈতনিক দিন",
+  "rep.col.cut": "কাটা",
+  "rep.col.overtime": "ওভারটাইম",
+  "rep.col.adjustments": "সমন্বয়",
+  "rep.state.paid": "পরিশোধিত",
+  "rep.state.pending": "বাকি",
+  "rep.state.partial": "আংশিক পরিশোধিত",
+  "rep.state.overdue": "{days} দিন দেরি",
+  "rep.state.none": "দেওয়ার কিছু নেই"
 }

@@ -20,7 +20,7 @@
   "shift.net_sales": "Net sales (Tk)",
   "shift.net_sales_help": "Total sales for the day after refunds and discounts.",
   "shift.books_sales": "Of which books (Tk)",
-  "shift.books_sales_help": "How much of the net sales was books, for profit by area.",
+  "shift.books_sales_help": "How much of the net sales was books, for profit by area. Left empty, the day's book sales entered: {amount}.",
   "shift.paid_how": "How it was paid",
   "shift.cash": "Cash (Tk)",
   "shift.bkash": "bKash (Tk)",

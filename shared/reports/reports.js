@@ -8,6 +8,7 @@ export const REPORTS = Object.freeze({
   monthly: { perm: 'closing.month', input: 'month' },
   shareholders: { perm: 'acc.shareholders', input: 'month' },
   salary: { perm: 'payroll.view', input: 'month' },
+  payroll: { perm: 'payroll.view', input: 'month' },
   loans: { perm: 'acc.view_all', input: 'month' },
   dues: { perm: 'acc.view_all', input: 'date' },
   all_money: { perm: 'acc.view_all', input: 'range' },

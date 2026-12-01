@@ -15,7 +15,7 @@ import { shopDetails } from './meta.js';
 import { monthReport } from './reports.js';
 import { closeMonth } from './month.js';
 
-const MONTH_REPORTS = ['monthly', 'shareholders', 'salary'];
+const MONTH_REPORTS = ['monthly', 'shareholders', 'salary', 'payroll'];
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 // The page's look, with the design tokens' values put in (Google's PDF
 // maker may not know CSS variables).

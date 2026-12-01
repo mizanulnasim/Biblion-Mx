@@ -304,5 +304,6 @@
   "util.meter": "Meter reading",
   "util.late_fee": "Late fee",
   "util.late_fee_help": "Included in the amount above.",
-  "util.due_date": "Due date"
+  "util.due_date": "Due date",
+  "month.shares_provisional": "Profit shares (provisional until the month is closed)"
 }

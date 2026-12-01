@@ -304,5 +304,6 @@
   "util.meter": "মিটার রিডিং",
   "util.late_fee": "বিলম্ব ফি",
   "util.late_fee_help": "উপরের টাকার মধ্যে ধরা আছে।",
-  "util.due_date": "শেষ তারিখ"
+  "util.due_date": "শেষ তারিখ",
+  "month.shares_provisional": "লাভের ভাগ (মাস বন্ধ না হওয়া পর্যন্ত অস্থায়ী)"
 }

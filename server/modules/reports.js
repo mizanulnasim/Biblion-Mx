@@ -21,7 +21,7 @@ import { UTILITIES } from '../../shared/money/utility.js';
 import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
-import { salaryReport, staffPayFigures } from './payroll.js';
+import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
 import { bookCosts, publisherDue, supplierLines } from './suppliers.js';
 import { planner } from './rota.js';
 
@@ -127,7 +127,7 @@ function monthly(db, { month }) {
       ...(f.areas && f.areas.books.break_even !== undefined ? [section('rep.break_even'), note(t('rep.break_even_note')), kv([
         ['rep.area.books_break_even', f.areas.books.break_even], ['rep.area.cafe_break_even', f.areas.cafe.break_even],
       ])] : []),
-      section('month.shares'),
+      section(closed ? 'month.shares' : 'month.shares_provisional'),
       f.shares.length ? table([['rep.col.shareholder'], ['rep.col.percent', 'percent'], ['rep.col.amount', 'money']], f.shares.map((x) => [x.name, x.percent, x.amount]))
         : note(t('month.no_shares')),
       ...balanceBlocks(db, f.period_to),
@@ -193,6 +193,30 @@ function salary(db, { month }) {
         [t('rep.col.total'), total((x) => x.advance_before), total((x) => x.advance_given), total((x) => x.deducted), total((x) => x.advance_after)]),
       note(t('rep.salary_due', { date: d(r.due_by) })),
     ],
+  };
+}
+
+// The month's payroll: each person's payslip (issued, else the draft):
+// days employed, base, unpaid days cut, overtime, adjustments, net, paid
+// for the month and its status.
+const OWED_STATE = { paid: 'rep.state.paid', pending: 'rep.state.pending', partial: 'rep.state.partial', overdue: 'rep.state.overdue', none: 'rep.state.none' };
+
+function payroll(db, { month }) {
+  const v = payrollMonth(db, month);
+  const rows = v.rows.map((r) => {
+    const s = r.slip;
+    return [r.staff.name, r.issued ? t('pay.issued_chip') : t('pay.draft'), t('pay.days_of', { days: n(s.employed_days), of: n(s.month_days) }), s.base,
+      n(s.unpaid_leave_days + s.unpaid_absent_days), -s.unpaid_cut, s.overtime_pay || 0, s.adjustments || 0, s.net, r.paid,
+      t(OWED_STATE[r.state.status], { days: n(r.state.days_late) })];
+  });
+  const total = (i) => sum(rows, (x) => x[i]);
+  return {
+    title: 'rep.title.payroll',
+    sub: [rangeText(v.period_from, v.period_to)],
+    blocks: [table([['rep.col.name'], ['rep.col.payslip'], ['rep.col.days'], ['rep.col.base', 'money'], ['rep.col.unpaid_days', 'count'], ['rep.col.cut', 'money'],
+      ['rep.col.overtime', 'money'], ['rep.col.adjustments', 'money'], ['rep.col.net', 'money'], ['rep.col.paid', 'money'], ['rep.col.status']],
+    rows, rows.length ? [t('rep.col.total'), '', '', total(3), '', total(5), total(6), total(7), total(8), total(9), ''] : null),
+    note(t('rep.salary_due', { date: d(v.due_by) }))],
   };
 }
 
@@ -499,7 +523,7 @@ function utilities(db, { from, to }) {
 }
 
 const BUILD = {
-  daily, monthly, shareholders, salary, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
+  daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
   tracker, vendors, vendor_statement: vendorStatement, payables, utilities,
 };
 

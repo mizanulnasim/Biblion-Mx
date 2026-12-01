@@ -48,7 +48,7 @@ function formHtml(prep, v) {
   return html`<form class="form shift-form" novalidate>
     <fieldset class="panel"><legend class="section-title">${t('shift.sales')}</legend>
       ${money_('net_sales', t('shift.net_sales'), { required: true, help: t('shift.net_sales_help') })}
-      ${money_('books_sales', t('shift.books_sales'), { help: t('shift.books_sales_help') })}
+      ${money_('books_sales', t('shift.books_sales'), { help: t('shift.books_sales_help', { amount: money(prep.books_entered) }) })}
     </fieldset>
     <fieldset class="panel"><legend class="section-title">${t('shift.paid_how')}</legend>
       <div class="pair">${money_('cash', t('shift.cash'))}</div>
