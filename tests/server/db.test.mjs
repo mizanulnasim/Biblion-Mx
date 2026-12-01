@@ -113,3 +113,14 @@ test('text starting with "=" or an apostrophe is kept as written, never a formul
   assert.deepEqual(ids.map((id) => fresh.get('Ops', id).action), texts);
   assert.deepEqual(ids.map((id) => fresh.all('Ops').find((r) => r.id === id).action), texts);
 });
+
+test('a sheet grows past its first 1000 rows and 26 columns', () => {
+  // Staff has more than 26 columns: its header alone needs a wider grid.
+  const db = openDb(new Date());
+  assert.equal(db.insert('Staff', { name: 'Made Up', status: 'active' }).name, 'Made Up');
+  const before = rowsOf('Ops');
+  for (let i = 0; i < 1100; i++) db.insert('Ops', op(`grow-${String(i).padStart(5, '0')}`));
+  db.flush();
+  assert.equal(rowsOf('Ops'), before + 1100);
+  assert.equal(openDb(new Date()).get('Staff', db.all('Staff')[0].id).name, 'Made Up');
+});

@@ -13,7 +13,15 @@ import vm from 'node:vm';
 const signed = (buf) => Array.from(buf, (b) => (b > 127 ? b - 256 : b));
 const unsigned = (bytes) => Buffer.from(typeof bytes === 'string' ? Buffer.from(bytes, 'utf8') : bytes.map((b) => b & 255));
 
+// A sheet's grid: new sheets are 1000 rows by 26 columns, as in Sheets.
+const maxRows = (sheet) => sheet.rows ?? Math.max(1000, sheet.cells.length);
+const maxCols = (sheet) => sheet.cols ?? Math.max(26, ...sheet.cells.map((line) => (line || []).length));
+
 function makeRange(sheet, row, col, rows, cols) {
+  // Like Sheets: a range outside the grid can't be had.
+  if (row < 1 || col < 1 || row + rows - 1 > maxRows(sheet) || col + cols - 1 > maxCols(sheet)) {
+    throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
+  }
   const cells = sheet.cells;
   const range = {
     getRow: () => row,
@@ -92,8 +100,32 @@ function makeSheet(sheet) {
       return makeRange(sheet, 1, 1, Math.max(self.getLastRow(), 1), Math.max(self.getLastColumn(), 1));
     },
     deleteRow(row) {
-      sheet.cells.splice(row - 1, 1);
-      sheet.formats.splice(row - 1, 1);
+      makeSheet(sheet).deleteRows(row, 1);
+    },
+    getName: () => sheet.name,
+    getMaxRows: () => maxRows(sheet),
+    getMaxColumns: () => maxCols(sheet),
+    insertRowsAfter(after, n) {
+      const size = maxRows(sheet);
+      sheet.cells.splice(after, 0, ...Array.from({ length: Math.min(n, Math.max(sheet.cells.length - after, 0)) }, () => []));
+      sheet.formats.splice(after, 0, ...Array.from({ length: Math.min(n, Math.max(sheet.formats.length - after, 0)) }, () => []));
+      sheet.rows = size + n;
+    },
+    insertColumnsAfter(after, n) {
+      const size = maxCols(sheet);
+      for (const line of [...sheet.cells, ...sheet.formats]) if (line && line.length > after) line.splice(after, 0, ...Array(n).fill(''));
+      sheet.cols = size + n;
+    },
+    deleteRows(start, n) {
+      const size = maxRows(sheet);
+      sheet.cells.splice(start - 1, n);
+      sheet.formats.splice(start - 1, n);
+      sheet.rows = size - n;
+    },
+    deleteColumns(start, n) {
+      const size = maxCols(sheet);
+      for (const line of [...sheet.cells, ...sheet.formats]) if (line) line.splice(start - 1, n);
+      sheet.cols = size - n;
     },
   };
 }
@@ -103,9 +135,10 @@ function makeSpreadsheet(id, book) {
     getId: () => id,
     getSheetByName: (name) => (book.sheets[name] ? makeSheet(book.sheets[name]) : null),
     insertSheet(name) {
-      book.sheets[name] = { cells: [], formats: [] };
+      book.sheets[name] = { name, cells: [], formats: [], rows: 1000, cols: 26 };
       return makeSheet(book.sheets[name]);
     },
+    getSheets: () => Object.entries(book.sheets).map(([name, sheet]) => makeSheet(Object.assign(sheet, { name }))),
   };
 }
 

@@ -71,6 +71,8 @@ export function newId(prefix) {
 const CACHE_SECONDS = 600;
 const CACHE_CHUNK = 90000;
 const CACHE_MAX = 900000;
+// Rows a full sheet grows by at a time.
+const GROW_ROWS = 500;
 
 // actor: {id, name} of the person writing; context: {action, op_id, reason}
 // cache: the request may use the script cache. Each table has a version (a
@@ -167,6 +169,9 @@ export function openDb(now, { cache = false } = {}) {
     }
     const missing = wanted.filter((name) => !header.includes(name));
     if (missing.length) {
+      // A range outside the sheet's grid can't be written: widen it first.
+      const cols = sheet.getMaxColumns();
+      if (header.length + missing.length > cols) sheet.insertColumnsAfter(cols, header.length + missing.length - cols);
       sheet.getRange(1, header.length + 1, 1, missing.length).setValues([missing]);
       header = header.concat(missing);
     }
@@ -262,10 +267,19 @@ export function openDb(now, { cache = false } = {}) {
     const rows = pending[table];
     if (!rows || !rows.size) return;
     delete pending[table];
-    const { sheet, header } = open(table);
+    const opened = open(table);
+    const { sheet, header } = opened;
     const t = types(table);
     const formats = header.map((name) => (t[name] === 'n' ? 'General' : '@'));
     const numbers = [...rows.keys()].sort((a, b) => a - b);
+    // New rows past the sheet's grid: it grows first, with room to spare
+    // (a range outside the grid can't be written).
+    const last = numbers[numbers.length - 1];
+    if (opened.maxRows === undefined || last > opened.maxRows) opened.maxRows = sheet.getMaxRows();
+    if (last > opened.maxRows) {
+      sheet.insertRowsAfter(opened.maxRows, last - opened.maxRows + GROW_ROWS);
+      opened.maxRows = last + GROW_ROWS;
+    }
     for (let i = 0; i < numbers.length;) {
       let j = i;
       while (j + 1 < numbers.length && numbers[j + 1] === numbers[j] + 1) j++;
