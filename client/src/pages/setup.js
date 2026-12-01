@@ -16,7 +16,7 @@ import { currentPlace } from '../core/place.js';
 import { letterhead } from '../ui/letterhead.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS, SETTING_AREAS, settingRule } from '../../../shared/schema/settings.js';
-import { NAV } from './nav.js';
+import { setupLinks } from './nav.js';
 
 // Saved rates plus empty rows for new ones.
 const SPARE_RATES = 2;
@@ -150,7 +150,7 @@ function ownDialog(key, users, onSaved) {
 }
 
 function linksView() {
-  const links = NAV.filter((n) => (n.group === 'settings' || n.path === '/setup/money') && n.path !== '/setup' && n.path !== '/me' && n.path !== '/me/leaving' && (!n.perm || can(n.perm)));
+  const links = setupLinks(can);
   return html`<section class="panel" data-area="links"><h2 class="section-title">${t('set.more')}</h2>
     <ul class="setup-links">${links.map((n) => html`<li class="setup-link"><a href="#${n.path}"><strong>${t(n.title)}</strong></a> <span class="muted">${t(n.hint)}</span></li>`)}</ul>
   </section>`;
@@ -180,7 +180,7 @@ function search(el, text) {
 export const setupPage = {
   path: '/setup',
   title: 'nav.setup',
-  perm: 'settings.manage|setup.hr|setup.books|setup.tasks',
+  perm: 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage',
   mount(el) {
     let data = null;
     const bind = (area) => {

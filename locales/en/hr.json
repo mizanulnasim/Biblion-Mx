@@ -355,5 +355,14 @@
   "hr.may_choose": "May choose {shift}",
   "hr.shift_list_help": "The shifts this person may choose. None ticked: any; a shift not ticked needs a manager's OK.",
   "val.shift_full": "This shift is full ({places} places).",
-  "val.shift_position": "This shift is for: {positions}."
+  "val.shift_position": "This shift is for: {positions}.",
+  "team.people": "{count, plural, one {# person} other {# people}} on the list today",
+  "team.group.working": "Working",
+  "team.group.off": "Off today",
+  "team.none": "Nobody is on the staff list yet.",
+  "team.checklists": "Today's checklists",
+  "team.closing": "Day closing: {done} of {total} steps done",
+  "team.closed": "Closed",
+  "team.open": "Not closed",
+  "team.tasks": "Tasks: {open} of {total} still open"
 }

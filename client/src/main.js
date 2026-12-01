@@ -11,7 +11,6 @@ import { confirmDialog, passwordDialog } from './ui/dialog.js';
 import { toast } from './ui/toast.js';
 import { showFirstPassword, showSetup, showSignIn } from './pages/signin.js';
 import { mountKiosk } from './pages/kiosk.js';
-import { NAV, NAV_GROUPS } from './pages/nav.js';
 import { pageRoutes } from './core/pages.js';
 import { html, render } from './ui/html.js';
 import { errorBox } from './ui/feedback.js';
@@ -82,7 +81,7 @@ async function startSession({ token, meta }) {
   }
   device.set('meta', meta);
   await refreshQueueCount();
-  shell = mountShell(root, { items: NAV, groups: NAV_GROUPS, onSignOut: signOut });
+  shell = mountShell(root, { onSignOut: signOut });
   startRouter({
     // Pages a person has no permission for are not routes for them at all.
     routes: pageRoutes(can, pageFailed).concat(notFound),

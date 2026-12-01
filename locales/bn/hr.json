@@ -355,5 +355,14 @@
   "hr.may_choose": "{shift} বাছতে পারেন",
   "hr.shift_list_help": "এই ব্যক্তি যে শিফট বাছতে পারেন। কিছু টিক না থাকলে: যেকোনো; টিক না দেওয়া শিফটে ম্যানেজারের সম্মতি লাগে।",
   "val.shift_full": "এই শিফট পূর্ণ ({places}টি জায়গা)।",
-  "val.shift_position": "এই শিফট যাঁদের জন্য: {positions}।"
+  "val.shift_position": "এই শিফট যাঁদের জন্য: {positions}।",
+  "team.people": "আজ তালিকায় {count} জন",
+  "team.group.working": "কাজে আছেন",
+  "team.group.off": "আজ ছুটির দিন",
+  "team.none": "কর্মী তালিকায় এখনো কেউ নেই।",
+  "team.checklists": "আজকের চেকলিস্ট",
+  "team.closing": "দিন বন্ধ: {total}টি ধাপের {done}টি হয়েছে",
+  "team.closed": "বন্ধ হয়েছে",
+  "team.open": "বন্ধ হয়নি",
+  "team.tasks": "কাজ: {total}টির {open}টি বাকি"
 }

@@ -645,6 +645,8 @@ export const ACTIONS = Object.freeze({
   'attendance.mine': { cache: true, schema: { month: { type: 'month' } } },
   'attendance.staff': { perm: 'attendance.view', schema: { staff_id: { type: 'id', required: true }, month: { type: 'month' } } },
   'attendance.board': { perm: 'attendance.view', schema: { date: { type: 'date' } } },
+  // Today's team: where everyone is, the day's checklist and tasks to check.
+  'team.today': { perm: 'attendance.view' },
   'attendance.checks': { perm: 'attendance.manage' },
   'attendance.fix': {
     write: true, area: 'hr',

@@ -28,7 +28,7 @@ function grant(s, username, perm) {
 
 test('others see only the sections their permissions allow', () => {
   const s = shop();
-  assert.equal(s.call(s.manager, 'settings.view').error.code, 'FORBIDDEN');
+  assert.deepEqual(Object.keys(s.call(s.manager, 'settings.view').data.areas), []);
   grant(s, 'manager', 'setup.tasks');
   const view = s.call(s.manager, 'settings.view').data;
   assert.deepEqual([Object.keys(view.areas), view.users], [['tasks'], []]);

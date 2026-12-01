@@ -16,7 +16,7 @@ import { icon } from '../ui/icons.js';
 import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
 import { dateShort, partOfDay } from '../core/format.js';
-import { NAV, NAV_GROUPS } from './nav.js';
+import { menuFor } from './nav.js';
 import { punchCard, startPunch } from './attendance-common.js';
 import { taskActions, taskItem } from './tasks.js';
 import { notificationItem } from './notify-common.js';
@@ -92,7 +92,6 @@ function tasksView(tasks) {
 
 function view(state, home, att, tasks) {
   const now = Date.now();
-  const shortcuts = NAV.filter((item) => item.path !== '/' && (!item.perm || can(item.perm)));
   const shows = (part) => !(state.meta.settings['home.hidden'] || []).includes(part);
   return html`
     <section class="hero">
@@ -107,9 +106,9 @@ function view(state, home, att, tasks) {
         ${icon('phone')}
         <span>${state.attention ? t('home.saved_attention', { count: state.attention }) : t('home.saved_waiting', { count: state.queued })}</span>
       </a>` : ''}
-    ${shows('shortcuts') ? NAV_GROUPS.map((g) => {
-      const mine = shortcuts.filter((item) => item.group === g.id);
-      return mine.length ? html`<h3 class="section-title">${t(g.label)}</h3>
+    ${shows('shortcuts') ? menuFor(can, state.meta.user.level).map((g) => {
+      const mine = g.items.filter((item) => item.path !== '/');
+      return mine.length ? html`${g.label ? html`<h3 class="section-title">${t(g.label)}</h3>` : ''}
         <ul class="tiles">${mine.map((item) => html`
           <li><a class="tile" href="#${item.path}">${icon(item.icon)}<span class="tile-title">${t(item.title)}</span><span class="tile-text">${t(item.hint)}</span></a></li>`)}
         </ul>` : '';

@@ -40,6 +40,7 @@ import { NOTIFICATION_HANDLERS } from './notifications.js';
 import { STEPS_HANDLERS } from './steps.js';
 import { FILE_HANDLERS } from './file-access.js';
 import { REPORT_FILE_HANDLERS } from './report-files.js';
+import { TEAM_HANDLERS } from './team.js';
 
 export const HANDLERS = Object.freeze({
   ...SETUP_HANDLERS,
@@ -53,6 +54,7 @@ export const HANDLERS = Object.freeze({
   ...STEPS_HANDLERS,
   ...FILE_HANDLERS,
   ...REPORT_FILE_HANDLERS,
+  ...TEAM_HANDLERS,
   ...AUDIT_HANDLERS,
   ...SETTINGS_HANDLERS,
   ...SETUP_MONEY_HANDLERS,

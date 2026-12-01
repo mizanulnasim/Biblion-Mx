@@ -63,7 +63,8 @@ export function mountList(el, options) {
   const query = {
     q: saved.q || '',
     offset: saved.offset || 0,
-    limit: PAGE_SIZES.includes(device.get('pageSize')) ? device.get('pageSize') : PAGE_SIZES[0],
+    // Until one is chosen on this device: 25 on a phone, 50 on a computer.
+    limit: PAGE_SIZES.includes(device.get('pageSize')) ? device.get('pageSize') : PAGE_SIZES[matchMedia('(min-width: 861px)').matches ? 1 : 0],
   };
   for (const f of filters) {
     const value = (options.initial || {})[f.name] || (saved.filters || {})[f.name];

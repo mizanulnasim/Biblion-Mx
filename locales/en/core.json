@@ -119,7 +119,6 @@
   "nav.group.books": "Books",
   "nav.group.cafe": "Café",
   "nav.group.people": "People",
-  "nav.group.settings": "Settings",
   "val.email": "Enter an email address like name@example.com.",
   "val.unchanged": "Nothing has changed.",
   "first.title": "Choose your own password",
@@ -134,5 +133,13 @@
   "err.reauth": "Your password is needed for this.",
   "err.must_change": "Choose your own password first.",
   "val.same_password": "Choose a password different from the one you were given.",
-  "err.already_decided": "Already decided by {name}, {at}."
+  "err.already_decided": "Already decided by {name}, {at}.",
+  "nav.group.mywork": "My work",
+  "nav.dashboard": "Dashboard",
+  "nav.dashboard_hint": "How the shop is doing, and what needs doing now",
+  "nav.team": "Today's team",
+  "nav.team_hint": "Who is working, late, on a break, on leave or absent",
+  "shell.go_to": "Go to…",
+  "shell.lang_switch": "বাংলায় দেখুন / Show in English",
+  "shell.lang_offline": "Changing the language needs a connection."
 }

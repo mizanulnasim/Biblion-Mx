@@ -36,10 +36,12 @@ function blockView(b) {
   }
   if (!b.rows.length) return html`<p class="muted">${t('rep.none')}</p>`;
   const num = (c) => (c.type === 'text' ? '' : 'num');
+  // Labelled, so a narrow screen shows each row as a card.
+  const td = (cell, c) => html`<td class="${num(c)}" data-label="${textOf(c.label)}">${cellText(cell, c.type)}</td>`;
   return html`<div class="report-table"><table class="report-grid">
     <thead><tr>${b.columns.map((c) => html`<th scope="col" class="${num(c)}">${textOf(c.label)}</th>`)}</tr></thead>
-    <tbody>${b.rows.map((row) => html`<tr>${row.map((cell, i) => html`<td class="${num(b.columns[i])}">${cellText(cell, b.columns[i].type)}</td>`)}</tr>`)}</tbody>
-    ${b.total ? html`<tfoot><tr>${b.total.map((cell, i) => html`<td class="${num(b.columns[i])}">${cellText(cell, b.columns[i].type)}</td>`)}</tr></tfoot>` : ''}
+    <tbody>${b.rows.map((row) => html`<tr>${row.map((cell, i) => td(cell, b.columns[i]))}</tr>`)}</tbody>
+    ${b.total ? html`<tfoot><tr>${b.total.map((cell, i) => td(cell, b.columns[i]))}</tr></tfoot>` : ''}
   </table></div>`;
 }
 

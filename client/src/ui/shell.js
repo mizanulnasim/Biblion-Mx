@@ -1,17 +1,17 @@
-// The frame around every page: top bar, menu (side bar on wide screens, a
-// drawer on phones), the bottom bar on phones, and the connection dot with
-// the number of entries saved on this phone.
+// The frame around every page: top bar (with the language switch), menu
+// (side bar on wide screens, a drawer on phones) with its "Go to…" box, the
+// bottom bar on phones, and the connection dot with the number of entries
+// saved on this phone.
 
 import { html, on, render } from './html.js';
 import { icon } from './icons.js';
 import { holdDropped } from './files.js';
-import { t } from '../core/i18n.js';
-import { can, getState, subscribe } from '../core/state.js';
+import { getLang, t } from '../core/i18n.js';
+import { can, device, getState, subscribe } from '../core/state.js';
+import { write } from '../core/api.js';
+import { toast } from './toast.js';
 import { roleById } from '../../../shared/schema/permissions.js';
-
-function visible(items) {
-  return items.filter((item) => !item.perm || can(item.perm));
-}
+import { bottomFor, menuFor } from '../pages/nav.js';
 
 function connection(state) {
   const label = state.online
@@ -25,7 +25,7 @@ function connection(state) {
     </a>`;
 }
 
-function navView(items, groups, path, state) {
+function navView(path, state) {
   const user = state.meta.user;
   const role = roleById(user.role_id);
   return html`
@@ -37,21 +37,19 @@ function navView(items, groups, path, state) {
       <span class="avatar" aria-hidden="true">${user.display_name.slice(0, 1).toUpperCase()}</span>
       <span><strong>${user.display_name}</strong><br><span class="muted">${role ? t(role.name) : ''}</span></span>
     </div>
-    ${groups.map((g) => {
-      const mine = visible(items).filter((item) => item.group === g.id);
-      return mine.length ? html`<p class="nav-group">${t(g.label)}</p><ul class="nav-list">
-        ${mine.map((item) => html`
-        <li><a href="#${item.path}" class="nav-link ${item.path === path ? 'is-current' : ''}" ${item.path === path ? html`aria-current="page"` : ''}>
+    <div class="nav-find">${icon('search')}<input type="search" class="nav-find-input" placeholder="${t('shell.go_to')}" aria-label="${t('shell.go_to')}" autocomplete="off"></div>
+    ${menuFor(can, user.level).map((g) => html`<div class="nav-section">${g.label ? html`<p class="nav-group">${t(g.label)}</p>` : ''}<ul class="nav-list">
+        ${g.items.map((item) => html`
+        <li data-title="${t(item.title).toLowerCase()}" data-words="${`${t(item.title)} ${item.hint ? t(item.hint) : ''} ${item.path.replace(/[/-]/g, ' ')}`.toLowerCase()}"><a href="#${item.path}" class="nav-link ${item.path === path ? 'is-current' : ''}" ${item.path === path ? html`aria-current="page"` : ''}>
           ${icon(item.icon)}<span>${t(item.title)}</span>
           ${item.path === '/saved' && state.queued ? html`<span class="badge">${state.queued}</span>` : ''}
         </a></li>`)}
-      </ul>` : '';
-    })}
+      </ul></div>`)}
     <button class="nav-link nav-signout" data-act="sign-out">${icon('signout')}<span>${t('shell.sign_out')}</span></button>`;
 }
 
-function bottomView(items, path) {
-  return html`${visible(items).filter((i) => i.bottom).map((item) => html`
+function bottomView(path, level) {
+  return html`${bottomFor(can, level).map((item) => html`
     <a href="#${item.path}" class="bottom-link ${item.path === path ? 'is-current' : ''}">${icon(item.icon)}<span>${t(item.title)}</span></a>`)}
     <button class="bottom-link" data-act="open-menu">${icon('menu')}<span>${t('shell.menu')}</span></button>`;
 }
@@ -100,13 +98,36 @@ function dropAnywhere(app) {
   };
 }
 
-// items: [{path, group, title, icon, perm?, bottom?}]; groups: [{id, label}]
-export function mountShell(root, { items, groups, onSignOut }) {
+// Shows only the menu items whose words contain every typed word.
+function findInMenu(nav, typed) {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  for (const li of nav.querySelectorAll('li[data-words]')) li.hidden = !words.every((w) => li.dataset.words.includes(w));
+  for (const section of nav.querySelectorAll('.nav-section')) section.hidden = !section.querySelector('li[data-words]:not([hidden])');
+}
+
+// The app starts again in the other language, kept with the person.
+async function switchLanguage(btn) {
+  const lang = getLang() === 'en' ? 'bn' : 'en';
+  btn.disabled = true;
+  try {
+    const reply = await write('me.settings', { lang });
+    if (reply.status !== 'saved') throw new Error(reply.status);
+    device.set('meta', reply.data);
+    device.set('lang', lang);
+    location.reload();
+  } catch (err) {
+    btn.disabled = false;
+    toast(t('shell.lang_offline'), 'error');
+  }
+}
+
+export function mountShell(root, { onSignOut }) {
   render(root, html`
     <div class="app">
       <header class="topbar">
         <button class="icon-btn menu-btn" data-act="open-menu" aria-label="${t('shell.menu')}">${icon('menu')}</button>
         <h1 class="page-title"></h1>
+        <button class="icon-btn lang-btn" data-act="lang" lang="${getLang() === 'en' ? 'bn' : 'en'}" title="${t('shell.lang_switch')}">${getLang() === 'en' ? 'বাংলা' : 'EN'}</button>
         ${can('intake.upload') ? html`<a class="icon-btn" href="#/upload" aria-label="${t('nav.upload')}" title="${t('nav.upload')}">${icon('upload')}</a>` : ''}
         <a class="icon-btn bell" href="#/notifications" aria-label="${t('nav.notifications')}" title="${t('nav.notifications')}">${icon('bell')}<span class="bell-count"></span></a>
         <div class="conn-slot"></div>
@@ -126,8 +147,14 @@ export function mountShell(root, { items, groups, onSignOut }) {
 
   const draw = () => {
     const state = getState();
-    render(nav, navView(items, groups, path, state));
-    render(bottom, bottomView(items, path));
+    const typed = nav.querySelector('.nav-find-input');
+    const keep = typed ? typed.value : '';
+    render(nav, navView(path, state));
+    if (keep) {
+      nav.querySelector('.nav-find-input').value = keep;
+      findInMenu(nav, keep);
+    }
+    render(bottom, bottomView(path, state.meta.user.level));
     render(conn, connection(state));
     bell.textContent = state.unread ? String(state.unread) : '';
   };
@@ -137,6 +164,23 @@ export function mountShell(root, { items, groups, onSignOut }) {
     'open-menu': () => app.classList.add('menu-open'),
     'close-menu': () => app.classList.remove('menu-open'),
     'sign-out': () => onSignOut(),
+    lang: (e, btn) => switchLanguage(btn),
+  });
+  nav.addEventListener('input', (e) => {
+    if (e.target.matches('.nav-find-input')) findInMenu(nav, e.target.value);
+  });
+  // Enter opens the first item found by its name, else by its words.
+  nav.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('.nav-find-input')) return;
+    const found = [...nav.querySelectorAll('li[data-words]:not([hidden])')];
+    const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const named = found.find((li) => words.every((w) => li.dataset.title.includes(w))) || found[0];
+    const first = named && named.querySelector('a');
+    if (!first) return;
+    e.target.value = '';
+    findInMenu(nav, '');
+    app.classList.remove('menu-open');
+    location.hash = first.getAttribute('href');
   });
   nav.addEventListener('click', (e) => {
     if (e.target.closest('a')) app.classList.remove('menu-open');

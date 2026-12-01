@@ -119,7 +119,6 @@
   "nav.group.books": "বই",
   "nav.group.cafe": "ক্যাফে",
   "nav.group.people": "মানুষ",
-  "nav.group.settings": "সেটিংস",
   "val.email": "name@example.com-এর মতো একটি ইমেইল ঠিকানা লিখুন।",
   "val.unchanged": "কিছুই বদলায়নি।",
   "first.title": "নিজের পাসওয়ার্ড বেছে নিন",
@@ -134,5 +133,13 @@
   "err.reauth": "এর জন্য আপনার পাসওয়ার্ড লাগবে।",
   "err.must_change": "আগে নিজের পাসওয়ার্ড বেছে নিন।",
   "val.same_password": "যে পাসওয়ার্ড দেওয়া হয়েছিল তা থেকে আলাদা একটি বেছে নিন।",
-  "err.already_decided": "{name} আগেই সিদ্ধান্ত দিয়েছেন, {at}।"
+  "err.already_decided": "{name} আগেই সিদ্ধান্ত দিয়েছেন, {at}।",
+  "nav.group.mywork": "আমার কাজ",
+  "nav.dashboard": "ড্যাশবোর্ড",
+  "nav.dashboard_hint": "দোকান কেমন চলছে, আর এখন কী করতে হবে",
+  "nav.team": "আজকের দল",
+  "nav.team_hint": "কে কাজে, দেরিতে, বিরতিতে, ছুটিতে বা অনুপস্থিত",
+  "shell.go_to": "যান…",
+  "shell.lang_switch": "বাংলায় দেখুন / Show in English",
+  "shell.lang_offline": "ভাষা বদলাতে সংযোগ লাগবে।"
 }

@@ -49,8 +49,8 @@ function areaView(db, area) {
 }
 
 function view(ctx) {
+  // Someone who may only open the other setup pages sees none.
   const areas = Object.keys(SETTING_AREAS).filter((area) => ctx.can(SETTING_AREAS[area].perm));
-  if (!areas.length) throw new AppError('FORBIDDEN');
   const out = {};
   for (const area of areas) out[area] = areaView(ctx.db, area);
   const users = ctx.can('settings.manage') ? people(ctx.db).map((u) => ({ id: u.id, name: u.display_name })) : [];

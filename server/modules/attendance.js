@@ -195,7 +195,7 @@ function today(ctx) {
   return { staff: staffHeader(mine), day, next: nextTypes(todays) };
 }
 
-function board(ctx, { date }) {
+export function board(ctx, { date }) {
   const { db } = ctx;
   const day = date || dhakaDate(db.now.getTime());
   const p = planner(db);
