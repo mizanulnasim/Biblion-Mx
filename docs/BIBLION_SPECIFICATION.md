@@ -838,7 +838,8 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ### 13.5 Participants
 - Everyone who registered, once each, with how many events and the last one; members and loyalty customers marked (each registration is tied to a customer by mobile, made if new).
 - **Each event's registrations** download from its page as a letterhead PDF or Excel, kept in Documents as sensitive.
-- **Printed tickets** (owner's request): from an event's page, one registration's ticket or everyone's (not cancelled), as a PDF. **One ticket per registration**, 95 × 54 mm in Biblion's own look: a date stub (month, day, weekday, start time), the event's type and title, the logo, the name, places and place, the reference to check at the door, and whether it is paid ("Paid", "Free entry", "Pay Tk … at the door", or "Payment being checked"). Ten to an A4 page, two across and five down, cut along the gaps.
+- **Printed tickets** (owner's request): from an event's page, one registration's ticket or everyone's (not cancelled), as a PDF. **One ticket per registration**, upright, 62 × 131 mm in Biblion's own look (square capitals, no black outlines): the event's picture on top (or the logo on pale green), the type and title, the date, time and place; then everything about the purchase: name, mobile, places × price = total, how and when it was paid (with the transaction ID), the reference to check at the door, and the state ("Paid · confirmed", "Free entry · confirmed", "Pay Tk … at the door", or "Payment being checked"); Biblion's logo, address and phone at the foot. Six to an A4 page, three across and two down, with cutting marks.
+- **Event picture:** a landscape photo, ideally 1600 × 900 pixels (16 : 9) or larger, with the subject in the middle (the app keeps the longest side at 1600 pixels and crops the edges to fit the ticket and the page).
 
 ---
 

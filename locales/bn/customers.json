@@ -233,10 +233,16 @@
   "tkt.making": "টিকিট তৈরি হচ্ছে…",
   "tkt.name": "নাম",
   "tkt.places": "আসন",
-  "tkt.place": "স্থান",
   "tkt.reference": "রেফারেন্স",
-  "tkt.paid": "টাকা দেওয়া হয়েছে",
-  "tkt.free": "বিনামূল্যে প্রবেশ",
+  "tkt.free": "বিনামূল্যে প্রবেশ · নিশ্চিত",
   "tkt.pay_door": "দরজায় {amount} দিন",
-  "tkt.checking": "টাকা যাচাই হচ্ছে"
+  "tkt.checking": "টাকা যাচাই হচ্ছে",
+  "tkt.mobile": "মোবাইল",
+  "tkt.payment": "টাকা",
+  "tkt.confirmed": "টাকা দেওয়া · নিশ্চিত",
+  "tkt.free_entry": "বিনামূল্যে প্রবেশ",
+  "tkt.not_paid": "এখনো টাকা দেওয়া হয়নি",
+  "tkt.paid_on": "{method}, {date}",
+  "tkt.trx": "ট্রানজেকশন আইডি {id}",
+  "tkt.places_line": "{seats} × {price} = {total}"
 }

@@ -233,10 +233,16 @@
   "tkt.making": "Making the tickets…",
   "tkt.name": "NAME",
   "tkt.places": "PLACES",
-  "tkt.place": "PLACE",
   "tkt.reference": "REFERENCE",
-  "tkt.paid": "PAID",
-  "tkt.free": "FREE ENTRY",
+  "tkt.free": "FREE ENTRY · CONFIRMED",
   "tkt.pay_door": "PAY {amount} AT THE DOOR",
-  "tkt.checking": "PAYMENT BEING CHECKED"
+  "tkt.checking": "PAYMENT BEING CHECKED",
+  "tkt.mobile": "MOBILE",
+  "tkt.payment": "PAYMENT",
+  "tkt.confirmed": "PAID · CONFIRMED",
+  "tkt.free_entry": "Free entry",
+  "tkt.not_paid": "Not paid yet",
+  "tkt.paid_on": "{method}, {date}",
+  "tkt.trx": "TrxID {id}",
+  "tkt.places_line": "{seats} × {price} = {total}"
 }

@@ -14,7 +14,7 @@ function brand() {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
   return {
-    ink: v('--brand-ink'), sage: v('--brand-sage'), muted: v('--brand-muted'), paper: v('--brand-paper'),
+    ink: v('--brand-ink'), sage: v('--brand-sage'), muted: v('--brand-muted'), paper: v('--brand-paper'), tint: v('--brand-tint'), dots: v('--brand-dots'),
     label: v('--font-label'), body: v('--font-card'),
   };
 }
@@ -79,9 +79,9 @@ export function sheet(w, h, units) {
       pen.text(words.slice(cut).join(' '), x, y + lineHeight, opts);
       return 2;
     },
-    dots(x1, y1, x2, y2 = y1) {
+    dots(x1, y1, x2, y2 = y1, colour = B.ink) {
       ctx.save();
-      ctx.strokeStyle = B.ink;
+      ctx.strokeStyle = colour;
       ctx.lineWidth = 2 * k;
       ctx.lineCap = 'round';
       ctx.setLineDash([0.01, 4 * k]);

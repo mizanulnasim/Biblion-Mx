@@ -105,6 +105,8 @@ function get(ctx, { id }) {
   const pay = payment(db);
   out.pay_methods = e.price ? [pay.bkash && 'bkash', pay.bank && 'bank', 'shop'].filter(Boolean) : [];
   out.public_open = Boolean(setting(db, 'events.public'));
+  // The photo, for the printed tickets.
+  out.photo_id = e.photo_id || '';
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const totals = {};
   for (const r of regs.filter((x) => x.status === 'paid')) totals[r.method] = (totals[r.method] || 0) + r.amount;
