@@ -292,6 +292,8 @@ export const TABLES = Object.freeze({
       'verified_by', 'verified_at', 'source', 'note', 'cancel_reason',
       // The customer's reference (random), their language, when confirmed by email.
       'code', 'lang', 'emailed_at',
+      // The task asking a manager to check the payment (closed when done).
+      'task_id',
     ],
   },
   // An event booking. status: booked, confirmed (deposit in), done (the rest

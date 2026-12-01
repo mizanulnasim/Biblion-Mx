@@ -247,5 +247,7 @@
   "tkt.places_line": "{seats} × {price} = {total}",
   "sev.cash_help": "নগদের জন্য: যে অ্যাকাউন্টে টাকা জমা হবে। টাকা ছাড়া আসন বুক হয় না।",
   "sev.reg.expired": "সময়মতো যাচাই হয়নি",
-  "sev.held_until": "{time} পর্যন্ত আসন রাখা"
+  "sev.held_until": "{time} পর্যন্ত আসন রাখা",
+  "tkt.task_title": "টাকা যাচাই: {name}, {amount} টাকা, {method} · {title}",
+  "tkt.task_details": "ট্রানজেকশন আইডি {txn} · মোবাইল {phone} · অনুষ্ঠান {number} · রেফারেন্স {code}। অনুষ্ঠানের পাতায় যাচাই করুন; এই কাজটি নিজেই বন্ধ হবে।"
 }

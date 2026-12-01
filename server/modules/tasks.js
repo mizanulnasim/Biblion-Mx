@@ -90,6 +90,19 @@ function newTask(db, fields) {
   });
 }
 
+// A task the app gives itself (for a role), that it also closes itself when
+// the work is done elsewhere (an event payment checked, for example).
+export function systemTask(db, fields) {
+  return newTask(db, { ...fields, needs_check: false, created_by: 'SYSTEM' }).id;
+}
+
+// Closes such a task: done (by whoever did the work) or skipped (why).
+export function closeSystemTask(db, id, { done, by = '', reason = '' }) {
+  const t = id ? db.get('Tasks', id) : null;
+  if (!t || t.status !== 'open') return;
+  db.update('Tasks', t, done ? { status: 'done', done_at: db.nowIso, done_by: by } : { status: 'skipped', skip_reason: reason });
+}
+
 // The fields saying who a task is for. For `each`, a person's own copy.
 const whoFields = (t, staffId = '') => (staffId ? { staff_id: staffId, user_id: '', role: '', position: '', team_id: '' }
   : { staff_id: t.staff_id || '', user_id: t.user_id || '', role: t.role || '', position: t.position || '', team_id: t.team_id || '' });

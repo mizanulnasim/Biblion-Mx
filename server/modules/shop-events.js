@@ -24,10 +24,13 @@ import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { record } from './money.js';
 import { customerFor, mobileOf } from './customers.js';
-import { createTask } from './tasks.js';
+import { closeSystemTask, createTask, systemTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
+import { text } from '../kernel/i18n.js';
 import { ticketMail } from './event-ticket-mail.js';
+
+const METHOD_WORD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank' };
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -84,7 +87,10 @@ function seatsTaken(db, eventId) {
 // Hourly: unchecked holds that have run out are marked expired.
 export function expireHolds(db) {
   const gone = db.all('Event_Registrations').filter((r) => lapsed(db, r));
-  for (const r of gone) db.update('Event_Registrations', r, { status: 'expired' });
+  for (const r of gone) {
+    db.update('Event_Registrations', r, { status: 'expired' });
+    closeSystemTask(db, r.task_id, { done: false, reason: text('en', 'sev.reg.expired') });
+  }
   return gone.length;
 }
 
@@ -220,6 +226,17 @@ function confirmationEmail(db, r) {
   }
 }
 
+// A task for the managers: check this payment on the statement before its
+// hold runs out (it closes itself when checked, cancelled or expired).
+function paymentTask(db, e, r) {
+  const ends = new Date(holdEnds(db, r) + 6 * 3600000).toISOString();
+  return systemTask(db, {
+    title: text('en', 'tkt.task_title', { name: r.name, amount: r.amount, method: text('en', METHOD_WORD[r.method]), title: e.title }),
+    details: text('en', 'tkt.task_details', { txn: r.txn_id, phone: r.phone, number: e.number, code: r.code }),
+    role: 'manager', due_date: ends.slice(0, 10), due_time: ends.slice(11, 16), priority: 'high',
+  });
+}
+
 // Checks and saves a registration (public or at the shop).
 function register(ctx, e, input, source) {
   const { db } = ctx;
@@ -253,7 +270,8 @@ function register(ctx, e, input, source) {
     status: free ? 'free' : method === 'shop' ? 'pay_at_shop' : 'pending', entry_id: '', verified_by: '', verified_at: '', source, note: input.note || '', cancel_reason: '',
   });
   if (free) confirmationEmail(db, row);
-  return row;
+  if (row.status === 'pending') db.update('Event_Registrations', row, { task_id: paymentTask(db, e, row) });
+  return db.get('Event_Registrations', row.id);
 }
 
 // At the shop: registered by staff; paid in cash there and then (into the
@@ -282,6 +300,7 @@ function markPaid(ctx, { id, account_id: accountId }) {
     ...plain, kind: 'income', date: today(db), amount: r.amount, account_id: accountId, note: `Event ${e.number}: ${e.title} · ${r.name}`, ref: r.txn_id || r.number,
   }, {}, { checkDuplicates: false }).record_id;
   db.update('Event_Registrations', r, { status: 'paid', entry_id: entry, verified_by: ctx.user.id, verified_at: db.nowIso });
+  closeSystemTask(db, r.task_id, { done: true, by: ctx.user.id });
   confirmationEmail(db, db.get('Event_Registrations', r.id));
   return saved(r.id, { entry_id: entry });
 }
@@ -302,6 +321,7 @@ function cancelRegistration(ctx, { id, reason, refund, account_id: accountId }) 
   }
   db.setReason(reason);
   db.update('Event_Registrations', r, { status: 'cancelled', cancel_reason: reason });
+  closeSystemTask(db, r.task_id, { done: false, reason });
   return saved(r.id);
 }
 

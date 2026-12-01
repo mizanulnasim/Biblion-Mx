@@ -48,6 +48,8 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash.number, '01700000000');
   const r = reg({ seats: 2, lang: 'en' });
   assert.deepEqual([r.data.status, r.data.amount], ['pending', 400]);
+  // The managers get a task to check it, which closes itself when checked.
+  const taskOf = () => [today, shift(today, 1)].flatMap((date) => s.call(s.owner, 'tasks.list', { date }).data.items).find((t) => /^Check payment: Nadia, Tk 400 by bKash/.test(t.title));
   // The customer's reference is a random code, not the count of registrations.
   assert.match(r.data.code, /^[A-Z2-9]{8}$/);
   assert.equal(s.state.mails.length, 0);
@@ -57,7 +59,9 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(code(reg({ phone: '01811000000', seats: 2 })).fields.seats.code, 'val.seats_left');
   assert.equal(code(reg({ phone: '01811000000', website: 'spam' })).code, 'BAD_REQUEST');
   // A manager verifies against the bKash statement: the money comes in.
+  assert.equal(taskOf().status, 'open');
   const paid = s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash }).data;
+  assert.equal(taskOf().status, 'done');
   assert.equal(s.call(s.owner, 'money.get', { id: paid.data.entry_id }).data.entry.amount, 400);
   const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
   assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
