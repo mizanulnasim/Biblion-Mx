@@ -1,5 +1,5 @@
 // Staff photo ID cards (rulebook 16.1), print-ready, in Biblion's own look
-// (its membership cards and posters): upright cards of the standard size
+// (its membership cards): upright cards of the standard size
 // (54 × 85.6 mm) drawn at 300 dpi, front and back side by side, three
 // people to an A4 page, with cutting marks, saved as a PDF by the app's
 // own writer.
@@ -75,7 +75,7 @@ function front(s, art, photo) {
     ctx.restore();
   }
   const full = W - 2 * PAD;
-  p.text(s.name, MID, 396, { family: B.brush, size: 42, min: 22, width: full });
+  p.text(s.name.toUpperCase(), MID, 394, { family: B.label, size: 36, min: 18, width: full });
   if (s.name_bn) p.text(s.name_bn, MID, 424, { size: 15, colour: B.muted, width: full });
   const role = [s.designation || s.position, s.department].filter(Boolean).join(', ');
   if (role) p.text(role.toUpperCase(), MID, 452, { family: B.label, size: 18, colour: B.sage, width: full });

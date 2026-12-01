@@ -38,6 +38,11 @@
   --brand-cream: #faf8f3;
   --brand-mist: #dcebdf;
   --brand-shade: rgb(0 0 0 / 55%);
+  --brand-line: #d9d6cc;
+  --brand-dots: #b9b6ad;
+  --brand-tint: #f1f6f2;
+  --brand-ground: #f4f2ed;
+  --brand-lift: 0 2px 4px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%);
 
   --radius: 10px;
   --radius-small: 6px;
@@ -53,7 +58,6 @@
   --font-doc: Georgia, "Noto Serif Bengali", "Noto Serif", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-label: "Squada One", var(--font-bn);
-  --font-brush: "Caveat Brush", var(--font-bn);
   --font-card: Outfit, var(--font-bn);
 
   color-scheme: light;

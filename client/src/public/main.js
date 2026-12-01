@@ -75,7 +75,7 @@ async function photos() {
 function card(e) {
   return `<a class="pub-card" href="#/e/${esc(e.id)}">${stub(e.date)}
     <div class="pub-card-body">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-card-photo">` : ''}
-      <div class="pub-card-text"><div class="pub-type">${esc(e.type)}</div><h2 class="pub-brush pub-card-title">${esc(e.title)}</h2>
+      <div class="pub-card-text"><div class="pub-type">${esc(e.type)}</div><h2 class="pub-title pub-card-title">${esc(e.title)}</h2>
         <div class="pub-meta"><span class="pub-label">${esc(e.start)}</span> · ${price(e.price)}${e.venue ? ` · ${esc(e.venue)}` : ''}</div>${flag(e)}</div></div></a>`;
 }
 
@@ -84,7 +84,7 @@ async function listPage() {
   const d = await call('public.events');
   if (!d.open) return frame(`<p>${t('pub.closed')}</p>`);
   shop = d.shop;
-  frame(`<section class="pub-intro"><h1 class="pub-brush">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${t('pub.intro')}</p></section>
+  frame(`<section class="pub-intro"><h1 class="pub-title">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${t('pub.intro')}</p></section>
     ${d.items.length ? `<div class="pub-list">${d.items.map(card).join('')}</div>` : `<p>${t('pub.none')}</p>`}`, leaf('right:-140px; top:-40px; width:320px; transform:rotate(180deg) scaleY(-1);'));
   return photos();
 }
@@ -107,7 +107,7 @@ function steps(method, pay, amount) {
 // After registering: the reference to show at the door, and what was booked.
 function done(e, v, r) {
   const paid = r.data.status === 'free' ? t('pub.free') : t('pub.amount_by', { amount: r.data.amount, method: t(METHOD[v.method]) });
-  return `<section class="pub-done" aria-live="polite"><h2 class="pub-brush">${t('pub.thanks')}</h2><p>${t('pub.show_ref')}</p>
+  return `<section class="pub-done" aria-live="polite"><h2 class="pub-title">${t('pub.thanks')}</h2><p>${t('pub.show_ref')}</p>
     <div class="pub-ref"><small>${t('pub.reference')}</small><b>${esc(r.data.code)}</b></div>
     <dl><dt>${t('pub.event')}</dt><dd>${esc(e.title)}</dd><dt>${t('pub.when')}</dt><dd>${day(e.date)}, ${when(e)}</dd>
       <dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, String(Number(v.seats) || 1))}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
@@ -127,14 +127,14 @@ async function eventPage(id) {
   const methods = e.price ? [d.pay.bkash && 'bkash', d.pay.bank && 'bank', 'shop'].filter(Boolean) : [];
   const full = e.sold_out;
   frame(`<section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
-      <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}</div><h1 class="pub-brush">${esc(e.title)}</h1></div></section>
+      <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}</div><h1 class="pub-title">${esc(e.title)}</h1></div></section>
     <div class="pub-ticket">${stub(e.date)}<dl><dt>${t('pub.time')}</dt><dd>${when(e)}</dd>${e.venue ? `<dt>${t('pub.venue')}</dt><dd>${esc(e.venue)}</dd>` : ''}
       <dt>${t('pub.entry')}</dt><dd>${e.price ? t('pub.per_person', { amount: e.price }) : t('pub.free')}</dd>${flag(e)}</dl></div>
     ${full ? `<p class="pub-desc">${t('pub.sold_out_note')}</p>` : ''}
     ${e.description ? `<p class="pub-desc">${esc(e.description).replace(/\n/g, '<br>')}</p>` : ''}
     <a class="pub-back" href="#/">${t('pub.back')}</a>
     ${full ? '' : `<form class="pub-form" novalidate>
-      <h2 class="pub-brush">${t('pub.book')}</h2>
+      <h2 class="pub-title">${t('pub.book')}</h2>
       <label>${t('pub.name')}<input name="name" required maxlength="80" autocomplete="name"></label>
       <label>${t('pub.phone')}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
       <label>${t('pub.email')}<input name="email" type="email" required autocomplete="email"><span class="pub-hint">${t('pub.email_hint')}</span></label>
@@ -192,14 +192,14 @@ async function eventPage(id) {
 // A promotional email's unsubscribe link: asks first, so a link opened by
 // a mail scanner doesn't unsubscribe anyone.
 async function unsubscribePage(token) {
-  frame(`<section class="pub-done"><h1 class="pub-brush">${t('pub.unsub.title')}</h1><p>${t('pub.unsub.ask')}</p>
+  frame(`<section class="pub-done"><h1 class="pub-title">${t('pub.unsub.title')}</h1><p>${t('pub.unsub.ask')}</p>
     <p class="pub-error" role="alert"></p><button type="button" class="pub-submit" data-unsub>${t('pub.unsub.confirm')}</button></section>`);
   root.querySelector('[data-unsub]').addEventListener('click', async (ev) => {
     ev.target.disabled = true;
     try {
       const r = await call('public.unsubscribe', { token }, true);
       if (r.status !== 'saved') throw r.error;
-      root.querySelector('.pub-done').innerHTML = `<h1 class="pub-brush">${t('pub.unsub.done_title')}</h1><p>${t('pub.unsub.done', { shop: esc(r.data.shop) })}</p><p><a href="#/">${t('pub.unsub.see_events')}</a></p>`;
+      root.querySelector('.pub-done').innerHTML = `<h1 class="pub-title">${t('pub.unsub.done_title')}</h1><p>${t('pub.unsub.done', { shop: esc(r.data.shop) })}</p><p><a href="#/">${t('pub.unsub.see_events')}</a></p>`;
     } catch (err) {
       root.querySelector('.pub-error').textContent = t(err && err.code === 'NOT_FOUND' ? 'pub.unsub.bad_link' : 'pub.err.general');
       ev.target.disabled = false;

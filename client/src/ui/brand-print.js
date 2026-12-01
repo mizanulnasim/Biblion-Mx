@@ -15,14 +15,14 @@ function brand() {
   const v = (name) => css.getPropertyValue(name).trim();
   return {
     ink: v('--brand-ink'), sage: v('--brand-sage'), muted: v('--brand-muted'), paper: v('--brand-paper'),
-    label: v('--font-label'), brush: v('--font-brush'), body: v('--font-card'),
+    label: v('--font-label'), body: v('--font-card'),
   };
 }
 
 // The type, the logo and the leaves, ready before anything is drawn.
 export async function brandReady() {
   const B = brand();
-  await Promise.all([`20px ${B.label}`, `20px ${B.brush}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
+  await Promise.all([`20px ${B.label}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
   const [logo, leaf] = await Promise.all([
     loadImage('assets/biblion-logo.png').catch(() => null),
     loadImage('assets/leaves.webp').catch(() => null),
