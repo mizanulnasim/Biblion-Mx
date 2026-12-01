@@ -88,5 +88,8 @@
   "shift.pos_expected_help": "From the Loyverse shift report, if you have it. Shown beside the app's figure; the app's figure counts.",
   "shift.pos_expected_short": "Loyverse expected",
   "shift.pos_gap": "Against Loyverse",
-  "val.month_locked": "That month is closed. A shareholder reopens it, with a reason, to change it."
+  "val.month_locked": "That month is closed. A shareholder reopens it, with a reason, to change it.",
+  "shift.by_notes": "Count by notes and coins",
+  "shift.note_of": "Tk {value} ×",
+  "val.notes_total": "The notes and coins add up to {total}."
 }

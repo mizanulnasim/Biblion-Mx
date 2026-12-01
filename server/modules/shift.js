@@ -6,6 +6,7 @@
 // Stored as a money entry (kind daily_shift), so it is approved, corrected,
 // cancelled and logged like every other.
 
+import { CASH_NOTES, notesTotal } from '../../shared/money/cash.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { cashEffect } from '../../shared/money/kinds.js';
 import { approvalSettings } from '../kernel/settings.js';
@@ -97,6 +98,10 @@ function save(ctx, input) {
 
   const expected = round(drawerBefore(db, drawer, input.date, input.replaces) + cash - handed);
   const shortOver = round(input.actual_cash - expected);
+  // Counted by notes and coins: only real ones, adding up to the cash counted.
+  const notes = (input.notes || []).filter((n) => n.count > 0);
+  if (notes.some((n) => !CASH_NOTES.includes(n.value))) throw fieldError({ notes: { code: 'val.choice', params: {} } });
+  if (notes.length && notesTotal(notes) !== input.actual_cash) throw fieldError({ actual_cash: { code: 'val.notes_total', params: { total: notesTotal(notes) } } });
   const entry = {
     kind: 'daily_shift',
     date: input.date,
@@ -117,6 +122,7 @@ function save(ctx, input) {
       card_account_id: cardAccount,
       expected_cash: expected,
       actual_cash: input.actual_cash,
+      notes,
       short_over: shortOver,
       pos_expected: input.pos_expected ?? null,
       pos_gap: input.pos_expected === null || input.pos_expected === undefined ? null : round(input.actual_cash - input.pos_expected),

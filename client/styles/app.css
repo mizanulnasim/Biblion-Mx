@@ -356,6 +356,9 @@ fieldset.panel { margin: 0; min-width: 0; }
 fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--space-2)); }
 .shift-form { gap: var(--space-4); }
 .shift-form fieldset { display: grid; gap: var(--space-3); }
+.notes-grid { display: grid; gap: var(--space-2) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); margin: var(--space-2) 0; }
+.notes-grid label { display: grid; grid-template-columns: 4.5rem minmax(0, 4.5rem); align-items: center; gap: var(--space-2); }
+.notes-grid input { width: 100%; }
 .pair { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; }
 .subhead { font-size: 1rem; margin: var(--space-2) 0 0; }
 .dues { display: grid; gap: var(--space-2); }

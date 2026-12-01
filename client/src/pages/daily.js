@@ -3,6 +3,7 @@
 // drawer against what the app expects. Any short or over, however small,
 // makes the shift wait for a shareholder. Can be saved offline.
 
+import { CASH_NOTES, notesTotal } from '../../../shared/money/cash.js';
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView } from '../ui/form.js';
@@ -64,6 +65,9 @@ function formHtml(prep, v) {
     <fieldset class="panel"><legend class="section-title">${t('shift.drawer', { name: prep.drawer.name })}</legend>
       <div class="pair">${money_('handed', t('shift.handed'), { help: t('shift.handed_help') })}
         ${f({ name: 'handed_to', label: t('shift.handed_to'), type: 'select', placeholder: t('money.choose'), options: accountOptions(prep, (a) => a.kind !== 'drawer') })}</div>
+      <details class="notes-count" ${CASH_NOTES.some((n) => v[`notes.${n}`]) ? 'open' : ''}><summary>${t('shift.by_notes')}</summary>
+        <div class="notes-grid">${CASH_NOTES.map((n) => html`<label class="field-inline">${t('shift.note_of', { value: n })}
+          <input name="notes.${n}" inputmode="numeric" value="${v[`notes.${n}`] || ''}" autocomplete="off"></label>`)}</div></details>
       ${money_('actual_cash', t('shift.actual_cash'), { required: true, help: t('shift.actual_cash_help') })}
       ${money_('pos_expected', t('shift.pos_expected'), { help: t('shift.pos_expected_help') })}
       <div class="drawer-line" aria-live="polite"></div>
@@ -140,8 +144,12 @@ function fromShift(e) {
   for (const k of ['books_sales', 'cash', 'bkash', 'card', 'handed', 'actual_cash']) v[k] = d[k] ? String(d[k]) : '';
   v.pos_expected = d.pos_expected === null || d.pos_expected === undefined ? '' : String(d.pos_expected);
   for (const k of ['handed_to', 'bkash_account_id', 'card_account_id']) v[k] = d[k];
+  for (const n of d.notes || []) v[`notes.${n.value}`] = String(n.count);
   return v;
 }
+
+// The notes and coins typed: [{value, count}] with a count.
+const countedNotes = (v) => CASH_NOTES.map((value) => ({ value, count: Math.max(0, parseInt(v[`notes.${value}`], 10) || 0) })).filter((n) => n.count);
 
 export const dailyPage = {
   path: '/daily',
@@ -191,7 +199,12 @@ export const dailyPage = {
       const form = body.querySelector('form');
       if (wasDirty) markDirty(form, true);
       liveLines(form, prep, values);
-      form.addEventListener('input', () => {
+      form.addEventListener('input', (e) => {
+        // Notes and coins counted: the cash counted is their total.
+        if ((e.target.name || '').startsWith('notes.')) {
+          const total = notesTotal(countedNotes(collect(form)));
+          form.elements.actual_cash.value = total ? String(total) : '';
+        }
         values = collect(form);
         liveLines(form, prep, values);
       });
@@ -222,6 +235,8 @@ export const dailyPage = {
           if (!num(out.card)) delete out.card_account_id;
           if (!num(out.handed)) delete out.handed_to;
           if (values.replaces) out.replaces = values.replaces;
+          const notes = countedNotes(v);
+          if (notes.length) out.notes = notes;
           return out;
         },
         onSubmit: async (payload) => {

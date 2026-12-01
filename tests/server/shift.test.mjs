@@ -149,3 +149,14 @@ test('which day steps are required is a setting; closing without one keeps the r
   assert.equal(call(manager, 'closing.day.close', { date: DAY, skip_reason: 'Shift slip lost; entered tomorrow' }).data.status, 'saved');
   assert.equal(view().skip_reason, 'Shift slip lost; entered tomorrow');
 });
+
+test('cash counted by notes and coins must add up to the cash counted, and is kept', () => {
+  const { call, manager, ids } = withAccounts();
+  const notes = [{ value: 1000, count: 1 }, { value: 500, count: 1 }, { value: 100, count: 4 }, { value: 50, count: 2 }];
+  assert.equal(call(manager, 'shift.save', shiftOf(ids, { notes: [{ value: 1000, count: 1 }] })).data.error.fields.actual_cash.code, 'val.notes_total');
+  assert.equal(call(manager, 'shift.save', shiftOf(ids, { notes: [{ value: 300, count: 6 }, { value: 200, count: 1 }] })).data.error.fields.notes.code, 'val.choice');
+  const r = call(manager, 'shift.save', shiftOf(ids, { notes })).data;
+  assert.equal(r.status, 'saved');
+  const entry = call(manager, 'money.get', { id: r.record_id }).data.entry;
+  assert.deepEqual(entry.details.notes, notes);
+});

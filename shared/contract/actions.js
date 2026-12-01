@@ -403,6 +403,9 @@ export const ACTIONS = Object.freeze({
       bkash_account_id: { type: 'id' },
       card_account_id: { type: 'id' },
       actual_cash: { type: 'money', zero: true, required: true },
+      // The cash counted by notes and coins (how many of each), which must
+      // add up to actual_cash.
+      notes: { type: 'list', max: 10, of: { value: { type: 'int', required: true, min: 1, max: 1000 }, count: { type: 'int', required: true, min: 0, max: 100000 } } },
       // Loyverse's own expected cash, shown beside the app's (owner decision:
       // the app's figure counts).
       pos_expected: { type: 'money', zero: true },
