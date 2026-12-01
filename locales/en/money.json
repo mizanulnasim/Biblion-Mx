@@ -377,5 +377,18 @@
   "val.leaver_keeps": "The one leaving can't keep a share.",
   "val.cash_held": "They still hold {amount} of the shop's cash. Bring it to 0 first.",
   "money.field.pays_bill": "Bill it pays",
-  "money.pays_bill_help": "The vendor's bill number. Left empty, it pays the oldest bill still open."
+  "money.pays_bill_help": "The vendor's bill number. Left empty, it pays the oldest bill still open.",
+  "items.title": "What was bought",
+  "items.help": "Optional. Café items come in as stock; the lines' total fills the amount.",
+  "items.item": "Item",
+  "items.other": "Another item…",
+  "items.name": "Item name",
+  "items.qty": "Qty",
+  "items.unit": "Unit",
+  "items.rate": "Rate",
+  "items.expiry": "Expiry",
+  "items.remove": "Remove this line",
+  "items.add": "Add an item",
+  "items.total": "Total {amount}",
+  "val.items_total": "The lines add up to {total}."
 }

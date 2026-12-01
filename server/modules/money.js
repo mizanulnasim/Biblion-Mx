@@ -155,6 +155,8 @@ function boot(ctx) {
       balance: ctx.can('acc.view_all') ? sums.accounts.find((s) => s.id === a.id).balance : null,
     })),
     categories: active(db.all('Expense_Categories')).map((c) => ({ id: c.id, name: c.name, area: c.area, needs_shareholder: c.needs_shareholder })),
+    // Café items, for a vendor purchase's lines.
+    cafe_items: active(db.all('Cafe_Items')).map((i) => ({ id: i.id, name: i.name, unit: i.unit })),
     // Open loans, for loan entries to name theirs (interest is worked out on it).
     loans: db.all('Loans').filter((l) => l.status === 'open').map((l) => ({ id: l.id, number: l.number, shareholder_id: l.shareholder_id, direction: l.direction, rate: l.rate })),
     contacts: active(db.all('Due_Contacts')).map((c) => ({ id: c.id, name: c.name, phone: c.phone, due: sums.dues[c.id], from_pay: Boolean(c.staff_id || c.shareholder_id) })),

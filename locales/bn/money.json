@@ -377,5 +377,18 @@
   "val.leaver_keeps": "যিনি ছাড়ছেন তিনি শেয়ার রাখতে পারবেন না।",
   "val.cash_held": "তাঁর কাছে এখনো দোকানের {amount} আছে। আগে ০ করুন।",
   "money.field.pays_bill": "যে বিল পরিশোধ করে",
-  "money.pays_bill_help": "বিক্রেতার বিল নম্বর। ফাঁকা রাখলে সবচেয়ে পুরোনো খোলা বিল পরিশোধ হয়।"
+  "money.pays_bill_help": "বিক্রেতার বিল নম্বর। ফাঁকা রাখলে সবচেয়ে পুরোনো খোলা বিল পরিশোধ হয়।",
+  "items.title": "কী কেনা হলো",
+  "items.help": "ঐচ্ছিক। ক্যাফের পণ্য স্টকে যোগ হয়; লাইনের মোট টাকার ঘরে বসে।",
+  "items.item": "পণ্য",
+  "items.other": "অন্য পণ্য…",
+  "items.name": "পণ্যের নাম",
+  "items.qty": "পরিমাণ",
+  "items.unit": "একক",
+  "items.rate": "দর",
+  "items.expiry": "মেয়াদ",
+  "items.remove": "এই লাইন সরান",
+  "items.add": "পণ্য যোগ করুন",
+  "items.total": "মোট {amount}",
+  "val.items_total": "লাইনগুলোর মোট {total}।"
 }

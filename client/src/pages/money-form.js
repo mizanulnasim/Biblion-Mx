@@ -61,6 +61,25 @@ function newCategory(boot, onPicked) {
   });
 }
 
+// A vendor purchase's lines: a café item (or another item by name),
+// quantity, unit, rate and expiry; their total fills the amount.
+const blankLine = () => ({ item_id: '', name: '', qty: '', unit: '', rate: '', expiry: '' });
+
+function linesView(lines, boot) {
+  const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  return html`<section class="panel items-panel"><h2 class="section-title">${t('items.title')}</h2><p class="help">${t('items.help')}</p>
+    ${lines.map((l, i) => html`<div class="item-row" data-i="${i}">
+      <select data-k="item_id" aria-label="${t('items.item')}"><option value="">${t('items.other')}</option>${boot.cafe_items.map((c) => html`<option value="${c.id}" ${c.id === l.item_id ? 'selected' : ''}>${c.name}</option>`)}</select>
+      ${l.item_id ? '' : html`<input data-k="name" value="${l.name}" placeholder="${t('items.name')}" aria-label="${t('items.name')}">`}
+      <input data-k="qty" inputmode="decimal" value="${l.qty}" placeholder="${t('items.qty')}" aria-label="${t('items.qty')}">
+      <input data-k="unit" value="${l.unit}" placeholder="${t('items.unit')}" aria-label="${t('items.unit')}">
+      <input data-k="rate" inputmode="decimal" value="${l.rate}" placeholder="${t('items.rate')}" aria-label="${t('items.rate')}">
+      <input data-k="expiry" type="date" value="${l.expiry}" aria-label="${t('items.expiry')}">
+      <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">×</button></div>`)}
+    <p><button type="button" class="btn btn-small" data-act="add-line">${t('items.add')}</button>
+      ${lines.length ? html` <strong>${t('items.total', { amount: money(total) })}</strong>` : ''}</p></section>`;
+}
+
 function fromEntry(e) {
   const values = {};
   for (const f of FIELDS) values[f] = e[f] ?? '';
@@ -84,6 +103,7 @@ export const moneyFormPage = {
   mount(el, { query }) {
     let boot = null;
     let values = { kind: query.kind || 'expense', date: today() };
+    let lines = [];
     for (const f of FIELDS) if (query[f]) values[f] = query[f];
     // Set when a fix turns an expense and an income into one transfer.
     let pairId = query.pair_id || '';
@@ -127,6 +147,40 @@ export const moneyFormPage = {
       }
     }
 
+    // The purchase's lines; their total fills the amount.
+    const fillAmount = () => {
+      const form = el.querySelector('form');
+      if (!form || !lines.length) return;
+      const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+      form.elements.amount.value = String(Math.round(total * 100) / 100);
+      values = current();
+    };
+    const lineAt = (target) => lines[Number(target.closest('.item-row').dataset.i)];
+    el.addEventListener('input', (e) => {
+      if (!e.target.dataset.k || !e.target.closest('.item-row')) return;
+      lineAt(e.target)[e.target.dataset.k] = e.target.value;
+      fillAmount();
+      const sum = el.querySelector('.items-panel strong');
+      if (sum) sum.textContent = t('items.total', { amount: money(Number(el.querySelector('form').elements.amount.value) || 0) });
+    });
+    el.addEventListener('change', (e) => {
+      if (e.target.dataset.k !== 'item_id') return;
+      const line = lineAt(e.target);
+      const item = boot.cafe_items.find((c) => c.id === e.target.value);
+      Object.assign(line, { item_id: e.target.value, unit: item ? item.unit : line.unit, name: item ? '' : line.name });
+      values = current();
+      draw();
+    });
+    el.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-act]');
+      if (!act || !['add-line', 'remove-line'].includes(act.dataset.act)) return;
+      values = current();
+      if (act.dataset.act === 'add-line') lines.push(blankLine());
+      else lines.splice(Number(act.dataset.i), 1);
+      draw();
+      fillAmount();
+    });
+
     function draw() {
       const old = el.querySelector('form');
       const wasDirty = old && isDirty(old);
@@ -139,7 +193,7 @@ export const moneyFormPage = {
           fields: fieldsFor(values.kind, boot, { links: true, values }),
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
-          extra: html`<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
+          extra: html`${KINDS[values.kind].bill ? linesView(lines, boot) : ''}<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
         })}</section>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);
@@ -179,6 +233,8 @@ export const moneyFormPage = {
           if (replaces) out.replaces = replaces;
           if (pairId && out.kind === 'transfer') out.pair_id = pairId;
           for (const k of KEPT) if (query[k]) out[k] = query[k];
+          const filled = lines.filter((l) => l.qty !== '' && l.rate !== '');
+          if (KINDS[out.kind].bill && filled.length) out.items = filled.map((l) => ({ item_id: l.item_id || null, name: l.name || null, qty: l.qty, unit: l.unit || null, rate: l.rate, expiry: l.expiry || null }));
           return out;
         },
         onSubmit: async (payload) => {
@@ -225,6 +281,7 @@ export const moneyFormPage = {
         if (replaces) {
           const { data } = await read('money.get', { id: replaces });
           values = fromEntry(data.entry);
+          lines = ((data.entry.details || {}).items || []).map((l) => ({ ...blankLine(), ...l, qty: String(l.qty), rate: String(l.rate) }));
         }
         draw();
       } catch (err) {
