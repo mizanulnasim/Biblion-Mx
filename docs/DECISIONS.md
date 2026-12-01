@@ -509,3 +509,18 @@ Events, emails and search:
 
 HR (December 2026):
 - A photo ID card generator: each staff member's card with the photo and the blood group, print-ready for download. The blood group is entered while recruiting.
+
+### Pre-deployment pass: the owner's choices (2 Dec 2026)
+After the Phase 1 audit (`docs/AUDIT_PHASE1.md`), asked one by one. Where a choice differs from an earlier one, this one stands.
+1. **Fonts:** Barlow and Squada One both stay. Square-capital titles must fit their space (page titles on phones wrap or get crushed today).
+2. **Corners:** 8px on every button and field (was 12px). The space around button text is to be made even. An example screen is shown first.
+3. **Filled buttons:** one per screen, the page's main action. A row's or card's main action is outlined, still first.
+4. **Row actions:** a row shows its main action and the next most used; the others open from "More", with the removing one last and red. Rows with three actions or fewer stay as they are.
+5. **Touch size:** compact buttons keep their 36px look with a 44px tap area; top-bar icons and the "to send" light become 44px.
+6. **Keyboard shortcuts:** none. No command palette, and the shortcut list (N, /, G H, ?) leaves the spec.
+7. **Computer menu:** stays as it is; only its keyboard and screen-reader gaps are fixed.
+8. **Dark mode:** text and outlines use a lighter shade worked out from the accent; fills keep the true colour.
+9. **Colour everywhere:** a **shop colour** owners set in Setup: the customer pages, tickets, emails, posters and letterheads use it, and it is the app's starting colour. Each person may still pick their own app colour. **An event may have its own colour** (an autumn event orange, a winter one blue) for its page, ticket, email and poster; without one it uses the shop colour.
+10. **Whole Taka only:** every amount is rounded to whole Taka when entered and when worked out; a total that is split gives the remainder to the last part.
+11. **Month start day:** a change takes effect from the day after the last closed month; the one in-between month is shorter or longer, and the screen says which before confirming.
+12. **Speed as records grow:** running balances and reading older entries only when asked for, built and tested before going live, with a check that every figure matches the old way on the same data.
