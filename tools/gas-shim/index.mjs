@@ -199,10 +199,16 @@ export function gasGlobals(state) {
         };
       },
     },
-    // Emails are kept, not sent.
+    // Emails are kept, not sent. state.quota: a test's own daily limit (used up as sent).
     MailApp: {
-      sendEmail: (mail) => { (state.mails ||= []).push({ ...mail, attachments: (mail.attachments || []).map((a) => a.getName()) }); },
-      getRemainingDailyQuota: () => 100,
+      sendEmail: (mail) => {
+        if (state.quota !== undefined) {
+          if (state.quota <= 0) throw new Error('Service invoked too many times for one day: email.');
+          state.quota--;
+        }
+        (state.mails ||= []).push({ ...mail, attachments: (mail.attachments || []).map((a) => a.getName()) });
+      },
+      getRemainingDailyQuota: () => state.quota ?? 100,
     },
     // Triggers are kept by handler name; the log keeps what was written.
     ScriptApp: {

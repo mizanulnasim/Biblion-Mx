@@ -66,9 +66,13 @@
   "mail.event_paid": "Paid: Tk {amount} by {method} (transaction {txn})",
   "mail.event_free": "This event is free.",
   "mail.event_contact": "{shop}, {address} · {phone}",
+  "mail.promo_register": "Register: {link}",
+  "mail.promo_why": "You get this email as a customer of {shop}.",
+  "mail.promo_unsubscribe": "To stop these emails: {link}",
   "mail.method.bkash": "bKash",
   "mail.method.bank": "bank transfer",
   "mail.method.shop": "cash at the shop",
   "val.cant_register": "This registration can't be taken.",
+  "val.no_recipients": "Nobody in this list has an email to send to.",
   "val.email_taken": "This email is already {name}'s. If it's another person, tick \"A different person\"."
 }

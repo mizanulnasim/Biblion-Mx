@@ -221,11 +221,25 @@ export const TABLES = Object.freeze({
       'file_ids:j', 'emailed_at',
     ],
   },
-  // A customer, kept once by mobile (01XXXXXXXXX).
+  // A customer, kept once by mobile (01XXXXXXXXX). unsub_token: the random
+  // part of their unsubscribe link; unsubscribed: no promotional emails.
   Customers: {
     group: 'customers',
     prefix: 'CUS',
-    columns: ['name', 'mobile', 'email', 'note', 'status'],
+    columns: ['name', 'mobile', 'email', 'note', 'status', 'unsubscribed:b', 'unsub_token'],
+  },
+  // A promotional email (an event, an offer, an announcement). status:
+  // draft, waiting (for a shareholder), sending, sent, cancelled.
+  // audience: {kind, event_id, type_id, picked}; queue: the customers it
+  // goes to (fixed when approved), sent: how far along; event_id: an event
+  // it promotes; site: the public page's address, for its links.
+  Promotions: {
+    group: 'customers',
+    prefix: 'PRM',
+    columns: [
+      'number', 'subject', 'body', 'lang', 'audience:j', 'event_id', 'status', 'queue:j', 'sent:n', 'site', 'created_by', 'approved_by', 'approved_at',
+      'sent_back_reason', 'cancel_reason', 'finished_at',
+    ],
   },
   // A membership card: its paper number, issued and expiry dates, renewals
   // ([{on, from, to}]), the card's photo; cancelled with a reason.

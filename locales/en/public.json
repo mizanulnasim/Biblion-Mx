@@ -65,5 +65,12 @@
   "pub.bkash.merchant_no": "Merchant number: {number}",
   "pub.err.cant_register": "We couldn't take this registration. If you've registered before, check your email, or call us.",
   "pub.email_required": "Email (we send your confirmation here)",
-  "pub.your_code": "Your reference: {code}"
+  "pub.your_code": "Your reference: {code}",
+  "pub.unsub.title": "Stop promotional emails",
+  "pub.unsub.ask": "You will no longer get emails about events and offers. Emails about your own registrations still come.",
+  "pub.unsub.confirm": "Unsubscribe",
+  "pub.unsub.done_title": "Unsubscribed",
+  "pub.unsub.done": "{shop} won't send you promotional emails any more.",
+  "pub.unsub.see_events": "See upcoming events",
+  "pub.unsub.bad_link": "This link isn't valid any more."
 }

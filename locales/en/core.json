@@ -153,5 +153,6 @@
   "nav.statements": "Match a statement",
   "nav.statements_hint": "A bank, bKash or Nagad statement against the app",
   "home.over_limit": "{name} is owed {owed}, over their credit limit of {limit}.",
-  "date.short_year": "{wd} {day} {mon} {year}"
+  "date.short_year": "{wd} {day} {mon} {year}",
+  "shell.find_page": "Find on this page"
 }

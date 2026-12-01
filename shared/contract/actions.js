@@ -48,6 +48,11 @@ const PLACE = {
   accuracy: { type: 'number', min: 0, max: 100000 },
 };
 const SIGNATURE = { type: 'text', required: true, max: 64 };
+// Who a promotional email goes to.
+const AUDIENCE = {
+  audience: { type: 'enum', required: true, values: ['all', 'members', 'members_ending', 'members_expired', 'loyalty', 'event', 'event_type', 'orders', 'picked'] },
+  event_id: { type: 'id' }, type_id: { type: 'id' }, picked: { type: 'list', max: 500, of: { id: { type: 'id', required: true } } },
+};
 const SCORE_LINES = { type: 'list', max: 12, of: { score: { type: 'int', min: 1, max: 5 }, note: { type: 'text', max: 500 } } };
 const LEAVE_DAYS = { type: 'number', min: 0, max: 365 };
 const LETTER_TEXT = { type: 'text', required: true, max: 4000 };
@@ -679,6 +684,27 @@ export const ACTIONS = Object.freeze({
       lang: { type: 'enum', values: ['en', 'bn'] },
     },
   },
+
+  // Promotional emails: a manager writes, a shareholder approves (and may
+  // change the words); the public unsubscribe link.
+  'promotions.list': { perm: 'customers.view', schema: { ...PAGED, state: { type: 'enum', values: ['open', 'done'] } } },
+  'promotions.get': { perm: 'customers.view', schema: { id: { type: 'id', required: true } } },
+  'promotions.count': { perm: 'customers.view', schema: AUDIENCE },
+  'promotions.save': {
+    write: true, perm: 'customers.view', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, subject: { type: 'text', required: true, max: 150 }, body: { type: 'text', required: true, max: 5000 },
+      lang: { type: 'enum', values: ['en', 'bn'] }, link_event_id: { type: 'id' }, ...AUDIENCE,
+    },
+  },
+  // site: the address of the app's public pages, for the links in the emails.
+  'promotions.submit': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, site: { type: 'text', max: 300 } } },
+  'promotions.decide': {
+    write: true, perm: 'acc.approve', area: 'core',
+    schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['approve', 'send_back'] }, reason: { type: 'text', max: 300 }, site: { type: 'text', max: 300 } },
+  },
+  'promotions.cancel': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
+  'public.unsubscribe': { public: true, write: true, replay: false, area: 'core', schema: { token: { type: 'text', required: true, max: 80 } } },
 
   // Customers and their cards (managers and shareholders only).
   'customers.list': { perm: 'customers.view', schema: { ...PAGED, tab: { type: 'enum', values: ['members', 'loyalty', 'all'] }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } } },

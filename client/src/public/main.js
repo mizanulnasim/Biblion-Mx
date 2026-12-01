@@ -143,9 +143,28 @@ async function eventPage(id) {
   return photos();
 }
 
+// A promotional email's unsubscribe link: asks first, so a link opened by
+// a mail scanner doesn't unsubscribe anyone.
+async function unsubscribePage(token) {
+  frame(`<section class="pub-done"><h1>${t('pub.unsub.title')}</h1><p>${t('pub.unsub.ask')}</p>
+    <p class="pub-error" role="alert"></p><button type="button" class="btn btn-primary" data-unsub>${t('pub.unsub.confirm')}</button></section>`);
+  root.querySelector('[data-unsub]').addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const r = await call('public.unsubscribe', { token }, true);
+      if (r.status !== 'saved') throw r.error;
+      root.querySelector('.pub-done').innerHTML = `<h1>${t('pub.unsub.done_title')}</h1><p>${t('pub.unsub.done', { shop: esc(r.data.shop) })}</p><p><a href="#/">${t('pub.unsub.see_events')}</a></p>`;
+    } catch (err) {
+      root.querySelector('.pub-error').textContent = t(err && err.code === 'NOT_FOUND' ? 'pub.unsub.bad_link' : 'pub.err.general');
+      ev.target.disabled = false;
+    }
+  });
+}
+
 function route() {
   const m = /^#\/e\/([\w-]+)/.exec(location.hash);
-  (m ? eventPage(m[1]) : listPage()).catch(() => frame(`<p>${t('pub.err.general')}</p>`));
+  const u = /^#\/unsubscribe\/([0-9a-f]{64})$/.exec(location.hash);
+  (u ? unsubscribePage(u[1]) : m ? eventPage(m[1]) : listPage()).catch(() => frame(`<p>${t('pub.err.general')}</p>`));
 }
 
 root.addEventListener('click', (e) => {

@@ -153,5 +153,6 @@
   "nav.statements": "স্টেটমেন্ট মেলানো",
   "nav.statements_hint": "ব্যাংক, বিকাশ বা নগদের স্টেটমেন্ট অ্যাপের সঙ্গে",
   "home.over_limit": "{name}-এর পাওনা {owed}, তাঁদের ক্রেডিট সীমা {limit}-এর বেশি।",
-  "date.short_year": "{wd} {day} {mon} {year}"
+  "date.short_year": "{wd} {day} {mon} {year}",
+  "shell.find_page": "এই পাতায় খুঁজুন"
 }

@@ -3,6 +3,7 @@
 // bottom bar on phones, and the connection dot with the number of entries
 // saved on this phone.
 
+import { pageFind } from './find.js';
 import { html, on, render } from './html.js';
 import { icon } from './icons.js';
 import { holdDropped } from './files.js';
@@ -127,6 +128,7 @@ export function mountShell(root, { onSignOut }) {
       <header class="topbar">
         <button class="icon-btn menu-btn" data-act="open-menu" aria-label="${t('shell.menu')}">${icon('menu')}</button>
         <h1 class="page-title"></h1>
+        <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
         <button class="icon-btn lang-btn" data-act="lang" lang="${getLang() === 'en' ? 'bn' : 'en'}" title="${t('shell.lang_switch')}">${getLang() === 'en' ? 'বাংলা' : 'EN'}</button>
         ${can('intake.upload') ? html`<a class="icon-btn" href="#/upload" aria-label="${t('nav.upload')}" title="${t('nav.upload')}">${icon('upload')}</a>` : ''}
         <a class="icon-btn bell" href="#/notifications" aria-label="${t('nav.notifications')}" title="${t('nav.notifications')}">${icon('bell')}<span class="bell-count"></span></a>
@@ -144,6 +146,7 @@ export function mountShell(root, { onSignOut }) {
   const conn = root.querySelector('.conn-slot');
   const bell = root.querySelector('.bell-count');
   let path = '/';
+  const finder = pageFind(root.querySelector('.outlet'), root.querySelector('.page-find'));
 
   const draw = () => {
     const state = getState();
@@ -196,9 +199,11 @@ export function mountShell(root, { onSignOut }) {
       device.set('visits', visits);
       title.textContent = t(page.title);
       document.title = `${t(page.title)} · Biblion`;
+      finder.reset();
       draw();
     },
     destroy() {
+      finder.destroy();
       unsubscribe();
       offClick();
       offDrop();

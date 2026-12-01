@@ -18,6 +18,7 @@ import { nightlyCheck } from '../modules/checks.js';
 import { webLookups } from '../modules/web-lookup.js';
 import { cafeForecast } from '../modules/cafe-forecast.js';
 import { starsJob } from '../modules/stars.js';
+import { sendPromotions } from '../modules/promotions.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
@@ -33,6 +34,8 @@ const JOBS = [
   { id: 'recurring', area: 'core', run: remindRecurring },
   { id: 'nightly_check', area: 'core', run: nightlyCheck },
   { id: 'notify_email', area: 'core', run: emailNotifications },
+  // Last: the shop's own emails come first within the daily limit.
+  { id: 'promotions', area: 'core', run: sendPromotions },
 ];
 
 export function runJobs() {

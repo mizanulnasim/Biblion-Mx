@@ -50,6 +50,7 @@ const NAV = Object.freeze([
   { path: '/books/reqs', group: 'books', title: 'nav.requisitions', hint: 'nav.requisitions_hint', icon: 'truck', perm: 'books.requisition' },
   { path: '/books/stocktake', group: 'books', title: 'nav.stocktake', hint: 'nav.stocktake_hint', icon: 'log', perm: 'books.adjust' },
   { path: '/customers', group: 'books', title: 'nav.customers', hint: 'nav.customers_hint', icon: 'users', perm: 'customers.view' },
+  { path: '/promotions', group: 'books', title: 'nav.promotions', hint: 'nav.promotions_hint', icon: 'mail', perm: 'customers.view' },
   { path: '/money', group: 'money', title: 'nav.money', hint: 'nav.money_hint', icon: 'money', perm: 'acc.entry' },
   { path: '/claims', group: 'money', manage: 'acc.expense', title: 'nav.claims', hint: 'nav.claims_hint', icon: 'wallet', perm: 'self.staff|acc.expense' },
   { path: '/pay', group: 'money', title: 'nav.pay', hint: 'nav.pay_hint', icon: 'wallet', perm: 'acc.staffpay|acc.vendor.pay' },

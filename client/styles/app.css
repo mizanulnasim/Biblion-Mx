@@ -587,3 +587,15 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .perm-area .field-inline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-1) 0; }
 .perm-area .field-inline select { min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
 .checks .field-check { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; }
+
+/* A promotional email's words, as written. */
+.prm-preview { white-space: pre-wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+
+/* Find on this page (ui/find.js). On a phone it takes the title's place. */
+@media (max-width: 560px) {
+  .topbar:has(.page-find:not([hidden])) .page-title { display: none; }
+  .page-find { flex: 1; min-width: 0; }
+  .page-find input { width: 100% !important; }
+}
+.page-find input { width: min(40vw, 16rem); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: inherit; font: inherit; }
+.find-hidden { display: none !important; }
