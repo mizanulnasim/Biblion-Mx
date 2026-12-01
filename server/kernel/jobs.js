@@ -17,11 +17,13 @@ import { remindRecurring } from '../modules/recurring.js';
 import { nightlyCheck } from '../modules/checks.js';
 import { webLookups } from '../modules/web-lookup.js';
 import { cafeForecast } from '../modules/cafe-forecast.js';
+import { starsJob } from '../modules/stars.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'cafe_forecast', area: 'cafe', run: cafeForecast },
+  { id: 'stars', area: 'hr', run: starsJob },
   { id: 'tasks', area: 'hr', run: makeTasks },
   { id: 'tasks_recheck', area: 'hr', run: recheckTasks },
   { id: 'tasks_remind', area: 'core', run: remindTasks },

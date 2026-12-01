@@ -30,6 +30,7 @@ export const SETTING_AREAS = Object.freeze({
   customers: { title: 'set.area.customers', perm: 'settings.manage' },
   books: { title: 'set.area.books', perm: 'setup.books' },
   tasks: { title: 'set.area.tasks', perm: 'setup.tasks' },
+  stars: { title: 'set.area.stars', perm: 'setup.hr', intro: 'set.area.stars_intro' },
   reading: { title: 'set.area.reading', perm: 'settings.manage', intro: 'settings.intake_intro' },
   security: { title: 'set.area.security', perm: 'settings.manage' },
   display: { title: 'me.display', perm: 'settings.manage' },
@@ -198,6 +199,16 @@ export const SETTINGS = Object.freeze({
   'members.discount_drinks': { area: 'customers', kind: 'int', min: 0, max: 100, required: true, start: 10, label: 'set.members.discount_drinks' },
   'members.valid_years': { area: 'customers', kind: 'int', min: 1, max: 10, required: true, start: 2, label: 'set.members.valid_years', help: 'set.members.valid_years_help' },
   'loyalty.drinks_per_free': { area: 'customers', kind: 'int', min: 2, max: 50, required: true, start: 10, label: 'set.loyalty.drinks_per_free' },
+
+  // ---- Biblion Stars: points for each task done (and more on time), each
+  // working day (on time or late), each absent day taken away, and a
+  // shared review's average score.
+  'stars.task': { area: 'stars', kind: 'int', min: 0, max: 100, required: true, start: 10, label: 'set.stars.task' },
+  'stars.on_time': { area: 'stars', kind: 'int', min: 0, max: 100, required: true, start: 5, label: 'set.stars.on_time' },
+  'stars.day_on_time': { area: 'stars', kind: 'int', min: 0, max: 50, required: true, start: 3, label: 'set.stars.day_on_time' },
+  'stars.day_late': { area: 'stars', kind: 'int', min: 0, max: 50, required: true, start: 1, label: 'set.stars.day_late' },
+  'stars.absent': { area: 'stars', kind: 'int', min: 0, max: 50, required: true, start: 5, label: 'set.stars.absent' },
+  'stars.review': { area: 'stars', kind: 'int', min: 0, max: 100, required: true, start: 10, label: 'set.stars.review', help: 'set.stars.review_help' },
 
   // ---- Café: an order by a manager is final, or a shareholder confirms
   // it; expiry is warned this many days ahead; suggestions need this many

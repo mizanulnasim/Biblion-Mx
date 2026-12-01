@@ -525,6 +525,13 @@ export const TABLES = Object.freeze({
       'note', 'done_at', 'done_by', 'checked_by', 'checked_at', 'check_note', 'skip_reason', 'moved_from', 'move_flag', 'comments:j', 'created_by', 'needs_check:b', 'started_at', 'started_by', 'guide:j',
     ],
   },
+  // Biblion Stars: a month's board (ranked rows), kept live until the month
+  // ends (final), its winner, and what a shareholder decided they get.
+  Stars_Months: {
+    group: 'hr',
+    prefix: 'STR',
+    columns: ['month', 'board:j', 'final:b', 'winner_id', 'decision', 'amount:n', 'note', 'decided_by', 'decided_at', 'entry_id', 'updated_at_hour'],
+  },
   // A named group of people tasks can be given to. member_ids:j staff ids.
   // Status: active, inactive.
   Teams: {

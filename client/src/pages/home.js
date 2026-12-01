@@ -9,7 +9,7 @@ import { errorBox } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShortTime, money } from '../core/format.js';
+import { dateShortTime, money, monthLabel } from '../core/format.js';
 import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { icon } from '../ui/icons.js';
@@ -85,6 +85,16 @@ function waitingNotices(att) {
       ${att.docs.to_ack ? html`<a class="notice notice-warn" href="#/notices">${icon('check')}<span>${t('home.to_ack', { count: att.docs.to_ack })}</span></a>` : ''}` : ''}`;
 }
 
+// Biblion Stars: this month's top three and the person's own place.
+const TIER = { gold: 'stars.tier.gold', silver: 'stars.tier.silver', bronze: 'stars.tier.bronze' };
+function starsView(stars) {
+  if (!stars || (!stars.top.length && !stars.me)) return '';
+  return html`<a class="panel stars-card" href="#/stars">
+    <h3 class="section-title">${icon('star')} ${t('stars.home_title', { month: monthLabel(stars.month) })}</h3>
+    <ol class="stars-top">${stars.top.map((r) => html`<li><strong>${r.name}</strong> <span class="muted">${t('stars.points', { count: r.total })}</span>${r.tier ? html` <span class="tier tier-${r.tier}">${t(TIER[r.tier])}</span>` : ''}</li>`)}</ol>
+    ${stars.me ? html`<p class="muted">${stars.me.total ? t('stars.you', { rank: stars.me.rank, count: stars.me.total }) : t('stars.you_none')}</p>` : ''}</a>`;
+}
+
 // The places this person uses most, hidden on this device with a tap.
 function placesView(level) {
   const places = usualPlaces(can, level, device.get('visits') || {});
@@ -111,6 +121,7 @@ function view(state, home, att, tasks) {
       <p class="hero-date">${dateShort(new Date(now).toISOString())}</p>
       <h2 class="hero-title">${t(GREETINGS[partOfDay(now)], { name: state.meta.user.display_name })}</h2>
     </section>
+    ${att && !att.error ? starsView(att.stars) : ''}
     ${device.get('placesHidden') ? '' : placesView(state.meta.user.level)}
     ${attendanceView(att, shows, state.meta.settings['attendance.home_controls'] !== false)}
     ${shows('tasks') ? tasksView(tasks) : ''}

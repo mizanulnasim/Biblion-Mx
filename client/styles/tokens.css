@@ -25,6 +25,10 @@
   --scrim: rgb(10 12 16 / 45%);
   --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 4px 12px rgb(16 24 40 / 8%);
   --logo-filter: none;
+  /* Biblion Stars tiers. */
+  --gold: #9a6f00;
+  --silver: #6b6f78;
+  --bronze: #8b4a1f;
 
   --radius: 10px;
   --radius-small: 6px;
@@ -62,6 +66,10 @@
     --muted-text: #b8bdcb;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 30%);
     --logo-filter: invert(1);
+  /* Biblion Stars tiers, lighter on dark. */
+  --gold: #e0b84a;
+  --silver: #b9bdc7;
+  --bronze: #d99566;
     color-scheme: dark;
   }
 }
@@ -84,5 +92,9 @@
   --muted-text: #b8bdcb;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 30%);
   --logo-filter: invert(1);
+  /* Biblion Stars tiers, lighter on dark. */
+  --gold: #e0b84a;
+  --silver: #b9bdc7;
+  --bronze: #d99566;
   color-scheme: dark;
 }

@@ -606,6 +606,14 @@ export const ACTIONS = Object.freeze({
   // Who may open it is decided by the records it is filed on.
   'files.get': { schema: { id: { type: 'id', required: true } } },
 
+  // Biblion Stars: the month's board for everyone; a shareholder decides
+  // what a month's winner gets.
+  'stars.board': { schema: { month: { type: 'month' } } },
+  'stars.decide': {
+    write: true, perm: 'acc.approve', area: 'hr',
+    schema: { month: { type: 'month', required: true }, decision: { type: 'enum', required: true, values: ['recognition', 'bonus', 'gift'] }, amount: { type: 'money' }, note: { type: 'text', max: 300 } },
+  },
+
   // Customers and their cards (managers and shareholders only).
   'customers.list': { perm: 'customers.view', schema: { ...PAGED, tab: { type: 'enum', values: ['members', 'loyalty', 'all'] }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } } },
   'customers.get': { perm: 'customers.view', schema: { id: { type: 'id', required: true } } },
