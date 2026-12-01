@@ -15,6 +15,7 @@ import { errorMessageId } from '../../../shared/contract/errors.js';
 import { details, kindLabel, reasonTexts, stateChip } from './money-common.js';
 
 const DIRECTIONS = { in: 'money.direction.in', out: 'money.direction.out' };
+const ADJUST = { in: 'money.adjust.add', out: 'money.adjust.cut' };
 
 function row(label, value) {
   return value ? html`<dt>${label}</dt><dd>${value}</dd>` : '';
@@ -27,7 +28,7 @@ function detailsView({ entry: e, history, can }) {
       ${row(t('money.field.date'), dateShort(e.date))}
       ${row(t('money.field.amount'), money(e.amount))}
       ${row(t('money.field.details'), details(e))}
-      ${row(t('money.field.direction'), e.direction ? t(DIRECTIONS[e.direction]) : '')}
+      ${e.kind === 'salary_adjustment' ? row(t('money.field.adjust'), t(ADJUST[e.direction])) : row(t('money.field.direction'), e.direction ? t(DIRECTIONS[e.direction]) : '')}
       ${row(t('money.field.note'), e.note)}
       ${row(t('money.field.ref'), e.ref)}
       ${e.covers_up_to ? row(t('money.field.covers_up_to'), dateShort(e.covers_up_to)) : ''}

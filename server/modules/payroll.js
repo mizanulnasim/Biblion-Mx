@@ -13,9 +13,11 @@
 //
 // The pay account: what the shop owes the person (starting balance +
 // issued payslips + food allowance earned − salary and food paid −
-// deductions) and the advance they owe back (starting advance + advances −
-// deductions). Payments are money entries (Salary paid, Food allowance
-// paid, Advance given, Salary deduction); Bonus paid is paid as it is given.
+// deductions ± salary adjustments) and the advance they owe back (starting
+// advance + advances − deductions). Payments are money entries (Salary
+// paid, Food allowance paid, Advance given, Salary deduction); Bonus paid is
+// paid as it is given; a Salary adjustment (+ or −) is paid with its month's
+// salary.
 //
 // Everyone sees their own payslips and pay account without a permission.
 
@@ -94,9 +96,13 @@ function foodDates(db, staff, p) {
   const all = joinedOn(staff) <= last ? datesBetween(joinedOn(staff), last) : [];
   const rule = setting(db, 'food.unpaid_rule');
   if (rule === 'every_day') return all;
-  if (rule === 'skip_unpaid') return all.filter((d) => !(p.plan(staff, d).kind === 'leave' && p.plan(staff, d).leave_kind === 'unpaid'));
+  const unpaid = (d) => p.plan(staff, d).kind === 'leave' && p.plan(staff, d).leave_kind === 'unpaid';
+  if (rule === 'skip_unpaid') return all.filter((d) => !unpaid(d));
   const worked = new Set(db.all('Punches').filter((x) => x.staff_id === staff.id && x.type === 'in' && (x.status === 'ok' || x.status === 'check')).map((x) => x.date));
-  return all.filter((d) => worked.has(d));
+  if (rule === 'worked_days') return all.filter((d) => worked.has(d));
+  // Absent: a past working day with no punch in.
+  const absent = (d) => d < today(db) && p.plan(staff, d).kind === 'work' && !worked.has(d);
+  return all.filter((d) => !unpaid(d) && !absent(d));
 }
 
 // A person's pay for an accounting month, for the month's figures: the
@@ -105,7 +111,7 @@ export function monthPay(db, staff, month, p = planner(db)) {
   const per = period(db, month);
   if (!employedDates(per, joinedOn(staff), staff.left_on).length) return { net: 0, food: 0 };
   const slip = db.all('Payslips').find((s) => s.staff_id === staff.id && s.month === month && s.status === 'issued');
-  const net = slip ? slip.net : salaryChanges(db, staff).length ? draft(db, staff, month, p).net : 0;
+  const net = (slip ? slip.net : salaryChanges(db, staff).length ? draft(db, staff, month, p).net : 0) + adjustmentsFor(db, staff.id, month);
   const food = foodEarned(foodRate(db, staff), foodDates(db, staff, p).filter((d) => d >= per.from && d <= per.to));
   return { net, food };
 }
@@ -143,6 +149,19 @@ export function payAccount(db, staff, p = planner(db)) {
   };
 }
 
+// A person's salary adjustments for a month: added (+) or cut (−), paid
+// with that month's salary and shown on its payslip.
+function adjustmentsFor(db, staffId, month) {
+  return db.all('Transactions').filter((e) => counts(e) && e.kind === 'salary_adjustment' && e.party_id === staffId && e.period === month)
+    .reduce((t, e) => t + (e.direction === 'out' ? -e.amount : e.amount), 0);
+}
+
+// A payslip's (or draft's) figures with the month's adjustments in its net.
+function adjusted(db, staffId, figures) {
+  const adjustments = adjustmentsFor(db, staffId, figures.month);
+  return { ...figures, adjustments, net: figures.net + adjustments };
+}
+
 const slipView = (s) => ({
   id: s.id, month: s.month, period_from: s.period_from, period_to: s.period_to, staff_id: s.staff_id, salary: s.salary, parts: s.parts || [],
   month_days: s.month_days, divisor: s.divisor, employed_days: s.employed_days, base: s.base, leave_days: s.leave_days,
@@ -177,7 +196,7 @@ function monthView(ctx, input) {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((s) => {
       const slip = slips.find((x) => x.staff_id === s.id);
-      const figures = slip ? slipView(slip) : draft(db, s, month, p);
+      const figures = adjusted(db, s.id, slip ? slipView(slip) : draft(db, s, month, p));
       const paid = paidFor(db, s.id, month);
       const toPay = Math.max(0, figures.net - paid);
       return {
@@ -270,7 +289,7 @@ function pastDue(db) {
 function overdueFor(db, staff, p) {
   return pastDue(db).filter((per) => employedDates(per, joinedOn(staff), staff.left_on).length).map((per) => {
     const slip = db.all('Payslips').find((s) => s.staff_id === staff.id && s.month === per.key && s.status === 'issued');
-    const net = slip ? slip.net : salaryChanges(db, staff).length ? draft(db, staff, per.key, p).net : 0;
+    const net = (slip ? slip.net : salaryChanges(db, staff).length ? draft(db, staff, per.key, p).net : 0) + adjustmentsFor(db, staff.id, per.key);
     return { month: per.key, due_by: dueBy(db, per), left: Math.max(0, net - paidFor(db, staff.id, per.key)), issued: Boolean(slip) };
   }).filter((x) => x.left > 0);
 }
@@ -341,7 +360,7 @@ function payslip(ctx, { id }) {
     && (e.kind === 'salary_paid' ? e.period === slip.month : inPeriod(e.date) && ['staff_deduction', 'bonus_paid', 'food_paid', 'staff_advance'].includes(e.kind)));
   return {
     staff: { number: staff.number, name: staff.name, name_bn: staff.name_bn, position: staff.position, joined_on: joinedOn(staff) },
-    slip: slipView(slip),
+    slip: adjusted(db, staff.id, slipView(slip)),
     entries: inMonth.sort((a, b) => (a.date < b.date ? -1 : 1)).map((e) => ({ date: e.date, kind: e.kind, amount: e.amount })),
   };
 }
@@ -351,7 +370,7 @@ function mine(ctx) {
   const me = staffOfUser(db, ctx.user.id);
   if (!me) throw new AppError('NO_STAFF');
   const slips = db.all('Payslips').filter((s) => s.staff_id === me.id && s.status === 'issued').sort((a, b) => (a.month < b.month ? 1 : -1));
-  return { staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map(slipView), overdue: overdueFor(db, me, planner(db)) };
+  return { staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map((s) => adjusted(db, me.id, slipView(s))), overdue: overdueFor(db, me, planner(db)) };
 }
 
 function saveOpening(ctx, input) {

@@ -98,7 +98,7 @@ export const SETTINGS = Object.freeze({
   },
   'food.unpaid_rule': {
     area: 'payroll', kind: 'choice', start: 'every_day', label: 'pay.set.food_rule',
-    choices: { every_day: 'pay.set.food_every', skip_unpaid: 'pay.set.food_skip_unpaid', worked_days: 'pay.set.food_worked' },
+    choices: { every_day: 'pay.set.food_every', skip_unpaid: 'pay.set.food_skip_unpaid', skip_unpaid_absent: 'pay.set.food_skip_absent', worked_days: 'pay.set.food_worked' },
   },
   'food.rates': { area: 'payroll', kind: 'rates', max: 20, start: [{ from: '2000-01-01', amount: 100 }], label: 'pay.set.rates', help: 'pay.set.rates_help' },
   // The day the app's records start (opening figures are as of then);

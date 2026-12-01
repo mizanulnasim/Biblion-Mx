@@ -132,5 +132,12 @@
   "pay.line.overtime": "ওভারটাইম: {hours} ঘণ্টা × {rate}",
   "pay.food_rate": "নিজের দৈনিক খাবার ভাতা",
   "pay.food_rate_help": "খালি: দোকানের হার (সেটিংস → বেতন)।",
-  "pay.own_food_rate": "খাবার ভাতা দিনে {amount}"
+  "pay.own_food_rate": "খাবার ভাতা দিনে {amount}",
+  "money.kind.salary_adjustment": "বেতন সমন্বয়",
+  "money.help.salary_adjustment": "কোনো মাসের জন্য এককালীন যোগ বা কাটা, সেই মাসের বেতনের সঙ্গে দেওয়া হয় আর পে-স্লিপে দেখায়।",
+  "money.field.adjust": "যোগ না কাটা",
+  "money.adjust.add": "যোগ (বোনাস)",
+  "money.adjust.cut": "কাটা",
+  "pay.line.adjustments": "সমন্বয়",
+  "pay.set.food_skip_absent": "অবৈতনিক ছুটি আর অনুপস্থিত দিন ছাড়া প্রতিদিন"
 }

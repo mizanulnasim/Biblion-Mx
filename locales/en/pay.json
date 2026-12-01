@@ -132,5 +132,12 @@
   "pay.line.overtime": "Overtime: {hours} hours × {rate}",
   "pay.food_rate": "Own food allowance a day",
   "pay.food_rate_help": "Empty: the shop's rate (Settings → Payroll).",
-  "pay.own_food_rate": "Food allowance {amount} a day"
+  "pay.own_food_rate": "Food allowance {amount} a day",
+  "money.kind.salary_adjustment": "Salary adjustment",
+  "money.help.salary_adjustment": "A one-off addition or cut for a month, paid with that month's salary and shown on its payslip.",
+  "money.field.adjust": "Add or cut",
+  "money.adjust.add": "Add (bonus)",
+  "money.adjust.cut": "Cut",
+  "pay.line.adjustments": "Adjustments",
+  "pay.set.food_skip_absent": "Every day employed except unpaid leave and days absent"
 }

@@ -12,6 +12,8 @@
 //   loan        belongs to a loan (with its interest rate)
 //   cash        how it moves money: in, out, none, transfer, or
 //               either (loan repayment, by its direction)
+//   sign        added or cut (its direction: in adds, out cuts), a salary
+//               adjustment
 //   limit       false when the amount limit doesn't apply (a day's sales)
 // The daily shift is a kind of its own, entered on the Daily shift page,
 // not on the money screen; it is stored and approved like any money entry.
@@ -44,6 +46,7 @@ export const KINDS = Object.freeze({
   salary_paid: { group: 'staff', label: 'money.kind.salary_paid', help: 'money.help.salary_paid', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'out', period: true },
   food_paid: { group: 'staff', label: 'money.kind.food_paid', help: 'money.help.food_paid', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'out' },
   bonus_paid: { group: 'staff', label: 'money.kind.bonus_paid', help: 'money.help.bonus_paid', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'out' },
+  salary_adjustment: { group: 'staff', label: 'money.kind.salary_adjustment', help: 'money.help.salary_adjustment', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'none', period: true, sign: true },
   staff_advance: { group: 'staff', label: 'money.kind.staff_advance', help: 'money.help.staff_advance', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'out', instalment: true },
   staff_deduction: { group: 'staff', label: 'money.kind.staff_deduction', help: 'money.help.staff_deduction', perm: 'acc.staffpay', requestable: false, rule: 'other', party: 'staff', cash: 'none' },
   shareholder_advance: { group: 'shareholders', label: 'money.kind.shareholder_advance', help: 'money.help.shareholder_advance', perm: 'acc.shareholders', requestable: false, rule: 'other', party: 'shareholder', cash: 'out' },
@@ -142,6 +145,8 @@ const PAY = {
 };
 
 export function payEffect(entry) {
+  // An adjustment adds to (or cuts) what is owed, paid with the salary.
+  if (entry.kind === 'salary_adjustment') return { owed: entry.direction === 'out' ? -entry.amount : entry.amount, advance: 0 };
   const p = PAY[entry.kind];
   return p ? { owed: p.owed * entry.amount, advance: p.advance * entry.amount } : { owed: 0, advance: 0 };
 }

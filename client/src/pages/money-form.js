@@ -100,6 +100,12 @@ export function fieldsFor(kind, boot) {
   if (k.covers) {
     fields.push({ name: 'covers_up_to', label: t('money.field.covers_up_to'), type: 'date', help: t('money.covers_help') });
   }
+  if (k.sign) {
+    fields.push({
+      name: 'direction', label: t('money.field.adjust'), type: 'select', required: true, placeholder: t('money.choose'),
+      options: [{ value: 'in', label: t('money.adjust.add') }, { value: 'out', label: t('money.adjust.cut') }],
+    });
+  }
   if (k.cash === 'either') {
     fields.push({
       name: 'direction', label: t('money.field.direction'), type: 'select', required: true, placeholder: t('money.choose'),

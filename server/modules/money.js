@@ -286,7 +286,7 @@ function shape(db, input) {
     need('to_account_id');
     if (input.to_account_id && input.to_account_id === input.account_id) fields.to_account_id = { code: 'val.same_account', params: {} };
   }
-  if (kind.cash === 'either') need('direction');
+  if (kind.cash === 'either' || kind.sign) need('direction');
   if (kind.party === 'category') need('category_id');
   if (kind.party && kind.party !== 'category') need('party_id');
   activeIn('Money_Accounts', 'account_id');
@@ -322,7 +322,7 @@ function shape(db, input) {
     to_account_id: kind.cash === 'transfer' ? input.to_account_id : '',
     category_id: kind.party === 'category' ? input.category_id : '',
     party_id: kind.party && kind.party !== 'category' ? input.party_id : '',
-    direction: kind.cash === 'either' ? input.direction : '',
+    direction: kind.cash === 'either' || kind.sign ? input.direction : '',
     note: input.note || '',
     ref: input.ref || '',
     covers_up_to: kind.covers ? input.covers_up_to || '' : '',

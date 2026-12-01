@@ -89,6 +89,35 @@ test('food allowance is earned by day from the rate in force', () => {
   assert.equal(row(s, today().slice(0, 7), 'Sumi').account.food_earned, 0);
 });
 
+test('food allowance not on unpaid leave or absent days', () => {
+  const s = payroll();
+  // Not on unpaid leave or absent days: Sumi never punched in, so only her
+  // days off (Fridays), the shop's closed holidays and today earn it.
+  setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'period_days', 'food.unpaid_rule': 'skip_unpaid_absent', 'food.rates': [{ from: '2000-01-01', amount: 100 }] });
+  const year = Number(today().slice(0, 4));
+  const held = [year - 1, year].map((y) => s.call(s.owner, 'holidays.list', { year: y }).data);
+  const closed = new Set(held.flatMap((h) => (h.treatment === 'closed' ? h.items.filter((x) => x.status === 'active').map((x) => x.date) : [])));
+  let days = 0;
+  for (let d = plus(today(), -200); d <= today(); d = plus(d, 1)) if (d === today() || closed.has(d) || new Date(`${d}T00:00:00Z`).getUTCDay() === 5) days++;
+  assert.equal(row(s, today().slice(0, 7), 'Sumi').account.food_earned, days * 100);
+});
+
+test('a salary adjustment adds to or cuts the month\'s pay, is paid with it and shows on the payslip', () => {
+  const s = payroll();
+  const month = lastMonth();
+  const before = row(s, month, 'Sumi');
+  assert.equal(pay(s, { kind: 'salary_adjustment', amount: 1500, direction: 'in', period: month }).status, 'saved');
+  pay(s, { kind: 'salary_adjustment', amount: 500, direction: 'out', period: month });
+  assert.equal(pay(s, { kind: 'salary_adjustment', amount: 500, period: month }).error.fields.direction.code, 'val.required');
+  const after = row(s, month, 'Sumi');
+  assert.deepEqual([after.slip.adjustments, after.slip.net, after.account.owed], [1000, before.slip.net + 1000, before.account.owed + 1000]);
+  const id = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.record_id;
+  const slip = s.call(s.staff, 'payroll.payslip', { id }).data.slip;
+  assert.deepEqual([slip.adjustments, slip.net], [1000, before.slip.net + 1000]);
+  pay(s, { kind: 'salary_paid', amount: slip.net, period: month });
+  assert.equal(row(s, month, 'Sumi').to_pay, 0);
+});
+
 test('people see their own payslips, and only those with payroll.view see others\'', () => {
   const s = payroll();
   const month = lastMonth();
