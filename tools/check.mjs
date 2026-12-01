@@ -152,6 +152,9 @@ function checkMessages(files) {
     for (const m of code.matchAll(/\bt\(\s*'([^']+)'/g)) {
       if (!(m[1] in en)) problems.push(`Missing message id ${m[1]} (${rel(file)})`);
     }
+    // pub.* messages ship only with the public events page.
+    const publicPage = rel(file).startsWith('client/src/public/');
+    for (const lit of literals(code)) if (lit.startsWith('pub.') && lit in en && !publicPage) problems.push(`Public page message ${lit} used outside it (${rel(file)})`);
   }
 }
 
@@ -169,6 +172,7 @@ const BUDGETS = [
   [/^app\.[0-9a-f]+\.css$/, 10000, 'styles'],
   [/^locales\//, 50000, 'language file'],
   [/^pages\//, 15000, 'page'],
+  [/^public\./, 12000, 'public events script'],
 ];
 
 // A name imported but never used (dead code).

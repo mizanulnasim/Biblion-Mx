@@ -1,6 +1,7 @@
 // Builds the app.
 //   dist/web  the PWA for GitHub Pages: hashed script, styles and locales,
-//             index.html, config.js, the manifest, and a service worker whose
+//             index.html, events.html (the public events pages, with their
+//             own small script and pub.* messages), config.js, the manifest, and a service worker whose
 //             file list comes from this build (not rewritten afterwards)
 //   dist/gas  the Apps Script project: one Code.js and appsscript.json
 // Usage: node tools/build.mjs [--api <Apps Script /exec URL>]
@@ -122,29 +123,44 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
     for (const lang of LANGS) {
       const all = loadLocale(lang);
       const pick = (keys) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, all[k]])));
-      locales[lang] = emit(`locales/${lang}`, 'json', pick(Object.keys(all).filter((k) => !paged.has(k))));
+      // pub.* messages are the public events pages' only (put in their page).
+      locales[lang] = emit(`locales/${lang}`, 'json', pick(Object.keys(all).filter((k) => !paged.has(k) && !k.startsWith('pub.'))));
       for (const [file, keys] of own) if (keys.length) pageLocales.get(file)[lang] = emit(`locales/${lang}-${path.basename(file, '.js')}`, 'json', pick(keys));
     }
     declared.forEach((d, i) => {
       if (Object.keys(pageLocales.get(d.file) || {}).length) routes[i].strings = pageLocales.get(d.file);
     });
 
+    // The public events pages: their own script and their messages.
+    const pub = bundle('client/src/public/main.js', 'web');
+    const pubJs = emit('public', 'js', pub.code);
+    const pubStrings = Object.fromEntries(LANGS.map((lang) => {
+      const all = loadLocale(lang);
+      return [lang, Object.fromEntries(Object.keys(all).filter((k) => k.startsWith('pub.')).map((k) => [k, all[k]]))];
+    }));
+    client.modules.push(...pub.modules);
+
     const assets = fs.readdirSync(path.join(ROOT, 'assets')).sort().map((f) => {
       fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(web, 'assets', f));
       return `assets/${f}`;
     });
 
-    const id = hash(hashed.join('|') + assets.join('|') + read('client/sw.js') + read('client/index.html'));
+    const id = hash(hashed.join('|') + assets.join('|') + read('client/sw.js') + read('client/index.html') + read('client/events.html') + JSON.stringify(pubStrings));
     const buildInfo = { id, locales, routes };
     fs.writeFileSync(path.join(web, 'index.html'), read('client/index.html')
       .replace('{{THEME_COLOR}}', BRAND_ACCENT)
       .replace('{{CSS}}', css)
       .replace('{{JS}}', js)
       .replace('{{BUILD_JSON}}', JSON.stringify(buildInfo)));
+    fs.writeFileSync(path.join(web, 'events.html'), read('client/events.html')
+      .replace('{{THEME_COLOR}}', BRAND_ACCENT)
+      .replace('{{CSS}}', css)
+      .replace('{{JS}}', pubJs)
+      .replace('{{STRINGS}}', JSON.stringify(pubStrings).replace(/</g, '\\u003c')));
     fs.writeFileSync(path.join(web, 'config.js'), `window.BIBLION_CONFIG = ${JSON.stringify({ API_URL: apiUrl })};\n`);
     fs.writeFileSync(path.join(web, 'manifest.webmanifest'), manifest());
 
-    const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest', ...hashed, ...assets];
+    const shell = ['', 'index.html', 'events.html', 'config.js', 'manifest.webmanifest', ...hashed, ...assets];
     fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, hashed })};\n${read('client/sw.js')}`);
 
     // The messages, for the emails the server writes (server/kernel/i18n.js).
