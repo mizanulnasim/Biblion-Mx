@@ -47,8 +47,9 @@ export function sameHex(a, b) {
   return diff === 0;
 }
 
+// 96 hex characters (three random ids).
 export function newToken() {
-  return (uuid() + uuid()).replace(/-/g, '');
+  return (uuid() + uuid() + uuid()).replace(/-/g, '');
 }
 
 export function tokenHash(token) {

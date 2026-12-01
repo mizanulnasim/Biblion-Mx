@@ -103,3 +103,13 @@ test('a read uses the cache, and never sees a table as it was before a write', (
   sheet.cells.pop();
   delete state.props.CACHE_OFF;
 });
+
+test('text starting with "=" or an apostrophe is kept as written, never a formula', () => {
+  const db = openDb(new Date());
+  const texts = ['=SUM(1,2)', "'quoted", "''two", '=HYPERLINK("x")'];
+  const ids = texts.map((t, i) => db.insert('Ops', { ...op(`eq-000${i}`), action: t }).id);
+  db.flush();
+  const fresh = openDb(new Date());
+  assert.deepEqual(ids.map((id) => fresh.get('Ops', id).action), texts);
+  assert.deepEqual(ids.map((id) => fresh.all('Ops').find((r) => r.id === id).action), texts);
+});

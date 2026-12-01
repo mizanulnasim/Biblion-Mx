@@ -36,7 +36,11 @@ function makeRange(sheet, row, col, rows, cols) {
         const formats = (sheet.formats[row - 1 + r] || []);
         line.forEach((v, c) => {
           const plain = formats[col - 1 + c] === '@';
-          target[col - 1 + c] = !plain && typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v;
+          // Like Sheets: a leading apostrophe keeps text as written (and is
+          // not stored); "=" starts a formula whatever the format.
+          if (typeof v === 'string' && v[0] === "'") target[col - 1 + c] = v.slice(1);
+          else if (typeof v === 'string' && v[0] === '=') target[col - 1 + c] = '#FORMULA';
+          else target[col - 1 + c] = !plain && typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v;
         });
       });
       for (let r = 0; r < cells.length; r++) if (!cells[r]) cells[r] = [];

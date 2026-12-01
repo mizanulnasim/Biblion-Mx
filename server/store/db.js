@@ -27,7 +27,11 @@ function encode(type, value) {
   if (type === 'j') return JSON.stringify(value);
   if (type === 'b') return value ? '1' : '';
   if (type === 'n') return Number(value);
-  return String(value);
+  // Sheets makes a formula of any value starting with "=", even in a
+  // plain-text cell; a leading apostrophe keeps it text and is dropped
+  // when read (so text already starting with one gets a second).
+  const text = String(value);
+  return text[0] === '=' || text[0] === "'" ? `'${text}` : text;
 }
 
 function decode(type, value) {

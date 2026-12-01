@@ -20,7 +20,8 @@ export class ApiError extends Error {
 }
 
 const RETRY_DELAYS = [600, 1200];
-const TIMEOUT_MS = 20000;
+// Longer than the server's 30-second wait for its turn (then BUSY), plus the work.
+const TIMEOUT_MS = 45000;
 
 const cache = idbStore('cache');
 const queue = idbStore('queue');
