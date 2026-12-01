@@ -9,7 +9,7 @@ import { kindLabel } from './money-common.js';
 
 // A stored message's words: dates, amounts, months and money kinds in the
 // person's language.
-function messageText(text) {
+export function messageText(text) {
   const params = {};
   for (const [k, v] of Object.entries(text.p || {})) {
     if (v && typeof v === 'object') {

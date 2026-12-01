@@ -31,6 +31,21 @@ function suggestion(db, item, cover, stock) {
   return suggestQty(item, daily, stock, coverDays(item, cover));
 }
 
+// Stock items that run out before more could come (their lead days plus
+// two), soonest first, for the Dashboard.
+export function runningLow(db) {
+  const out = [];
+  for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock')) {
+    const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days }));
+    const daily = dailyUse(history, dhakaDate(db.now), USE_WINDOW, setting(db, 'cafe.min_history_days'));
+    if (!daily) continue;
+    const left = onHand(db, item.id);
+    const days = Math.floor(left / daily);
+    if (days <= (item.lead_days || 0) + 2) out.push({ id: item.id, name: item.name, unit: item.unit, on_hand: left, days_left: days });
+  }
+  return out.sort((a, b) => a.days_left - b.days_left);
+}
+
 function create(ctx, { vendor_id: vendorId, cover }) {
   const { db } = ctx;
   if (vendorId) {

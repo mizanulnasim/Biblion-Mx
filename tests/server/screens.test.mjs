@@ -24,3 +24,21 @@ test("today's team: where everyone is, the day's checklist and tasks to check; f
   assert.deepEqual(d.to_check.map((x) => [x.title, x.name]), [['Dust the shelves', 'Sumi']]);
   assert.equal(s.call(s.staff, 'team.today').error.code, 'FORBIDDEN');
 });
+
+test('the dashboard: sales against last week, the month so far, money on hand and spent; only for those who see all money', () => {
+  const s = shop();
+  const plus = (n) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+  const shift = (date, net, books) => s.call(s.owner, 'shift.save', { date, net_sales: net, books_sales: books, cash: net, actual_cash: net, dues: [] }).data;
+  assert.equal(shift(today(), 10000, 4000).status, 'saved');
+  shift(plus(-7), 8000, 3000);
+  s.call(s.owner, 'money.save', { kind: 'expense', date: today(), amount: 700, account_id: s.ids.cash, category_id: s.ids.milk });
+  const d = s.call(s.owner, 'dashboard.get').data;
+  assert.deepEqual([d.sales.today.amount, d.sales.last_week.amount], [10000, 8000]);
+  assert.ok(d.sales.month.total >= 10000 && d.sales.month.books >= 4000);
+  assert.equal(d.sales.weekdays.find((w) => w.day === new Date(`${plus(-7)}T00:00:00Z`).getUTCDay()).average, 8000);
+  assert.deepEqual(d.money.went.map((w) => w.amount), [700]);
+  assert.equal(d.money.ahead.left, r2(d.money.on_hand - d.money.ahead.due));
+  assert.equal(s.call(s.manager, 'dashboard.get').error.code, 'FORBIDDEN');
+});
+
+const r2 = (n) => Math.round(n * 100) / 100;

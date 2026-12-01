@@ -221,6 +221,14 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   color: var(--text); text-decoration: none;
 }
 .tile .icon { color: var(--accent); }
+.stat { gap: var(--space-1); align-content: start; }
+.stat-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+/* One series, in the accent colour: bars from the baseline, rounded at the data end. */
+.bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); align-items: end; height: 160px; margin: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.bar-col { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; justify-items: center; }
+.bar { width: min(32px, 70%); min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.bar-col:hover .bar { opacity: 0.8; }
+.bar-label { font-size: 0.8rem; color: var(--text-muted); padding-top: var(--space-1); }
 .tile:hover { border-color: var(--accent); }
 .tile-title { font-weight: 600; }
 .tile-text { color: var(--text-muted); font-size: 0.9rem; }

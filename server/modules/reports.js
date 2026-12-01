@@ -44,7 +44,7 @@ const period = (db, month) => periodOf(month, setting(db, 'accounting.month_star
 const rangeText = (from, to) => t('rep.range', { from: d(from), to: d(to) });
 
 // Each account's balance at the end of a date.
-function balancesOn(db, date) {
+export function balancesOn(db, date) {
   const entries = db.all('Transactions').filter((e) => counts(e) && e.date <= date);
   return db.all('Money_Accounts').filter((a) => a.status === 'active')
     .map((a) => ({ name: a.name, balance: r2(entries.reduce((acc, e) => acc + cashEffect(e, a.id), a.opening || 0)) }));
