@@ -15,6 +15,7 @@ import { shopDetails } from './meta.js';
 import { monthReport } from './reports.js';
 import { closeMonth } from './month.js';
 import { requisitionDoc } from './requisitions.js';
+import { customerListDoc } from './customers.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 
@@ -105,18 +106,19 @@ function monthFiles(ctx, month) {
 }
 
 // Keeps a model's PDF and Excel in a Drive folder; returns the files with
-// their Files rows' ids.
-function keepFiles(ctx, model, folderPath, base, lang, recordIds) {
+// their Files rows' ids. sheets: the workbook's own sheets, if not the
+// report as one; sensitive: opened only as its records allow, and logged.
+function keepFiles(ctx, model, folderPath, base, lang, recordIds, { sheets = null, sensitive = false } = {}) {
   const { db } = ctx;
   const folder = folderFor(folderPath);
   const made = [
     { name: `${base}.pdf`, mime: 'application/pdf', bytes: htmlToPdf(pageHtml(model, lang, shopDetails(db)), base) },
-    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(reportSheets(model, textOf(lang))) },
+    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(sheets || reportSheets(model, textOf(lang))) },
   ];
   return made.map((f) => {
     const row = db.insert('Files', {
       drive_id: saveFile(folder, f.name, f.mime, f.bytes), name: f.name, mime: f.mime, size: f.bytes.length, checksum: sha256Hex(f.bytes),
-      sensitive: false, uploaded_by: ctx.user.id, status: 'active', record_ids: recordIds,
+      sensitive, uploaded_by: ctx.user.id, status: 'active', record_ids: recordIds,
     });
     return { ...f, id: row.id };
   });
@@ -138,6 +140,24 @@ function emailRequisition(ctx, { id }) {
     `${text(lang, 'mail.greeting', { name: publisher.name })}\n\n${text(lang, 'mail.req_body', { number: r.number })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files);
   db.update('Requisitions', r, { file_ids: [...(r.file_ids || []), ...files.map((f) => f.id)], emailed_at: db.nowIso });
   return saved(r.id, { to: publisher.email });
+}
+
+// Customers & cards as a letterhead PDF and Excel (a sheet for members and
+// one for loyalty), kept in Drive as sensitive: opened only by those who
+// see customers (rulebook 12.6).
+function exportCustomers(ctx) {
+  const { db } = ctx;
+  const lang = (ctx.user.settings || {}).lang || 'en';
+  const words = textOf(lang);
+  const model = customerListDoc(db);
+  const sheets = model.blocks.filter((b) => b.kind === 'table').map((b, i) => ({
+    name: words(i ? { t: 'cust.tab.loyalty', p: {} } : { t: 'cust.tab.members', p: {} }),
+    rows: [b.columns.map((c) => ({ v: words(c.label), bold: true })), ...b.rows.map((r) => r.map((x) => (x && typeof x === 'object' && 'n' in x ? x.n : words(x))))],
+  }));
+  const row = db.insert('Customer_Exports', { date: db.nowIso.slice(0, 10), file_ids: [], by: ctx.user.id });
+  const files = keepFiles(ctx, model, `Customers/${row.date.slice(0, 4)}`, `${words(model.title)} ${row.date}`, lang, [row.id], { sheets, sensitive: true });
+  db.update('Customer_Exports', row, { file_ids: files.map((f) => f.id) });
+  return saved(row.id, { pdf: files[0].id, xlsx: files[1].id });
 }
 
 // Emails the month's files to each shareholder who set an address. One
@@ -163,4 +183,5 @@ function sendMonthFiles(db, month, files) {
 export const REPORT_FILE_HANDLERS = {
   'month.close': (ctx, input) => closeMonth(ctx, input, { make: monthFiles, send: sendMonthFiles }),
   'books.req.email': emailRequisition,
+  'customers.export': exportCustomers,
 };

@@ -15,6 +15,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { openStoredFile } from '../ui/open-file.js';
 
 const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.ending', 'warn'], expired: ['cust.state.expired', 'muted'] };
 const TABS = { members: 'cust.tab.members', loyalty: 'cust.tab.loyalty', all: 'cust.tab.all' };
@@ -78,8 +79,10 @@ export const customersPage = {
         empty: t('cust.empty'),
         emptySearch: t('list.no_match'),
         filters: tab === 'members' ? [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }] : [],
-        tools: can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>
-          <button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>` : '',
+        tools: html`${can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>
+          <button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>` : ''}
+          <button type="button" class="btn" data-act="tool" data-tool="pdf">${t('cust.pdf')}</button>
+          <button type="button" class="btn" data-act="tool" data-tool="xlsx">${t('rep.download')}</button>`,
         columns: [
           { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
           { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },
@@ -92,7 +95,11 @@ export const customersPage = {
         onRow: (c) => {
           location.hash = `#/customer?id=${c.id}`;
         },
-        onTool: (name) => editCustomer(null, () => list.reload(), name === 'member'),
+        onTool: async (name) => {
+          if (name !== 'pdf' && name !== 'xlsx') return editCustomer(null, () => list.reload(), name === 'member');
+          // Made and kept on the server (sensitive), then opened.
+          return openStoredFile(write('customers.export', {}).then((reply) => reply.data[name]));
+        },
       });
     }
     mount();

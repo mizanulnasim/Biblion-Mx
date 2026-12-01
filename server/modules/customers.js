@@ -167,6 +167,27 @@ function cancelFree(ctx, { id, reason }) {
   return saved(f.id);
 }
 
+// Customers & cards for print and Excel: members, then loyalty customers.
+export function customerListDoc(db) {
+  const on = today(db);
+  const rows = db.all('Customers').filter((c) => c.status === 'active').map((c) => row(db, c, on)).sort((a, b) => a.name.localeCompare(b.name));
+  const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
+  const STATE = { active: 'cust.state.active', ending: 'cust.state.ending', expired: 'cust.state.expired' };
+  return {
+    title: { t: 'nav.customers', p: {} },
+    sub: [{ d: on }],
+    blocks: [
+      { kind: 'section', title: { t: 'cust.tab.members', p: {} } },
+      { kind: 'table', columns: [col('cust.number', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('cust.issued_on'), col('cust.until_col'), col('money.field.state')],
+        rows: rows.filter((c) => c.member).sort((a, b) => a.member.number - b.member.number)
+          .map((c) => [{ n: c.member.number }, { s: c.name }, { s: c.mobile }, { s: c.email }, { d: c.member.issued_on }, { d: c.member.expires_on }, { t: STATE[c.member.state], p: {} }]), total: null },
+      { kind: 'section', title: { t: 'cust.tab.loyalty', p: {} } },
+      { kind: 'table', columns: [col('users.name'), col('cust.mobile'), col('cust.free_drinks', 'count'), col('cust.last_col')],
+        rows: rows.filter((c) => c.loyalty.free).map((c) => [{ s: c.name }, { s: c.mobile }, { n: c.loyalty.free }, { d: c.loyalty.last }]), total: null },
+    ],
+  };
+}
+
 export const CUSTOMER_HANDLERS = {
   'customers.list': list,
   'customers.get': get,

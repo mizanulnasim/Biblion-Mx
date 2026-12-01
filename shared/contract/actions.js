@@ -616,6 +616,8 @@ export const ACTIONS = Object.freeze({
       note: { type: 'text', max: 300 }, status: { type: 'enum', values: ['active', 'inactive'] },
     },
   },
+  // The list as a letterhead PDF and Excel, kept in Drive as sensitive.
+  'customers.export': { write: true, perm: 'customers.view', area: 'core' },
   'members.next': { perm: 'customers.manage' },
   'members.add': {
     write: true, perm: 'customers.manage', area: 'core',

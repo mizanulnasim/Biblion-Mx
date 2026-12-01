@@ -75,5 +75,9 @@
   "ev.none_earlier": "No earlier events.",
   "home.booking": "{title}: {date}, {start}–{end}",
   "val.end_after_start": "The end must be after the start.",
-  "val.deposit_over_fee": "The deposit can't be more than the fee."
+  "val.deposit_over_fee": "The deposit can't be more than the fee.",
+  "cust.pdf": "Print as PDF",
+  "cust.until_col": "Until",
+  "cust.free_drinks": "Free drinks",
+  "cust.last_col": "Last"
 }

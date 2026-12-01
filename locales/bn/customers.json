@@ -75,5 +75,9 @@
   "ev.none_earlier": "আগের কোনো অনুষ্ঠান নেই।",
   "home.booking": "{title}: {date}, {start}–{end}",
   "val.end_after_start": "শেষ সময় শুরুর পরে হতে হবে।",
-  "val.deposit_over_fee": "অগ্রিম ফির বেশি হতে পারে না।"
+  "val.deposit_over_fee": "অগ্রিম ফির বেশি হতে পারে না।",
+  "cust.pdf": "PDF হিসেবে প্রিন্ট",
+  "cust.until_col": "পর্যন্ত",
+  "cust.free_drinks": "ফ্রি পানীয়",
+  "cust.last_col": "শেষ"
 }

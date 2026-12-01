@@ -2,7 +2,8 @@
 // filed on (rulebook 15): an upload by those who handle uploads, a money
 // entry by those who see all entries or its maker, a task by those who see
 // the task, a delivery by those who see books, a month's reports by those
-// who close months. The person who uploaded it may always open it.
+// who close months, customers' lists and cards by those who see customers.
+// The person who uploaded it may always open it.
 
 import { AppError } from '../../shared/contract/errors.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
@@ -16,8 +17,11 @@ const BY_PREFIX = {
   MCL: (ctx) => ctx.can('closing.month'),
   TTP: (ctx) => ctx.can('tasks.manage'),
   ECL: (ctx, row) => ctx.can('acc.expense') || (ctx.db.get('Staff', row.staff_id) || {}).user_id === ctx.user.id,
+  CEX: (ctx) => ctx.can('customers.view'),
+  MCD: (ctx) => ctx.can('customers.view'),
+  FDR: (ctx) => ctx.can('customers.view'),
 };
-const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims' };
+const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', MCD: 'Member_Cards', FDR: 'Free_Drinks' };
 
 function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;

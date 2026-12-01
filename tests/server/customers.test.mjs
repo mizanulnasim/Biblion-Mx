@@ -76,3 +76,15 @@ test('bookings: a clash is flagged; deposit and the rest come in as other income
   assert.deepEqual(earlier, ['cancelled', 'done']);
   assert.equal(s.call(s.staff, 'bookings.save', { date, start: '10:00', end: '11:00', title: 'X' }).error.code, 'FORBIDDEN');
 });
+
+test('the list downloads as PDF and Excel (members and loyalty sheets), kept as sensitive for those who see customers', () => {
+  const s = shop();
+  const c = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
+  s.call(s.manager, 'members.add', { customer_id: c, number: 5 });
+  s.call(s.manager, 'loyalty.free', { customer_id: c });
+  const r = s.call(s.manager, 'customers.export', {}).data;
+  assert.equal(r.status, 'saved');
+  assert.equal(s.call(s.manager, 'files.get', { id: r.data.xlsx }).data.name.endsWith('.xlsx'), true);
+  assert.equal(s.call(s.staff, 'files.get', { id: r.data.pdf }).error.code, 'NOT_FOUND');
+  assert.equal(s.call(s.staff, 'customers.export', {}).error.code, 'FORBIDDEN');
+});

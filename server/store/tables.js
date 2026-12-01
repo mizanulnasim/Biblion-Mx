@@ -240,6 +240,12 @@ export const TABLES = Object.freeze({
     prefix: 'FDR',
     columns: ['customer_id', 'date', 'file_id', 'status', 'cancel_reason', 'cancelled_by'],
   },
+  // Customers & cards downloaded (its PDF and Excel, kept as sensitive).
+  Customer_Exports: {
+    group: 'customers',
+    prefix: 'CEX',
+    columns: ['date', 'file_ids:j', 'by'],
+  },
   // An event booking. status: booked, confirmed (deposit in), done (the rest
   // in), cancelled (any refund out). The money entries are named.
   Bookings: {
