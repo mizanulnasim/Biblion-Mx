@@ -170,7 +170,12 @@ export function mountShell(root, { onSignOut }) {
     'close-menu': () => app.classList.remove('menu-open'),
     'sign-out': () => onSignOut(),
     lang: (e, btn) => switchLanguage(btn),
-    refresh: () => reloadPage(),
+    refresh: (e, btn) => {
+      // One turn of the icon, so the tap shows like the links beside it.
+      btn.classList.add('spin');
+      btn.addEventListener('animationend', () => btn.classList.remove('spin'), { once: true });
+      reloadPage();
+    },
   });
   nav.addEventListener('input', (e) => {
     if (e.target.matches('.nav-find-input')) findInMenu(nav, e.target.value);
