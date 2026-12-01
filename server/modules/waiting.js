@@ -22,6 +22,7 @@ import { unread } from './notifications.js';
 import { toOrder } from './to-order.js';
 import { upcomingBookings } from './bookings.js';
 import { starsHome } from './stars.js';
+import { probationsDue } from './staff.js';
 
 function waiting(ctx) {
   const checks = ctx.can('attendance.manage') ? waitingChecks(ctx) : null;
@@ -42,6 +43,8 @@ function waiting(ctx) {
     notifications: unread(ctx),
     // Biblion Stars: this month's top three and the person's place.
     stars: starsHome(ctx),
+    // Probations ending within a week (or past), for those who decide them.
+    probations: probationsDue(ctx),
     // Event bookings in the next week (everyone).
     bookings: upcomingBookings(ctx),
     // How many café items and titles to order today.

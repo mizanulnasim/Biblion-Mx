@@ -37,8 +37,9 @@ export async function thumbOf(file) {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
-// One A4 PDF with a JPEG photo on each page, fitted with a margin.
-export function photosToPdf(photos) {
+// A4 pages (in points) holding JPEG pictures, each at {x, y, w, h}, and
+// thin lines [x1, y1, x2, y2] (cutting marks); the app's own small writer.
+export function pdfPages(pages) {
   const enc = new TextEncoder();
   const parts = [];
   const offsets = [];
@@ -58,30 +59,35 @@ export function photosToPdf(photos) {
     }
     push('endobj\n');
   };
-  const pageW = 595;
-  const pageH = 842;
-  const margin = 24;
+  const f = (n) => n.toFixed(2);
   push('%PDF-1.4\n');
-  const kids = photos.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  // Each page: its page object, its contents, then one object per picture.
+  const first = [];
+  let next = 3;
+  for (const page of pages) {
+    first.push(next);
+    next += 2 + page.images.length;
+  }
   object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, `<< /Type /Pages /Kids [${kids}] /Count ${photos.length} >>`);
-  photos.forEach((p, i) => {
-    const page = 3 + i * 3;
-    const scale = Math.min((pageW - 2 * margin) / p.width, (pageH - 2 * margin) / p.height);
-    const w = (p.width * scale).toFixed(2);
-    const h = (p.height * scale).toFixed(2);
-    const x = ((pageW - p.width * scale) / 2).toFixed(2);
-    const y = ((pageH - p.height * scale) / 2).toFixed(2);
-    const content = enc.encode(`q ${w} 0 0 ${h} ${x} ${y} cm /Im Do Q`);
-    object(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im ${page + 1} 0 R >> >> /Contents ${page + 2} 0 R >>`);
-    object(page + 1, `<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>`, p.bytes);
-    object(page + 2, `<< /Length ${content.length} >>`, content);
+  object(2, `<< /Type /Pages /Kids [${first.map((n) => `${n} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  pages.forEach((page, i) => {
+    const n = first[i];
+    const names = page.images.map((_, j) => `/Im${j} ${n + 2 + j} 0 R`).join(' ');
+    const draw = [
+      ...page.images.map((im, j) => `q ${f(im.w)} 0 0 ${f(im.h)} ${f(im.x)} ${f(im.y)} cm /Im${j} Do Q`),
+      ...(page.lines || []).map(([x1, y1, x2, y2]) => `0.3 w ${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`),
+    ].join('\n');
+    const content = enc.encode(draw);
+    object(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /XObject << ${names} >> >> /Contents ${n + 1} 0 R >>`);
+    object(n + 1, `<< /Length ${content.length} >>`, content);
+    page.images.forEach((im, j) => {
+      object(n + 2 + j, `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>`, im.bytes);
+    });
   });
-  const count = 3 + photos.length * 3;
   const xref = length;
-  push(`xref\n0 ${count}\n0000000000 65535 f \n`);
-  for (let n = 1; n < count; n++) push(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
-  push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  push(`xref\n0 ${next}\n0000000000 65535 f \n`);
+  for (let n = 1; n < next; n++) push(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
+  push(`trailer\n<< /Size ${next} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   const out = new Uint8Array(length);
   let at = 0;
   for (const p of parts) {
@@ -89,6 +95,20 @@ export function photosToPdf(photos) {
     at += p.length;
   }
   return out;
+}
+
+// An A4 page in points.
+export const A4 = Object.freeze({ w: 595.28, h: 841.89 });
+
+// One A4 PDF with a JPEG photo on each page, fitted with a margin.
+export function photosToPdf(photos) {
+  const margin = 24;
+  return pdfPages(photos.map((p) => {
+    const scale = Math.min((A4.w - 2 * margin) / p.width, (A4.h - 2 * margin) / p.height);
+    const w = p.width * scale;
+    const h = p.height * scale;
+    return { images: [{ ...p, x: (A4.w - w) / 2, y: (A4.h - h) / 2, w, h }] };
+  }));
 }
 
 export async function fileBytes(file) {

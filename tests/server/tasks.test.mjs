@@ -14,7 +14,7 @@ function team() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', joined_on: plus(today(), -100), days_off: [], ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', joined_on: plus(today(), -100), days_off: [], ...fields }).data.record_id;
   s.ids.sumi = add({ name: 'Sumi', user_id: userId('staff') });
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager') });
   // Owners have no staff record; their tasks go to their sign-in.
@@ -168,7 +168,7 @@ test('not done with a reason; day closing warns about open tasks', () => {
 test('a task for a position or a team: one anyone of it may do, or a copy for each person', () => {
   const s = team();
   const both = (fields) => s.call(s.owner, 'staff.list', {}).data.items.filter((x) => ['Sumi', 'Rafi'].includes(x.name)).forEach((x) => {
-    s.call(s.owner, 'staff.save', { ...x, days_off: x.days_off.map((day) => ({ day })), pin: null, ...fields });
+    s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...x, days_off: x.days_off.map((day) => ({ day })), pin: null, ...fields });
   });
   both({ position: 'Café' });
   const shared = s.call(s.manager, 'tasks.create', { title: 'Clean the espresso machine', position: 'Café', priority: 'high', due_date: today() }).data.record_id;

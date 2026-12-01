@@ -16,7 +16,7 @@ function team() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', work_start: '10:00', work_end: '18:00', days_off: [], joined_on: plus(today(), -400), ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [], joined_on: plus(today(), -400), ...fields }).data.record_id;
   s.ids.sumi = add({ name: 'Sumi', user_id: userId('staff'), salary: 12000 });
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager') });
   return s;

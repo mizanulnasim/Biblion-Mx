@@ -175,7 +175,7 @@ test('a recurring expense reminds on its day with the money screen filled in, un
 test('an expense claim: sent with its receipt, approved by the ladder, paid through an expense; guard G links a matching expense', () => {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
-  s.call(s.owner, 'staff.save', { status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01' });
+  s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01' });
   const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
   const sent = s.call(s.staff, 'claims.send', { date, category_id: s.ids.milk, amount: 340, note: 'Milk for the café', name: 'receipt.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data;
   const id = sent.record_id;

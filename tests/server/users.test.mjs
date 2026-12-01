@@ -97,6 +97,6 @@ test('a closed month locks attendance corrections, leave, the rota, café counts
   assert.equal(s.call(s.owner, 'month.close', { month, skip_reason: 'Test' }).data.status, 'saved');
   const day = `${month}-15`;
   assert.equal(s.call(s.owner, 'cafe.count.save', { date: day, lines: [{ item_id: 'CIT-NONE0001', counted: 1 }] }).data.error.fields.date.code, 'val.month_locked');
-  const staffId = s.call(s.owner, 'staff.save', { name: 'Sumi', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.record_id;
+  const staffId = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Sumi', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.record_id;
   assert.equal(s.call(s.owner, 'rota.set', { staff_id: staffId, date: day, value: 'off' }).data.error.fields.date.code, 'val.month_locked');
 });

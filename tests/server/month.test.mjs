@@ -201,7 +201,7 @@ test('month steps the app works out: salaries left to pay, a utility billed befo
     return d.toISOString().slice(0, 7);
   })();
   const users = s.call(s.owner, 'users.list', {}).data.items;
-  s.call(s.owner, 'staff.save', { status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: plus(today(), -200), salary: 12000, work_start: '10:00', work_end: '18:00', days_off: [] });
+  s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: plus(today(), -200), salary: 12000, work_start: '10:00', work_end: '18:00', days_off: [] });
   save(s, { kind: 'expense', date: `${month}-03`, amount: 900, category_id: s.ids.cat, utility: 'electricity', bill_month: before });
   const step = (id) => s.call(s.owner, 'month.view', { month }).data.steps.find((x) => x.id === id);
   assert.deepEqual([step('salaries').state, step('salaries').params.count], ['todo', 1]);

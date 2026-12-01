@@ -108,7 +108,7 @@ test('utility bills: kept on the expense, and the report shows units, cost per u
 test('the payroll report: each person\'s payslip figures for the month, and it is among the month-end files', () => {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
-  s.call(s.owner, 'staff.save', { status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01', salary: 12000, work_start: '10:00', work_end: '18:00', days_off: [] });
+  s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01', salary: 12000, work_start: '10:00', work_end: '18:00', days_off: [] });
   const model = s.call(s.owner, 'reports.get', { report: 'payroll', month: '2026-10' }).data.model;
   const [table] = model.blocks;
   assert.equal(table.rows[0][0], 'Sumi');

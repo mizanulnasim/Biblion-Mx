@@ -10,6 +10,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { saveSetting, setting } from '../kernel/settings.js';
 import { page } from '../kernel/paging.js';
 import { checklist, defineChecklist } from '../kernel/steps.js';
+import { newStaff } from './staff.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 // Where an applicant can go from each stage.
@@ -39,7 +40,10 @@ function list(ctx, query) {
 
 function save(ctx, input) {
   const { db } = ctx;
-  const fields = { name: input.name, phone: (input.phone || '').replace(/[^\d+]/g, ''), position: input.position, source: input.source || '', notes: input.notes || '' };
+  const fields = {
+    name: input.name, phone: (input.phone || '').replace(/[^\d+]/g, ''), position: input.position, source: input.source || '', notes: input.notes || '',
+    email: input.email || '', blood_group: input.blood_group || '',
+  };
   if (!input.id) {
     const row = db.insert('Applicants', {
       ...fields, stage: 'new', history: [{ stage: 'new', at: db.nowIso, by: ctx.user.display_name, note: '' }],
@@ -92,10 +96,8 @@ function stage(ctx, input) {
   if ((input.stage === 'rejected' || input.stage === 'withdrawn') && !input.note) throw fieldError('note', 'val.required');
   if (input.stage === 'hired') {
     if (!ctx.can('staff.edit')) throw new AppError('FORBIDDEN');
-    const staff = db.insert('Staff', {
-      name: a.name, name_bn: '', phone: a.phone, position: a.position, user_id: '', joined_on: a.start_date, left_on: '', status: 'active',
-      work_start: '', work_end: '', days_off: [], nid: '', birth_date: '', address: '', emergency: [], family: '', salary: a.offer_salary || 0,
-      pin_hash: '', pin_salt: '', pin_iter: 0, pin_failed: 0, pin_locked_until: '',
+    const staff = newStaff(db, {
+      name: a.name, phone: a.phone, email: a.email || '', blood_group: a.blood_group || '', position: a.position, joined_on: a.start_date, status: 'active', salary: a.offer_salary || 0,
     });
     patch.staff_id = staff.id;
     startOnboarding(db, staff.id);

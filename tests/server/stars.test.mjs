@@ -15,7 +15,7 @@ const lastMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0
 function team(s) {
   const ids = {};
   for (const [name, user] of [['Karim', 'manager'], ['Rahim', 'staff']]) {
-    ids[name] = s.call(s.owner, 'staff.save', { name, user_id: userId(s, user), status: 'active', work_start: '10:00', work_end: '18:00', days_off: [], joined_on: `${lastMonth}-01` }).data.record_id;
+    ids[name] = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name, user_id: userId(s, user), status: 'active', work_start: '10:00', work_end: '18:00', days_off: [], joined_on: `${lastMonth}-01` }).data.record_id;
   }
   return ids;
 }

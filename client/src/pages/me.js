@@ -85,13 +85,31 @@ function detailsView(d) {
         { name: 'email', label: t('shop.email'), inputmode: 'email' },
         { name: 'address', label: t('hr.address'), type: 'textarea' },
       ],
-    }) : html`<p class="muted">${t('me.details_ask')}</p>`}</section>`;
+    }) : html`<p class="muted">${t('me.details_ask')}</p>`}
+    <h3 class="kind-group">${t('me.extras')}</h3><p class="help">${t('me.extras_help')}</p>
+    <div data-slot="extras">${formView({
+    submit: t('common.save'), values: d,
+    fields: [
+      { name: 'phone2', label: t('hr.phone2'), inputmode: 'tel' },
+      { name: 'skills', label: t('hr.skills'), type: 'textarea' },
+      { name: 'languages', label: t('hr.languages') },
+      { name: 'computer_skills', label: t('hr.computer_skills') },
+    ],
+  })}</div></section>`;
 }
 
 function mountDetails(slot) {
   const draw = (d) => {
     render(slot, detailsView(d));
-    const form = slot.querySelector('form.form');
+    // Second phone and skills: saved at once.
+    bindForm(slot.querySelector('[data-slot="extras"] form.form'), {
+      schema: ACTIONS['staff.my_extras'].schema,
+      busyLabel: t('common.saving'),
+      onSubmit: (v) => write('staff.my_extras', v),
+      onSaved: () => toast(t('me.saved')),
+    });
+    // The contact details form comes first, when changes are allowed.
+    const form = d.allowed ? slot.querySelector('form.form') : null;
     if (!form) return;
     bindForm(form, {
       schema: ACTIONS['staff.my_details.save'].schema,

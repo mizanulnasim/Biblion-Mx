@@ -506,3 +506,6 @@ Events, emails and search:
 - Customers see nothing about places until only 10 are left, then "Only N places left", then "Sold out".
 - Promotional emails (events, offers, announcements) to customers from any list: everyone, members, loyalty customers, an event's or a kind of event's participants, customers with special orders, or picked by hand. Everyone with an email gets them, with an unsubscribe link in each. A manager writes; a shareholder approves and may change the words.
 - A search on every list ("Find on this page" where a page has no search of its own).
+
+HR (December 2026):
+- A photo ID card generator: each staff member's card with the photo and the blood group, print-ready for download. The blood group is entered while recruiting.

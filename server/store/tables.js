@@ -416,6 +416,18 @@ export const TABLES = Object.freeze({
       'work_start', 'work_end', 'days_off:j',
       'nid', 'birth_date', 'address', 'emergency:j', 'family', 'salary:n', 'overtime_rate:n', 'shift_ids:j',
       'pin_hash', 'pin_salt', 'pin_iter:n', 'pin_failed:n', 'pin_locked_until',
+      // The full profile (rulebook 16.1): personal details; permanent_address
+      // with the identity parts; photo_id a file; skills, languages and
+      // computer skills (the person may change these themselves); the
+      // department, designation (whose name is `position`), employment
+      // type and supervisor; background:j {education, employment, training,
+      // references}: lists of {what, where, from, to, note}.
+      'father_name', 'mother_name', 'gender', 'blood_group', 'marital_status', 'permanent_address', 'phone2', 'photo_id',
+      'skills', 'languages', 'computer_skills', 'department_id', 'designation_id', 'employment_type_id', 'supervisor_id', 'background:j',
+      // Probation: decisions [{on, decision (confirm, extend, not_confirmed),
+      // months, reason, by}]; confirmed_on (earned leave counts from it);
+      // activated with items missing: the owner's reason.
+      'probation:j', 'confirmed_on', 'activation_note',
     ],
     secret: ['pin_hash', 'pin_salt', 'pin_iter'],
   },
@@ -655,6 +667,8 @@ export const TABLES = Object.freeze({
     columns: [
       'name', 'phone', 'position', 'source', 'notes', 'stage', 'history:j', 'interview_at',
       'offer_salary:n', 'start_date', 'staff_id',
+      // Carried onto the staff record (and its ID card) when hired.
+      'email', 'blood_group',
     ],
   },
   // A new person's first steps. steps:j: the labels, as set when they were

@@ -20,9 +20,15 @@ import { logOpen } from '../kernel/opened.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
+// The profile's open parts (anyone who sees staff).
+const PROFILE = [
+  'father_name', 'mother_name', 'gender', 'blood_group', 'marital_status', 'phone2', 'photo_id', 'skills', 'languages', 'computer_skills',
+  'department_id', 'designation_id', 'employment_type_id', 'supervisor_id',
+];
+
 // Which private parts each permission opens.
 const PRIVATE = Object.freeze({
-  'staff.identity': ['nid', 'birth_date', 'address'],
+  'staff.identity': ['nid', 'birth_date', 'address', 'permanent_address'],
   'staff.emergency': ['emergency'],
   'staff.family': ['family'],
   'salary.view': ['salary', 'overtime_rate'],
@@ -59,17 +65,34 @@ function staffLevel(db, staff) {
   return role ? role.level : 1;
 }
 
-function staffView(ctx, s, users) {
+export function staffView(ctx, s, users) {
   const user = s.user_id ? users.get(s.user_id) : null;
   const out = {
     id: s.id, version: s.version, number: s.number, name: s.name, name_bn: s.name_bn, phone: s.phone, email: s.email, position: s.position,
     user_id: s.user_id, user_name: user ? user.display_name : '', joined_on: s.joined_on, left_on: s.left_on, status: s.status,
     work_start: s.work_start, work_end: s.work_end, days_off: s.days_off || [], shift_ids: s.shift_ids || [], pin_set: Boolean(s.pin_hash),
+    ...Object.fromEntries(PROFILE.map((k) => [k, s[k] || ''])), background: s.background || EMPTY_BACKGROUND,
+    probation: s.probation || [], confirmed_on: s.confirmed_on || '', probation_end: probationEnd(ctx.db, s), activation_note: s.activation_note || '',
   };
   for (const [perm, cols] of Object.entries(PRIVATE)) {
     if (ctx.can(perm)) for (const c of cols) out[c] = c === 'emergency' ? s[c] || [] : s[c];
   }
   return out;
+}
+
+const EMPTY_BACKGROUND = { education: [], employment: [], training: [], references: [] };
+const addMonths = (date, n) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+// When probation ends: from joining, by the setting's months and each
+// extension; '' once decided (confirmed or not), or with no joining date.
+function probationEnd(db, s) {
+  if (s.confirmed_on || !s.joined_on || (s.probation || []).some((p) => p.decision !== 'extend')) return '';
+  const extra = (s.probation || []).reduce((n, p) => n + (p.months || 0), 0);
+  return addMonths(s.joined_on, setting(db, 'leave.probation_months') + extra);
 }
 
 function list(ctx, query) {
@@ -87,6 +110,12 @@ function list(ctx, query) {
     items: result.items.map(({ _row, created_at, ...s }) => s),
     // The shifts a person's own list can hold.
     shifts: ctx.db.all('Shifts').filter((s) => s.status === 'active').map((s) => ({ id: s.id, name: s.name })),
+    // Choices for the record: designations (with their department), employment types, supervisors.
+    lists: {
+      designations: ctx.db.all('Designations').filter((d) => d.status === 'active').map((d) => ({ id: d.id, name: d.name })),
+      employment_types: ctx.db.all('Employment_Types').filter((d) => d.status === 'active').map((d) => ({ id: d.id, name: d.name })),
+      staff: ctx.db.all('Staff').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name })),
+    },
     // Sign-ins that are not yet linked to a staff record, to pick from.
     users: [...users.values()].filter((u) => u.status === 'active').map((u) => ({ id: u.id, name: u.display_name, linked: linked.has(u.id) })),
   };
@@ -111,22 +140,36 @@ function save(ctx, input) {
   if (input.work_start && input.work_end <= input.work_start) throw fieldError('work_end', 'val.time_after');
   if (input.status === 'left' && !input.left_on) throw fieldError('left_on', 'val.required');
   if (input.left_on && input.joined_on && input.left_on < input.joined_on) throw fieldError('left_on', 'val.date_order');
+  // A draft becomes active only through Activate (its checks); a record
+  // that counts somewhere never goes back to draft.
+  if (input.status === 'draft' && current && current.status !== 'draft') throw fieldError('status', 'val.choice');
+  // A draft is activated with Activate (below).
+  if (input.status === 'active' && current && current.status === 'draft') throw fieldError('status', 'val.activate_first');
+  const designation = input.designation_id ? db.get('Designations', input.designation_id) : null;
+  if (input.designation_id && !designation) throw fieldError('designation_id', 'val.not_found');
+  if (input.supervisor_id && (input.supervisor_id === input.id || !db.get('Staff', input.supervisor_id))) throw fieldError('supervisor_id', 'val.not_found');
   const patch = {
-    name: input.name, name_bn: input.name_bn || '', phone: cleanPhone(input.phone), email: input.email || '', position: input.position || '',
+    name: input.name, name_bn: input.name_bn || '', phone: cleanPhone(input.phone), email: input.email || '',
+    // The designation names the position (rotas and tasks go by it).
+    position: designation ? designation.name : input.position || '',
+    ...Object.fromEntries(PROFILE.map((k) => [k, input[k] || ''])), phone2: cleanPhone(input.phone2),
+    department_id: designation ? designation.department_id : input.department_id || '',
+    background: cleanBackground(input),
     user_id: input.user_id || '', joined_on: input.joined_on || '', left_on: input.left_on || '', status: input.status,
     work_start: input.work_start || '', work_end: input.work_end || '', days_off: [...new Set(input.days_off.map((d) => d.day))].sort(),
     shift_ids: [...new Set((input.shift_ids || []).map((x) => x.id))],
   };
   // Private parts change only with their permission; salary needs salary.edit.
-  if (ctx.can('staff.identity')) Object.assign(patch, { nid: input.nid || '', birth_date: input.birth_date || '', address: input.address || '' });
+  if (ctx.can('staff.identity')) Object.assign(patch, { nid: input.nid || '', birth_date: input.birth_date || '', address: input.address || '', permanent_address: input.permanent_address || '' });
   if (ctx.can('staff.emergency')) patch.emergency = input.emergency.filter((e) => e.name || e.phone);
   if (ctx.can('staff.family')) patch.family = input.family || '';
   if (ctx.can('salary.edit')) Object.assign(patch, { salary: input.salary || 0, overtime_rate: input.overtime_rate || 0 });
   if (input.pin) Object.assign(patch, pinFields(input.pin));
+  // Registered straight away as active: the same checks as Activate.
+  const activation = !current && input.status === 'active' ? activationCheck(ctx, { ...patch, emergency: patch.emergency || [] }, input.reason) : '';
   let row;
   if (!current) {
-    const base = { nid: '', birth_date: '', address: '', emergency: [], family: '', salary: 0, overtime_rate: 0, pin_hash: '', pin_salt: '', pin_iter: 0, pin_failed: 0, pin_locked_until: '' };
-    row = db.insert('Staff', { ...base, ...patch, number: nextNumber(db) });
+    row = newStaff(db, { ...patch, activation_note: activation });
   } else {
     row = db.update('Staff', current, patch, input.version);
   }
@@ -135,6 +178,103 @@ function save(ctx, input) {
 }
 
 const cleanPhone = (phone) => (phone || '').replace(/[^\d+]/g, '');
+
+// Education, work before, training and references: rows with something in them.
+function cleanBackground(input) {
+  return Object.fromEntries(Object.keys(EMPTY_BACKGROUND).map((k) => [k, (input[k] || []).filter((r) => r.what || r.where)]));
+}
+
+// ---- Draft, activation and probation (rulebook 16.1) -------------------------
+
+// What a registration still needs before it counts.
+const NEEDED = ['father_name', 'mother_name', 'birth_date', 'gender', 'address', 'permanent_address', 'phone', 'designation_id', 'department_id', 'employment_type_id', 'joined_on', 'emergency', 'nid', 'photo_id'];
+
+export function missingDetails(s) {
+  return NEEDED.filter((k) => (k === 'emergency' ? !(s.emergency || []).some((e) => e.name && e.phone) : !s[k]));
+}
+
+// A draft becomes active; with items missing only by a shareholder, giving a reason.
+function activate(ctx, { id, reason }) {
+  const { db } = ctx;
+  const s = db.get('Staff', id);
+  if (!s) throw new AppError('NOT_FOUND');
+  if (s.status !== 'draft') throw new AppError('CONFLICT', { by: '' });
+  return saved(db.update('Staff', s, { status: 'active', activation_note: activationCheck(ctx, s, reason) }).id);
+}
+
+// Items missing: only a shareholder may go ahead, with a reason (kept).
+function activationCheck(ctx, s, reason) {
+  const missing = missingDetails(s);
+  if (!missing.length) return '';
+  if (ctx.level < 3 || !reason) {
+    throw new AppError('VALIDATION', {}, { missing: { code: ctx.level < 3 ? 'val.missing_details' : 'val.missing_reason', params: { items: missing.join(',') } } });
+  }
+  ctx.db.setReason(reason);
+  return reason;
+}
+
+const PROBATION_MSG = { confirm: 'msg.probation_confirm', extend: 'msg.probation_extend', not_confirmed: 'msg.probation_not_confirmed' };
+
+// Confirm, extend by months, or not confirmed (which starts a termination
+// under Leaving). Kept on the record with who and when.
+function decideProbation(ctx, { id, decision, months, reason, on }) {
+  const { db } = ctx;
+  const s = db.get('Staff', id);
+  if (!s) throw new AppError('NOT_FOUND');
+  if (s.status !== 'active' || !probationEnd(db, s)) throw new AppError('CONFLICT', { by: '' });
+  if (!mayDecideFor(ctx, s, 'staff.edit')) throw new AppError('FORBIDDEN');
+  if (decision !== 'confirm' && !reason) throw fieldError('reason', 'val.required');
+  if (decision === 'extend' && !months) throw fieldError('months', 'val.required');
+  if (reason) db.setReason(reason);
+  const today = dhakaDate(db.now.getTime());
+  // A confirmation may be dated back to when probation ended (decided late).
+  const day = decision === 'confirm' && on ? on : today;
+  if (day > today || day < (s.joined_on || day)) throw fieldError('on', 'val.date_order');
+  const entry = { on: day, decision, months: decision === 'extend' ? months : 0, reason: reason || '', by: ctx.user.id };
+  db.update('Staff', s, { probation: [...(s.probation || []), entry], confirmed_on: decision === 'confirm' ? day : s.confirmed_on || '' });
+  tell(ctx, s.user_id, 'hr', PROBATION_MSG[decision], { months: months || 0 }, '/me');
+  // Not confirmed: a termination under Leaving, its last day the end of probation (or today).
+  if (decision === 'not_confirmed') {
+    const end = probationEnd(db, s) || today;
+    const lastDay = end > today ? end : today;
+    // Accepted at once by someone who manages leaving (as separation.submit does).
+    const accept = ctx.can('separation.manage');
+    const sep = db.insert('Separations', {
+      staff_id: s.id, kind: 'termination', notice_date: today, last_day: lastDay, reason, status: accept ? 'accepted' : 'requested', settlement: null,
+      accepted_by: accept ? ctx.user.id : '', accepted_at: accept ? db.nowIso : '', settled_by: '', settled_at: '', completed_by: '', completed_at: '', asked_by: ctx.user.id,
+    });
+    if (accept) db.update('Staff', db.get('Staff', s.id), { left_on: lastDay });
+    return saved(s.id, { decision, separation_id: sep.id });
+  }
+  return saved(s.id, { decision });
+}
+
+// Probation ending within a week (or already past), for those who decide it.
+export function probationsDue(ctx) {
+  const { db } = ctx;
+  if (!ctx.can('staff.edit')) return [];
+  const soon = new Date(db.now.getTime() + 6 * 3600000 + 7 * 86400000).toISOString().slice(0, 10);
+  return db.all('Staff').filter((s) => s.status === 'active').map((s) => ({ s, end: probationEnd(db, s) }))
+    .filter((x) => x.end && x.end <= soon && mayDecideFor(ctx, x.s, 'staff.edit')).map((x) => ({ id: x.s.id, name: x.s.name, end: x.end }));
+}
+
+// The person's own second phone, skills, languages and computer skills:
+// saved at once (and logged, as every change is).
+function ownExtras(ctx, input) {
+  const me = staffOfUser(ctx.db, ctx.user.id);
+  if (!me) throw new AppError('NO_STAFF');
+  return saved(ctx.db.update('Staff', me, { phone2: cleanPhone(input.phone2), skills: input.skills || '', languages: input.languages || '', computer_skills: input.computer_skills || '' }).id);
+}
+
+// A new staff record with its staff number (also made by hiring an applicant).
+export function newStaff(db, fields) {
+  const base = {
+    name_bn: '', phone: '', email: '', position: '', user_id: '', joined_on: '', left_on: '', work_start: '', work_end: '', days_off: [], shift_ids: [],
+    nid: '', birth_date: '', address: '', permanent_address: '', emergency: [], family: '', salary: 0, overtime_rate: 0,
+    pin_hash: '', pin_salt: '', pin_iter: 0, pin_failed: 0, pin_locked_until: '', probation: [], confirmed_on: '', activation_note: '',
+  };
+  return db.insert('Staff', { ...base, ...fields, number: nextNumber(db) });
+}
 
 // The next staff number: the prefix and one more than the highest given.
 function nextNumber(db) {
@@ -159,6 +299,7 @@ function myDetails(ctx) {
   const last = db.all('Detail_Changes').filter((c) => c.staff_id === me.id && c.status === 'rejected').sort((a, b) => (a.decided_at < b.decided_at ? 1 : -1))[0];
   return {
     allowed: setting(db, 'staff.self_edit', ctx.user), number: me.number, phone: me.phone, email: me.email, address: me.address,
+    phone2: me.phone2 || '', skills: me.skills || '', languages: me.languages || '', computer_skills: me.computer_skills || '',
     waiting: waiting ? changeView(waiting) : null, rejected: last && !waiting ? changeView(last) : null,
   };
 }
@@ -239,4 +380,7 @@ export const STAFF_HANDLERS = {
   'staff.my_details.save': askDetails,
   'staff.details.waiting': waitingChanges,
   'staff.details.decide': decideDetails,
+  'staff.activate': activate,
+  'staff.probation': decideProbation,
+  'staff.my_extras': ownExtras,
 };

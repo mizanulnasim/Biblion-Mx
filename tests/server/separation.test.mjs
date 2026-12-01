@@ -13,9 +13,11 @@ function team() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', joined_on: plus(today(), -200), days_off: [], ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', joined_on: plus(today(), -200), days_off: [], ...fields }).data.record_id;
   s.ids.sumi = add({ name: 'Sumi', user_id: userId('staff'), position: 'Café assistant', salary: 12000, work_start: '10:00', work_end: '18:00' });
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager'), salary: 20000 });
+  // Probation confirmed when it ended (leave counts from then).
+  for (const id of [s.ids.sumi, s.ids.rafi]) s.call(s.owner, 'staff.probation', { id, decision: 'confirm', on: plus(today(), -110) });
   // Calendar months here (the accounting month has its own tests).
   setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'fixed_30', 'food.unpaid_rule': 'every_day', 'food.rates': [{ from: '2000-01-01', amount: 0 }], 'accounting.month_start_day': 1 });
   return s;

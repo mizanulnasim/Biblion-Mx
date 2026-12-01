@@ -58,6 +58,8 @@ export const SETTINGS = Object.freeze({
   },
   'staff.number_prefix': { area: 'shop', kind: 'text', max: 6, required: true, start: 'BIB', label: 'shop.number_prefix', help: 'shop.number_help' },
   'staff.number_digits': { area: 'shop', kind: 'int', min: 1, max: 8, required: true, start: 4, label: 'shop.number_digits' },
+  // The staff ID card is valid this many years from when it is printed.
+  'staff.card_years': { area: 'shop', kind: 'int', min: 1, max: 10, required: true, start: 2, label: 'set.staff.card_years' },
   'staff.self_edit': { area: 'shop', kind: 'bool', personal: true, start: true, label: 'shop.self_edit', help: 'shop.self_edit_help' },
   // Urgent system alerts (a job that failed, an override) by email at once.
   'notify.owner_email': { area: 'shop', kind: 'email', start: '', label: 'set.notify.owner_email', help: 'set.notify.owner_email.help' },
@@ -158,7 +160,7 @@ export const SETTINGS = Object.freeze({
   },
   'leave.partial': {
     area: 'leave', kind: 'choice', start: 'prorate_days', label: 'leave.set.partial', help: 'leave.set.partial_help',
-    choices: { prorate_days: 'leave.set.partial_prorate', none: 'leave.set.partial_none' },
+    choices: { prorate_days: 'leave.set.partial_prorate', full: 'leave.set.partial_full', none: 'leave.set.partial_none' },
   },
   'leave.day_counting': {
     area: 'leave', kind: 'choice', start: 'working', label: 'leave.set.counting',

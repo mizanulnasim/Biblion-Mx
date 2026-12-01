@@ -15,11 +15,11 @@ function hr() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', ...fields }).data.record_id;
   s.ids.staff_rec = add({ name: 'Sumi', user_id: userId('staff'), work_start: '10:00', work_end: '18:00', pin: '2468', salary: 12000, nid: '1990123456' });
   s.ids.manager_rec = add({ name: 'Rafi', user_id: userId('manager'), work_start: '10:00', work_end: '18:00' });
   // Shareholders are not staff: an owner's sign-in can't have a staff record.
-  assert.equal(s.call(s.owner, 'staff.save', { name: 'Owner', user_id: userId('owner'), status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.error.fields.user_id.code, 'val.owner_not_staff');
+  assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Owner', user_id: userId('owner'), status: 'active', work_start: '10:00', work_end: '18:00', days_off: [] }).data.error.fields.user_id.code, 'val.owner_not_staff');
   // Tests punch at the real time of day: the shop is open all day here (the
   // hours check has its own test).
   setSettings(s, 'attendance', { 'gps.lat': SHOP.lat, 'gps.lng': SHOP.lng, 'attendance.shop_open': '00:00', 'attendance.shop_close': '23:59' });
@@ -39,13 +39,13 @@ test('private parts of a staff record go only to those allowed to see them', () 
   assert.equal(asOwner.salary, 12000);
   assert.equal(asOwner.nid, '1990123456');
   // A manager's save leaves the salary and NID alone.
-  assert.equal(s.call(s.manager, 'staff.save', { ...asManager, salary: 1, nid: 'x', pin: null }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'staff.save', { reason: 'Registered for the test', ...asManager, salary: 1, nid: 'x', pin: null }).data.status, 'saved');
   const again = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
   assert.equal(again.salary, 12000);
   assert.equal(again.nid, '1990123456');
   assert.equal(s.call(s.staff, 'staff.list', {}).error.code, 'FORBIDDEN');
   // One staff record per sign-in.
-  const clash = s.call(s.owner, 'staff.save', { name: 'Other', status: 'active', user_id: asOwner.user_id }).data;
+  const clash = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Other', status: 'active', user_id: asOwner.user_id }).data;
   assert.equal(clash.error.fields.user_id.code, 'val.taken');
   assert.equal(s.call(s.staff, 'meta.get').data.staff.name, 'Sumi');
 });
@@ -135,7 +135,7 @@ test('days before a person joined are not counted', () => {
   const s = hr();
   const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
   const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-  assert.equal(s.call(s.owner, 'staff.save', { ...sumi, days_off: sumi.days_off.map((day) => ({ day })), joined_on: today, pin: null }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...sumi, days_off: sumi.days_off.map((day) => ({ day })), joined_on: today, pin: null }).data.status, 'saved');
   const days = s.call(s.staff, 'attendance.mine', {}).data.days;
   assert.deepEqual(days.map((d) => d.date), [today]);
 });

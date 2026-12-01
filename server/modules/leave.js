@@ -15,7 +15,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
-import { earnedLeave, earningFrom, leaveDays } from '../../shared/hr/leave.js';
+import { earnedLeave, leaveDays } from '../../shared/hr/leave.js';
 import { datesBetween } from '../../shared/hr/plan.js';
 import { setting } from '../kernel/settings.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
@@ -37,17 +37,24 @@ function leaveRules(db) {
   };
 }
 
+// Leave is earned from the probation's confirmation; with no probation
+// (0 months), from joining.
+function earningStart(db, staff) {
+  if (staff.confirmed_on) return staff.confirmed_on;
+  return setting(db, 'leave.probation_months') === 0 && !(staff.probation || []).length ? joinedOn(staff) : '';
+}
+
 export function balanceOf(db, staff) {
   const rules = leaveRules(db);
-  const joined = joinedOn(staff);
-  const earned = earnedLeave({ joined_on: joined, as_of: dhakaDate(db.now.getTime()), ...rules });
+  const start = earningStart(db, staff);
+  const earned = earnedLeave({ start, as_of: dhakaDate(db.now.getTime()), ...rules });
   const adjusted = db.all('Leave_Adjustments').filter((a) => a.staff_id === staff.id).reduce((t, a) => t + a.days, 0);
   const fromBalance = new Set(leaveTypes(db).filter((t) => t.from_balance).map((t) => t.id));
   const taken = db.all('Leaves').filter((l) => l.staff_id === staff.id && fromBalance.has(l.kind));
   const used = taken.filter((l) => l.status === 'approved').reduce((t, l) => t + l.days, 0);
   const waiting = taken.filter((l) => l.status === 'waiting').reduce((t, l) => t + l.days, 0);
   return {
-    earning_from: earningFrom(joined, rules.probation_months), earned, adjusted: round2(adjusted), used,
+    earning_from: start, earned, adjusted: round2(adjusted), used,
     balance: round2(earned + adjusted - used), waiting,
   };
 }

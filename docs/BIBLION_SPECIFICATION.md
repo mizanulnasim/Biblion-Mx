@@ -980,6 +980,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Own details.** People can change their own phone, email and address (`profile.self_edit`, on; can be set per person). The change waits until a manager approves it (a shareholder for a manager's own); the person is told. Their second phone, skills, languages and computer skills they change themselves, saved at once and logged.
 - **Probation** (3 months, `leave.probation_months`) is decided by a manager: **Confirm** (earned leave counts from confirmation), **Extend** by a number of months with a reason, or **Not confirmed** with a reason, which opens a termination under Leaving. Each decision is kept on the record with who and when. Home reminds managers of probation dates, including extended ones.
 - **Print staff file:** the CV page plus the person's documents, as one PDF.
+- **Photo ID card:** each staff member's card, made by the app from their record: the shop's logo and name, the photo, name (English and Bangla), staff number, designation, department, **blood group**, mobile, an emergency contact number, the joining date and a valid-until date. It downloads print-ready as a PDF at the standard card size (85.6 × 54 mm, front and back), with cutting marks; several cards can be printed together on one A4 page. The blood group is asked when recruiting and carried onto the staff record when the person is hired.
 - **Lists made at the first setup** (S3): departments, designations with their responsibilities, employment types, document categories.
 
 ### 16.2 Documents, job descriptions, procedures and letters
@@ -1082,7 +1083,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 
 ### 16.8 Recruitment and onboarding
 - **Vacancies** (optional): title, designation, openings, description, requirements, opening and closing dates.
-- **Applicants:** name, phone, email, the vacancy or job, where they heard of it, the CV (kept as uploaded), a standard form filled by management (reading the CV as 14.2 allows), notes.
+- **Applicants:** name, phone, email, **blood group** (carried onto the staff record and the ID card when hired), the vacancy or job, where they heard of it, the CV (kept as uploaded), a standard form filled by management (reading the CV as 14.2 allows), notes.
 - **Stages:** new, screening, interview, reference check, selected, approved, onboarding, hired; or rejected, withdrawn (with a reason). Every move is kept with who, when and a note.
 - **Interviews** (time, mode, interviewers, scores, recommendation) and **reference checks** (referee, outcome) are optional records.
 - **Approved** is a shareholder's decision; the offer (salary, start date) and letters follow.

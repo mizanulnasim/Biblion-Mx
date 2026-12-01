@@ -48,6 +48,12 @@ const PLACE = {
   accuracy: { type: 'number', min: 0, max: 100000 },
 };
 const SIGNATURE = { type: 'text', required: true, max: 64 };
+const BLOOD_GROUP = { type: 'enum', values: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] };
+// A staff member's background rows (education, work before, training, references).
+const BACKGROUND = {
+  type: 'list', max: 20,
+  of: { what: { type: 'text', max: 120 }, where: { type: 'text', max: 120 }, from: { type: 'text', max: 20 }, to: { type: 'text', max: 20 }, note: { type: 'text', max: 200 } },
+};
 // The columns of a Loyverse file that can be pointed out by hand.
 const LOYVERSE_FIELDS = ['date', 'item', 'qty', 'net', 'category', 'sku', 'discount', 'type', 'price'];
 // Who a promotional email goes to.
@@ -920,7 +926,17 @@ export const ACTIONS = Object.freeze({
       user_id: { type: 'id' },
       joined_on: { type: 'date' },
       left_on: { type: 'date' },
-      status: { type: 'enum', required: true, values: ['active', 'left'] },
+      // draft: details still being gathered (counts nowhere until activated).
+      status: { type: 'enum', required: true, values: ['draft', 'active', 'left'] },
+      // Registered as active with details missing: a shareholder's reason.
+      reason: { type: 'text', max: 300 },
+      father_name: { type: 'text', max: 80 }, mother_name: { type: 'text', max: 80 }, gender: { type: 'enum', values: ['female', 'male', 'other'] },
+      blood_group: BLOOD_GROUP, marital_status: { type: 'enum', values: ['single', 'married', 'other'] },
+      permanent_address: { type: 'text', max: 300 }, phone2: { type: 'text', max: 20 }, photo_id: { type: 'id' },
+      skills: { type: 'text', max: 500 }, languages: { type: 'text', max: 200 }, computer_skills: { type: 'text', max: 300 },
+      department_id: { type: 'id' }, designation_id: { type: 'id' }, employment_type_id: { type: 'id' }, supervisor_id: { type: 'id' },
+      // Background: education, work before, training, references.
+      education: BACKGROUND, employment: BACKGROUND, training: BACKGROUND, references: BACKGROUND,
       work_start: { type: 'time' },
       work_end: { type: 'time' },
       days_off: { type: 'list', max: 7, of: { day: { type: 'int', required: true, min: 0, max: 6 } } },
@@ -937,6 +953,31 @@ export const ACTIONS = Object.freeze({
     },
   },
   'attendance.pin': { write: true, area: 'hr', schema: { pin: { type: 'pin', required: true } } },
+  // One staff member's record in full; a document of a category (replacing
+  // the earlier, kept as a version); the photo.
+  'staff.get': { perm: 'staff.view', schema: { id: { type: 'id', required: true } } },
+  'staff.doc_categories': { perm: 'staff.edit' },
+  'staff.doc.add': {
+    write: true, perm: 'staff.edit', area: 'hr',
+    schema: { staff_id: { type: 'id', required: true }, category_id: { type: 'id', required: true }, ...FILE_UPLOAD, doc_date: { type: 'date' }, expires_on: { type: 'date' }, note: { type: 'text', max: 300 } },
+  },
+  'staff.photo': { write: true, perm: 'staff.edit', area: 'hr', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD, thumb: { type: 'text', max: 40000 } } },
+  // A draft made active (details missing: a shareholder, with a reason);
+  // probation decided; the person's own second phone and skills.
+  'staff.activate': { write: true, perm: 'staff.edit', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', max: 300 } } },
+  'staff.probation': {
+    write: true, perm: 'staff.edit', area: 'hr',
+    schema: {
+      id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['confirm', 'extend', 'not_confirmed'] }, months: { type: 'int', min: 1, max: 12 },
+      reason: { type: 'text', max: 300 },
+      // A confirmation decided late: the day probation ended.
+      on: { type: 'date' },
+    },
+  },
+  'staff.my_extras': {
+    write: true, area: 'hr',
+    schema: { phone2: { type: 'text', max: 20 }, skills: { type: 'text', max: 500 }, languages: { type: 'text', max: 200 }, computer_skills: { type: 'text', max: 300 } },
+  },
   // The person's own phone, email and address: a change waits for a manager.
   'staff.my_details': { cache: true },
   'staff.my_details.save': {
@@ -1273,6 +1314,9 @@ export const ACTIONS = Object.freeze({
       position: { type: 'text', required: true, max: 60 },
       source: { type: 'text', max: 80 },
       notes: { type: 'text', max: 1000 },
+      email: { type: 'email' },
+      // Asked when recruiting: on the staff record and the ID card once hired.
+      blood_group: BLOOD_GROUP,
     },
   },
   'applicants.stage': {

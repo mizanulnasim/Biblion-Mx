@@ -23,9 +23,11 @@ function team() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }).data.record_id;
   s.ids.sumi = add({ name: 'Sumi', user_id: userId('staff'), joined_on: monthsAgo(6) });
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager'), joined_on: monthsAgo(6) });
+  // Probation confirmed when it ended, three months in (leave counts from then).
+  for (const id of [s.ids.sumi, s.ids.rafi]) s.call(s.owner, 'staff.probation', { id, decision: 'confirm', on: monthsAgo(3) });
   // These tests count leave by full months of service (the default counts
   // calendar months, with the first part month by its days).
   assert.equal(settingsOf(s, 'leave')['leave.timing'], 'calendar_month');
@@ -211,7 +213,7 @@ test('who may work a shift: places, positions, unavailable days and the person\'
   // Unavailable on that weekday, and Morning not on her list: allowed, with notes for the manager.
   s.call(s.staff, 'rota.unavailable.save', { weekday: new Date(`${d}T00:00:00Z`).getUTCDay(), note: 'Classes' });
   const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
-  s.call(s.owner, 'staff.save', { ...sumi, days_off: sumi.days_off.map((day) => ({ day })), shift_ids: [{ id: s.ids.late }], pin: null });
+  s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...sumi, days_off: sumi.days_off.map((day) => ({ day })), shift_ids: [{ id: s.ids.late }], pin: null });
   const asked = s.call(s.staff, 'rota.request', { kind: 'shift', date: d, shift_id: s.ids.morning }).data;
   assert.deepEqual(asked.data.notes.map((n) => n.code), ['rota.note.unavailable', 'rota.note.not_in_list']);
   assert.deepEqual(s.call(s.manager, 'rota.week', { from: d }).data.requests.find((r) => r.id === asked.record_id).notes.map((n) => n.params.note || ''), ['Classes', '']);

@@ -216,7 +216,7 @@ function backdate(s, table, id, column, value) {
 
 function withStaff() {
   const s = withSuppliers();
-  s.ids.rina = s.call(s.owner, 'staff.save', { name: 'Rina', phone: '01711000001', status: 'active', joined_on: '2025-01-01', days_off: [] }).data.record_id;
+  s.ids.rina = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Rina', phone: '01711000001', status: 'active', joined_on: '2025-01-01', days_off: [] }).data.record_id;
   const cats = s.call(s.manager, 'intake.file_choices').data.categories;
   s.ids.nid = cats.find((c) => c.name === 'NID (front)').id;
   return s;

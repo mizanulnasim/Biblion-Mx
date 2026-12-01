@@ -18,7 +18,7 @@ function payroll() {
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }).data.record_id;
   s.ids.sumi = add({ name: 'Sumi', user_id: userId('staff'), joined_on: plus(today(), -200), salary: 12000 });
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager'), joined_on: plus(today(), -200), salary: 20000 });
   // No food allowance unless a test sets one; calendar months unless a
@@ -53,7 +53,7 @@ test('a payslip: salary, unpaid leave and the absent days a shareholder cuts', (
 test('joining in the middle of a month pays the days employed', () => {
   const s = payroll();
   const month = lastMonth();
-  const id = s.call(s.owner, 'staff.save', { name: 'Kamal', status: 'active', joined_on: `${month}-11`, salary: 9000 }).data.record_id;
+  const id = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Kamal', status: 'active', joined_on: `${month}-11`, salary: 9000 }).data.record_id;
   const days = daysIn(month) - 10;
   assert.equal(row(s, month, 'Kamal').slip.base, Math.round((9000 * days) / daysIn(month)));
   setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'fixed_30', 'food.unpaid_rule': 'every_day', 'food.rates': [{ from: '2000-01-01', amount: 0 }] });
@@ -138,7 +138,7 @@ test('people see their own payslips, and only those with payroll.view see others
   assert.equal(s.call(s.manager, 'payroll.payslip', { id }).error.code, 'FORBIDDEN');
   assert.equal(s.call(s.manager, 'payroll.month', {}).error.code, 'FORBIDDEN');
   // Shareholders have no staff record, so no staff payslip of their own.
-  assert.equal(s.call(s.owner, 'staff.save', { name: 'Owner', status: 'active', user_id: s.call(s.owner, 'meta.get').data.user.id, salary: 1 }).data.error.fields.user_id.code, 'val.owner_not_staff');
+  assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Owner', status: 'active', user_id: s.call(s.owner, 'meta.get').data.user.id, salary: 1 }).data.error.fields.user_id.code, 'val.owner_not_staff');
 });
 
 test('a shareholder\'s advance is recovered by a salary deduction', () => {
@@ -153,7 +153,7 @@ test('a shareholder\'s advance is recovered by a salary deduction', () => {
 
 test('the accounting month starts on the 11th by default; a payslip follows its dates', () => {
   const s = shop();
-  const id = s.call(s.owner, 'staff.save', { name: 'Kamal', status: 'active', joined_on: '2026-01-01', salary: 9000, days_off: [] }).data.record_id;
+  const id = s.call(s.owner, 'staff.save', { reason: 'Registered for the test', name: 'Kamal', status: 'active', joined_on: '2026-01-01', salary: 9000, days_off: [] }).data.record_id;
   const month = s.call(s.owner, 'payroll.month', { month: '2026-10' }).data;
   assert.deepEqual([month.period_from, month.period_to], ['2026-10-11', '2026-11-10']);
   assert.equal(month.rows.find((r) => r.staff.id === id).slip.month_days, 31);
@@ -233,7 +233,7 @@ test('overtime is paid only to people with an hourly rate, the hours chosen when
   const before = row(s, month, 'Sumi').slip;
   assert.deepEqual([before.overtime_min, before.overtime_hours, before.overtime_pay], [120, 0, 0]);
   const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
-  assert.equal(s.call(s.owner, 'staff.save', { ...sumi, days_off: sumi.days_off.map((day) => ({ day })), overtime_rate: 100, pin: null }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...sumi, days_off: sumi.days_off.map((day) => ({ day })), overtime_rate: 100, pin: null }).data.status, 'saved');
   assert.deepEqual([row(s, month, 'Sumi').slip.overtime_hours, row(s, month, 'Sumi').slip.overtime_pay], [2, 200]);
   assert.equal(s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0, overtime_hours: 3 }).data.error.fields.overtime_hours.code, 'val.max');
   const issued = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0, overtime_hours: 1.5 }).data;

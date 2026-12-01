@@ -13,10 +13,10 @@ import { extract, findDate, guessKind, readBkash, readShiftReport } from '../../
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
-  base64ToBytes, bytesToBase64, fileBytes, folderFor, getProp, placeFile, postJson, readText, sha256Hex, trashFile,
+  base64ToBytes, bytesToBase64, fileBytes, getProp, postJson, readText, sha256Hex, trashFile,
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
-import { storeFile } from './files.js';
+import { placeStored, storeFile } from './files.js';
 import { createDelivery, importItemList, importSales, saveSales } from './books.js';
 import { sentRequisition } from './requisitions.js';
 import { listOrder } from './cafe-orders.js';
@@ -390,30 +390,14 @@ function list(ctx, query) {
 
 // ---- Confirm, attach, discard -------------------------------------------------------
 
-// A file's place in Drive (rulebook 15): folders by module, type, year and
-// month; named date_MODULE_TYPE_number_party_TkAmount.ext.
-function driveName(file, kind, facts) {
-  const [module, type] = (INTAKE_KINDS[kind] || INTAKE_KINDS.other).code;
-  const date = facts.date || file.created_at.slice(0, 10);
-  const word = (x) => String(x || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '').slice(0, 30);
-  const ext = (/\.[A-Za-z0-9]{1,5}$/.exec(file.name) || [''])[0].toLowerCase();
-  const name = [date, module, type, word(facts.no), word(facts.party), facts.amount ? `Tk${Math.round(facts.amount)}` : ''].filter(Boolean).join('_') + ext;
-  return { name, folder: `${module}/${type}/${date.slice(0, 4)}/${date.slice(0, 7)}` };
-}
-
 // next: what is left to do, shown after Confirm ({text, to}); facts: the
 // paper's date, number, party and amount, for the library and Drive.
 function fileOn(ctx, doc, records, status, next = null, facts = {}) {
   const { db } = ctx;
   const file = db.get('Files', doc.file_id);
-  const place = driveName(file, doc.kind, facts);
-  try {
-    placeFile(file.drive_id, place.name, folderFor(place.folder));
-  } catch (err) {
-    // Left where it was (Drive busy): the record is still made.
-  }
+  const name = placeStored(file, doc.kind, facts);
   db.update('Files', file, {
-    record_ids: [...file.record_ids, ...records.map((r) => r.id)], name: place.name, kind: file.kind || doc.kind,
+    record_ids: [...file.record_ids, ...records.map((r) => r.id)], name, kind: file.kind || doc.kind,
     doc_date: file.doc_date || facts.date || '', doc_no: file.doc_no || facts.no || '', amount: file.amount || facts.amount || 0,
   });
   db.update('Intake_Docs', doc, { status, result: { records, next }, confirmed_by: ctx.user.id, confirmed_at: db.nowIso });

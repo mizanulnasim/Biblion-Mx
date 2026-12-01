@@ -12,7 +12,7 @@ test("today's team: where everyone is, the day's checklist and tasks to check; f
   const s = shop();
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const joined = new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10);
-  const add = (fields) => s.call(s.owner, 'staff.save', { status: 'active', work_start: '00:00', work_end: '23:59', days_off: [], joined_on: joined, ...fields }).data.record_id;
+  const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', work_start: '00:00', work_end: '23:59', days_off: [], joined_on: joined, ...fields }).data.record_id;
   const sumi = add({ name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id });
   add({ name: 'Rafi', days_off: [{ day: weekday(today()) }] });
   const task = s.call(s.manager, 'tasks.create', { title: 'Dust the shelves', staff_id: sumi, due_date: today() }).data.record_id;

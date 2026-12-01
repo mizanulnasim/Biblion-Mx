@@ -79,7 +79,7 @@ function seed(server, state) {
   // the shop device, PIN 1111, turned on here); the shop at the preview position; a week of
   // past days entered as corrections.
   const userIds = new Map(call(server, 'users.list', {}, token).data.items.map((u) => [u.username, u.id]));
-  const staff = (fields) => call(server, 'staff.save', { status: 'active', joined_on: day(200), work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }, token).data.record_id;
+  const staff = (fields) => call(server, 'staff.save', { reason: 'Preview staff', status: 'active', joined_on: day(200), work_start: '10:00', work_end: '18:00', days_off: [{ day: 5 }], ...fields }, token).data.record_id;
   const people = [
     staff({ name: 'Preview Owner', user_id: userIds.get('owner'), position: 'Shareholder', work_start: null, work_end: null }),
     staff({ name: 'Preview Manager', user_id: userIds.get('manager'), position: 'Manager', pin: '2222', salary: 18000 }),

@@ -1,6 +1,6 @@
 // Leave earned and leave used, worked out the same way everywhere.
 //
-// Earning starts when probation ends (joined date + probation months).
+// Earning starts when probation is confirmed (rulebook 16.1).
 //   timing 'service_month':  `rate` days for every full month of service
 //                            after that (a month ends on the same day of
 //                            the next month).
@@ -25,14 +25,11 @@ const daysInMonth = (date) => {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 };
 
-// The first date leave is earned from.
-export function earningFrom(joinedOn, probationMonths) {
-  return addMonths(joinedOn, probationMonths);
-}
-
-export function earnedLeave({ joined_on, as_of, rate, probation_months, timing, partial }) {
-  const start = earningFrom(joined_on, probation_months);
-  if (as_of < start) return 0;
+// start: the first date leave is earned from (the probation confirmed;
+// '' while it isn't). partial: the month it starts in counts by its days
+// (prorate_days), as a full month (full) or not at all (none).
+export function earnedLeave({ start, as_of, rate, timing, partial }) {
+  if (!start || as_of < start) return 0;
   if (timing === 'service_month') {
     let months = 0;
     while (addMonths(start, months + 1) <= as_of) months++;
@@ -45,7 +42,7 @@ export function earnedLeave({ joined_on, as_of, rate, probation_months, timing, 
     const days = daysInMonth(start) - Number(start.slice(8)) + 1;
     earned += (rate * days) / daysInMonth(start);
   }
-  if (start.slice(8) === '01' && firstOfNext <= as_of && partial !== 'prorate_days') earned += rate;
+  if (firstOfNext <= as_of && (partial === 'full' || (start.slice(8) === '01' && partial === 'none'))) earned += rate;
   for (let m = firstOfNext; addMonths(m, 1) <= as_of; m = addMonths(m, 1)) earned += rate;
   return round2(earned);
 }
