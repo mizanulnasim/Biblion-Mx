@@ -218,7 +218,17 @@ function suggest(ctx, { id, amount }) {
   return { owed, settled_to: settled, suggest: covered };
 }
 
+// Vendor bills: each vendor the shop owes, most owed first.
+function vendorBills(ctx) {
+  const owed = supplierBalances(ctx.db);
+  return {
+    items: ctx.db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active' && (owed.get(s.id) || 0) > 0)
+      .map((s) => ({ id: s.id, name: s.name, owed: owed.get(s.id) })).sort((a, b) => b.owed - a.owed),
+  };
+}
+
 export const SUPPLIER_HANDLERS = {
+  'pay.vendors': vendorBills,
   'setup.supplier.save': save,
   'suppliers.list': list,
   'supplier.statement': statement,

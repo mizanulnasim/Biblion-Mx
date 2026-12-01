@@ -144,5 +144,7 @@
   "shell.lang_offline": "ভাষা বদলাতে সংযোগ লাগবে।",
   "home.places": "আপনার নিয়মিত জায়গা",
   "home.places_hide": "লুকান",
-  "home.places_hidden": "এই ডিভাইসে লুকানো হলো।"
+  "home.places_hidden": "এই ডিভাইসে লুকানো হলো।",
+  "nav.pay": "কর্মী ও বিক্রেতাদের পরিশোধ",
+  "nav.pay_hint": "কার কত পাওনা, এক ট্যাপে পরিশোধ"
 }

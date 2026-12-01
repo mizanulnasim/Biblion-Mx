@@ -17,8 +17,8 @@ import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { monthName, periodText, slipLines } from './payslip.js';
+import { owedChip, payLink } from './money-common.js';
 
-const payLink = (fields) => `#/money/new?${new URLSearchParams(fields).toString()}`;
 
 function slipDialog(row, month, onDone) {
   const s = row.slip;
@@ -155,10 +155,6 @@ function salaryDialog(row, onDone) {
     });
   }).catch((err) => render(body, errorBox(errorText(err))));
 }
-
-// Paid, Pending, Partly paid, or Overdue with the days late.
-const OWED = { paid: ['pay.state.paid', 'ok'], pending: ['pay.state.pending', 'muted'], partial: ['pay.state.partial', 'warn'], overdue: ['pay.state.overdue', 'danger'] };
-const owedChip = (s) => (OWED[s.status] ? chip(t(OWED[s.status][0], { days: s.days_late, amount: money(s.left) }), OWED[s.status][1]) : '');
 
 function monthTable(data) {
   if (!data.rows.length) return emptyState(t('pay.nobody'));

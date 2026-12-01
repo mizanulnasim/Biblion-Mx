@@ -142,5 +142,15 @@
   "pay.state.paid": "পরিশোধিত",
   "pay.state.pending": "বাকি",
   "pay.state.partial": "আংশিক পরিশোধিত · {amount} বাকি",
-  "pay.state.overdue": "{days} দিন দেরি · {amount} বাকি"
+  "pay.state.overdue": "{days} দিন দেরি · {amount} বাকি",
+  "paynow.staff": "কর্মী, {month}",
+  "paynow.this_month": "এই মাস",
+  "paynow.salary_food": "বেতন {salary} · খাবার {food}",
+  "paynow.paid_month": "এ মাসে দেওয়া",
+  "paynow.overall": "সব মিলিয়ে",
+  "paynow.owed": "পাওনা {amount}",
+  "paynow.ahead": "আগাম দেওয়া {amount}",
+  "paynow.pay_food": "খাবার ভাতা {amount} দিন",
+  "paynow.vendors": "বিক্রেতাদের বিল",
+  "paynow.no_bills": "কোনো বিক্রেতার পাওনা নেই।"
 }

@@ -50,6 +50,13 @@ export function amountCell(e) {
   return html`<span class="amount">${money(e.amount)}</span>`;
 }
 
+// Something owed: Paid, Pending, Partly paid, or Overdue with the days late.
+const OWED = { paid: ['pay.state.paid', 'ok'], pending: ['pay.state.pending', 'muted'], partial: ['pay.state.partial', 'warn'], overdue: ['pay.state.overdue', 'danger'] };
+export const owedChip = (s) => (OWED[s.status] ? chip(t(OWED[s.status][0], { days: s.days_late, amount: money(s.left) }), OWED[s.status][1]) : '');
+
+// Opens the money screen filled in.
+export const payLink = (fields) => `#/money/new?${new URLSearchParams(fields).toString()}`;
+
 // Saves a setup item; when its name is close to one that exists ("Utility"
 // and "Utilities"), asks whether to save it anyway or use the existing one.
 // Returns the reply, or {status: 'use', name} to use the existing one.

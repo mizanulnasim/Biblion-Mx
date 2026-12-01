@@ -439,7 +439,31 @@ function changeSalary(ctx, input) {
   return saved(row.id, { total: fields.total });
 }
 
+// Pay staff: this month for each person working now: the salary (payslip
+// or draft, with adjustments) and food allowance earned in it, what was paid
+// in it, the salary still to pay for it with its status, the food allowance
+// owed, and what the shop owes them overall (less than 0: paid ahead).
+function payStaff(ctx) {
+  const { db } = ctx;
+  const view = monthView(ctx, {});
+  const p = planner(db);
+  return {
+    month: view.month, period_from: view.period_from, period_to: view.period_to,
+    rows: view.rows.filter((r) => r.staff.status === 'active').map((r) => {
+      const staff = db.get('Staff', r.staff.id);
+      const paidIn = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && (e.kind === 'salary_paid' || e.kind === 'food_paid')
+        && e.date >= view.period_from && e.date <= view.period_to).reduce((t, e) => t + e.amount, 0);
+      return {
+        staff: r.staff, salary: r.slip.net, food: monthPay(db, staff, view.month, p).food, paid: paidIn,
+        // A salary is paid once its payslip is issued, or once it is overdue.
+        to_pay: r.issued || r.overdue ? r.to_pay : 0, issued: r.issued, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
+      };
+    }),
+  };
+}
+
 export const PAYROLL_HANDLERS = {
+  'pay.staff': payStaff,
   'payroll.month': monthView,
   'payroll.issue': issue,
   'payroll.cancel': cancel,

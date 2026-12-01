@@ -142,5 +142,15 @@
   "pay.state.paid": "Paid",
   "pay.state.pending": "Pending",
   "pay.state.partial": "Partly paid · {amount} left",
-  "pay.state.overdue": "Overdue {days, plural, one {# day} other {# days}} · {amount} left"
+  "pay.state.overdue": "Overdue {days, plural, one {# day} other {# days}} · {amount} left",
+  "paynow.staff": "Staff, {month}",
+  "paynow.this_month": "This month",
+  "paynow.salary_food": "Salary {salary} · food {food}",
+  "paynow.paid_month": "Paid this month",
+  "paynow.overall": "Overall",
+  "paynow.owed": "Owed {amount}",
+  "paynow.ahead": "Paid ahead {amount}",
+  "paynow.pay_food": "Pay food {amount}",
+  "paynow.vendors": "Vendor bills",
+  "paynow.no_bills": "No vendor is owed anything."
 }

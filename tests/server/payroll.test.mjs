@@ -239,3 +239,19 @@ test('overtime is paid only to people with an hourly rate, the hours chosen when
   const issued = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0, overtime_hours: 1.5 }).data;
   assert.equal(issued.data.net, 12000 - Math.round((12000 * row(s, month, 'Sumi').slip.leave_days) / daysIn(month)) + 150);
 });
+
+test('pay staff: this month per person with what to pay; vendor bills: who is owed', () => {
+  const s = payroll();
+  const month = today().slice(0, 7);
+  pay(s, { kind: 'salary_paid', amount: 2000, period: month });
+  const sumi = () => s.call(s.owner, 'pay.staff').data.rows.find((r) => r.staff.name === 'Sumi');
+  assert.equal(s.call(s.owner, 'pay.staff').data.month, month);
+  // A draft isn't offered for paying; issued, what is left is.
+  assert.deepEqual([sumi().paid, sumi().to_pay, sumi().state.status], [2000, 0, 'partial']);
+  s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 });
+  assert.equal(sumi().to_pay, sumi().salary - 2000);
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 900, party_id: vendor, ref: 'B-1' });
+  assert.deepEqual(s.call(s.owner, 'pay.vendors').data.items.map((v) => [v.name, v.owed]), [['Milk Vita', 900]]);
+  assert.equal(s.call(s.staff, 'pay.staff').error.code, 'FORBIDDEN');
+});

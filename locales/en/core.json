@@ -144,5 +144,7 @@
   "shell.lang_offline": "Changing the language needs a connection.",
   "home.places": "Your usual places",
   "home.places_hide": "Hide",
-  "home.places_hidden": "Hidden on this device."
+  "home.places_hidden": "Hidden on this device.",
+  "nav.pay": "Pay staff and vendors",
+  "nav.pay_hint": "What each person and vendor is owed, one tap to pay"
 }
