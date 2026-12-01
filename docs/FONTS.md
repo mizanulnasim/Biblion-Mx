@@ -2,14 +2,14 @@
 
 ## Fonts
 
-The app carries two free fonts for Biblion's own look (ID cards, tickets, the letterhead and the customer event pages). Each is under the SIL Open Font License 1.1, copied in full below.
+The app carries two free fonts: Barlow for everyday text everywhere, and Squada One for Biblion's titles and labels. Each is under the SIL Open Font License 1.1, copied in full below.
 
 | File | Font | Changes |
 |---|---|---|
 | assets/squada-one.woff2 | Squada One (the square capitals of the membership and loyalty cards) | Converted to WOFF2 only; not subset, because its name is reserved |
-| assets/outfit.woff2 | Outfit (details and numbers) | Converted to WOFF2 and reduced to Latin letters |
+| assets/barlow-regular.woff2, barlow-medium.woff2, barlow-semibold.woff2 | Barlow (the everyday font of the whole app, owner's choice) | Converted to WOFF2 and reduced to Latin letters |
 
-Bangla text uses the device's own Bangla font.
+Bangla text uses Noto Sans Bengali where the device has it, or the device's own Bangla font.
 
 ## Artwork
 
@@ -114,14 +114,14 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-## Licence: outfit
+## Licence: barlow
 
 ```
-Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -211,4 +211,3 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
-

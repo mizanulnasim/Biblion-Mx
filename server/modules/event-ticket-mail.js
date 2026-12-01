@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // The brand's colours from the design tokens (the build puts them in).
 const token = (name) => (globalThis.BIBLION_TOKENS || {})[name] || 'inherit';
 const LABEL = "'Squada One','Arial Narrow',Arial,sans-serif";
-const BODY = "Outfit,Arial,Helvetica,sans-serif";
+const BODY = "Barlow,'Noto Sans Bengali',Arial,Helvetica,sans-serif";
 
 // The event's picture and the logo, as pictures inside the email.
 function pictures(db, e) {
@@ -64,8 +64,8 @@ function html(f, shop, images, lang) {
   const tint = token('--brand-tint');
   const dots = token('--brand-dots');
   const label = (s, size = 12, colour = muted) => `<span style="font-family:${LABEL};font-size:${size}px;letter-spacing:1px;text-transform:uppercase;color:${colour}">${esc(s)}</span>`;
-  const rows = f.rows.map(([name, lines]) => `<tr><td valign="top" style="padding:4px 0;width:84px">${label(name)}</td>
-    <td style="padding:4px 0;font-family:${BODY};font-size:14px;color:${ink}">${lines.map((l, i) => (i ? `<br><span style="color:${muted};font-size:13px">${esc(l)}</span>` : `<b style="font-weight:600">${esc(l)}</b>`)).join('')}</td></tr>`).join('');
+  const rows = f.rows.map(([name, lines]) => `<tr><td valign="baseline" style="padding:4px 0;width:84px;vertical-align:baseline">${label(name)}</td>
+    <td valign="baseline" style="padding:4px 0;vertical-align:baseline;font-family:${BODY};font-size:14px;color:${ink}">${lines.map((l, i) => (i ? `<br><span style="color:${muted};font-size:13px">${esc(l)}</span>` : `<b style="font-weight:600">${esc(l)}</b>`)).join('')}</td></tr>`).join('');
   return `<div style="background:${token('--brand-ground')};padding:20px 8px;font-family:${BODY};color:${ink}" lang="${lang}">
 <p style="margin:0 0 14px;text-align:center;font-size:14px">${esc(f.intro)}</p>
 <table role="presentation" width="320" align="center" cellpadding="0" cellspacing="0" style="width:320px;max-width:100%;background:${paper};border-radius:18px;border-collapse:separate;overflow:hidden">

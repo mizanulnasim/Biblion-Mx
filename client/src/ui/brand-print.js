@@ -22,7 +22,7 @@ function brand() {
 // The type, the logo and the leaves, ready before anything is drawn.
 export async function brandReady() {
   const B = brand();
-  await Promise.all([`20px ${B.label}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
+  await Promise.all([`20px ${B.label}`, `20px ${B.body}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
   const [logo, leaf] = await Promise.all([
     loadImage('assets/biblion-logo.png').catch(() => null),
     loadImage('assets/leaves.webp').catch(() => null),

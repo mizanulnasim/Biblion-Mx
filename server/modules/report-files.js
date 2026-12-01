@@ -25,8 +25,8 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 // The page's look, with the design tokens' values put in (Google's PDF
 // maker may not know CSS variables).
 const DOC_CSS_RAW = `
-body { font-family: Outfit, Arial, Helvetica, sans-serif; font-size: 10pt; color: var(--brand-ink); }
-.lh { width: 100%; border-collapse: collapse; border-bottom: 2px dotted var(--brand-dots); margin-bottom: 14px; }
+body { font-family: Barlow, 'Noto Sans Bengali', Arial, Helvetica, sans-serif; font-size: 10pt; color: var(--brand-ink); }
+.lh { width: 100%; border-collapse: collapse; border-bottom: 1px solid var(--brand-ink); margin-bottom: 14px; }
 .lh td { border: 0; padding: 0 0 8px; vertical-align: middle; }
 .lh img { height: 44px; } .lh .who { text-align: right; font-size: 8pt; line-height: 1.45; color: var(--brand-muted); }
 .lh .tag { font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 10pt; letter-spacing: 1px; text-transform: uppercase; color: var(--brand-sage); }
@@ -34,11 +34,11 @@ h2 { margin: 6px 0 8px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-s
 h3 { margin: 16px 0 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 12pt; letter-spacing: 1px; text-transform: uppercase; }
 .meta { background: var(--brand-tint); border-radius: 10px; padding: 6px 12px; margin: 0 0 12px; color: var(--brand-muted); }
 .meta p { margin: 2px 0; }
-table.grid { border-collapse: collapse; width: 100%; } .grid td, .grid th { padding: 4px 6px; border-bottom: 1px solid var(--brand-line); text-align: left; }
+table.grid { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } .grid td, .grid th { padding: 4px 6px; border-bottom: 1px solid var(--brand-line); text-align: left; }
 .grid th { font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-weight: normal; font-size: 9pt; letter-spacing: 1px; text-transform: uppercase; color: var(--brand-muted); border-bottom: 2px dotted var(--brand-dots); }
 .muted { color: var(--brand-muted); }
 .n { text-align: right; } .grid .tot td { font-weight: bold; background: var(--brand-tint); border: 0; }
-.foot { margin-top: 24px; border-top: 2px dotted var(--brand-dots); padding-top: 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 9pt; letter-spacing: 1px; color: var(--brand-sage); }
+.foot { margin-top: 24px; border-top: 1px solid var(--brand-ink); padding-top: 4px; font-family: 'Squada One', 'Arial Narrow', Arial, sans-serif; font-size: 9pt; letter-spacing: 1px; color: var(--brand-sage); }
 `;
 const withTokens = (css) => css.replace(/var\((--[\w-]+)\)/g, (m, name) => (globalThis.BIBLION_TOKENS || {})[name] || 'inherit');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

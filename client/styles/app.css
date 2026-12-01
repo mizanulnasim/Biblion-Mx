@@ -494,24 +494,26 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .leave-left { margin: 0 0 var(--space-1); font-size: 1.2rem; }
 
 /* Payslips: label and amount lines, and the printable document. */
-.slip { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) 0; margin: var(--space-3) 0; }
+.slip { display: grid; grid-template-columns: 1fr auto; margin: var(--space-3) 0; font-variant-numeric: tabular-nums; }
+.slip dt, .slip dd { padding: var(--space-2) 0; border-bottom: 1px solid var(--brand-line); }
 .slip dt { margin: 0; padding-right: var(--space-4); }
 .slip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.slip-total { padding: var(--space-3); margin-top: var(--space-2); background: var(--brand-tint); font-weight: 700; }
+.slip .slip-total { display: flex; align-items: center; padding: var(--space-3); margin-top: var(--space-2); border-bottom: 0; background: var(--brand-tint); font-weight: 700; }
 dt.slip-total { border-radius: 12px 0 0 12px; font: 1rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage); }
-dd.slip-total { border-radius: 0 12px 12px 0; font-size: 1.15rem; }
+dd.slip-total { justify-content: flex-end; border-radius: 0 12px 12px 0; font-size: 1.15rem; }
 .doc { max-width: 640px; padding: var(--space-5); background: var(--brand-paper); color: var(--brand-ink); box-shadow: var(--brand-lift); border-radius: var(--radius); font-family: var(--font-card); font-size: 0.95rem; line-height: 1.55; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.doc::after { content: "Biblion"; display: block; margin-top: var(--space-6); padding-top: var(--space-2); border-top: 2px dotted var(--brand-dots); font: 0.8rem var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-sage); }
-.letterhead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); margin-bottom: var(--space-5); border-bottom: 2px dotted var(--brand-dots); }
+.doc::after { content: "Biblion"; display: block; margin-top: var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--brand-ink); font: 0.8rem var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-sage); }
+.letterhead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); margin-bottom: var(--space-5); border-bottom: 1px solid var(--brand-ink); }
 .letterhead-text { display: flex; flex-direction: column; gap: 1px; text-align: right; color: var(--brand-muted); font-size: 0.75rem; line-height: 1.45; }
 .letterhead-name { color: var(--brand-sage); font: 0.95rem var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; }
 .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-5); margin-top: calc(var(--space-6) * 2); }
 .signature { flex: 0 1 200px; padding-top: var(--space-2); border-top: 1.5px solid var(--brand-ink); text-align: center; font: 0.85rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; }
 .doc-logo { height: 52px; }
 .doc-title { margin: 0 0 var(--space-3); font: 1.6rem var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; }
-.doc .details { padding: var(--space-3) var(--space-4); background: var(--brand-tint); border-radius: 12px; }
+.doc .details { align-items: baseline; padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); background: var(--brand-tint); border-radius: 12px; }
 .doc .details dt { font: 0.85rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage); }
 .doc .section-title { font: 1.05rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; }
+.doc td { border-bottom: 1px solid var(--brand-line); font-variant-numeric: tabular-nums; }
 .doc th { font-family: var(--font-label); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; background: none; border-bottom: 2px dotted var(--brand-dots); }
 .doc-foot { margin-top: var(--space-5); }
 /* Messages on Home, each dismissed on its own. */
@@ -547,7 +549,7 @@ dd.slip-total { border-radius: 0 12px 12px 0; font-size: 1.15rem; }
   body, .app, .outlet { background: none; }
   .doc { max-width: none; border: 0; padding: 0; box-shadow: none; }
   .doc::after { display: none; }
-  @page { margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1.5pt dotted var(--brand-dots); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Outfit, sans-serif; color: var(--brand-muted); border-top: 1.5pt dotted var(--brand-dots); } }
+  @page { margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
   .print-page { break-before: page; }
   .report-grid th, .report-grid td { white-space: normal; }
 }

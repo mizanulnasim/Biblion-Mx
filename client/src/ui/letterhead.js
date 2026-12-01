@@ -1,7 +1,7 @@
 // The letterhead on letters, payslips, statements and reports, in Biblion's
 // own look (owner's choice): the logo on the left; the tagline, address,
-// phone and email on the right (Settings → Shop); a dotted line under it.
-// At a document's foot, the signature lines and a dotted foot with
+// phone and email on the right (Settings → Shop); a thin line under it.
+// At a document's foot, the signature lines and a foot line with
 // Biblion's name (on paper, the page number too).
 
 import { html } from './html.js';
