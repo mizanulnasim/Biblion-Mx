@@ -80,5 +80,6 @@
   "set.backup.weekly_day": "সাপ্তাহিক ব্যাকআপ",
   "set.backup.keep_daily": "প্রতিদিনের যতগুলো ব্যাকআপ রাখা হবে",
   "set.backup.keep_weekly": "সাপ্তাহিক যতগুলো ব্যাকআপ রাখা হবে",
-  "set.backup.keep_monthly": "মাসিক যতগুলো ব্যাকআপ রাখা হবে"
+  "set.backup.keep_monthly": "মাসিক যতগুলো ব্যাকআপ রাখা হবে",
+  "set.audit.archive_years": "এর চেয়ে পুরোনো কাজ (বছর) সংরক্ষণে সরান"
 }

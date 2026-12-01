@@ -431,6 +431,17 @@ export function openDb(now, { cache = false } = {}) {
       }
       flush();
     },
+    // Removes a table's first `count` rows (the oldest: the activity log
+    // once they are archived). Everything waiting is written first.
+    dropFirst(table, count) {
+      flush();
+      open(table).sheet.deleteRows(2, count);
+      for (const store of [sheets, rowsCache, nextRow]) delete store[table];
+      fromCache.delete(table);
+      bypass.add(table);
+      touched(table);
+      flush();
+    },
     // After the app switched to other spreadsheets (a restore or reset):
     // everything waiting is written first, then this request forgets what
     // it had open and read, and can't undo what came before.

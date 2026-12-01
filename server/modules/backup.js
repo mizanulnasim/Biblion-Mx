@@ -47,7 +47,7 @@ const LEFT_OUT = ['Sessions'];
 // Carried from the data as it is into a restore: the history of what was
 // done, the backup list and the operation ids (so nothing sent before is
 // applied twice).
-const CARRIED = ['Audit_Log', 'Backup_Runs', 'Ops'];
+const CARRIED = ['Audit_Log', 'Audit_Archives', 'Backup_Runs', 'Ops'];
 
 // The parts a reset clears: each part's records. Its setup lists stay
 // (accounts, categories, vendors, titles, café items, staff, shifts …), as

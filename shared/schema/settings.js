@@ -339,6 +339,8 @@ export const SETTINGS = Object.freeze({
   'backup.keep_daily': { area: 'backup', kind: 'int', min: 1, max: 60, required: true, start: 14, label: 'set.backup.keep_daily' },
   'backup.keep_weekly': { area: 'backup', kind: 'int', min: 1, max: 52, required: true, start: 8, label: 'set.backup.keep_weekly' },
   'backup.keep_monthly': { area: 'backup', kind: 'int', min: 1, max: 60, required: true, start: 12, label: 'set.backup.keep_monthly' },
+  // Activity older than this is moved to a checked file on Drive each month.
+  'audit.archive_years': { area: 'backup', kind: 'int', min: 1, max: 20, required: true, start: 2, label: 'set.audit.archive_years' },
 
   // ---- Display: everyone's starting choice; each person changes their own
   // in My settings.

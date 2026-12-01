@@ -60,5 +60,8 @@
   "activity.do.open": "Opened a sensitive record",
   "activity.table.files": "File",
   "activity.table.payslips": "Payslip",
-  "activity.table.staff": "Staff records"
+  "activity.table.staff": "Staff records",
+  "activity.recent": "Recent activity",
+  "activity.archived": "Archived: {from} – {to} ({count, plural, one {# entry} other {# entries}})",
+  "val.archive_damaged": "This archive is damaged or was changed: its checksum doesn't match."
 }

@@ -209,7 +209,9 @@ export const ACTIONS = Object.freeze({
       status: { type: 'enum', required: true, values: ['active', 'inactive'] },
     },
   },
-  'audit.list': { perm: 'audit.view', schema: PAGED },
+  // The activity log, or one archive of it (older entries moved to Drive).
+  'audit.list': { perm: 'audit.view', schema: { ...PAGED, archive: { type: 'id' } } },
+  'audit.archives': { perm: 'audit.view' },
 
   // Backups, restore, reset and storage (rulebook 23). Restore, reset and
   // downloading a backup are for owners, with the password. The download

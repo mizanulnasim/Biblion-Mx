@@ -157,3 +157,31 @@ test('storage: each spreadsheet\'s cells and Drive; grids trimmed each month', (
   // The app still writes after the trim (the grid grows again).
   assert.equal(spend(s, 10).data.status, 'saved');
 });
+
+test('activity older than two years moves to a checked file on Drive, still searchable', () => {
+  const s = shop();
+  const before = s.call(s.owner, 'audit.list', { offset: 0, limit: 25 }).data.total;
+  assert.ok(before > 10);
+  // Two years and more later: the job moves the old entries, once a month.
+  s.state.now = Date.parse('2029-01-15T10:00:00+06:00');
+  const moved = s.server.job().audit_archive;
+  assert.equal(moved, before);
+  assert.equal(s.server.job().audit_archive, 0);
+  // Sign-ins have long expired by then.
+  relogin(s);
+  const [archive] = s.call(s.owner, 'audit.archives').data;
+  assert.equal(archive.rows, before);
+  // The log keeps only what came after (the archive's own record among them).
+  const now = s.call(s.owner, 'audit.list', { offset: 0, limit: 100 }).data;
+  assert.ok(now.items.every((a) => a.at >= '2029-01-01'));
+  // The archive opens and searches like the log.
+  const old = s.call(s.owner, 'audit.list', { offset: 0, limit: 25, archive: archive.id }).data;
+  assert.equal(old.total, before);
+  const found = s.call(s.owner, 'audit.list', { offset: 0, limit: 25, archive: archive.id, q: 'setup.contact.save' }).data;
+  assert.ok(found.total >= 1 && found.items.every((a) => a.action === 'setup.contact.save'));
+  // A changed file is refused.
+  const file = Object.values(s.state.files).find((f) => f.name.startsWith('activity-'));
+  const content = JSON.parse(zlib.gunzipSync(Buffer.from(file.data, 'base64')).toString('utf8'));
+  file.data = zlib.gzipSync(JSON.stringify({ ...content, data: content.data.replace('Owner', 'Someone') })).toString('base64');
+  assert.equal(s.call(s.owner, 'audit.list', { offset: 0, limit: 25, archive: archive.id }).error.fields.archive.code, 'val.archive_damaged');
+});

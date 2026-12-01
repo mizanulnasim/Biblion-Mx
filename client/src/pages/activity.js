@@ -4,7 +4,8 @@ import { html } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
 import { t } from '../core/i18n.js';
-import { dateShortTime, dateTime } from '../core/format.js';
+import { dateShort, dateShortTime, dateTime } from '../core/format.js';
+import { read } from '../core/api.js';
 
 const ACTION_LABELS = {
   'setup.owner': 'activity.do.setup',
@@ -49,21 +50,35 @@ export const activityPage = {
   title: 'nav.activity',
   perm: 'audit.view',
   mount(el) {
-    const list = mountList(el, {
-      key: 'activity',
-      action: 'audit.list',
-      area: 'core',
-      searchLabel: t('activity.search'),
-      empty: t('activity.empty'),
-      emptySearch: t('list.no_match'),
-      columns: [
-        { label: t('activity.when'), cell: (a) => dateShortTime(a.at), kind: 'nowrap' },
-        { label: t('activity.who'), cell: (a) => a.user_name },
-        { label: t('activity.what'), cell: (a) => label(ACTION_LABELS, a.action) },
-        { label: t('activity.record'), cell: (a) => html`${label(TABLE_LABELS, a.table_name)} <code>${a.record_id}</code>`, kind: 'code' },
-      ],
-      onRow: showEntry,
+    let list = null;
+    let gone = false;
+    // The archives (older activity moved to Drive) are a filter: none
+    // chosen is the log itself.
+    read('audit.archives').then(({ data }) => data, () => []).then((archives) => {
+      if (gone) return;
+      list = mountList(el, {
+        key: 'activity',
+        action: 'audit.list',
+        area: 'core',
+        filters: archives.length ? [{
+          name: 'archive', label: t('activity.recent'),
+          options: archives.map((a) => ({ value: a.id, label: t('activity.archived', { from: dateShort(a.from, true), to: dateShort(a.to, true), count: a.rows }) })),
+        }] : [],
+        searchLabel: t('activity.search'),
+        empty: t('activity.empty'),
+        emptySearch: t('list.no_match'),
+        columns: [
+          { label: t('activity.when'), cell: (a) => dateShortTime(a.at), kind: 'nowrap' },
+          { label: t('activity.who'), cell: (a) => a.user_name },
+          { label: t('activity.what'), cell: (a) => label(ACTION_LABELS, a.action) },
+          { label: t('activity.record'), cell: (a) => html`${label(TABLE_LABELS, a.table_name)} <code>${a.record_id}</code>`, kind: 'code' },
+        ],
+        onRow: showEntry,
+      });
     });
-    return () => list.destroy();
+    return () => {
+      gone = true;
+      if (list) list.destroy();
+    };
   },
 };

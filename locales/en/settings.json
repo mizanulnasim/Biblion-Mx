@@ -80,5 +80,6 @@
   "set.backup.weekly_day": "Weekly backup on",
   "set.backup.keep_daily": "Daily backups kept",
   "set.backup.keep_weekly": "Weekly backups kept",
-  "set.backup.keep_monthly": "Monthly backups kept"
+  "set.backup.keep_monthly": "Monthly backups kept",
+  "set.audit.archive_years": "Move activity older than (years) to an archive"
 }

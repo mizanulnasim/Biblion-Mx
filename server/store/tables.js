@@ -749,6 +749,14 @@ export const TABLES = Object.freeze({
     columns: ['user_id', 'area', 'priority', 'key', 'text:j', 'link', 'read_at', 'done:j', 'hidden:b', 'emailed_at'],
     log: true,
   },
+  // Activity older than audit.archive_years, moved out of Audit_Log once a
+  // month into a compressed, checked file on Drive: from and to (the
+  // oldest and newest entry's time), how many, and its checksum.
+  Audit_Archives: {
+    group: 'core',
+    prefix: 'AUA',
+    columns: ['from', 'to', 'rows:n', 'file_id', 'name', 'checksum'],
+  },
   // Each backup, restore test, restore and reset (server/modules/backup.js).
   // kind: incremental, daily, weekly, monthly, before, manual, restore_test,
   // restore or reset; base: the whole backup an incremental one started

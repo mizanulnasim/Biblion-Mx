@@ -60,5 +60,8 @@
   "activity.do.open": "সংবেদনশীল রেকর্ড খোলা হয়েছে",
   "activity.table.files": "ফাইল",
   "activity.table.payslips": "বেতন স্লিপ",
-  "activity.table.staff": "কর্মীদের রেকর্ড"
+  "activity.table.staff": "কর্মীদের রেকর্ড",
+  "activity.recent": "সাম্প্রতিক কাজ",
+  "activity.archived": "সংরক্ষিত: {from} – {to} ({count}টি)",
+  "val.archive_damaged": "এই সংরক্ষণটি নষ্ট বা বদলানো হয়েছে: চেকসাম মেলে না।"
 }
