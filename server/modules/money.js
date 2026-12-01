@@ -16,6 +16,7 @@ import { planner } from './rota.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
+import { matchStatement } from '../../shared/money/statement.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -447,6 +448,22 @@ function usableAccounts(ctx) {
 }
 
 // A money entry checked and ready for record(), without saving it.
+// Matches a statement's lines against the account's entries in its dates
+// (two days either side for matching): matched, on the statement only (to
+// add), and in the app only.
+function matchLines(ctx, { account_id: accountId, lines }) {
+  const { db } = ctx;
+  if (!db.get('Money_Accounts', accountId)) throw fieldError({ account_id: { code: 'val.not_found', params: {} } });
+  if (!lines.length) return { matched: [], missing: [], extra: [] };
+  const dates = lines.map((l) => l.date).sort();
+  const near = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const names = lookups(db);
+  const entries = db.all('Transactions').filter((e) => counts(e) && e.date >= near(dates[0], -2) && e.date <= near(dates[dates.length - 1], 2))
+    .map((e) => ({ ...view(e, names), effect: Math.round(cashEffect(e, accountId) * 100) / 100 })).filter((e) => e.effect);
+  const r = matchStatement(lines, entries);
+  return { ...r, extra: r.extra.filter((e) => e.date >= dates[0] && e.date <= dates[dates.length - 1]) };
+}
+
 export function prepareEntry(ctx, input) {
   if (kindAccess(permissionsOf(ctx), input.kind) === 'none') throw new AppError('FORBIDDEN');
   const entry = shape(ctx.db, input);
@@ -508,6 +525,7 @@ function home(ctx) {
 }
 
 export const MONEY_HANDLERS = {
+  'statements.match': matchLines,
   'money.boot': boot,
   'money.list': list,
   'money.get': get,

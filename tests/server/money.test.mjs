@@ -199,3 +199,15 @@ test('an expense claim: sent with its receipt, approved by the ladder, paid thro
   assert.equal(s.call(s.manager, 'money.save', { ...pay, claim_id: id }).data.error.fields.claim_id.code, 'val.claim_not_open');
   assert.ok(s.call(s.manager, 'money.save', { ...pay, category_id: s.ids.milk, date }).data.prompt.warnings.some((w) => w.code === 'dup.claim_paid'));
 });
+
+test('a statement matched against an account: matched, on the statement only, in the app only', () => {
+  const s = shop();
+  const date = (d) => `2026-11-${d}`;
+  s.call(s.owner, 'start.date.save', { start_date: '2026-11-01' });
+  s.call(s.owner, 'money.save', { kind: 'expense', date: date('02'), amount: 400, account_id: s.ids.cash, category_id: s.ids.milk });
+  s.call(s.owner, 'money.save', { kind: 'income', date: date('05'), amount: 900, account_id: s.ids.cash, note: 'Hall hire' });
+  const r = s.call(s.owner, 'statements.match', { account_id: s.ids.cash, lines: [{ date: date('03'), amount: -400, note: 'Milk', ref: '' }, { date: date('04'), amount: -60, note: 'Fee', ref: '' }] }).data;
+  assert.deepEqual([r.matched.length, r.missing.map((l) => l.note), r.extra.map((e) => e.amount)], [1, ['Fee'], []]);
+  // The income on the 5th is after the statement's last date, so not listed.
+  assert.equal(s.call(s.manager, 'statements.match', { account_id: s.ids.cash, lines: [] }).error.code, 'FORBIDDEN');
+});

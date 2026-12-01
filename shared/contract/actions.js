@@ -306,6 +306,14 @@ export const ACTIONS = Object.freeze({
   'claims.withdraw': { write: true, area: 'money', schema: { id: { type: 'id', required: true } } },
   'claims.list': { perm: 'acc.expense' },
   'claims.decide': { write: true, perm: 'acc.expense', area: 'money', schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['accept', 'reject'] }, note: { type: 'text', max: 300 } } },
+  // A bank, bKash or Nagad statement's lines matched against an account.
+  'statements.match': {
+    perm: 'acc.view_all',
+    schema: {
+      account_id: { type: 'id', required: true },
+      lines: { type: 'list', max: 2000, of: { date: { type: 'date', required: true }, amount: { type: 'number', required: true, min: -100000000, max: 100000000 }, note: { type: 'text', max: 300 }, ref: { type: 'text', max: 60 } } },
+    },
+  },
   'money.cancel': {
     write: true, perm: 'acc.entry', area: 'money',
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 500 } },

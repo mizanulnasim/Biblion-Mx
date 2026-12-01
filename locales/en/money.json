@@ -308,5 +308,19 @@
   "month.shares_provisional": "Profit shares (provisional until the month is closed)",
   "month.step.salaries": "Salaries paid{count, plural, =0 {} one { (# person still to pay, or note why)} other { (# people still to pay, or note why)}}",
   "month.step.utilities": "Utility bills entered{count, plural, =0 {} one { (# utility missing)} other { (# utilities missing)}}",
-  "month.step.data_check": "Data check clean{count, plural, =0 {} one { (# problem)} other { (# problems)}}"
+  "month.step.data_check": "Data check clean{count, plural, =0 {} one { (# problem)} other { (# problems)}}",
+  "stmt.help": "Choose the account, then the statement as a CSV file from the bank, bKash or Nagad, or paste its text. Lines are matched by reference, or by the same amount within two days.",
+  "stmt.file": "Statement (CSV)",
+  "stmt.paste": "Or paste it here",
+  "stmt.match": "Match",
+  "stmt.matching": "Matching…",
+  "stmt.no_columns": "Couldn't find the columns: the statement needs a header row with a date and an amount (or money in and out).",
+  "stmt.no_lines": "No lines with a date and an amount were found.",
+  "stmt.missing": "On the statement only ({count})",
+  "stmt.missing_help": "Not in the app yet: \"Add\" opens the money screen filled in, in a new tab.",
+  "stmt.extra": "In the app only ({count})",
+  "stmt.extra_help": "Entries on this account in the statement's dates that it doesn't show.",
+  "stmt.matched": "Matched ({count})",
+  "stmt.add": "Add",
+  "stmt.none": "None."
 }

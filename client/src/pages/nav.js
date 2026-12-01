@@ -50,6 +50,7 @@ const NAV = Object.freeze([
   { path: '/claims', group: 'money', manage: 'acc.expense', title: 'nav.claims', hint: 'nav.claims_hint', icon: 'wallet', perm: 'self.staff|acc.expense' },
   { path: '/pay', group: 'money', title: 'nav.pay', hint: 'nav.pay_hint', icon: 'wallet', perm: 'acc.staffpay|acc.vendor.pay' },
   { path: '/suppliers', group: 'money', title: 'nav.suppliers', hint: 'nav.suppliers_hint', icon: 'truck', perm: 'acc.view_all' },
+  { path: '/statements', group: 'money', title: 'nav.statements', hint: 'nav.statements_hint', icon: 'log', perm: 'acc.view_all' },
   { path: '/shareholders', group: 'money', title: 'nav.shareholders', hint: 'nav.shareholders_hint', icon: 'badge', perm: 'acc.shareholders' },
   { path: '/closing/month', group: 'money', title: 'nav.month_closing', hint: 'nav.month_closing_hint', icon: 'lock', perm: 'closing.month' },
   { path: '/staff', group: 'people', title: 'nav.staff', hint: 'nav.staff_hint', icon: 'badge', perm: 'staff.view' },

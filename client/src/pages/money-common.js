@@ -55,7 +55,8 @@ const OWED = { paid: ['pay.state.paid', 'ok'], pending: ['pay.state.pending', 'm
 export const owedChip = (s) => (OWED[s.status] ? chip(t(OWED[s.status][0], { days: s.days_late, amount: money(s.left) }), OWED[s.status][1]) : '');
 
 // Opens the money screen filled in.
-export const payLink = (fields) => `#/money/new?${new URLSearchParams(fields).toString()}`;
+// Empty values are left out.
+export const payLink = (fields) => `#/money/new?${new URLSearchParams(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString()}`;
 
 // Saves a setup item; when its name is close to one that exists ("Utility"
 // and "Utilities"), asks whether to save it anyway or use the existing one.
