@@ -61,12 +61,15 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(s.call(s.owner, 'money.get', { id: paid.data.entry_id }).data.entry.amount, 400);
   const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
   assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
-  // Confirmed: a short email with the event, the places, what was paid.
+  // Confirmed: the email is the ticket, with everything about the purchase.
   const mail = s.state.mails.find((m) => m.to === 'nadia@example.com');
-  assert.match(mail.subject, /Pather Panchali/);
-  assert.match(mail.body, /Places: 2 · Reference: [A-Z2-9]{8}/);
-  assert.match(mail.body, /Paid: Tk 400 by bKash \(transaction 8N7A6B5C4D\)/);
-  assert.ok(mail.body.split('\n').length <= 12);
+  assert.match(mail.subject, /^Your ticket: Pather Panchali, /);
+  assert.match(mail.body, /PLACES: 2 × Tk 200 = Tk 400/);
+  assert.match(mail.body, /PAYMENT: bKash, \d+ \w+ \d{4}, TrxID 8N7A6B5C4D/);
+  assert.match(mail.body, new RegExp(`REFERENCE: ${r.data.code} · PAID · CONFIRMED`));
+  assert.match(mail.htmlBody, new RegExp(r.data.code));
+  assert.match(mail.htmlBody, /NADIA|Nadia/);
+  assert.ok(mail.body.split('\n').length <= 10);
 });
 
 test('places: never more sold than set; customers see the number only for the last 10, then "sold out"; staff always see it', () => {

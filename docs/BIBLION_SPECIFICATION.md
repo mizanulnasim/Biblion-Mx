@@ -827,7 +827,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
   - **At the shop:** paid at the counter before the event.
 - **Verified by hand:** a bKash or bank registration waits until a manager checks the statement and verifies it, which records the money as other income. A free event needs no payment. Cancelling can refund (an expense under Customer refunds). Totals by bKash, bank and shop. Payments to verify appear in notifications.
 - The event page tells staff which ways customers can pay, and why bank or bKash is missing.
-- **Confirmation email** once Biblion confirms (payment verified, paid at the shop, or a free event): short, in the language of the page the customer used — the event, when and where, the places and reference, what was paid and how, and the shop's address and phone.
+- **Confirmation email = the ticket** (owner's request), once Biblion confirms (payment verified, paid at the shop, or a free event): one line ("Show this ticket at the door"), then the ticket as the email's body, to show at the venue: the event's picture, type, title, date, time and place; name, mobile, places × price = total, how and when it was paid (with the transaction ID), the reference and "Paid · confirmed" (or "Free entry · confirmed"); Biblion's logo, address and phone. Nothing repeated around it. In the language of the page the customer used. The pictures travel inside the email; mail apps that don't load outside fonts (such as Gmail) show the titles in a plain font.
 
 ### 13.4 The public events pages
 - **Behind a Setup switch** (off to start): a list of upcoming events and a page for each with its photo, description, price and registration; English and Bangla; their own small page, so customers don't download the staff app.

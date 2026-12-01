@@ -75,8 +75,14 @@ export function sha256Bytes(text) {
 // An email from the Google account the app runs on (free, within Gmail's
 // daily limit).
 // attachments: [{name, mime, bytes}].
-export function sendMail(to, subject, body, attachments = []) {
-  MailApp.sendEmail({ to, subject, body, attachments: attachments.map((a) => Utilities.newBlob(a.bytes, a.mime, a.name)) });
+// html (optional): the email as a page, its pictures (images: name → {bytes,
+// mime, name}) shown by name inside it ("cid:name"); body is the plain text.
+export function sendMail(to, subject, body, attachments = [], { html, images } = {}) {
+  const blob = (a) => Utilities.newBlob(a.bytes, a.mime, a.name);
+  MailApp.sendEmail({
+    to, subject, body, attachments: attachments.map(blob),
+    ...(html ? { htmlBody: html, inlineImages: Object.fromEntries(Object.entries(images || {}).map(([k, v]) => [k, blob(v)])) } : {}),
+  });
 }
 
 // A PDF of an HTML page, made by Google.

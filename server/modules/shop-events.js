@@ -27,7 +27,7 @@ import { customerFor, mobileOf } from './customers.js';
 import { createTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
-import { dayText, text } from '../kernel/i18n.js';
+import { ticketMail } from './event-ticket-mail.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -188,27 +188,13 @@ function refCode() {
   return Array.from({ length: 8 }, (_, i) => letters[parseInt(hex.slice(i * 4, i * 4 + 2), 16) % letters.length]).join('');
 }
 
-const METHOD = { bkash: 'mail.method.bkash', bank: 'mail.method.bank', shop: 'mail.method.shop' };
-
-// The confirmation email, short: the event, the places, what was paid, where.
-// Not sent without an address; a refused email doesn't undo anything.
+// The confirmation email is the ticket itself (event-ticket-mail.js). Not
+// sent without an address; a refused email doesn't undo anything.
 function confirmationEmail(db, r) {
   if (!r.email) return;
-  const e = db.get('Shop_Events', r.event_id);
-  const lang = r.lang || 'en';
-  const shop = setting(db, 'shop.name');
-  const lines = [
-    text(lang, 'mail.greeting', { name: r.name }),
-    '',
-    text(lang, 'mail.event_confirmed', { title: e.title }),
-    text(lang, 'mail.event_when', { date: dayText(lang, e.date), start: e.start, end: e.end }),
-    e.venue ? text(lang, 'mail.event_where', { venue: e.venue }) : '',
-    text(lang, 'mail.event_places', { seats: r.seats, code: r.code }),
-    r.amount ? text(lang, 'mail.event_paid', { amount: r.amount, method: text(lang, METHOD[r.method]), txn: r.txn_id || '—' }) : text(lang, 'mail.event_free'),
-    text(lang, 'mail.event_contact', { shop, address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') }),
-  ].filter((x, i, all) => x !== '' || all[i - 1] !== '');
+  const mail = ticketMail(db, r);
   try {
-    sendMail(r.email, text(lang, 'mail.event_subject', { shop, title: e.title }), `${lines.join('\n')}\n`);
+    sendMail(r.email, mail.subject, mail.body, [], { html: mail.html, images: mail.images });
     db.update('Event_Registrations', db.get('Event_Registrations', r.id), { emailed_at: db.nowIso });
   } catch {
     // Not sent (no quota left, a bad address): the registration stands.
