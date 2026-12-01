@@ -18,6 +18,7 @@
 // interest), and where that leaves them.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { openingFigure } from './opening.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
@@ -369,7 +370,7 @@ function saveLoan(ctx, input) {
   if (!holder) throw fieldError('shareholder_id', 'val.not_found');
   const fields = { shareholder_id: holder.id, direction: input.direction, rate: input.rate || 0, opened: input.opened, note: input.note || '', status: input.status, opening: input.opening || 0 };
   // An opening figure asks for the password again.
-  if (fields.opening !== ((input.id && (db.get('Loans', input.id) || {}).opening) || 0)) ctx.confirm();
+  if (fields.opening !== ((input.id && (db.get('Loans', input.id) || {}).opening) || 0)) openingFigure(ctx, 'opening', !input.id);
   if (!input.id) {
     const number = `L${String(db.all('Loans').length + 1).padStart(3, '0')}`;
     return saved(db.insert('Loans', { number, ...fields }).id);

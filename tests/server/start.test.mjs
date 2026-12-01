@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { setSettings, shop } from './shop.mjs';
 
 const step = (s, id) => s.call(s.owner, 'start.view').data.steps.find((x) => x.id === id);
 
@@ -93,4 +93,23 @@ test('opening stock: counted, sent, approved by someone else, dated the start da
   // Once only, and the start date is now fixed.
   assert.equal(s.call(s.manager, 'books.stocktake.start', { opening: true }).data.error.fields.opening.code, 'val.opening_done');
   assert.equal(s.call(s.owner, 'start.date.save', { start_date: '2026-11-01' }).data.error.fields.start_date.code, 'val.start_date_stock');
+});
+
+test('opening figures lock once the first month is closed', () => {
+  const s = shop();
+  const month = (() => { const d = new Date(Date.now() + 6 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  s.call(s.owner, 'start.date.save', { start_date: `${month}-01` });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  const drawer = () => s.call(s.owner, 'setup.money').data.accounts.find((a) => a.id === s.ids.cash);
+  const save = (opening) => s.call(s.owner, 'setup.account.save', { ...drawer(), opening }).data;
+  // Before a close: corrected (the password is asked again).
+  assert.equal(save(1200).status, 'saved');
+  assert.equal(s.call(s.owner, 'month.close', { month, skip_reason: 'Test' }).data.status, 'saved');
+  assert.equal(save(1500).error.fields.opening.code, 'val.opening_locked');
+  assert.equal(drawer().opening, 1200);
+  // Other details still change; a new account can't bring an opening balance.
+  assert.equal(save(1200).status, 'saved');
+  assert.equal(s.call(s.owner, 'setup.account.save', { name: 'Second bKash', kind: 'bkash', opening: 50, status: 'active' }).data.error.fields.opening.code, 'val.opening_locked');
+  assert.equal(s.call(s.owner, 'setup.account.save', { name: 'Second bKash', kind: 'bkash', opening: 0, status: 'active' }).data.status, 'saved');
 });

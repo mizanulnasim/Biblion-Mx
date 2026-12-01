@@ -24,6 +24,7 @@
 // Everyone sees their own payslips and pay account without a permission.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { openingFigure } from './opening.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { leaveDays } from '../../shared/hr/leave.js';
@@ -401,6 +402,7 @@ function saveOpening(ctx, input) {
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
   const row = db.all('Pay_Openings').find((o) => o.staff_id === staff.id);
   const fields = { owed: input.owed || 0, advance: input.advance || 0 };
+  if (!row || row.owed !== fields.owed || row.advance !== fields.advance) openingFigure(ctx, fields.owed !== ((row && row.owed) || 0) ? 'owed' : 'advance', true);
   if (row) db.update('Pay_Openings', row, fields);
   else db.insert('Pay_Openings', { staff_id: staff.id, ...fields });
   return saved(staff.id, payAccount(db, staff));

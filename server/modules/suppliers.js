@@ -10,6 +10,7 @@
 // stock adds nothing to what a publisher is owed: that is the opening due.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { openingFigure } from './opening.js';
 import { dueDate, scheduleOf } from '../../shared/money/terms.js';
 import { allocate } from '../../shared/money/bills.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -129,7 +130,7 @@ function save(ctx, input) {
   // Payment terms and the credit limit are for someone who may set up accounts.
   const termsOf = (x) => JSON.stringify(TERMS.map((k) => x[k] || (k === 'pay_months' ? [] : 0)));
   if (termsOf(fields) !== termsOf(current ? pick(current, new Map()) : {}) && !ctx.can('acc.setup')) throw fieldError('schedule', 'val.terms_need_setup');
-  if (current && fields.opening_due !== (current.opening_due || 0)) ctx.confirm();
+  if (fields.opening_due !== ((current && current.opening_due) || 0) || (current && (fields.opening_since || '') !== (current.opening_since || ''))) openingFigure(ctx, 'opening_due', !current);
   let row;
   if (!input.id) {
     row = db.insert('Suppliers', fields);

@@ -4,6 +4,7 @@
 // (it is marked deleted, hidden everywhere and kept in the activity log).
 
 import { AppError } from '../../shared/contract/errors.js';
+import { openingFigure } from './opening.js';
 import { saved } from '../../shared/contract/reply.js';
 import { stem } from './lists.js';
 
@@ -95,7 +96,7 @@ function saveAccount(ctx, input) {
   if (input.shareholder_id && (input.kind !== 'owner' || !db.get('Shareholders', input.shareholder_id))) throw fieldError('shareholder_id', input.kind !== 'owner' ? 'val.holder_owner_only' : 'val.not_found');
   if (input.kind === 'owner' && !input.shareholder_id) throw fieldError('shareholder_id', 'val.required');
   // Changing an opening figure asks for the password again.
-  if (current && (input.opening || 0) !== (current.opening || 0)) ctx.confirm();
+  if ((input.opening || 0) !== ((current && current.opening) || 0)) openingFigure(ctx, 'opening', !current);
   const row = upsert(db, 'Money_Accounts', input, { name: input.name, kind: input.kind, opening: input.opening || 0, status: input.status, shareholder_id: input.shareholder_id || '' });
   return saved(row.id, pick(row));
 }
@@ -120,7 +121,7 @@ function saveContact(ctx, input) {
   if (input.staff_id && input.shareholder_id) throw fieldError('shareholder_id', 'val.one_of');
   if (input.staff_id && !db.get('Staff', input.staff_id)) throw fieldError('staff_id', 'val.not_found');
   if (input.shareholder_id && !db.get('Shareholders', input.shareholder_id)) throw fieldError('shareholder_id', 'val.not_found');
-  if (current && (input.opening_due || 0) !== (current.opening_due || 0)) ctx.confirm();
+  if ((input.opening_due || 0) !== ((current && current.opening_due) || 0)) openingFigure(ctx, 'opening_due', !current);
   const row = upsert(db, 'Due_Contacts', input, {
     name: input.name, phone: input.phone || '', opening_due: input.opening_due || 0, status: input.status,
     staff_id: input.staff_id || '', shareholder_id: input.shareholder_id || '',
@@ -132,7 +133,8 @@ function saveShareholder(ctx, input) {
   const { db } = ctx;
   if (sameName(db.all('Shareholders'), input)) throw fieldError('name', 'val.taken');
   const current = input.id ? db.get('Shareholders', input.id) : null;
-  if (current && ((input.opening_owed || 0) !== (current.opening_owed || 0) || (input.opening_owes || 0) !== (current.opening_owes || 0))) ctx.confirm();
+  const was = current || {};
+  if ((input.opening_owed || 0) !== (was.opening_owed || 0) || (input.opening_owes || 0) !== (was.opening_owes || 0)) openingFigure(ctx, (input.opening_owed || 0) !== (was.opening_owed || 0) ? 'opening_owed' : 'opening_owes', !current);
   const row = upsert(db, 'Shareholders', input, {
     name: input.name, phone: input.phone || '', salary: input.salary || 0, salary_from: input.salary_from || '', status: input.status,
     opening_owed: input.opening_owed || 0, opening_owes: input.opening_owes || 0,
