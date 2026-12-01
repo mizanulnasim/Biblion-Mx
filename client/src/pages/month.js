@@ -216,8 +216,8 @@ export const shareholdersPage = {
           <section class="panel"><h2 class="section-title">${t('sh.shares')}</h2>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
-            <div class="form-actions">${can('closing.month') ? html`<button type="button" class="btn" data-act="shares">${t('sh.change_shares')}</button>` : ''}
-              <a class="btn" href="#/shareholders/changes">${t('shc.title')}</a></div></section>
+            <nav class="links"><a href="#/shareholders/changes">${t('shc.title')}</a></nav>
+            ${can('closing.month') ? html`<div class="form-actions"><button type="button" class="btn" data-act="shares">${t('sh.change_shares')}</button></div>` : ''}</section>
           <section class="panel"><h2 class="section-title">${t('sh.loans')}</h2><p class="help">${t('sh.loans_help')}</p>
             ${data.loans.length ? html`<ul class="punches">${data.loans.map((l) => html`<li class="punch"><span><strong>${l.number} · ${l.name}</strong>
               <span class="muted">${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')} · ${t('sh.rate_line', { rate: l.rate })} · ${t('sh.balance', { amount: money(l.balance) })}</span></span>

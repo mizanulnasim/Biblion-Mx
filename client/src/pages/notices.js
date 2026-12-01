@@ -38,9 +38,9 @@ export const noticesPage = {
       try {
         const { data, cachedAt } = await read('docs.mine');
         render(el, html`${staleNotice(cachedAt)}
-          ${can('announcements.manage') || can('responsibilities.manage') ? html`<div class="list-bar">
-            ${can('announcements.manage') ? html`<a class="btn" href="#/notices/manage?kind=announcement">${t('notices.manage_announcements')}</a>` : ''}
-            ${can('responsibilities.manage') ? html`<a class="btn" href="#/notices/manage?kind=procedures">${t('notices.manage_procedures')}</a>` : ''}</div>` : ''}
+          ${can('announcements.manage') || can('responsibilities.manage') ? html`<nav class="links">
+            ${can('announcements.manage') ? html`<a href="#/notices/manage?kind=announcement">${t('notices.manage_announcements')}</a>` : ''}
+            ${can('responsibilities.manage') ? html`<a href="#/notices/manage?kind=procedures">${t('notices.manage_procedures')}</a>` : ''}</nav>` : ''}
           <section class="panel"><h2 class="section-title">${t('notices.announcements')}</h2>
             ${data.announcements.length ? html`<ul class="waiting-list">${data.announcements.map(docItem)}</ul>` : emptyState(t('notices.none'))}</section>
           <section class="panel"><h2 class="section-title">${t('notices.procedures')}</h2>

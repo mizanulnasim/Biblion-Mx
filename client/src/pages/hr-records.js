@@ -85,7 +85,7 @@ export const hrRecordsPage = {
   perm: 'staff.edit',
   mount(el) {
     people = null;
-    render(el, html`<p class="list-bar"><a class="btn" href="#/assets">${t('lists.assets')}</a></p>
+    render(el, html`<nav class="links"><a href="#/assets">${t('lists.assets')}</a></nav>
       <section class="panel"><h2 class="section-title">${t('hrr.incidents')}</h2><div class="incidents"></div></section>
       <section class="panel"><h2 class="section-title">${t('hrr.trainings')}</h2><div class="trainings"></div></section>`);
     const incidents = mountList(el.querySelector('.incidents'), {

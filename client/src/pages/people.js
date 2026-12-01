@@ -36,7 +36,7 @@ function overviewView(d) {
         ${h.notice ? stat(t('ppl.serving_notice'), h.notice, '/leaving') : ''}</ul>
       ${h.by_department.length > 1 ? html`<p class="muted">${h.by_department.map((x) => `${x.name || t('ppl.no_department')} ${x.count}`).join(' · ')}</p>` : ''}</section>
     ${d.today ? panel('ppl.today', html`<p>${GROUPS.map(([label, states]) => [label, states.reduce((n, k) => n + (d.today[k] || 0), 0)]).filter(([, n]) => n).map(([label, n]) => `${t(label)} ${n}`).join(' · ') || t('ppl.nobody_today')}</p>
-      <a class="btn btn-small" href="#/team">${t('ppl.see_team')}</a>`) : ''}
+      <nav class="links"><a href="#/team">${t('ppl.see_team')}</a></nav>`) : ''}
     ${panel('ppl.alerts', alerts.length ? html`<ul class="moves">${alerts}</ul>` : emptyState(t('ppl.no_alerts')))}
     ${panel('ppl.leave', d.leave.length ? html`<ul class="moves">${d.leave.map((l) => html`<li><span><strong>${l.name}</strong>${l.now ? html` <span class="muted">${t('ppl.on_leave_now')}</span>` : ''}</span><span class="muted">${dateShort(l.from, true)}${l.to !== l.from ? ` – ${dateShort(l.to, true)}` : ''}</span></li>`)}</ul>`
     : emptyState(t('ppl.no_leave')))}

@@ -34,7 +34,6 @@
   "nav.activity": "Activity log",
   "nav.activity_hint": "Every change, who made it and when",
   "nav.saved": "Saved on this phone",
-  "nav.saved_hint": "Entries waiting to be sent",
   "nav.me": "My settings",
   "nav.me_hint": "Language, theme and password",
   "nav.not_found": "Not found",
@@ -176,5 +175,9 @@
   "signins.ended": "Signed out there.",
   "signins.theirs": "Where they're signed in",
   "nav.stock_moves": "Stock changes",
-  "nav.stock_moves_hint": "Every sale, delivery, count and change, searched"
+  "nav.stock_moves_hint": "Every sale, delivery, count and change, searched",
+  "nav.group.customers": "Customers & events",
+  "nav.group.papers": "Papers",
+  "nav.book_sales_hint": "The day's book sales, typed or from Loyverse",
+  "nav.delivery_hint": "Books that arrived from a publisher"
 }

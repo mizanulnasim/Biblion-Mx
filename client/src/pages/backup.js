@@ -56,7 +56,7 @@ function pageView(data, years) {
   return html`<p class="intro">${t('bkp.intro')}</p>
     <div class="form-actions"><button type="button" class="btn btn-primary" data-act="now">${t('bkp.now')}</button>
       ${data.owner ? html`<button type="button" class="btn" data-act="from-file">${t('bkp.from_file')}</button>
-      <button type="button" class="btn btn-danger" data-act="reset">${t('bkp.reset')}</button>` : ''}</div>
+      <button type="button" class="btn btn-danger-quiet" data-act="reset">${t('bkp.reset')}</button>` : ''}</div>
     <section class="panel"><h2 class="section-title">${t('bkp.runs')}</h2>
       ${data.runs.length ? html`<div class="list-body"><table class="table"><thead><tr>
         <th scope="col">${t('bkp.when')}</th><th scope="col">${t('bkp.kind')}</th><th scope="col" class="num">${t('bkp.rows')}</th>

@@ -46,6 +46,11 @@
 
   --radius: 10px;
   --radius-small: 6px;
+  /* Controls (buttons, fields): one height and corner everywhere; the
+     compact height is only for actions inside a list row or card. */
+  --control: 44px;
+  --control-compact: 36px;
+  --radius-control: 12px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

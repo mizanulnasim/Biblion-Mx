@@ -214,14 +214,15 @@ export const booksPage = {
   perm: 'books.view',
   mount(el, { query }) {
     let publishers = [];
-    render(el, html`<div class="list-bar book-links">
-        ${can('books.receive') ? html`<a class="btn" href="#/books/delivery">${t('books.new_delivery')}</a>` : ''}
-        ${can('books.sell') ? html`<a class="btn" href="#/books/sales">${t('books.type_sales')}</a>` : ''}
-        <a class="btn" href="#/books/deliveries">${t('nav.deliveries')}</a>
-        <a class="btn" href="#/books/reqs">${t('nav.requisitions')}</a>
-        ${can('books.orders') ? html`<a class="btn" href="#/books/orders">${t('nav.orders')}</a>` : ''}
-        ${can('books.adjust') ? html`<a class="btn" href="#/books/stocktake">${t('nav.stocktake')}</a>` : ''}
-      </div><div class="book-list"></div>`);
+    // Related pages, most used first; the day's jobs (sales, deliveries)
+    // are in the menu.
+    render(el, html`<nav class="links" aria-label="${t('nav.books')}">
+        ${can('books.orders') ? html`<a href="#/books/orders">${t('nav.orders')}</a>` : ''}
+        <a href="#/books/deliveries">${t('nav.deliveries')}</a>
+        <a href="#/books/reqs">${t('nav.requisitions')}</a>
+        <a href="#/books/moves">${t('nav.stock_moves')}</a>
+        ${can('books.adjust') ? html`<a href="#/books/stocktake">${t('nav.stocktake')}</a>` : ''}
+      </nav><div class="book-list"></div>`);
     const listEl = el.querySelector('.book-list');
     let list = null;
     (async () => {

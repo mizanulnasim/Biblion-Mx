@@ -1226,16 +1226,19 @@ Files shared or dropped into the app wait on the phone until the upload page pic
 ## 20. Screens and how they behave
 
 ### 20.1 Menu (by the working day)
-- **Top:** a "Go to…" box (type "leave" or "ছুটি" to jump to a page) · Home · Dashboard · Tasks · Documents · Reports.
-- **Today**, in the order of the day: Daily shift · Book sales · Money in & out · Vendor bills · Café closing count · Day closing · Today's team.
-- **Café:** Café stock (items, counts, expiry & waste) · Café orders · Events & bookings.
-- **Books:** Book stock (with Record a stock change) · Book deliveries · Requisitions · Customer orders (with Stock-take as a tab) · Customers & cards (managers and shareholders).
-- **Accounts:** Accounts overview · Pay staff · Publishers · Vendors · Shareholders · Month closing · Getting started (until done).
-- **People:** People overview · Staff · Roster · Attendance · Leave & holidays · Payroll · Performance · Recruitment · Announcements · Former employees · Assets & more.
-- **My work:** My schedule · attendance · leave · pay · profile. Staff see My work first.
+- **Top:** a "Go to…" box (type "leave" or "ছুটি" to jump to a page) · Home · Tasks · Notices · Today's team · Dashboard · Reports · Biblion Stars (owner's order, by how often each is opened).
+- **My work:** my attendance · rota · leave · pay · reviews · resigning. Staff see My work first.
+- **Today**, in the order the evening goes: Upload a document · Café count · Daily shift · Day closing (it checks the others).
+- **Books:** Type book sales · Record a delivery · Book catalogue · Customer order · Special orders · Requisitions · Stock changes · Stock-take.
+- **Café:** Café orders · Café items.
+- **Customers & events:** Customers & cards · Our events · Space bookings · Promotions.
+- **Money:** Money in & out · Expense claims · Pay staff and vendors · Vendors and publishers · Statements · Shareholders · Month closing.
+- **People:** People overview · Staff · Attendance · Rota · Leave · Payroll · Reviews · Recruitment · Leaving · Former employees · Staff changes · HR records.
+- **Papers:** Uploads · Documents.
+- "Saved on this phone" opens from the connection light on the top bar.
 - **Setup:** one item, opening a page of all settings grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, payroll, books, café, reading documents, letters, the activity log, backup).
 
-Each person sees only the sections and pages they may use. Actions live in the pages that use them: the Loyverse upload in Book sales, Daily shift and Café closing count; book approvals in Home → Waiting for you; staff documents on the staff profile and in Documents; reports on one Reports page. Page titles match the menu labels.
+Each person sees only the sections and pages they may use. A page's links to related pages are a row of links at its top, never buttons. Actions live in the pages that use them: the Loyverse upload in Book sales, Daily shift and Café closing count; book approvals in Home → Waiting for you; staff documents on the staff profile and in Documents; reports on one Reports page. Page titles match the menu labels.
 
 ### 20.2 Phone
 - **A bottom bar by role:** staff: Home, Tasks, Schedule, Count; managers and owners: Home, Dashboard, Tasks, and their first daily job.
@@ -1260,6 +1263,14 @@ Each person sees only the sections and pages they may use. Actions live in the p
 - **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, requisitions, stock changes, book stock; café orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
 - **Not paged:** short or fixed lists, fill-in screens and reports. Notifications keep "Load more".
 - **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box in the top bar that hides the rows without what is typed. On a phone it takes the page title's place.
+
+### 20.4b Buttons and actions (owner's rule)
+- **Three weights:** one filled green button per screen for its main action; others outlined; quiet text for the rest. Red text for removing or cancelling; a filled red button only inside a confirmation.
+- **Two heights:** regular (the same height and corners as fields); compact only inside a list row or card.
+- **In a row or card:** its main action first and filled, the others as quiet text in the order they are used, the negative one ("Can't do it", "Cancel") last. A task with its own screen shows that screen as its main action, with no separate Done (it is done by saving there).
+- **Where:** page actions beside the list's search; a page's form buttons left-aligned under its fields, main action first; a dialog's buttons at the right; on a phone the main action spans the width.
+- **Links are links:** going to another page is a link (a row of links at the top of a page), never a button.
+- **Titles:** page and section titles in Biblion's square capitals.
 
 ### 20.5 Tables
 - Dates, times, amounts, states and buttons stay on one line. A run of 25 or more characters without a space may break anywhere; other words never split.

@@ -249,7 +249,7 @@ export const recruitmentPage = {
   title: 'nav.recruitment',
   perm: 'recruitment.manage',
   mount(el) {
-    render(el, html`<div class="onboarding-slot"></div><section class="panel"><h2 class="section-title">${t('jobs.applicants')}</h2><div class="applicants"></div></section>`);
+    render(el, html`<nav class="links"><a href="#/recruitment/vacancies">${t('lists.vacancies')}</a></nav><div class="onboarding-slot"></div><section class="panel"><h2 class="section-title">${t('jobs.applicants')}</h2><div class="applicants"></div></section>`);
     const slot = el.querySelector('.onboarding-slot');
     let data = { vacancies: [], can_approve: false };
     async function loadOnboarding() {
@@ -274,8 +274,7 @@ export const recruitmentPage = {
         { value: 'open', label: t('jobs.open') }, { value: 'hired', label: t('jobs.stage.hired') },
         { value: 'rejected', label: t('jobs.stage.rejected') }, { value: 'withdrawn', label: t('jobs.stage.withdrawn') }] }],
       initial: { stage: 'open' },
-      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('jobs.add')}</button>
-        <a class="btn" href="#/recruitment/vacancies">${t('lists.vacancies')}</a>`,
+      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('jobs.add')}</button>`,
       onData: (d) => {
         data = d;
       },

@@ -167,7 +167,7 @@ export const dailyPage = {
     render(el, html`
       <div class="list-bar">
         <label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" data-role="date" max="${today()}"></label>
-        <a class="btn" href="#/closing?date=${date}">${t('shift.go_closing')}</a>
+        <nav class="links"><a href="#/closing?date=${date}">${t('shift.go_closing')}</a></nav>
       </div>
       <div class="shift-body" aria-busy="true"></div>`);
     const body = el.querySelector('.shift-body');

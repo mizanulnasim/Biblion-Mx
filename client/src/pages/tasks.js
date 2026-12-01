@@ -53,6 +53,9 @@ const PRIORITY = { low: ['tasks.priority.low', 'muted'], normal: null, high: ['t
 // check it.
 export function taskItem(task, { mine = false, manage = false, who = false, check = false } = {}) {
   const link = task.link ? TASK_LINKS[task.link] : null;
+  // Done by saving on its own screen: that screen is the task's one main
+  // button (no separate Done, unless a manager allowed it without).
+  const screen = Boolean(link && task.status === 'open' && can(link.perm) && mine && !task.override_reason);
   const status = STATUS[task.status];
   const open = task.status === 'open';
   return html`<li class="check-item task ${task.overdue ? 'is-overdue' : ''}">
@@ -73,17 +76,15 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
     ${task.comments.length ? html`<details class="comments"><summary>${t('tasks.comments', { count: task.comments.length })}</summary>
       <ul>${task.comments.map((c) => html`<li><strong>${c.name}</strong> <span class="muted">${dateShortTime(c.at)}</span><br>${c.text}</li>`)}</ul></details>` : ''}
     <span class="check-actions">
-      ${link && task.status === 'open' && can(link.perm) && mine ? html`<a class="btn btn-small" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
+      ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
+      ${screen ? html`<a class="btn btn-small btn-primary" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
+      ${mine && task.status === 'open' && !screen ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
       ${mine && open && !task.started_at ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
-      ${mine && task.status === 'open' ? html`
-        <button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>
-        <button type="button" class="btn btn-small" data-act="not-done" data-id="${task.id}">${t('tasks.not_done')}</button>` : ''}
       ${mine || can('tasks.view_all') ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
       ${manage && open && link && !task.override_reason ? html`<button type="button" class="btn btn-small" data-act="allow" data-id="${task.id}">${t('tasks.allow')}</button>` : ''}
-      ${manage && open ? html`
-        <button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>
-        <button type="button" class="btn btn-small" data-act="cancel" data-id="${task.id}">${t('tasks.cancel')}</button>` : ''}
-      ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
+      ${manage && open ? html`<button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>` : ''}
+      ${mine && task.status === 'open' ? html`<button type="button" class="btn btn-small" data-act="not-done" data-id="${task.id}">${t('tasks.not_done')}</button>` : ''}
+      ${manage && open ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel" data-id="${task.id}">${t('tasks.cancel')}</button>` : ''}
     </span>
   </li>`;
 }
@@ -435,7 +436,7 @@ export const tasksPage = {
           ${all ? html`<div class="list-bar">
               <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
               ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}
-              ${can('tasks.manage') ? html`<a class="btn" href="#/tasks/repeating">${t('nav.tasks_repeating')}</a>` : ''}
+              ${can('tasks.manage') ? html`<nav class="links"><a href="#/tasks/repeating">${t('nav.tasks_repeating')}</a></nav>` : ''}
             </div>
             ${section(t('tasks.everyone', { date: shortDate(date) }), all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
