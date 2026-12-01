@@ -55,5 +55,20 @@
   "set.members.discount_drinks": "Member discount on drinks (%)",
   "set.members.valid_years": "A membership card lasts (years)",
   "set.members.valid_years_help": "Cards already given keep their dates.",
-  "set.loyalty.drinks_per_free": "A free drink after this many on a loyalty card"
+  "set.loyalty.drinks_per_free": "A free drink after this many on a loyalty card",
+  "set.area.events": "Event pages and payments",
+  "set.area.events_intro": "The public events pages, and how customers pay. Only the ways filled in are offered.",
+  "set.events.public": "Public events pages on",
+  "set.events.public_help": "A list of upcoming events and a page for each, open to anyone with the link.",
+  "set.events.max_seats": "Places one person may take",
+  "set.events.bkash_number": "bKash number",
+  "set.events.bkash_kind": "bKash account kind",
+  "set.events.bkash_personal": "Personal (Send money)",
+  "set.events.bkash_merchant": "Merchant (Payment)",
+  "set.events.bkash_agent": "Agent (Cash in)",
+  "set.events.bank_name": "Bank",
+  "set.events.bank_account_name": "Account name",
+  "set.events.bank_account_no": "Account number",
+  "set.events.bank_branch": "Branch",
+  "set.events.bank_routing": "Routing number"
 }

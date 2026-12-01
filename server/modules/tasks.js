@@ -412,14 +412,14 @@ function workingDayFor(db, staff, date, p = planner(db)) {
 // A person's task given for a day they don't work (off, leave, a closed
 // holiday) moves to the nearest earlier working day; with none it stays,
 // flagged.
-function create(ctx, input) {
+export function createTask(ctx, input) {
   const { db } = ctx;
   const who = assignee(ctx, input);
   // A copy each: one task for every person it is for.
   if (input.each && !who.staff_id) {
     const people = db.all('Staff').filter((s) => s.status === 'active' && isFor(db, who, personOfStaff(db, s)));
     if (!people.length) throw fieldError('staff_id', 'val.nobody');
-    const ids = people.map((s) => create(ctx, { ...input, ...whoFields(who, s.id), each: false }).record_id);
+    const ids = people.map((s) => createTask(ctx, { ...input, ...whoFields(who, s.id), each: false }).record_id);
     return saved(ids[0], { count: ids.length });
   }
   checkLink(input.link);
@@ -709,7 +709,7 @@ export function tasksToCheck(ctx) {
 export const TASK_HANDLERS = {
   'tasks.mine': mine,
   'tasks.list': list,
-  'tasks.create': create,
+  'tasks.create': createTask,
   'tasks.complete': complete,
   'tasks.attach': attach,
   'tasks.photo.remove': removePhoto,

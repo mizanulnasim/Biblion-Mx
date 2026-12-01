@@ -54,5 +54,8 @@
   "val.mobile_taken": "This mobile is already {name}'s.",
   "val.number_taken": "This card number is already {name}'s.",
   "val.has_card": "This customer already has a card: renew it instead.",
-  "val.free_same_day": "This customer already had a free drink today. Record another?"
+  "val.free_same_day": "This customer already had a free drink today. Record another?",
+  "val.event_closed": "This event isn't taking registrations.",
+  "val.seats_left": "Only {left} places are left.",
+  "val.already_registered": "This mobile is already registered for this event."
 }

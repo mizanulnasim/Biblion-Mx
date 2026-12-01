@@ -70,5 +70,6 @@
   "ntf.delivery_waiting": "{name}'s book delivery of {date} waits for approval.",
   "ntf.stock_waiting": "{name}'s book stock change of {date} waits for approval.",
   "ntf.sales_waiting": "{name}'s typed book sales of {date} wait for approval.",
-  "ntf.delivery_payment": "{name} paid {amount} on a delivery of {date}: record it."
+  "ntf.delivery_payment": "{name} paid {amount} on a delivery of {date}: record it.",
+  "ntf.registration_verify": "{name} paid {amount} by {method} for an event: check and verify."
 }

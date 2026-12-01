@@ -55,5 +55,20 @@
   "set.members.discount_drinks": "পানীয়তে সদস্য ছাড় (%)",
   "set.members.valid_years": "সদস্য কার্ডের মেয়াদ (বছর)",
   "set.members.valid_years_help": "আগে দেওয়া কার্ডের তারিখ বদলায় না।",
-  "set.loyalty.drinks_per_free": "লয়্যালটি কার্ডে এতগুলো পানীয়ের পর একটি ফ্রি"
+  "set.loyalty.drinks_per_free": "লয়্যালটি কার্ডে এতগুলো পানীয়ের পর একটি ফ্রি",
+  "set.area.events": "অনুষ্ঠানের পেজ ও পেমেন্ট",
+  "set.area.events_intro": "পাবলিক অনুষ্ঠানের পেজ, আর গ্রাহক কীভাবে টাকা দেবেন। যা পূরণ করা থাকবে, শুধু সেটাই দেখানো হবে।",
+  "set.events.public": "পাবলিক অনুষ্ঠানের পেজ চালু",
+  "set.events.public_help": "আসন্ন অনুষ্ঠানের তালিকা ও প্রতিটির পেজ, লিংক থাকলে যে কেউ দেখতে পারবেন।",
+  "set.events.max_seats": "একজন সর্বোচ্চ কয়টি আসন নিতে পারবেন",
+  "set.events.bkash_number": "বিকাশ নম্বর",
+  "set.events.bkash_kind": "বিকাশ অ্যাকাউন্টের ধরন",
+  "set.events.bkash_personal": "পার্সোনাল (সেন্ড মানি)",
+  "set.events.bkash_merchant": "মার্চেন্ট (পেমেন্ট)",
+  "set.events.bkash_agent": "এজেন্ট (ক্যাশ ইন)",
+  "set.events.bank_name": "ব্যাংক",
+  "set.events.bank_account_name": "অ্যাকাউন্টের নাম",
+  "set.events.bank_account_no": "অ্যাকাউন্ট নম্বর",
+  "set.events.bank_branch": "শাখা",
+  "set.events.bank_routing": "রাউটিং নম্বর"
 }

@@ -1,0 +1,72 @@
+// The shop's own events: types with preparation tasks, repeats,
+// registrations (public and at the shop) and their money, participants.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setSettings, shop } from './shop.mjs';
+
+const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const code = (r) => (r.error || r.data.error);
+
+function screening(s, more = {}) {
+  const type = s.call(s.manager, 'event_types.save', {
+    name: 'Movie screening', price: 200, capacity: 30, status: 'active',
+    tasks: [{ title: 'Test projector and sound', days_before: 1, role: 'staff' }, { title: 'Set up seating', days_before: 0, role: 'staff' }],
+  }).data.record_id;
+  return s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pather Panchali', date: shift(today, 7), start: '18:00', end: '20:30', capacity: 3, price: 200, publish: true, ...more }).data;
+}
+
+test('a new event starts with its type\'s preparation tasks; a repeat makes each occasion with fresh tasks', () => {
+  const s = shop();
+  const one = screening(s);
+  const got = s.call(s.manager, 'shop_events.get', { id: one.record_id }).data;
+  assert.deepEqual(got.tasks.map((x) => [x.title, x.due_date]), [['Test projector and sound', shift(today, 6)], ['Set up seating', shift(today, 7)]]);
+  const type = got.type_id;
+  const weekly = s.call(s.manager, 'shop_events.save', {
+    type_id: type, title: 'Sunday film', date: shift(today, 3), start: '17:00', end: '19:00', repeat_every: 'week', repeat_count: 3,
+    tasks: [{ title: 'Pick the film', days_before: 2, role: 'manager' }],
+  }).data;
+  assert.equal(weekly.data.ids.length, 3);
+  const third = s.call(s.manager, 'shop_events.get', { id: weekly.data.ids[2] }).data;
+  assert.deepEqual([third.date, third.tasks[0].title, third.tasks[0].due_date], [shift(today, 17), 'Pick the film', shift(today, 15)]);
+  // Each occasion can have its own details.
+  assert.equal(s.call(s.manager, 'shop_events.save', { id: third.id, version: third.version, type_id: type, title: 'Meghe Dhaka Tara', date: third.date, start: '17:00', end: '19:00' }).data.status, 'saved');
+});
+
+test('public registration: only when on; bKash waits to be verified, which records the money; places run out; one per mobile', () => {
+  const s = shop();
+  const ev = screening(s).record_id;
+  const reg = (fields) => s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', method: 'bkash', txn_id: '8N7A6B5C4D', ...fields }).data;
+  assert.equal(s.call(null, 'public.events', {}).data.open, false);
+  assert.equal(code(reg({})).fields.event_id.code, 'val.event_closed');
+  setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
+  const list = s.call(null, 'public.events', {}).data;
+  assert.deepEqual([list.open, list.items[0].title, list.items[0].left], [true, 'Pather Panchali', 3]);
+  assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash.number, '01700000000');
+  const r = reg({ seats: 2 });
+  assert.deepEqual([r.data.status, r.data.amount], ['pending', 400]);
+  assert.equal(code(reg({})).fields.phone.code, 'val.already_registered');
+  assert.equal(code(reg({ phone: '01811000000', seats: 2 })).fields.seats.code, 'val.seats_left');
+  assert.equal(code(reg({ phone: '01811000000', website: 'spam' })).code, 'BAD_REQUEST');
+  // A manager verifies against the bKash statement: the money comes in.
+  const paid = s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash }).data;
+  assert.equal(s.call(s.owner, 'money.get', { id: paid.data.entry_id }).data.entry.amount, 400);
+  const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
+  assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
+});
+
+test('at the shop: registered and paid at the counter; participants show members and loyalty customers', () => {
+  const s = shop();
+  const ev = screening(s).record_id;
+  const c = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
+  s.call(s.manager, 'members.add', { customer_id: c, number: 3 });
+  const r = s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811-000001', method: 'shop', account_id: s.ids.cash }).data;
+  assert.equal(r.status, 'saved');
+  s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Bina', phone: '01811000002', method: 'shop' });
+  const people = s.call(s.manager, 'participants.list', { group: 'members' }).data.items;
+  assert.deepEqual(people.map((p) => [p.name, p.member, p.events]), [['Arif', true, 1]]);
+  const regs = s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations;
+  assert.deepEqual(regs.map((x) => x.status), ['paid', 'pay_at_shop']);
+  assert.equal(s.call(s.staff, 'registrations.add', { event_id: ev, name: 'X', phone: '01811000009', method: 'shop' }).error.code, 'FORBIDDEN');
+});

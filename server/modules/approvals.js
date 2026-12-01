@@ -15,6 +15,7 @@ import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
 import { deliveriesWaiting, deliveryPaymentsToRecord, movesWaiting } from './books.js';
+import { registrationsToVerify } from './shop-events.js';
 
 // The request context a job uses to see what a user would see.
 export function ctxFor(db, user) {
@@ -46,6 +47,9 @@ const SOURCES = [
   (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),
   (ctx, name) => deliveryPaymentsToRecord(ctx).map((d) => ({
     key: `Deliveries:${d.id}:pay`, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
+  })),
+  (ctx) => registrationsToVerify(ctx).map((r) => ({
+    key: `Event_Registrations:${r.id}`, area: 'accounts', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}`,
   })),
   // Stock changes one by one; a day's typed sales as one.
   (ctx, name) => {

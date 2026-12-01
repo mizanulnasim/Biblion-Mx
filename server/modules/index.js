@@ -10,6 +10,7 @@ import { BOOK_HANDLERS } from './books.js';
 import { CUSTOMER_HANDLERS } from './customers.js';
 import { BOOKING_HANDLERS } from './bookings.js';
 import { STARS_HANDLERS } from './stars.js';
+import { SHOP_EVENT_HANDLERS } from './shop-events.js';
 import { WEB_LOOKUP_HANDLERS } from './web-lookup.js';
 import { CAFE_HANDLERS } from './cafe.js';
 import { CAFE_ORDER_HANDLERS } from './cafe-orders.js';
@@ -79,6 +80,7 @@ export const HANDLERS = Object.freeze({
   ...CUSTOMER_HANDLERS,
   ...BOOKING_HANDLERS,
   ...STARS_HANDLERS,
+  ...SHOP_EVENT_HANDLERS,
   ...WEB_LOOKUP_HANDLERS,
   ...REQUISITION_HANDLERS,
   ...SPECIAL_ORDER_HANDLERS,

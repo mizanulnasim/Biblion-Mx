@@ -614,6 +614,67 @@ export const ACTIONS = Object.freeze({
     schema: { month: { type: 'month', required: true }, decision: { type: 'enum', required: true, values: ['recognition', 'bonus', 'gift'] }, amount: { type: 'money' }, note: { type: 'text', max: 300 } },
   },
 
+  // The shop's own events: types with their preparation tasks, events (with
+  // repeats), registrations and their money, the participants list.
+  'event_types.list': { perm: 'events.manage' },
+  'event_types.save': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, name: NAME, name_bn: { type: 'text', max: 80 }, description: { type: 'text', max: 2000 },
+      price: { type: 'money', zero: true }, capacity: { type: 'int', min: 0, max: 10000 }, status: STATUS,
+      tasks: { type: 'list', max: 30, of: { title: { type: 'text', required: true, max: 120 }, days_before: { type: 'int', min: 0, max: 60 }, role: { type: 'enum', values: ['manager', 'staff'] }, details: { type: 'text', max: 500 } } },
+    },
+  },
+  'shop_events.list': { schema: { ...PAGED, when: { type: 'enum', values: ['upcoming', 'earlier'] } } },
+  'shop_events.get': { schema: { id: { type: 'id', required: true } } },
+  'shop_events.save': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, type_id: { type: 'id', required: true }, title: { type: 'text', required: true, max: 120 },
+      description: { type: 'text', max: 4000 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
+      venue: { type: 'text', max: 120 }, capacity: { type: 'int', min: 0, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
+      // This event's preparation tasks (its type's, as changed); a staff member or a role each.
+      tasks: { type: 'list', max: 30, of: { title: { type: 'text', required: true, max: 120 }, days_before: { type: 'int', min: 0, max: 60 }, role: { type: 'enum', values: ['manager', 'staff'] }, staff_id: { type: 'id' }, details: { type: 'text', max: 500 } } },
+      // The same event each week or month, `count` times in all.
+      no_tasks: { type: 'bool' },
+      repeat_every: { type: 'enum', values: ['week', 'month'] },
+      repeat_count: { type: 'int', min: 2, max: 26 },
+    },
+  },
+  'shop_events.status': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: { id: { type: 'id', required: true }, status: { type: 'enum', required: true, values: ['draft', 'published', 'done', 'cancelled'] }, reason: { type: 'text', max: 300 } },
+  },
+  'shop_events.photo': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD } },
+  'registrations.add': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: {
+      event_id: { type: 'id', required: true }, name: NAME, phone: { type: 'text', required: true, max: 20 }, email: { type: 'email' }, seats: { type: 'int', min: 1, max: 50 },
+      method: { type: 'enum', values: ['bkash', 'bank', 'shop'] }, txn_id: { type: 'text', max: 40 }, payer: { type: 'text', max: 20 }, note: { type: 'text', max: 300 },
+      // Paid at the counter now: into this account.
+      account_id: { type: 'id' },
+    },
+  },
+  'registrations.paid': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
+  'registrations.cancel': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 }, refund: { type: 'money', zero: true }, account_id: { type: 'id' } },
+  },
+  'participants.list': { perm: 'customers.view', schema: { ...PAGED, group: { type: 'enum', values: ['members', 'loyalty', 'all'] } } },
+  // The public events pages (no sign-in, when Setup turns them on).
+  'public.events': { public: true },
+  'public.event': { public: true, schema: { id: { type: 'id', required: true } } },
+  'public.photo': { public: true, schema: { id: { type: 'id', required: true } } },
+  'public.register': {
+    public: true, write: true, replay: false, area: 'core',
+    schema: {
+      event_id: { type: 'id', required: true }, name: NAME, phone: { type: 'text', required: true, max: 20 }, email: { type: 'email' }, seats: { type: 'int', min: 1, max: 50 },
+      method: { type: 'enum', values: ['bkash', 'bank', 'shop'] }, txn_id: { type: 'text', max: 40 }, payer: { type: 'text', max: 20 }, note: { type: 'text', max: 300 },
+      // Left empty by people; a robot fills it.
+      website: { type: 'text', max: 200 },
+    },
+  },
+
   // Customers and their cards (managers and shareholders only).
   'customers.list': { perm: 'customers.view', schema: { ...PAGED, tab: { type: 'enum', values: ['members', 'loyalty', 'all'] }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } } },
   'customers.get': { perm: 'customers.view', schema: { id: { type: 'id', required: true } } },

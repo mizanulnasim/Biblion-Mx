@@ -246,6 +246,35 @@ export const TABLES = Object.freeze({
     prefix: 'CEX',
     columns: ['date', 'file_ids:j', 'by'],
   },
+  // A kind of the shop's own event (Movie screening) and the preparation
+  // tasks its events need: [{title, days_before, role, details}].
+  Event_Types: {
+    group: 'customers',
+    prefix: 'ETY',
+    columns: ['name', 'name_bn', 'description', 'price:n', 'capacity:n', 'tasks:j', 'status'],
+  },
+  // One of the shop's own events. status: draft, published, done,
+  // cancelled; listed: on the public events list; series_id: the events
+  // made together as a repeat; task_ids: its preparation tasks.
+  Shop_Events: {
+    group: 'customers',
+    prefix: 'SEV',
+    columns: [
+      'number', 'type_id', 'title', 'description', 'date', 'start', 'end', 'venue', 'capacity:n', 'price:n', 'status', 'listed:b', 'photo_id',
+      'task_ids:j', 'series_id', 'cancel_reason', 'entered_by',
+    ],
+  },
+  // A customer's place at one of the shop's events. method: bkash, bank,
+  // shop or free; status: pending (an online payment to verify),
+  // pay_at_shop, paid, free, cancelled. source: public or shop.
+  Event_Registrations: {
+    group: 'customers',
+    prefix: 'ERG',
+    columns: [
+      'number', 'event_id', 'customer_id', 'name', 'phone', 'email', 'seats:n', 'method', 'txn_id', 'payer', 'amount:n', 'status', 'entry_id',
+      'verified_by', 'verified_at', 'source', 'note', 'cancel_reason',
+    ],
+  },
   // An event booking. status: booked, confirmed (deposit in), done (the rest
   // in), cancelled (any refund out). The money entries are named.
   Bookings: {
