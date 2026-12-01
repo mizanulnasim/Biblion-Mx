@@ -753,6 +753,9 @@ export const ACTIONS = Object.freeze({
       daily: { type: 'bool' },
       notes: { type: 'text', max: 500 },
       sort: { type: 'int', min: 0, max: 9999 },
+      // Bought whole and used in pieces: what it is bought as, and the pieces in each.
+      buy_unit: { type: 'text', max: 20 },
+      pieces_per: { type: 'int', min: 0, max: 200 },
       status: STATUS,
     },
   },

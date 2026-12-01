@@ -157,7 +157,7 @@ function boot(ctx) {
     })),
     categories: active(db.all('Expense_Categories')).map((c) => ({ id: c.id, name: c.name, area: c.area, needs_shareholder: c.needs_shareholder })),
     // Café items, for a vendor purchase's lines.
-    cafe_items: active(db.all('Cafe_Items')).map((i) => ({ id: i.id, name: i.name, name_bn: i.name_bn, aliases: i.aliases, unit: i.unit })),
+    cafe_items: active(db.all('Cafe_Items')).map((i) => ({ id: i.id, name: i.name, name_bn: i.name_bn, aliases: i.aliases, unit: i.pieces_per > 1 ? i.buy_unit : i.unit })),
     // Open loans, for loan entries to name theirs (interest is worked out on it).
     loans: db.all('Loans').filter((l) => l.status === 'open').map((l) => ({ id: l.id, number: l.number, shareholder_id: l.shareholder_id, direction: l.direction, rate: l.rate })),
     contacts: active(db.all('Due_Contacts')).map((c) => ({ id: c.id, name: c.name, phone: c.phone, due: sums.dues[c.id], from_pay: Boolean(c.staff_id || c.shareholder_id) })),
@@ -411,7 +411,9 @@ function notEntered(db, entry) {
 function itemLine(db, l) {
   const item = l.item_id ? db.get('Cafe_Items', l.item_id) : matchItem(db.all('Cafe_Items').filter((i) => i.status === 'active'), l.name);
   if (item && l.alias) learnItemName(db, item, l.alias);
-  return { item_id: item ? item.id : '', name: item ? item.name : l.name, qty: l.qty, unit: l.unit || (item ? item.unit : ''), rate: l.rate, expiry: l.expiry || '' };
+  // An item bought whole (a cake) is bought in its whole unit unless said.
+  const unit = l.unit || (item ? item.buy_unit || item.unit : '');
+  return { item_id: item ? item.id : '', name: item ? item.name : l.name, qty: l.qty, unit, rate: l.rate, expiry: l.expiry || '' };
 }
 
 export function record(ctx, entry, input, { checkDuplicates = true } = {}) {

@@ -22,7 +22,7 @@ function pick(item) {
     vendor_id: item.vendor_id, shelf_life_days: item.shelf_life_days || 0, cover_days: item.cover_days || 14, lead_days: item.lead_days || 0,
     min_order: item.min_order || 0, order_multiple: item.order_multiple || 1, unit_cost: item.unit_cost || 0, status: item.status,
     category: item.category || '', par_level: item.par_level || 0, sell_price: item.sell_price || 0, loyverse_name: item.loyverse_name || '',
-    daily: !item.not_daily, notes: item.notes || '', sort: item.sort || 0,
+    daily: !item.not_daily, notes: item.notes || '', sort: item.sort || 0, buy_unit: item.buy_unit || '', pieces_per: item.pieces_per || 0,
   };
 }
 
@@ -47,7 +47,9 @@ function saveItem(ctx, input) {
     lead_days: input.lead_days || 0, min_order: input.min_order || 0, order_multiple: input.order_multiple || 1, status: input.status,
     category: input.category || '', par_level: input.par_level || 0, sell_price: input.sell_price || 0, loyverse_name: input.loyverse_name || '',
     not_daily: input.daily === false, notes: input.notes || '', sort: input.sort || 0,
+    buy_unit: input.pieces_per > 1 ? input.buy_unit || '' : '', pieces_per: input.pieces_per > 1 ? input.pieces_per : 0,
   };
+  if (fields.pieces_per && !fields.buy_unit) throw fieldError({ buy_unit: { code: 'val.required', params: {} } });
   let row;
   if (!input.id) {
     row = db.insert('Cafe_Items', { ...fields, unit_cost: 0 });
@@ -139,8 +141,11 @@ export function addBatches(db, lines, date, entryId, orderId = '') {
   for (const l of lines.filter((x) => x.item_id)) {
     const item = db.get('Cafe_Items', l.item_id);
     const expiry = l.expiry || (item.shelf_life_days ? new Date(Date.parse(`${date}T00:00:00Z`) + item.shelf_life_days * 86400000).toISOString().slice(0, 10) : '');
-    db.insert('Cafe_Batches', { item_id: item.id, received_date: date, expiry_date: expiry, qty: l.qty, unit_cost: l.rate, order_id: orderId, entry_id: entryId });
-    if (l.rate) db.update('Cafe_Items', item, { unit_cost: l.rate });
+    // Bought whole (a cake at Tk 1,200): in stock as its pieces, each costing its share.
+    const per = item.pieces_per > 1 && l.unit !== item.unit ? item.pieces_per : 1;
+    const cost = Math.round((l.rate / per) * 100) / 100;
+    db.insert('Cafe_Batches', { item_id: item.id, received_date: date, expiry_date: expiry, qty: l.qty * per, unit_cost: cost, order_id: orderId, entry_id: entryId });
+    if (l.rate) db.update('Cafe_Items', item, { unit_cost: cost });
     recount(db, item.id);
   }
 }

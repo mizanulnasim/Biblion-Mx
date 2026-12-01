@@ -159,5 +159,11 @@
   "cafe.fc.order_by": "অর্ডার করুন {date}-এর মধ্যে",
   "cafe.fc.label": "পূর্বাভাস: {rate}",
   "cafe.why.use_week": "সপ্তাহে প্রায় {weekly} {unit}",
-  "cafe.why.use_every": "প্রায় প্রতি {days} দিনে ১ {unit}"
+  "cafe.why.use_every": "প্রায় প্রতি {days} দিনে ১ {unit}",
+  "cafe.pieces_per": "প্রতিটিতে কয় টুকরা (পুরোটা কিনলে)",
+  "cafe.pieces_per_help": "পুরো কেক কিনে টুকরা বিক্রি করলে: কয় টুকরা হয়। তখন ওপরের একক হবে টুকরা।",
+  "cafe.buy_unit": "যে এককে কেনা",
+  "cafe.buy_unit_help": "বিলের লাইনে যা গোনা হয়: কেক, বাক্স, পাউরুটি।",
+  "cafe.bought_as": "{count} {unit}-এর {buy_unit}",
+  "cafe.why.pieces": "{pieces} {unit} লাগবে: {wholes} {buy_unit}"
 }

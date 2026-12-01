@@ -159,5 +159,11 @@
   "cafe.fc.order_by": "order by {date}",
   "cafe.fc.label": "Forecast: {rate}",
   "cafe.why.use_week": "about {weekly} {unit} a week",
-  "cafe.why.use_every": "about 1 {unit} every {days} days"
+  "cafe.why.use_every": "about 1 {unit} every {days} days",
+  "cafe.pieces_per": "Pieces in each (if bought whole)",
+  "cafe.pieces_per_help": "For a cake bought whole and sold by the slice: how many slices it gives. The unit above is then the piece.",
+  "cafe.buy_unit": "Bought as",
+  "cafe.buy_unit_help": "What a bill line counts: cake, box, loaf.",
+  "cafe.bought_as": "{buy_unit} of {count} {unit}",
+  "cafe.why.pieces": "{pieces} {unit} needed: {wholes} {buy_unit}"
 }

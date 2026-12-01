@@ -31,8 +31,17 @@ import { matchItem } from '../../shared/cafe/match.js';
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const round = (n) => Math.round(n * 100) / 100;
 
-// {qty, why} for an item bought for `cover` (a choice) with `stock` on hand.
+// {qty, why} for an item bought for `cover` (a choice) with `stock` on hand;
+// an item bought whole (a cake) is suggested in wholes, enough for the
+// pieces needed.
 function suggestion(db, item, cover, stock) {
+  const s = pieceSuggestion(db, item, cover, stock);
+  if (!(item.pieces_per > 1) || !s.qty) return s;
+  const wholes = Math.ceil(s.qty / item.pieces_per - 1e-9);
+  return { qty: wholes, why: [...s.why, { t: 'cafe.why.pieces', p: { pieces: s.qty, unit: item.unit, wholes, buy_unit: item.buy_unit } }] };
+}
+
+function pieceSuggestion(db, item, cover, stock) {
   const today = dhakaDate(db.now);
   const f = forecastOf(db, item, today);
   const choice = item.kind === 'supply' && cover === 'item' && !item.cover_days ? String(setting(db, 'cafe.supply_cover_days')) : cover;
@@ -54,7 +63,9 @@ function keepDeliveryShare(db, vendorId, lines) {
   if (!charges.length) return;
   const charge = charges.reduce((s, x) => s + x, 0) / charges.length;
   const share = setting(db, 'cafe.max_delivery_share') / 100;
-  const value = lines.reduce((s, l) => s + (l.qty || 0) * (db.get('Cafe_Items', l.item_id).unit_cost || 0), 0);
+  // An order line is in wholes for an item bought whole; its cost is per piece.
+  const each = (item) => (item.unit_cost || 0) * (item.pieces_per > 1 ? item.pieces_per : 1);
+  const value = lines.reduce((s, l) => s + (l.qty || 0) * each(db.get('Cafe_Items', l.item_id)), 0);
   if (!value || charge / value <= share) return;
   const factor = Math.min(3, charge / (share * value));
   const today = dhakaDate(db.now);
@@ -62,7 +73,7 @@ function keepDeliveryShare(db, vendorId, lines) {
     const item = db.get('Cafe_Items', l.item_id);
     const f = forecastOf(db, item, today);
     if (!f) continue;
-    const room = item.shelf_life_days ? f.daily * item.shelf_life_days - l.on_hand : Infinity;
+    const room = item.shelf_life_days ? (f.daily * item.shelf_life_days - l.on_hand) / (item.pieces_per > 1 ? item.pieces_per : 1) : Infinity;
     const qty = Math.min(round(Math.ceil(l.qty * factor)), Math.max(l.qty, Math.floor(room)));
     if (qty > l.qty) {
       Object.assign(l, { qty, suggested: qty });
@@ -83,7 +94,7 @@ function create(ctx, { vendor_id: vendorId, cover }) {
     .map((item) => {
       const stock = onHand(db, item.id);
       const { qty: suggested, why } = suggestion(db, item, cover, stock);
-      return { item_id: item.id, name: item.name, unit: item.unit, kind: item.kind, on_hand: stock, suggested, qty: suggested || 0, reason: '', bought: 0, why };
+      return { item_id: item.id, name: item.name, unit: item.pieces_per > 1 ? item.buy_unit : item.unit, kind: item.kind, on_hand: stock, suggested, qty: suggested || 0, reason: '', bought: 0, why };
     });
   if (vendorId) keepDeliveryShare(db, vendorId, lines);
   const row = db.insert('Cafe_Orders', {
@@ -206,7 +217,7 @@ function receive(ctx, input) {
   // The purchase keeps its lines, for the vendor purchases report.
   const items = input.lines.map((l) => {
     const item = db.get('Cafe_Items', l.item_id);
-    return { item_id: item.id, name: item.name, qty: l.qty, unit: item.unit, rate: l.cost, expiry: l.expiry || '' };
+    return { item_id: item.id, name: item.name, qty: l.qty, unit: item.pieces_per > 1 ? item.buy_unit : item.unit, rate: l.cost, expiry: l.expiry || '' };
   });
   const reply = record(ctx, {
     kind: input.paid === 'now' ? 'vendor_purchase_paid' : 'vendor_purchase_credit', date: input.date, amount,

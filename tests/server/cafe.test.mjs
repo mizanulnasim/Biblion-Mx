@@ -264,3 +264,20 @@ test('what to order today: on the Dashboard and counted on Home, for those who o
   assert.equal(s.call(s.manager, 'people.waiting').data.to_order.cafe, 1);
   assert.equal(s.call(s.staff, 'people.waiting').data.to_order.cafe, 0);
 });
+
+test('a cake bought whole and sold by the slice: stock and cost in slices, orders in whole cakes', () => {
+  const s = cafe();
+  const cake = s.call(s.owner, 'cafe.item.save', { name: 'Chocolate cake', kind: 'stock', unit: 'slice', buy_unit: 'cake', pieces_per: 8, vendor_id: s.ids.dairy, lead_days: 1, shelf_life_days: 4, status: 'active' }).data.record_id;
+  assert.equal(s.call(s.owner, 'cafe.item.save', { name: 'Cheesecake', kind: 'stock', unit: 'slice', pieces_per: 8, status: 'active' }).data.error.fields.buy_unit.code, 'val.required');
+  // Two cakes at Tk 1,200 each: 16 slices at Tk 150.
+  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: day(-15), amount: 2400, party_id: s.ids.dairy, ref: 'CK-1', items: [{ item_id: cake, qty: 2, rate: 1200 }] });
+  const item = s.call(s.manager, 'cafe.items').data.items.find((i) => i.id === cake);
+  assert.equal(item.unit_cost, 150);
+  // A slice a day since: 1 left.
+  for (let i = 15; i >= 1; i--) count(s, s.staff, day(-i), [{ item_id: cake, counted: i }]);
+  const id = s.call(s.manager, 'cafe.order.new', { vendor_id: s.ids.dairy, cover: '7' }).data.record_id;
+  const line = s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === cake);
+  // About a slice a day for its 4-day shelf life and a day to come, less 1: in whole cakes.
+  assert.deepEqual([line.unit, line.suggested], ['cake', 1]);
+  assert.ok(line.why.some((w) => w.t === 'cafe.why.pieces'));
+});

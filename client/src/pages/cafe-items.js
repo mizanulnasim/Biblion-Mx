@@ -35,6 +35,8 @@ function editItem(item, vendors, onSaved, start = {}) {
       { name: 'min_order', label: t('cafe.min_order'), inputmode: 'numeric' },
       { name: 'order_multiple', label: t('cafe.order_multiple'), inputmode: 'numeric', help: t('cafe.order_multiple_help') },
       { name: 'aliases', label: t('books.aliases'), help: t('cafe.aliases_help') },
+      { name: 'pieces_per', label: t('cafe.pieces_per'), inputmode: 'numeric', help: t('cafe.pieces_per_help') },
+      { name: 'buy_unit', label: t('cafe.buy_unit'), help: t('cafe.buy_unit_help') },
       { name: 'category', label: t('money.field.category'), help: t('cafe.category_help') },
       { name: 'par_level', label: t('cafe.par_level'), inputmode: 'decimal', help: t('cafe.par_level_help') },
       { name: 'daily', label: t('cafe.daily'), type: 'checkbox', help: t('cafe.daily_help') },
@@ -50,7 +52,7 @@ function editItem(item, vendors, onSaved, start = {}) {
     busyLabel: t('common.saving'),
     mapValues: (v) => {
       const out = { ...v, id: item ? item.id : null, version: item ? item.version : null };
-      for (const k of ['shelf_life_days', 'cover_days', 'lead_days', 'min_order', 'order_multiple', 'vendor_id', 'par_level', 'sell_price', 'sort', 'category', 'loyverse_name', 'notes']) if (out[k] === '') out[k] = null;
+      for (const k of ['shelf_life_days', 'cover_days', 'lead_days', 'min_order', 'order_multiple', 'vendor_id', 'par_level', 'sell_price', 'sort', 'category', 'loyverse_name', 'notes', 'pieces_per', 'buy_unit']) if (out[k] === '') out[k] = null;
       return out;
     },
     onSubmit: (v) => write('cafe.item.save', v),
@@ -114,7 +116,7 @@ export const cafeItemsPage = {
           <tbody>${rows.map((i) => html`<tr data-act="${can('cafe.setup') ? 'edit' : ''}" data-id="${i.id}" tabindex="0">
             <td data-label="${t('users.name')}"><span><strong>${itemName(i)}</strong>${i.name_bn && itemName(i) !== i.name_bn ? html` <span class="muted">${i.name_bn}</span>` : ''}
               ${i.forecast ? html`<br><small class="muted">${forecastLine(i.forecast, i.unit)}</small>` : ''}</span></td>
-            <td data-label="${t('cafe.unit')}"><span>${i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
+            <td data-label="${t('cafe.unit')}"><span>${i.pieces_per > 1 ? t('cafe.bought_as', { buy_unit: i.buy_unit, count: i.pieces_per, unit: i.unit }) : i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
             <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>
             <td data-label="${t('users.status')}" class="nowrap"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>

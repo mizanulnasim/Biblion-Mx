@@ -339,6 +339,9 @@ export const TABLES = Object.freeze({
       // Loyverse name, not counted at the daily closing, notes, and its
       // place in lists (lower first).
       'category', 'par_level:n', 'sell_price:n', 'loyverse_name', 'not_daily:b', 'notes', 'sort:n',
+      // Bought whole, used in pieces (a cake): bought as buy_unit, each giving
+      // pieces_per of `unit`; counted, sold, wasted and forecast in pieces.
+      'buy_unit', 'pieces_per:n',
       // The nightly forecast: {date, daily, sd, periods, factors, source} or {date, none}.
       'forecast:j',
     ],
