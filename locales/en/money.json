@@ -381,8 +381,6 @@
   "items.title": "What was bought",
   "items.help": "Optional. Café items come in as stock; the lines' total fills the amount.",
   "items.item": "Item",
-  "items.other": "Another item…",
-  "items.name": "Item name",
   "items.qty": "Qty",
   "items.unit": "Unit",
   "items.rate": "Rate",
@@ -401,5 +399,8 @@
   "delivery.no_services": "Mark a vendor as a delivery service in Suppliers first.",
   "delivery.paid": "Paid",
   "delivery.later": "Later (owed to them)",
-  "delivery.now": "Now"
+  "delivery.now": "Now",
+  "items.did_you_mean": "Did you mean {name}?",
+  "items.add_new": "+ Add “{name}” as a new item",
+  "items.not_listed": "Not in the café item list"
 }

@@ -117,5 +117,11 @@
   "cafe.loyverse_name": "Name in Loyverse",
   "cafe.sort": "Place in lists",
   "cafe.sort_help": "Lower comes first; the same place goes by name.",
-  "cafe.not_daily": "not counted daily"
+  "cafe.not_daily": "not counted daily",
+  "cafe.unlisted": "Bought, but not in the item list",
+  "cafe.unlisted_help": "Names typed on bills. Make an item for one, or link it to an item it is: its past bills then name the item and the name is learnt.",
+  "cafe.unlisted_line": "{bills} bills · {qty} {unit} · last {date}",
+  "cafe.make_item": "Make an item",
+  "cafe.link_to": "Link to…",
+  "cafe.linked": "Linked: {count} past bill lines."
 }

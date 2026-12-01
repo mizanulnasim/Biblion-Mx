@@ -11,13 +11,15 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { dateShort } from '../core/format.js';
 import { itemName } from './cafe-common.js';
 
 const KIND = { stock: 'cafe.kind.stock', supply: 'cafe.kind.supply' };
 
-function editItem(item, vendors, onSaved) {
+// start: values for a new item (a name bought on bills).
+function editItem(item, vendors, onSaved, start = {}) {
   // Empty for a 0, so an unset level or price shows blank.
-  const values = item ? Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === 'number' ? (v ? String(v) : '') : v])) : { kind: 'stock', status: 'active', order_multiple: '1', cover_days: '7', lead_days: '1', daily: true };
+  const values = item ? Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === 'number' ? (v ? String(v) : '') : v])) : { kind: 'stock', status: 'active', order_multiple: '1', cover_days: '7', lead_days: '1', daily: true, ...start };
   const dialog = formDialog(item ? itemName(item) : t('cafe.add_item'), formView({
     submit: t('common.save'),
     values,
@@ -52,10 +54,10 @@ function editItem(item, vendors, onSaved) {
       return out;
     },
     onSubmit: (v) => write('cafe.item.save', v),
-    onSaved: () => {
+    onSaved: (reply) => {
       dialog.close();
       toast(t('setup.saved'));
-      onSaved();
+      onSaved(reply.record_id);
     },
   });
 }
@@ -90,11 +92,13 @@ export const cafeItemsPage = {
   mount(el) {
     let data = null;
     let vendors = [];
+    let unlisted = [];
     async function load() {
       try {
-        [data, vendors] = await Promise.all([
+        [data, vendors, unlisted] = await Promise.all([
           read('cafe.items').then((r) => r.data),
           read('money.boot').then((r) => r.data.suppliers.filter((s) => s.kind === 'vendor')).catch(() => []),
+          can('cafe.setup') ? read('cafe.unlisted').then((r) => r.data.items) : [],
         ]);
         draw();
       } catch (err) {
@@ -119,15 +123,45 @@ export const cafeItemsPage = {
       render(el, html`${can('cafe.setup') ? html`<div class="list-bar">
           <button type="button" class="btn btn-primary" data-act="add">${t('cafe.add_item')}</button>
           <button type="button" class="btn" data-act="checklist">${t('cafe.checklist')}</button></div>` : ''}
-        ${section('stock')}${section('supply')}`);
+        ${unlistedView()}${section('stock')}${section('supply')}`);
     }
+    // Names typed on bills that are no item: make one, or link to one.
+    function unlistedView() {
+      if (!unlisted.length) return '';
+      return html`<section class="panel"><h2 class="section-title">${t('cafe.unlisted')}</h2><p class="help">${t('cafe.unlisted_help')}</p>
+        <ul class="waiting-list">${unlisted.map((u, i) => html`<li class="unlisted-row"><span><strong>${u.name}</strong>
+          <span class="muted">${t('cafe.unlisted_line', { bills: u.bills, qty: u.qty, unit: u.unit, date: dateShort(u.last) })}</span></span>
+          <span class="form-actions"><button type="button" class="btn btn-small" data-act="make" data-i="${i}">${t('cafe.make_item')}</button>
+          <select data-role="link" data-i="${i}" aria-label="${t('cafe.link_to')}"><option value="">${t('cafe.link_to')}</option>
+            ${data.items.filter((x) => x.status === 'active').map((x) => html`<option value="${x.id}">${itemName(x)}</option>`)}</select></span></li>`)}</ul></section>`;
+    }
+    const link = async (name, itemId) => {
+      try {
+        const reply = await write('cafe.unlisted.link', { name, item_id: itemId });
+        if (reply.status === 'saved') toast(t('cafe.linked', { count: reply.data.linked }));
+      } catch (err) {
+        toast(errorText(err), 'error');
+      }
+      load();
+    };
+    const onChange = (e) => {
+      if (e.target.dataset.role === 'link' && e.target.value) link(unlisted[Number(e.target.dataset.i)].name, e.target.value);
+    };
+    el.addEventListener('change', onChange);
     const off = on(el, 'click', {
       add: () => editItem(null, vendors, load),
+      make: (e, btn) => {
+        const u = unlisted[Number(btn.dataset.i)];
+        editItem(null, vendors, (id) => link(u.name, id), { name: u.name, unit: u.unit });
+      },
       checklist: () => checklist(data.starter, data.items, load),
       edit: (e, tr) => editItem(data.items.find((i) => i.id === tr.dataset.id), vendors, load),
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();
-    return off;
+    return () => {
+      off();
+      el.removeEventListener('change', onChange);
+    };
   },
 };

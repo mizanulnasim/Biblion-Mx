@@ -5,6 +5,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { STARTER_ITEMS } from '../../shared/cafe/starter.js';
 import { usedBetween } from '../../shared/cafe/forecast.js';
+import { matchItem, sameName } from '../../shared/cafe/match.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
@@ -55,6 +56,49 @@ function saveItem(ctx, input) {
     row = db.update('Cafe_Items', current, fields, input.version);
   }
   return saved(row.id);
+}
+
+// Another name an item is known by, learnt from a correction; a name it
+// already has is left.
+export function learnItemName(db, item, name) {
+  if (!String(name || '').trim() || matchItem([item], name)) return;
+  db.update('Cafe_Items', item, { aliases: [item.aliases, String(name).trim().replace(/,/g, ' ')].filter(Boolean).join(', ') });
+}
+
+// "Bought, but not in the item list" (rulebook M74): names typed on
+// purchase lines that are no café item, with how often and when last.
+const BILLS = ['vendor_purchase_paid', 'vendor_purchase_credit'];
+const unlistedLines = (db) => db.all('Transactions').filter((e) => e.status === 'active' && BILLS.includes(e.kind) && e.details && e.details.items)
+  .flatMap((e) => e.details.items.filter((l) => !l.item_id && l.name).map((l) => ({ e, l })));
+
+function unlisted(ctx) {
+  const groups = [];
+  for (const { e, l } of unlistedLines(ctx.db)) {
+    let g = groups.find((x) => sameName(x.name, l.name));
+    if (!g) groups.push(g = { name: l.name, unit: l.unit, bills: 0, last: '', qty: 0 });
+    g.bills++;
+    g.qty = round(g.qty + l.qty);
+    if (e.date > g.last) g.last = e.date;
+  }
+  return { items: groups.sort((a, b) => (a.last < b.last ? 1 : -1)) };
+}
+
+// A bought name linked to an item (made new for it, or one already there):
+// past bills' lines with that name name the item, and the name is learnt.
+// Their copies aren't added to stock now (the counts since then hold them).
+function linkUnlisted(ctx, { name, item_id: itemId }) {
+  const { db } = ctx;
+  const item = db.get('Cafe_Items', itemId);
+  if (!item) throw fieldError({ item_id: { code: 'val.not_found', params: {} } });
+  let linked = 0;
+  db.setReason(`Linked to ${item.name}`);
+  for (const e of new Set(unlistedLines(db).filter(({ l }) => sameName(l.name, name)).map(({ e }) => e))) {
+    const items = e.details.items.map((l) => (!l.item_id && sameName(l.name, name) ? { ...l, item_id: item.id } : l));
+    linked += items.filter((l, i) => l.item_id && !e.details.items[i].item_id).length;
+    db.update('Transactions', e, { details: { ...e.details, items } });
+  }
+  learnItemName(db, item, name);
+  return saved(item.id, { linked });
 }
 
 // Adds the chosen common items; ones already there (by name) are skipped.
@@ -187,6 +231,8 @@ function expiry(ctx) {
 }
 
 export const CAFE_HANDLERS = {
+  'cafe.unlisted': unlisted,
+  'cafe.unlisted.link': linkUnlisted,
   'cafe.items': items,
   'cafe.item.save': saveItem,
   'cafe.starter.add': addStarter,

@@ -381,8 +381,6 @@
   "items.title": "কী কেনা হলো",
   "items.help": "ঐচ্ছিক। ক্যাফের পণ্য স্টকে যোগ হয়; লাইনের মোট টাকার ঘরে বসে।",
   "items.item": "পণ্য",
-  "items.other": "অন্য পণ্য…",
-  "items.name": "পণ্যের নাম",
   "items.qty": "পরিমাণ",
   "items.unit": "একক",
   "items.rate": "দর",
@@ -401,5 +399,8 @@
   "delivery.no_services": "আগে সাপ্লায়ারে একজন বিক্রেতাকে ডেলিভারি সার্ভিস হিসেবে চিহ্নিত করুন।",
   "delivery.paid": "পরিশোধ",
   "delivery.later": "পরে (তাদের পাওনা)",
-  "delivery.now": "এখনই"
+  "delivery.now": "এখনই",
+  "items.did_you_mean": "আপনি কি {name} বোঝাচ্ছেন?",
+  "items.add_new": "+ “{name}” নতুন আইটেম হিসেবে যোগ করুন",
+  "items.not_listed": "ক্যাফের আইটেম তালিকায় নেই"
 }

@@ -300,7 +300,7 @@ export const ACTIONS = Object.freeze({
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
-      items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
+      items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, alias: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
       // A purchase's delivery charge: on the vendor's bill, a delivery
       // service's own linked bill (paid now from an account, or owed), or none.
       delivery_mode: { type: 'enum', values: ['vendor', 'service', 'none'] }, delivery_amount: { type: 'money', zero: true },
@@ -608,6 +608,9 @@ export const ACTIONS = Object.freeze({
 
   // Café: items, the daily count, expiry, and orders.
   'cafe.items': { perm: 'cafe.view', cache: true },
+  // Names bought on purchases that are no café item, and linking one to an item.
+  'cafe.unlisted': { perm: 'cafe.setup' },
+  'cafe.unlisted.link': { write: true, perm: 'cafe.setup', area: 'cafe', schema: { name: { type: 'text', required: true, max: 120 }, item_id: { type: 'id', required: true } } },
   'cafe.item.save': {
     write: true, perm: 'cafe.setup', area: 'cafe',
     schema: {

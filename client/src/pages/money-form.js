@@ -19,6 +19,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
 import { kindLabel, saveUnlessSimilar } from './money-common.js';
 import { BOUGHT_WITH_CASH, approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
+import { matchItem, similarItem } from '../../../shared/cafe/match.js';
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
   'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id'];
@@ -61,21 +62,33 @@ function newCategory(boot, onPicked) {
   });
 }
 
-// A vendor purchase's lines: a café item (or another item by name),
-// quantity, unit, rate and expiry; their total fills the amount.
-const blankLine = () => ({ item_id: '', name: '', qty: '', unit: '', rate: '', expiry: '' });
+// A vendor purchase's lines: a café item found by any of its names (or
+// another item by name), quantity, unit, rate and expiry; their total fills
+// the amount. A name that is no item offers a close one first, then adding
+// it as a new item; a close one chosen is learnt as another name (alias).
+const blankLine = () => ({ item_id: '', name: '', alias: '', similar: '', qty: '', unit: '', rate: '', expiry: '' });
+
+function itemHint(l, i, boot) {
+  if (l.item_id || !l.name) return '';
+  const similar = boot.cafe_items.find((c) => c.id === l.similar);
+  return html`<p class="item-hint">${similar ? html`<button type="button" class="btn btn-small" data-act="use-similar" data-i="${i}">${t('items.did_you_mean', { name: similar.name })}</button>` : ''}
+    ${can('cafe.setup') ? html`<button type="button" class="btn btn-small" data-act="new-item" data-i="${i}">${t('items.add_new', { name: l.name })}</button>` : html`<span class="muted">${t('items.not_listed')}</span>`}</p>`;
+}
 
 function linesView(lines, boot) {
   const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  // Every name an item goes by, to pick from as you type.
+  const names = [...new Set(boot.cafe_items.flatMap((c) => [c.name, c.name_bn, ...String(c.aliases || '').split(',')].map((x) => (x || '').trim()).filter(Boolean)))];
   return html`<section class="panel items-panel"><h2 class="section-title">${t('items.title')}</h2><p class="help">${t('items.help')}</p>
+    <datalist id="cafe-item-names">${names.map((n) => html`<option value="${n}"></option>`)}</datalist>
     ${lines.map((l, i) => html`<div class="item-row" data-i="${i}">
-      <select data-k="item_id" aria-label="${t('items.item')}"><option value="">${t('items.other')}</option>${boot.cafe_items.map((c) => html`<option value="${c.id}" ${c.id === l.item_id ? 'selected' : ''}>${c.name}</option>`)}</select>
-      ${l.item_id ? '' : html`<input data-k="name" value="${l.name}" placeholder="${t('items.name')}" aria-label="${t('items.name')}">`}
+      <input data-k="name" list="cafe-item-names" autocomplete="off" value="${l.name}" placeholder="${t('items.item')}" aria-label="${t('items.item')}">
       <input data-k="qty" inputmode="decimal" value="${l.qty}" placeholder="${t('items.qty')}" aria-label="${t('items.qty')}">
       <input data-k="unit" value="${l.unit}" placeholder="${t('items.unit')}" aria-label="${t('items.unit')}">
       <input data-k="rate" inputmode="decimal" value="${l.rate}" placeholder="${t('items.rate')}" aria-label="${t('items.rate')}">
       <input data-k="expiry" type="date" value="${l.expiry}" aria-label="${t('items.expiry')}">
-      <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">×</button></div>`)}
+      <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">×</button>
+      ${itemHint(l, i, boot)}</div>`)}
     <p><button type="button" class="btn btn-small" data-act="add-line">${t('items.add')}</button>
       ${lines.length ? html` <strong>${t('items.total', { amount: money(total) })}</strong>` : ''}</p></section>`;
 }
@@ -187,22 +200,54 @@ export const moneyFormPage = {
       const sum = el.querySelector('.items-panel strong');
       if (sum) sum.textContent = t('items.total', { amount: money(Number(el.querySelector('form').elements.amount.value) || 0) });
     });
+    // A typed name: the item it is one of the names of, else a close one to offer.
+    const useItem = (line, item, alias = '') => Object.assign(line, { item_id: item.id, name: item.name, alias, similar: '', unit: line.unit || item.unit });
     el.addEventListener('change', (e) => {
-      if (e.target.dataset.k !== 'item_id') return;
+      if (e.target.dataset.k !== 'name' || !e.target.closest('.item-row')) return;
       const line = lineAt(e.target);
-      const item = boot.cafe_items.find((c) => c.id === e.target.value);
-      Object.assign(line, { item_id: e.target.value, unit: item ? item.unit : line.unit, name: item ? '' : line.name });
+      const item = matchItem(boot.cafe_items, e.target.value);
+      if (item) useItem(line, item);
+      else Object.assign(line, { item_id: '', alias: '', similar: (similarItem(boot.cafe_items, e.target.value) || {}).id || '' });
       values = current();
       draw();
     });
+    // Adding a typed name as a new café item, in place.
+    function newItem(line) {
+      const dialog = formDialog(t('cafe.add_item'), formView({
+        submit: t('common.save'),
+        values: { name: line.name, unit: line.unit, kind: 'stock' },
+        fields: [
+          { name: 'name', label: t('users.name'), required: true },
+          { name: 'name_bn', label: t('cafe.name_bn') },
+          { name: 'kind', label: t('cafe.kind'), type: 'select', required: true, options: [{ value: 'stock', label: t('cafe.kind.stock') }, { value: 'supply', label: t('cafe.kind.supply') }] },
+          { name: 'unit', label: t('cafe.unit'), required: true },
+        ],
+      }));
+      bindForm(dialog.querySelector('form.form'), {
+        schema: ACTIONS['cafe.item.save'].schema,
+        busyLabel: t('common.saving'),
+        mapValues: (v) => ({ ...v, name_bn: v.name_bn || null, status: 'active' }),
+        onSubmit: (v) => write('cafe.item.save', v),
+        onSaved: (reply) => {
+          dialog.close();
+          const item = { id: reply.record_id, name: dialog.querySelector('[name="name"]').value, name_bn: '', aliases: '', unit: dialog.querySelector('[name="unit"]').value };
+          boot.cafe_items.push(item);
+          useItem(line, item);
+          draw();
+        },
+      });
+    }
     el.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]');
-      if (!act || !['add-line', 'remove-line'].includes(act.dataset.act)) return;
+      if (!act || !['add-line', 'remove-line', 'use-similar', 'new-item'].includes(act.dataset.act)) return;
       values = current();
-      if (act.dataset.act === 'add-line') lines.push(blankLine());
+      const line = lines[Number(act.dataset.i)];
+      if (act.dataset.act === 'use-similar') useItem(line, boot.cafe_items.find((c) => c.id === line.similar), line.name);
+      else if (act.dataset.act === 'new-item') return newItem(line);
+      else if (act.dataset.act === 'add-line') lines.push(blankLine());
       else lines.splice(Number(act.dataset.i), 1);
       draw();
-      fillAmount();
+      return fillAmount();
     });
 
     function draw() {
@@ -264,7 +309,7 @@ export const moneyFormPage = {
           if (pairId && out.kind === 'transfer') out.pair_id = pairId;
           for (const k of KEPT) if (query[k]) out[k] = query[k];
           const filled = lines.filter((l) => l.qty !== '' && l.rate !== '');
-          if (KINDS[out.kind].bill && filled.length) out.items = filled.map((l) => ({ item_id: l.item_id || null, name: l.name || null, qty: l.qty, unit: l.unit || null, rate: l.rate, expiry: l.expiry || null }));
+          if (KINDS[out.kind].bill && filled.length) out.items = filled.map((l) => ({ item_id: l.item_id || null, name: l.item_id ? null : l.name || null, alias: l.alias || null, qty: l.qty, unit: l.unit || null, rate: l.rate, expiry: l.expiry || null }));
           return out;
         },
         onSubmit: async (payload) => {

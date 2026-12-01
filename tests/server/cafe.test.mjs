@@ -181,3 +181,23 @@ test('item details: not counted daily leaves the count sheet; an order tops up t
   const id = s.call(s.manager, 'cafe.order.new', { vendor_id: s.ids.dairy, cover: '7' }).data.record_id;
   assert.equal(s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === milk.id).suggested, 12);
 });
+
+test('item names: any of an item\'s names finds it, a close one picked is learnt, and bought names not in the list are made or linked', () => {
+  const s = shop();
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const milk = s.call(s.owner, 'cafe.item.save', { name: 'Fresh milk', name_bn: 'দুধ', kind: 'stock', unit: 'litre', status: 'active' }).data.record_id;
+  const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const buy = (items, ref) => s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date, amount: items.reduce((t, l) => t + l.qty * l.rate, 0), party_id: vendor, ref, items }).data;
+  // Typed in Bangla: it is the item. A slip matched by hand: learnt.
+  const a = buy([{ name: 'দুধ', qty: 2, rate: 90 }, { item_id: milk, alias: 'Frsh milk', qty: 1, rate: 90 }, { name: 'Bread loaf', qty: 3, unit: 'pcs', rate: 40 }], 'A-1');
+  const lines = s.call(s.owner, 'money.get', { id: a.record_id }).data.entry.details.items;
+  assert.deepEqual(lines.map((l) => l.item_id === milk), [true, true, false]);
+  assert.equal(s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === milk).aliases, 'Frsh milk');
+  buy([{ name: 'bread  loaf', qty: 2, unit: 'pcs', rate: 40 }], 'A-2');
+  const unlisted = s.call(s.owner, 'cafe.unlisted').data.items;
+  assert.deepEqual(unlisted.map((u) => [u.name, u.bills, u.qty]), [['Bread loaf', 2, 5]]);
+  const bread = s.call(s.owner, 'cafe.item.save', { name: 'Bread', kind: 'stock', unit: 'pcs', status: 'active' }).data.record_id;
+  assert.equal(s.call(s.owner, 'cafe.unlisted.link', { name: 'Bread loaf', item_id: bread }).data.data.linked, 2);
+  assert.equal(s.call(s.owner, 'cafe.unlisted').data.items.length, 0);
+  assert.equal(s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === bread).aliases, 'Bread loaf');
+});

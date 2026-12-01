@@ -17,7 +17,8 @@ import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
 import { matchStatement } from '../../shared/money/statement.js';
-import { addBatches } from './cafe.js';
+import { addBatches, learnItemName } from './cafe.js';
+import { matchItem } from '../../shared/cafe/match.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -156,7 +157,7 @@ function boot(ctx) {
     })),
     categories: active(db.all('Expense_Categories')).map((c) => ({ id: c.id, name: c.name, area: c.area, needs_shareholder: c.needs_shareholder })),
     // Café items, for a vendor purchase's lines.
-    cafe_items: active(db.all('Cafe_Items')).map((i) => ({ id: i.id, name: i.name, unit: i.unit })),
+    cafe_items: active(db.all('Cafe_Items')).map((i) => ({ id: i.id, name: i.name, name_bn: i.name_bn, aliases: i.aliases, unit: i.unit })),
     // Open loans, for loan entries to name theirs (interest is worked out on it).
     loans: db.all('Loans').filter((l) => l.status === 'open').map((l) => ({ id: l.id, number: l.number, shareholder_id: l.shareholder_id, direction: l.direction, rate: l.rate })),
     contacts: active(db.all('Due_Contacts')).map((c) => ({ id: c.id, name: c.name, phone: c.phone, due: sums.dues[c.id], from_pay: Boolean(c.staff_id || c.shareholder_id) })),
@@ -370,7 +371,7 @@ function shape(db, input) {
       mode: input.delivery_mode, amount: input.delivery_amount || 0, service_id: input.delivery_mode === 'service' ? input.delivery_service_id : '',
       paid: input.delivery_mode === 'service' ? input.delivery_paid || 'later' : '', account_id: input.delivery_mode === 'service' && input.delivery_paid === 'now' ? input.delivery_account_id : '',
     } } : {}),
-    ...(lines ? { details: { items: lines.map((l) => ({ item_id: l.item_id || '', name: l.item_id ? db.get('Cafe_Items', l.item_id).name : l.name, qty: l.qty, unit: l.unit || (l.item_id ? db.get('Cafe_Items', l.item_id).unit : ''), rate: l.rate, expiry: l.expiry || '' })) } } : {}),
+    ...(lines ? { details: { items: lines.map((l) => itemLine(db, l)) } } : {}),
     category_needs_shareholder: Boolean(category && category.needs_shareholder),
   };
 }
@@ -402,6 +403,15 @@ function notEntered(db, entry) {
   const docs = db.all('Intake_Docs').filter((d) => d.status === 'ready' && d.file_id !== entry.file_id && d.proposal && d.proposal.target === 'money'
     && d.proposal.entry.kind === entry.kind && d.proposal.entry.amount === entry.amount && about(d.proposal.entry) === about(entry));
   return docs.length ? [{ code: 'dup.uploaded', params: {}, existing: [], uploads: docs.map((d) => d.id) }] : [];
+}
+
+// A purchase line as kept: a typed name that is one of a café item's names
+// is that item; a name the person matched to an item by hand (alias) is
+// learnt as another name for it.
+function itemLine(db, l) {
+  const item = l.item_id ? db.get('Cafe_Items', l.item_id) : matchItem(db.all('Cafe_Items').filter((i) => i.status === 'active'), l.name);
+  if (item && l.alias) learnItemName(db, item, l.alias);
+  return { item_id: item ? item.id : '', name: item ? item.name : l.name, qty: l.qty, unit: l.unit || (item ? item.unit : ''), rate: l.rate, expiry: l.expiry || '' };
 }
 
 export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
