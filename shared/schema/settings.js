@@ -99,8 +99,10 @@ export const SETTINGS = Object.freeze({
   'payroll.overdue_days': { area: 'payroll', kind: 'int', min: 0, max: 60, required: true, start: 7, label: 'pay.set.overdue_days' },
   'payroll.unpaid_divisor': {
     area: 'payroll', kind: 'choice', start: 'period_days', label: 'pay.set.divisor', help: 'pay.set.divisor_help',
-    choices: { period_days: 'pay.set.divisor_month', fixed_30: 'pay.set.divisor_30' },
+    choices: { period_days: 'pay.set.divisor_month', fixed_30: 'pay.set.divisor_30', none: 'pay.set.divisor_none' },
   },
+  // Overtime is paid only when the shop allows it (and it is on for the person).
+  'payroll.overtime_paid': { area: 'payroll', kind: 'bool', start: false, label: 'pay.set.overtime_paid', help: 'pay.set.overtime_paid_help' },
   'food.unpaid_rule': {
     area: 'payroll', kind: 'choice', start: 'every_day', label: 'pay.set.food_rule',
     choices: { every_day: 'pay.set.food_every', skip_unpaid: 'pay.set.food_skip_unpaid', skip_unpaid_absent: 'pay.set.food_skip_absent', worked_days: 'pay.set.food_worked' },

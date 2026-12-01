@@ -29,6 +29,7 @@ const EMERGENCY_ROWS = 2;
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const GENDER = { female: 'hr.gender.female', male: 'hr.gender.male', other: 'hr.gender.other' };
 const MARITAL = { single: 'hr.marital.single', married: 'hr.marital.married', other: 'hr.marital.other' };
+const PAY_METHOD = { cash: 'hr.pay.cash', bkash: 'hr.pay.bkash', nagad: 'hr.pay.nagad', bank: 'hr.pay.bank' };
 const BACKGROUND = { education: 'hr.bg.education', employment: 'hr.bg.employment', training: 'hr.bg.training', references: 'hr.bg.references' };
 const choices = (map) => Object.keys(map).map((k) => ({ value: k, label: t(map[k]) }));
 // A background list as lines "what | where | from | to | note", and back.
@@ -94,6 +95,8 @@ function fieldsFor(staff, users, shifts, lists) {
     fields.push(
       { name: 'salary', label: t('hr.salary'), inputmode: 'decimal', help: t('hr.salary_help') },
       { name: 'overtime_rate', label: t('hr.overtime_rate'), inputmode: 'decimal', help: t('hr.overtime_rate_help') },
+      { name: 'pay_method', label: t('hr.pay_method'), type: 'select', placeholder: t('money.choose'), options: choices(PAY_METHOD) },
+      { name: 'pay_account', label: t('hr.pay_account'), help: t('hr.pay_account_help') },
     );
   }
   return fields;
@@ -133,7 +136,7 @@ function openStaff(staff, users, shifts, lists, onSaved) {
       }
       for (const k of Object.keys(BACKGROUND)) out[k] = bgRows(v[`bg_${k}`]);
       for (const k of ['email', 'user_id', 'joined_on', 'left_on', 'work_start', 'work_end', 'pin', 'birth_date', 'salary', 'overtime_rate', 'gender', 'blood_group', 'marital_status',
-        'designation_id', 'employment_type_id', 'supervisor_id']) if (out[k] === '') out[k] = null;
+        'designation_id', 'employment_type_id', 'supervisor_id', 'pay_method']) if (out[k] === '') out[k] = null;
       return out;
     },
     onSubmit: (v) => write('staff.save', v),
@@ -274,7 +277,7 @@ function profileView(s, photoUrl) {
       ${row('cafe.name_bn', s.name_bn)}${row('hr.father', s.father_name)}${row('hr.mother', s.mother_name)}${row('hr.gender', s.gender && t(GENDER[s.gender]))}
       ${row('hr.blood_group', s.blood_group)}${row('hr.marital', s.marital_status && t(MARITAL[s.marital_status]))}${row('hr.birth_date', s.birth_date && dateShort(s.birth_date))}
       ${row('setup.phone', s.phone)}${row('hr.phone2', s.phone2)}${row('shop.email', s.email)}${row('hr.address', s.address)}${row('hr.permanent_address', s.permanent_address)}
-      ${row('hr.nid', s.nid)}${row('hr.employment_type', s.employment_type)}${row('hr.supervisor', s.supervisor)}${row('hr.joined_on', s.joined_on && dateShort(s.joined_on))}
+      ${row('hr.nid', s.nid)}${row('hr.pay_method', s.pay_method && `${t(PAY_METHOD[s.pay_method])}${s.pay_account ? ` · ${s.pay_account}` : ''}`)}${row('hr.employment_type', s.employment_type)}${row('hr.supervisor', s.supervisor)}${row('hr.joined_on', s.joined_on && dateShort(s.joined_on))}
       ${row('hr.confirmed_on', s.confirmed_on && dateShort(s.confirmed_on))}${row('hr.skills', s.skills)}${row('hr.languages', s.languages)}${row('hr.computer_skills', s.computer_skills)}
       ${s.activation_note ? row('hr.activation_note', s.activation_note) : ''}</dl>
       ${Object.keys(BACKGROUND).filter((k) => (s.background[k] || []).length).map((k) => html`<h3 class="kind-group">${t(BACKGROUND[k])}</h3>

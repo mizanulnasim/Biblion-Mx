@@ -487,5 +487,12 @@
   "leave.overridden": "Decision changed by {by}: {reason}",
   "leave.month": "Month",
   "leave.adjusted": "Adjusted",
-  "leave.adjustments": "Adjustments"
+  "leave.adjustments": "Adjustments",
+  "hr.pay_method": "Paid by",
+  "hr.pay_account": "Account",
+  "hr.pay_account_help": "The bKash, Nagad or bank account number.",
+  "hr.pay.cash": "Cash",
+  "hr.pay.bkash": "bKash",
+  "hr.pay.nagad": "Nagad",
+  "hr.pay.bank": "Bank"
 }

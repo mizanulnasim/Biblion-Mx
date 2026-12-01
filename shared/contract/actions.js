@@ -937,6 +937,8 @@ export const ACTIONS = Object.freeze({
       department_id: { type: 'id' }, designation_id: { type: 'id' }, employment_type_id: { type: 'id' }, supervisor_id: { type: 'id' },
       // Background: education, work before, training, references.
       education: BACKGROUND, employment: BACKGROUND, training: BACKGROUND, references: BACKGROUND,
+      // How pay is given and to which account (with salary.edit).
+      pay_method: { type: 'enum', values: ['cash', 'bkash', 'nagad', 'bank'] }, pay_account: { type: 'text', max: 60 },
       work_start: { type: 'time' },
       work_end: { type: 'time' },
       days_off: { type: 'list', max: 7, of: { day: { type: 'int', required: true, min: 0, max: 6 } } },
@@ -1162,6 +1164,8 @@ export const ACTIONS = Object.freeze({
   },
   // Salary history: each change in parts, from a date.
   'salary.history': { perm: 'salary.view', schema: { staff_id: { type: 'id', required: true } } },
+  // A salary change a manager made, decided by a shareholder.
+  'salary.decide': { write: true, perm: 'salary.edit', area: 'hr', schema: DECISION },
   'salary.change': {
     write: true, perm: 'salary.edit', area: 'hr',
     schema: {

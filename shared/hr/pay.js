@@ -8,7 +8,8 @@
 // 11th, "2026-11" is 11 November to 10 December.
 //
 // Payslip for one person and month:
-//   divisor        days in the period ('period_days') or 30 ('fixed_30')
+//   divisor        days in the period ('period_days') or 30 ('fixed_30');
+//                  'none': no adjustment, unpaid days aren't cut
 //   employed days  the period's days from joining to leaving
 //   base           the salary for a whole period employed (by the days of
 //                  each salary when it changed in the period); otherwise
@@ -69,7 +70,7 @@ export function payslipFigures({ period_days: periodDays, day_salaries: daySalar
   let base;
   if (daySalaries.length < periodDays) base = Math.round(sum / divisor);
   else base = daySalaries.every((x) => x === salary) ? salary : Math.round(sum / periodDays);
-  const cut = Math.round((salary * (leaveDays + absentDays)) / divisor);
+  const cut = rule === 'none' ? 0 : Math.round((salary * (leaveDays + absentDays)) / divisor);
   return { salary, month_days: periodDays, divisor, employed_days: daySalaries.length, base, unpaid_cut: Math.min(cut, base), overtime_pay: overtime, net: Math.max(0, base - cut) + overtime };
 }
 

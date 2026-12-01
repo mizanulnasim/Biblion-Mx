@@ -428,6 +428,8 @@ export const TABLES = Object.freeze({
       // months, reason, by}]; confirmed_on (earned leave counts from it);
       // activated with items missing: the owner's reason.
       'probation:j', 'confirmed_on', 'activation_note',
+      // How their pay is given (cash, bkash, nagad, bank) and to which account; private, like the salary.
+      'pay_method', 'pay_account',
     ],
     secret: ['pin_hash', 'pin_salt', 'pin_iter'],
   },
@@ -560,7 +562,8 @@ export const TABLES = Object.freeze({
   Salary_Changes: {
     group: 'hr',
     prefix: 'SAL',
-    columns: ['staff_id', 'from', 'parts:j', 'total:n', 'note', 'entered_by', 'food_rate:j'],
+    // status: '' in force; waiting (a manager's, for a shareholder); declined.
+    columns: ['staff_id', 'from', 'parts:j', 'total:n', 'note', 'entered_by', 'food_rate:j', 'status', 'decided_by'],
   },
   // What the shop owed each person, and what they owed back, when the app
   // started being used.

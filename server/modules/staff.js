@@ -31,7 +31,7 @@ const PRIVATE = Object.freeze({
   'staff.identity': ['nid', 'birth_date', 'address', 'permanent_address'],
   'staff.emergency': ['emergency'],
   'staff.family': ['family'],
-  'salary.view': ['salary', 'overtime_rate'],
+  'salary.view': ['salary', 'overtime_rate', 'pay_method', 'pay_account'],
 });
 
 function pinFields(pin) {
@@ -163,7 +163,7 @@ function save(ctx, input) {
   if (ctx.can('staff.identity')) Object.assign(patch, { nid: input.nid || '', birth_date: input.birth_date || '', address: input.address || '', permanent_address: input.permanent_address || '' });
   if (ctx.can('staff.emergency')) patch.emergency = input.emergency.filter((e) => e.name || e.phone);
   if (ctx.can('staff.family')) patch.family = input.family || '';
-  if (ctx.can('salary.edit')) Object.assign(patch, { salary: input.salary || 0, overtime_rate: input.overtime_rate || 0 });
+  if (ctx.can('salary.edit')) Object.assign(patch, { salary: input.salary || 0, overtime_rate: input.overtime_rate || 0, pay_method: input.pay_method || '', pay_account: input.pay_account || '' });
   if (input.pin) Object.assign(patch, pinFields(input.pin));
   // Registered straight away as active: the same checks as Activate.
   const activation = !current && input.status === 'active' ? activationCheck(ctx, { ...patch, emergency: patch.emergency || [] }, input.reason) : '';

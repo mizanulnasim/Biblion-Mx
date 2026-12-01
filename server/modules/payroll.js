@@ -49,8 +49,11 @@ const thisPeriod = (db) => periodKey(today(db), setting(db, 'accounting.month_st
 
 // A person's salary history, oldest first. Before any change was recorded,
 // the staff record's salary, in one part.
+// Salary changes in force (one waiting for a shareholder doesn't count yet).
+const inForce = (c) => c.status !== 'waiting' && c.status !== 'declined';
+
 function salaryChanges(db, staff) {
-  const rows = db.all('Salary_Changes').filter((c) => c.staff_id === staff.id).sort((a, b) => (a.from < b.from ? -1 : 1));
+  const rows = db.all('Salary_Changes').filter((c) => c.staff_id === staff.id && inForce(c)).sort((a, b) => (a.from < b.from ? -1 : 1));
   if (rows.length || !staff.salary) return rows;
   return [{ from: joinedOn(staff), parts: [{ name: '', amount: staff.salary }], total: staff.salary }];
 }
@@ -71,9 +74,9 @@ function draft(db, staff, month, p = planner(db), cut = {}) {
   const unpaid = employed.map((d) => ({ date: d, plan: p.plan(staff, d) })).filter((x) => x.plan.leave_kind === 'unpaid');
   const att = attendanceMonth(db, staff, { from: per.from, to: per.to });
   const absent = att.days.filter((d) => d.state === 'absent').length;
-  // Overtime is paid only to people with an hourly rate; all of it unless
-  // `cut` says how many hours.
-  const rate = staff.overtime_rate || 0;
+  // Overtime is paid only when the shop allows it, to people with an hourly
+  // rate; all of it unless `cut` says how many hours.
+  const rate = setting(db, 'payroll.overtime_paid') ? staff.overtime_rate || 0 : 0;
   const overtimeHours = rate ? (cut.overtime ?? Math.round((att.totals.overtime_min / 60) * 100) / 100) : 0;
   const leaveTaken = leaveDays(unpaid.map((x) => ({ ...p.base(staff, x.date), half: x.plan.half_leave || '' })), setting(db, 'leave.day_counting'));
   const leaveCut = cut.leave ?? leaveTaken;
@@ -410,7 +413,7 @@ function saveOpening(ctx, input) {
 export function syncSalaries(db) {
   let changed = 0;
   for (const staff of db.all('Staff')) {
-    const changes = db.all('Salary_Changes').filter((c) => c.staff_id === staff.id);
+    const changes = db.all('Salary_Changes').filter((c) => c.staff_id === staff.id && inForce(c));
     if (!changes.length) continue;
     const now = salaryOn(changes, today(db));
     if (now !== staff.salary) {
@@ -428,6 +431,8 @@ function history(ctx, { staff_id: staffId }) {
   return {
     staff: { id: staff.id, name: staff.name, salary: staff.salary || 0 },
     changes: salaryChanges(db, staff).slice().reverse().map((c) => ({ id: c.id || '', from: c.from, parts: c.parts, total: c.total, food_rate: c.food_rate ?? null, note: c.note || '' })),
+    // Changes a manager made, waiting for a shareholder.
+    waiting: db.all('Salary_Changes').filter((c) => c.staff_id === staff.id && c.status === 'waiting').map((c) => ({ id: c.id, from: c.from, total: c.total, note: c.note || '' })),
   };
 }
 
@@ -450,9 +455,35 @@ function changeSalary(ctx, input) {
   if (!db.all('Salary_Changes').some((c) => c.staff_id === staff.id) && staff.salary && input.from > joinedOn(staff)) {
     db.insert('Salary_Changes', { staff_id: staff.id, from: joinedOn(staff), parts: [{ name: '', amount: staff.salary }], total: staff.salary, food_rate: null, note: '', entered_by: ctx.user.id });
   }
-  const row = same ? db.update('Salary_Changes', same, fields) : db.insert('Salary_Changes', { staff_id: staff.id, from: input.from, ...fields });
+  // A change made by a manager waits for a shareholder (rulebook 16.6).
+  const status = ctx.level >= 3 ? '' : 'waiting';
+  const row = same && inForce(same) && !status ? db.update('Salary_Changes', same, { ...fields, status })
+    : db.insert('Salary_Changes', { staff_id: staff.id, from: input.from, ...fields, status, decided_by: '' });
   syncSalaries(db);
-  return saved(row.id, { total: fields.total });
+  return saved(row.id, { total: fields.total, status: status || 'final' });
+}
+
+// Salary changes waiting for this shareholder (not their own).
+export function salaryChangesWaiting(ctx) {
+  if (ctx.level < 3) return [];
+  return ctx.db.all('Salary_Changes').filter((c) => c.status === 'waiting' && c.entered_by !== ctx.user.id);
+}
+
+function decideSalary(ctx, { id, decision, note }) {
+  const { db } = ctx;
+  const c = db.get('Salary_Changes', id);
+  if (!c || c.status !== 'waiting') throw new AppError('NOT_FOUND');
+  if (ctx.level < 3) throw new AppError('FORBIDDEN');
+  if (c.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
+  if (decision === 'reject' && !note) throw fieldError('note', 'val.required');
+  if (note) db.setReason(note);
+  if (decision === 'accept') {
+    // It replaces one in force from the same date.
+    for (const old of db.all('Salary_Changes').filter((x) => x.id !== c.id && x.staff_id === c.staff_id && x.from === c.from && inForce(x))) db.update('Salary_Changes', old, { status: 'declined' });
+  }
+  db.update('Salary_Changes', c, { status: decision === 'accept' ? '' : 'declined', decided_by: ctx.user.id, note: note ? `${c.note ? `${c.note} · ` : ''}${note}` : c.note });
+  syncSalaries(db);
+  return saved(c.id);
 }
 
 // Pay staff: this month for each person working now: the salary (payslip
@@ -488,4 +519,5 @@ export const PAYROLL_HANDLERS = {
   'payroll.opening.save': saveOpening,
   'salary.history': history,
   'salary.change': changeSalary,
+  'salary.decide': decideSalary,
 };

@@ -487,5 +487,12 @@
   "leave.overridden": "{by} সিদ্ধান্ত বদলেছেন: {reason}",
   "leave.month": "মাস",
   "leave.adjusted": "সমন্বয়",
-  "leave.adjustments": "সমন্বয়গুলো"
+  "leave.adjustments": "সমন্বয়গুলো",
+  "hr.pay_method": "যেভাবে বেতন দেওয়া হয়",
+  "hr.pay_account": "অ্যাকাউন্ট",
+  "hr.pay_account_help": "বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্ট নম্বর।",
+  "hr.pay.cash": "নগদ",
+  "hr.pay.bkash": "বিকাশ",
+  "hr.pay.nagad": "নগদ (মোবাইল)",
+  "hr.pay.bank": "ব্যাংক"
 }

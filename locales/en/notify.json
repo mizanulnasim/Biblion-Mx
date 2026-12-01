@@ -75,5 +75,6 @@
   "ntf.promotion_waiting": "{name} wrote a promotional email, \"{subject}\": approve it to send.",
   "ntf.file_expiring": "{name} expires on {date}.",
   "ntf.outside_hours": "{name}: a shift {start}–{end} on {date} is outside opening hours",
-  "ntf.choices_missing": "{count, plural, one {# person hasn't} other {# people haven't}} chosen a shift for {date}: {names}"
+  "ntf.choices_missing": "{count, plural, one {# person hasn't} other {# people haven't}} chosen a shift for {date}: {names}",
+  "ntf.salary_change": "{name} changed {staff}'s salary to {amount}: approve it"
 }

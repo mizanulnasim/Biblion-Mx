@@ -75,5 +75,6 @@
   "ntf.promotion_waiting": "{name} একটি প্রচারণা ইমেইল লিখেছেন, \"{subject}\": পাঠাতে অনুমোদন দিন।",
   "ntf.file_expiring": "{name}-এর মেয়াদ শেষ হবে {date}।",
   "ntf.outside_hours": "{name}: {date}-এ {start}–{end} শিফট খোলার সময়ের বাইরে",
-  "ntf.choices_missing": "{count} জন {date}-এর শিফট বাছেননি: {names}"
+  "ntf.choices_missing": "{count} জন {date}-এর শিফট বাছেননি: {names}",
+  "ntf.salary_change": "{name} {staff}-এর বেতন {amount} করেছেন: অনুমোদন দিন"
 }

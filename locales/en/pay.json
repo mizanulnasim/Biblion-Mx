@@ -154,5 +154,10 @@
   "paynow.vendors": "Vendor bills",
   "paynow.no_bills": "No vendor is owed anything.",
   "pay.set.food_week_start": "Food allowance weeks start on",
-  "pay.food_paid_up_to": "Paid up to {date}"
+  "pay.food_paid_up_to": "Paid up to {date}",
+  "pay.set.divisor_none": "No adjustment (unpaid days are not cut)",
+  "pay.set.overtime_paid": "Pay overtime",
+  "pay.set.overtime_paid_help": "Only for people with an hourly overtime rate; the hours to pay are chosen when issuing.",
+  "pay.salary_waiting": "Waiting for a shareholder",
+  "pay.salary_sent": "Sent: a shareholder approves the change."
 }

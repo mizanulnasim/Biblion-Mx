@@ -18,6 +18,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { monthName, periodText, slipLines } from './payslip.js';
 import { owedChip, payLink } from './money-common.js';
+import { decideRequest } from './decide-common.js';
 
 
 function slipDialog(row, month, onDone) {
@@ -126,6 +127,10 @@ function salaryDialog(row, onDone) {
         ${c.parts.filter((p) => p.name).length ? html`<span class="muted">${c.parts.map((p) => `${p.name || t('pay.line.salary')} ${money(p.amount)}`).join(' · ')}</span>` : ''}
         ${c.food_rate !== null ? html`<span class="muted">${t('pay.own_food_rate', { amount: money(c.food_rate) })}</span>` : ''}</dt><dd>${money(c.total)}</dd>`)}</dl>`
       : emptyState(t('pay.no_salary_yet'))}
+      ${data.waiting.length ? html`<h3 class="subhead">${t('pay.salary_waiting')}</h3><ul class="waiting-list">${data.waiting.map((c) => html`<li class="check-item">
+        <span>${t('pay.salary_from', { date: dateShort(`${c.from}T06:00:00Z`) })} · <strong>${money(c.total)}</strong>${c.note ? ` · ${c.note}` : ''}</span>
+        ${can('acc.approve') ? html`<span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${c.id}" data-decision="accept">${t('hr.accept')}</button>
+          <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button></span>` : ''}</li>`)}</ul>` : ''}
       ${can('salary.edit') ? html`<h3 class="subhead">${t('pay.salary_change')}</h3>${formView({
         submit: t('common.save'),
         values,
@@ -147,13 +152,20 @@ function salaryDialog(row, onDone) {
         return { staff_id: row.staff.id, from: v.from, parts: list, food_rate: v.food_rate === '' ? null : v.food_rate, note: v.note };
       },
       onSubmit: (v) => write('salary.change', v),
-      onSaved: () => {
+      onSaved: (reply) => {
         dialog.close();
-        toast(t('setup.saved'));
+        toast(t(reply.data && reply.data.status === 'waiting' ? 'pay.salary_sent' : 'setup.saved'));
         onDone();
       },
     });
   }).catch((err) => render(body, errorBox(errorText(err))));
+  body.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act="decide"]');
+    if (btn) decideRequest('salary.decide', btn, () => {
+      dialog.close();
+      onDone();
+    });
+  });
 }
 
 function monthTable(data) {

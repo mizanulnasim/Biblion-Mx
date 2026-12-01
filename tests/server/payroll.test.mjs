@@ -234,6 +234,9 @@ test('overtime is paid only to people with an hourly rate, the hours chosen when
   assert.deepEqual([before.overtime_min, before.overtime_hours, before.overtime_pay], [120, 0, 0]);
   const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
   assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...sumi, days_off: sumi.days_off.map((day) => ({ day })), overtime_rate: 100, pin: null }).data.status, 'saved');
+  // A rate alone isn't enough: the shop must allow overtime pay (off to start).
+  assert.equal(row(s, month, 'Sumi').slip.overtime_pay, 0);
+  setSettings(s, 'payroll', { 'payroll.overtime_paid': true });
   assert.deepEqual([row(s, month, 'Sumi').slip.overtime_hours, row(s, month, 'Sumi').slip.overtime_pay], [2, 200]);
   assert.equal(s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0, overtime_hours: 3 }).data.error.fields.overtime_hours.code, 'val.max');
   const issued = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0, overtime_hours: 1.5 }).data;
@@ -294,4 +297,26 @@ test('a staff member\'s or shareholder\'s due is taken back from their pay', () 
   const was = owed().owed_to_them;
   save({ kind: 'due_from_pay', amount: 300, party_id: karimDue, period: month });
   assert.deepEqual([was - owed().owed_to_them, owed().dues_taken], [300, 300]);
+});
+
+test('a manager\'s salary change waits for a shareholder; no adjustment cuts nothing for unpaid days; the pay method stays private', () => {
+  const s = payroll();
+  const month = lastMonth();
+  // A manager with salary rights (granted to them here) changes a salary: it waits.
+  const managerUser = s.call(s.owner, 'users.list', {}).data.items.find((u) => u.username === 'manager');
+  s.call(s.owner, 'users.save', { ...managerUser, grants: [{ perm: 'salary.edit' }, { perm: 'salary.view' }], denies: [], reason: 'Salary rights for the test' });
+  const asked = s.call(s.manager, 'salary.change', { staff_id: s.ids.sumi, from: today(), parts: [{ name: '', amount: 15000 }], note: 'Promotion' }).data;
+  assert.equal(asked.data.status, 'waiting');
+  assert.equal(s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi').salary, 12000);
+  assert.ok(s.call(s.owner, 'notify.list', {}).data.items.some((n) => n.text.t === 'ntf.salary_change'));
+  s.call(s.owner, 'salary.decide', { id: asked.record_id, decision: 'accept' });
+  assert.equal(s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi').salary, 15000);
+  // No adjustment: unpaid days aren't cut.
+  setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'none' });
+  assert.equal(row(s, month, 'Sumi').slip.unpaid_cut, 0);
+  // The pay method and account: with the salary, private.
+  const now = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
+  s.call(s.owner, 'staff.save', { reason: 'x', ...now, days_off: now.days_off.map((day) => ({ day })), pay_method: 'bkash', pay_account: '01711000000', pin: null });
+  assert.equal(s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi').pay_method, 'bkash');
+  assert.equal(s.call(s.staff, 'staff.list', {}).error.code, 'FORBIDDEN');
 });
