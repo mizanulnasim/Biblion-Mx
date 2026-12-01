@@ -220,5 +220,7 @@
   "books.which_title_help": "Pick it from the catalogue; this name is then known as another name for it.",
   "books.use_title": "Use this title",
   "books.at_price": "{count} at {price}",
-  "books.price_auto": "An older price first"
+  "books.price_auto": "An older price first",
+  "books.forecast": "Forecast",
+  "books.forecast_line": "About {weekly} a week; stock lasts {days, plural, one {# day} other {# days}}; order by {date}"
 }

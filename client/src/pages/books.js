@@ -141,6 +141,7 @@ function openBook(book, publishers, onChanged) {
       <dt>${t('books.price')}</dt><dd>${money(book.price)}</dd>
       ${book.cost !== null ? html`<dt>${t('books.cost')}</dt><dd>${money(book.cost)}</dd>` : ''}
       <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong>${priceSplit(book)}</dd>
+      ${book.forecast ? html`<dt>${t('books.forecast')}</dt><dd>${t('books.forecast_line', { weekly: book.forecast.weekly, days: book.forecast.lasts, date: dateShort(book.forecast.order_by) })}</dd>` : ''}
       ${book.notes ? html`<dt>${t('books.notes')}</dt><dd>${book.notes}</dd>` : ''}
       ${book.loyverse_name || book.loyverse_sku ? html`<dt>${t('books.loyverse')}</dt><dd>${[book.loyverse_name, book.loyverse_sku, book.loyverse_price ? money(book.loyverse_price) : ''].filter(Boolean).join(' · ')}</dd>` : ''}
       ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code> ${book.web.includes('isbn') ? chip(t('books.from_web'), 'muted') : ''}</dd>` : ''}

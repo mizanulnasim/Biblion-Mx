@@ -178,3 +178,15 @@ test('a sent requisition prints with SL, title, author, copies and ISBN, and is 
   assert.equal(mail.attachments.length, 2);
   assert.equal(s.call(s.manager, 'books.req.get', { id: req.id }).data.file_ids.length, 2);
 });
+
+test('a title shows its forecast once it has sold for 4 weeks', () => {
+  const s = bookshop();
+  const ago = (n) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  s.call(s.owner, 'books.delivery.save', { date: ago(40), publisher_id: s.ids.pathak, challan: 'F-1', lines: [{ book_id: s.ids.other, printed_price: 200, qty: 30 }] });
+  const book = () => s.call(s.owner, 'books.list', { q: 'lalsalu' }).data.items[0];
+  assert.equal(book().forecast, null);
+  for (const n of [35, 28, 21, 14, 7]) s.call(s.manager, 'books.sales.save', { date: ago(n), lines: [{ book_id: s.ids.other, qty: 3, amount: 540 }] });
+  const f = book().forecast;
+  assert.ok(f.weekly > 2 && f.weekly < 3.5);
+  assert.ok(f.lasts > 30);
+});

@@ -724,7 +724,10 @@ function bookSelling(db, range) {
   for (const m of db.all('Stock_Movements')) {
     if (m.status !== 'active') continue;
     onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
-    if (m.kind === 'sale' && m.date <= to) sales.set(m.book_id, [...(sales.get(m.book_id) || []), { date: m.date, qty: -m.qty }]);
+    if (m.kind === 'sale' && m.date <= to) {
+      if (!sales.has(m.book_id)) sales.set(m.book_id, []);
+      sales.get(m.book_id).push({ date: m.date, qty: -m.qty });
+    }
   }
   const rows = db.all('Books').map((b) => {
     const all = sales.get(b.id) || [];

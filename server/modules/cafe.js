@@ -9,6 +9,7 @@ import { matchItem, sameName } from '../../shared/cafe/match.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
+import { forecastSummary, refreshForecast } from './cafe-forecast.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -29,7 +30,8 @@ function pick(item) {
 export const byPlace = (a, b) => (a.sort || 0) - (b.sort || 0) || a.name.localeCompare(b.name);
 
 function items(ctx) {
-  return { items: ctx.db.all('Cafe_Items').map(pick).sort(byPlace), starter: STARTER_ITEMS };
+  const { db } = ctx;
+  return { items: db.all('Cafe_Items').map((i) => ({ ...pick(i), forecast: i.status === 'active' ? forecastSummary(db, i, onHand(db, i.id)) : null })).sort(byPlace), starter: STARTER_ITEMS };
 }
 
 function saveItem(ctx, input) {
@@ -152,6 +154,8 @@ function recount(db, itemId) {
     const span = prev ? days(prev.date, c.date) : 0;
     if (c.received !== received || c.used !== used || c.days !== span) db.update('Cafe_Counts', c, { received, used, days: span });
   });
+  // New counts, checks or purchases: the forecast follows at once.
+  refreshForecast(db, itemId);
 }
 
 // What is on hand now: the latest count, plus what came in after it.
@@ -186,6 +190,7 @@ function countSheet(ctx, { date }) {
       expected: prev ? round(prev.counted + received) : null,
       counted: today ? today.counted : null, wasted: today ? today.wasted : 0, waste_reason: today ? today.waste_reason : '',
       expired: today ? today.expired : 0, used: today ? today.used : null,
+      forecast: forecastSummary(db, item, onHand(db, item.id)),
     };
   });
   return { date, lines, saved: lines.some((l) => l.counted !== null) };

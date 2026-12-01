@@ -16,7 +16,7 @@ import { emailNotifications, remindWaiting } from '../modules/notifications.js';
 import { remindRecurring } from '../modules/recurring.js';
 import { nightlyCheck } from '../modules/checks.js';
 import { webLookups } from '../modules/web-lookup.js';
-import { cafeForecast } from '../modules/cafe-orders.js';
+import { cafeForecast } from '../modules/cafe-forecast.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },

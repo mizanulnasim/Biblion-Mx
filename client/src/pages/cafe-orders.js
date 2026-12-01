@@ -19,7 +19,7 @@ import { markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { duplicateDialog } from './money-fields.js';
-import { qtyUnit } from './cafe-common.js';
+import { qtyUnit, weekdayNames } from './cafe-common.js';
 import { reportView, workbook } from '../ui/report.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
 
@@ -93,8 +93,7 @@ function asText(o) {
 
 // Why a quantity was suggested: use a day, busy weekdays, delivery days,
 // safety stock, shelf life, events, the delivery charge.
-const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
-const whyText = (why) => (why || []).map((w) => t(w.t, w.p.days && Array.isArray(w.p.days) ? { ...w.p, days: w.p.days.map((d) => t(WEEKDAYS[d])).join(', ') } : w.p)).join(' · ');
+const whyText = (why) => (why || []).map((w) => t(w.t, Array.isArray(w.p.days) ? { ...w.p, days: weekdayNames(w.p.days) } : w.p)).join(' · ');
 
 function draftRow(l, i) {
   const changed = l.suggested !== null && Number(l.qty) !== l.suggested;

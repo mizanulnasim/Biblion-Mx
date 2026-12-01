@@ -49,7 +49,8 @@ function buildDraft(db, userId, publisherId, skipEmpty) {
     if (m.status !== 'active' || !ids.has(m.book_id)) continue;
     onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
     if (m.kind !== 'sale' || m.date > today) continue;
-    sales.set(m.book_id, [...(sales.get(m.book_id) || []), { date: m.date, qty: -m.qty }]);
+    if (!sales.has(m.book_id)) sales.set(m.book_id, []);
+    sales.get(m.book_id).push({ date: m.date, qty: -m.qty });
     if (m.date >= from) sold.set(m.book_id, (sold.get(m.book_id) || 0) - m.qty);
   }
   // Copies still expected from requisitions already sent.

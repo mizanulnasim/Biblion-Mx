@@ -239,3 +239,16 @@ test('the forecast says why; the delivery charge is kept near its share; planned
   const sugar = s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === s.ids.sugar_item);
   assert.ok(sugar.suggested > 0 && sugar.why.some((w) => w.t === 'cafe.why.extra'));
 });
+
+test('the forecast follows each count at once and shows on the count sheet and the items list', () => {
+  const s = cafe();
+  history(s);
+  const line = () => s.call(s.manager, 'cafe.count.get', { date: day(0) }).data.lines.find((l) => l.item_id === s.ids.milk_item);
+  // 5 a day, 30 on hand: lasts 6 days, order 1 day ahead of that.
+  assert.deepEqual([line().forecast.daily, line().forecast.lasts, line().forecast.order_by], [5, 6, day(5)]);
+  // Today's count: 10 used since yesterday's 30 left 20, so use goes up at once.
+  count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 20 }]);
+  assert.ok(line().forecast.daily > 5);
+  assert.equal(line().forecast.lasts, 3);
+  assert.ok(s.call(s.manager, 'cafe.items').data.items.find((i) => i.id === s.ids.milk_item).forecast.daily > 5);
+});

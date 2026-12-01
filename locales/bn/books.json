@@ -220,5 +220,7 @@
   "books.which_title_help": "ক্যাটালগ থেকে বেছে নিন; এই নামটি তার আরেক নাম হিসেবে মনে রাখা হবে।",
   "books.use_title": "এই বই",
   "books.at_price": "{price}-এ {count}টি",
-  "books.price_auto": "পুরোনো দাম আগে"
+  "books.price_auto": "পুরোনো দাম আগে",
+  "books.forecast": "পূর্বাভাস",
+  "books.forecast_line": "সপ্তাহে প্রায় {weekly}টি; স্টকে চলবে {days} দিন; অর্ডার করুন {date}-এর মধ্যে"
 }

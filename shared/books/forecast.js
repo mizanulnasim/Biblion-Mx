@@ -8,7 +8,7 @@ const MIN_WEEKS = 4;
 const ALPHA = 0.1;
 const DAY_MS = 86400000;
 // Copies are ordered to arrive in LEAD days and last COVER days after that.
-const LEAD_DAYS = 7;
+export const LEAD_DAYS = 7;
 const COVER_DAYS = 30;
 
 const dayNumber = (date) => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS);

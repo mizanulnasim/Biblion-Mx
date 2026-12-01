@@ -17,7 +17,8 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { SERVICE_Z, coverDays, stockSuggestion, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
+import { SERVICE_Z, coverDays, stockSuggestion } from '../../shared/cafe/forecast.js';
+import { eventFactor, forecastOf } from './cafe-forecast.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
@@ -27,56 +28,8 @@ import { dhakaDate } from './requisitions.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { matchItem } from '../../shared/cafe/match.js';
 
-const USE_WINDOW = 28;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const round = (n) => Math.round(n * 100) / 100;
-
-const DAY_MS = 86400000;
-const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
-const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
-
-// An item's forecast on a day: {daily, sd, periods, factors, source}, or
-// null with too little to go on. Café stock: its counts (14 days of them at
-// least). Supplies: the checks typed on orders once two are 14 days apart,
-// else what was bought over the last 90 days.
-function computeForecast(db, item, today) {
-  const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days, counted: c.counted }));
-  const w = weightedUse(history, today, USE_WINDOW);
-  if (item.kind === 'supply') {
-    const dates = history.map((c) => c.date).sort();
-    if (dates.length >= 2 && daysBetween(dates[0], dates[dates.length - 1]) >= 14 && w.covered) return { ...w, factors: Array(7).fill(1), source: 'checks' };
-    const bought = db.all('Cafe_Batches').filter((b) => b.item_id === item.id && b.received_date > addDays(today, -90));
-    if (!bought.length) return null;
-    const since = bought.map((b) => b.received_date).sort()[0];
-    const qty = bought.reduce((s, b) => s + b.qty, 0);
-    return { daily: qty / Math.max(14, daysBetween(since, today)), sd: 0, periods: 0, factors: Array(7).fill(1), source: 'purchases' };
-  }
-  if (w.covered < setting(db, 'cafe.min_history_days')) return null;
-  return { ...w, factors: weekdayFactors(history, today, USE_WINDOW), source: 'counts' };
-}
-
-// The nightly forecast if it is from today or yesterday, else worked out now.
-function forecastOf(db, item, today) {
-  const kept = item.forecast;
-  if (kept && kept.date >= addDays(today, -1)) return kept.none ? null : kept;
-  return computeForecast(db, item, today);
-}
-
-// The nightly job (at about 03:00): each active item's forecast, kept.
-export function cafeForecast(db) {
-  const hour = Number(new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(11, 13));
-  const today = dhakaDate(db.now);
-  const items = db.all('Cafe_Items').filter((i) => i.status === 'active');
-  if (hour < 3 || !items.length || items.every((i) => i.forecast && i.forecast.date === today)) return 0;
-  for (const item of items) db.update('Cafe_Items', item, { forecast: { date: today, ...(computeForecast(db, item, today) || { none: true }) } });
-  return items.length;
-}
-
-// Planned events: on their days demand is scaled by their factor (%).
-function eventFactor(db) {
-  const events = db.all('Forecast_Events').filter((e) => e.status === 'active');
-  return (date) => events.filter((e) => e.from <= date && e.to >= date).reduce((f, e) => Math.max(f, (e.factor || 100) / 100), 1);
-}
 
 // {qty, why} for an item bought for `cover` (a choice) with `stock` on hand.
 function suggestion(db, item, cover, stock) {

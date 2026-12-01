@@ -11,7 +11,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, today } from '../core/format.js';
-import { itemName, qtyUnit } from './cafe-common.js';
+import { forecastLine, itemName, qtyUnit } from './cafe-common.js';
 
 const WASTE_REASONS = ['cafe.waste.spilled', 'cafe.waste.spoiled', 'cafe.waste.burnt', 'cafe.waste.returned', 'cafe.waste.staff'];
 
@@ -32,7 +32,8 @@ function lineRow(l, i) {
     <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
     <div class="count-name"><strong>${itemName(l)}</strong>
       <span class="muted">${l.expected === null ? t('cafe.first_count') : t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) })}</span>
-      ${l.used !== null && l.counted !== null ? html`<span class="muted">${t('cafe.used_line', { used: qtyUnit(l.used, l.unit) })}</span>` : ''}</div>
+      ${l.used !== null && l.counted !== null ? html`<span class="muted">${t('cafe.used_line', { used: qtyUnit(l.used, l.unit) })}</span>` : ''}
+      ${l.forecast ? html`<span class="muted forecast-line">${forecastLine(l.forecast, l.unit)}</span>` : ''}</div>
     ${num('counted', t('cafe.counted', { unit: l.unit }), l.counted)}
     ${num('wasted', t('cafe.wasted'), l.wasted || '')}
     <div class="field"><label for="${id('waste_reason')}">${t('cafe.waste_reason')}</label>

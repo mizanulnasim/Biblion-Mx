@@ -14,6 +14,7 @@ import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { challanPrices } from '../../shared/books/price.js';
+import { LEAD_DAYS, forecast } from '../../shared/books/forecast.js';
 import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -91,7 +92,30 @@ function bookView(b, pubs, onHand, costs, ctx) {
     loyverse_price: b.loyverse_price || null, notes: b.notes || '', web: b.web || [],
     // Copies by printed price, when there is more than the title's own.
     prices: ctx.byPrice ? pricesInStock(ctx.byPrice, b.id) : [],
+    forecast: ctx.sales ? bookForecast(ctx.sales.get(b.id) || [], onHand.get(b.id) || 0, ctx.today) : null,
   };
+}
+
+// Every title's sales ({date, qty}), for its forecast.
+function salesByBook(db) {
+  const out = new Map();
+  for (const m of db.all('Stock_Movements')) {
+    if (m.status !== 'active' || m.kind !== 'sale') continue;
+    if (!out.has(m.book_id)) out.set(m.book_id, []);
+    out.get(m.book_id).push({ date: m.date, qty: -m.qty });
+  }
+  return out;
+}
+
+// A title's forecast now: copies a week, how many days its stock lasts and
+// the day to order by (so copies arrive in time); null until it has sold
+// for 4 weeks.
+function bookForecast(sales, stock, today) {
+  const weekly = forecast(sales, today);
+  if (!weekly) return null;
+  const lasts = Math.max(0, Math.floor(stock / (weekly / 7)));
+  const by = new Date(Date.parse(`${today}T00:00:00Z`) + Math.max(0, lasts - LEAD_DAYS) * 86400000).toISOString().slice(0, 10);
+  return { weekly: Math.round(weekly * 10) / 10, lasts, order_by: by };
 }
 
 const shopFigures = (db, showCost) => ({ discount: setting(db, 'books.sell_discount'), low: setting(db, 'books.low_stock'), showCost });
@@ -124,7 +148,7 @@ function list(ctx, query) {
     const waiting = new Set(movesWaiting(ctx).map((m) => m.book_id));
     rows = rows.filter((b) => waiting.has(b.id));
   }
-  const shop = { ...shopFigures(db, ctx.can('acc.view_all')), byPrice: stockByPrice(db) };
+  const shop = { ...shopFigures(db, ctx.can('acc.view_all')), byPrice: stockByPrice(db), sales: salesByBook(db), today: new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10) };
   // Low: at the title's own level or the shop's, or fewer; slow: in stock
   // and unsold for the set days (never sold: since it came in).
   if (query.stock === 'low') rows = rows.filter((b) => b.status === 'active' && (onHand.get(b.id) || 0) <= (b.low_stock ?? shop.low));
