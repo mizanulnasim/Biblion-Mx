@@ -8,7 +8,7 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { LISTS, listFields } from '../../shared/lists/lists.js';
+import { LISTS, listFields, refTable } from '../../shared/lists/lists.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
@@ -30,14 +30,14 @@ function view(key, row) {
 }
 
 function refsOf(key) {
-  return [...new Set(Object.values(LISTS[key].fields).filter((f) => f.kind === 'ref').map((f) => f.ref))];
+  return Object.values(LISTS[key].fields).filter((f) => f.kind === 'ref');
 }
 
 function read(key) {
   return (ctx) => {
     const { db } = ctx;
     const refs = {};
-    for (const ref of refsOf(key)) refs[ref] = live(db.all(LISTS[ref].table)).map((r) => ({ id: r.id, name: r.name, name_bn: r.name_bn, status: r.status })).sort(byName);
+    for (const f of refsOf(key)) refs[f.ref] = live(db.all(refTable(f))).map((r) => ({ id: r.id, name: r.name, name_bn: r.name_bn || '', status: r.status })).sort(byName);
     return { rows: live(db.all(LISTS[key].table)).map((r) => view(key, r)).sort(byName), refs, can_delete: ctx.level === 3 };
   };
 }
@@ -59,7 +59,7 @@ function save(key) {
     for (const [name, f] of Object.entries(fields)) {
       const value = input[name];
       if (f.kind === 'ref' && value) {
-        const target = db.get(LISTS[f.ref].table, value);
+        const target = db.get(refTable(f), value);
         const usable = target && target.status !== 'deleted' && (target.status === 'active' || (current && current[name] === value));
         if (!usable) throw fieldError(name, 'val.not_found');
       }

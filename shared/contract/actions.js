@@ -94,10 +94,10 @@ const DECISION = {
 function listActions() {
   const out = {};
   for (const key of Object.keys(LISTS)) {
-    const { perm, group } = LISTS[key];
+    const { perm, group, area } = LISTS[key];
     out[`list.${key}`] = { perm };
-    out[`list.${key}.save`] = { write: true, perm, area: group, schema: listSchema(key) };
-    out[`list.${key}.remove`] = { write: true, perm, area: group, schema: { id: { type: 'id', required: true }, version: { type: 'int', required: true, min: 1 } } };
+    out[`list.${key}.save`] = { write: true, perm, area: area || group, schema: listSchema(key) };
+    out[`list.${key}.remove`] = { write: true, perm, area: area || group, schema: { id: { type: 'id', required: true }, version: { type: 'int', required: true, min: 1 } } };
   }
   return out;
 }

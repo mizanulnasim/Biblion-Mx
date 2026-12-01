@@ -61,6 +61,7 @@ const NAV = Object.freeze([
   { path: '/me', group: 'end', title: 'nav.me', hint: 'nav.me_hint', icon: 'settings' },
   // Listed on the Setup page.
   { path: '/start', group: 'setup', title: 'nav.start', hint: 'nav.start_hint', icon: 'check', perm: 'acc.setup' },
+  { path: '/setup/recurring', group: 'setup', title: 'lists.recurring', hint: 'nav.recurring_hint', icon: 'daily', perm: 'acc.setup' },
   { path: '/setup/money', group: 'setup', title: 'nav.setup_money', hint: 'nav.setup_money_hint', icon: 'wallet', perm: 'acc.setup' },
   { path: '/setup/hr', group: 'setup', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', icon: 'badge', perm: 'setup.hr' },
   { path: '/setup/tasks', group: 'setup', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', icon: 'check', perm: 'setup.tasks' },

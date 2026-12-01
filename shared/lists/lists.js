@@ -4,13 +4,16 @@
 // (client/src/pages/setup-lists.js).
 //
 //   table    sheet name; prefix: record id prefix
-//   group    spreadsheet group; page: the Setup page it is shown on
+//   group    spreadsheet group; area: the part of the app its changes
+//            refresh (the group, unless set); page: the Setup page it is
+//            shown on
 //   perm     permission to see and change it
 //   title, add, help   message ids for the section
 //   fields   name → field. Every list also has name, name_bn and status.
 //            kind: text | long | bool | int | number | choice | ref
 //            label/help: message ids; choices: value → message id;
-//            ref: another list's key (stored as that record's id)
+//            ref: another list's key, or a table's name (stored as that
+//            record's id)
 //   columns  fields shown in the table, after the name
 //   usedBy   [table, column] pairs: a record referenced there can't be deleted
 //   start    the rows made at the first setup (rulebook S3); a reference
@@ -122,6 +125,21 @@ export const LISTS = Object.freeze({
       docCategory('Other', 'অন্যান্য', false, true, true, false),
     ],
   },
+  // Expenses that come every month: on their day the hourly job reminds
+  // those who enter expenses, with the money screen filled in.
+  recurring_expenses: {
+    table: 'Recurring_Expenses', prefix: 'REX', group: 'accounts', area: 'money', page: 'money', perm: 'acc.setup',
+    title: 'lists.recurring', add: 'lists.add_recurring', help: 'lists.recurring_help',
+    fields: {
+      category_id: { kind: 'ref', ref: 'Expense_Categories', required: true, label: 'money.field.category' },
+      account_id: { kind: 'ref', ref: 'Money_Accounts', required: true, label: 'money.field.from_account' },
+      amount: { kind: 'number', min: 0, max: 100000000, required: true, label: 'money.field.amount' },
+      day: { kind: 'int', min: 1, max: 31, required: true, label: 'lists.recurring_day', help: 'lists.recurring_day_help' },
+    },
+    columns: ['category_id', 'amount', 'day'],
+    usedBy: [],
+    start: [],
+  },
   task_categories: {
     table: 'Task_Categories', prefix: 'TCT', group: 'core', page: 'tasks', perm: 'setup.tasks',
     title: 'lists.task_categories', add: 'lists.add_task_category', help: 'lists.task_categories_help',
@@ -145,6 +163,9 @@ const COMMON = {
   name: { kind: 'text', required: true, max: 80, label: 'users.name' },
   name_bn: { kind: 'text', max: 80, label: 'cafe.name_bn' },
 };
+
+// The table a reference field points at.
+export const refTable = (f) => (LISTS[f.ref] ? LISTS[f.ref].table : f.ref);
 
 // Every field of a list, the common ones first.
 export function listFields(key) {

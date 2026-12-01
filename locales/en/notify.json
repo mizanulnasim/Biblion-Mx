@@ -45,5 +45,6 @@
   "home.part.tasks": "My tasks",
   "home.part.waiting": "What waits for me",
   "home.part.start": "Getting started",
-  "home.part.shortcuts": "Shortcuts"
+  "home.part.shortcuts": "Shortcuts",
+  "ntf.recurring_due": "{name} ({amount}) is due this month. Tap to enter it."
 }

@@ -146,5 +146,6 @@
   "home.places_hide": "Hide",
   "home.places_hidden": "Hidden on this device.",
   "nav.pay": "Pay staff and vendors",
-  "nav.pay_hint": "What each person and vendor is owed, one tap to pay"
+  "nav.pay_hint": "What each person and vendor is owed, one tap to pay",
+  "nav.recurring_hint": "Rent, bills and other expenses that come every month"
 }

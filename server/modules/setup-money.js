@@ -27,8 +27,8 @@ function list(ctx) {
 // What refers to a setup item: [table, column] pairs (a column holding a
 // list counts any row whose list names it).
 const USED_BY = {
-  Money_Accounts: [['Transactions', 'account_id'], ['Transactions', 'to_account_id'], ['Users', 'accounts']],
-  Expense_Categories: [['Transactions', 'category_id']],
+  Money_Accounts: [['Transactions', 'account_id'], ['Transactions', 'to_account_id'], ['Users', 'accounts'], ['Recurring_Expenses', 'account_id']],
+  Expense_Categories: [['Transactions', 'category_id'], ['Recurring_Expenses', 'category_id']],
   Due_Contacts: [['Transactions', 'party_id']],
   Shareholders: [['Transactions', 'party_id'], ['Money_Accounts', 'shareholder_id'], ['Loans', 'shareholder_id'], ['Users', 'shareholder_id'], ['Share_History', 'shares']],
   Suppliers: [['Transactions', 'party_id'], ['Deliveries', 'publisher_id'], ['Books', 'publisher_id'], ['Requisitions', 'publisher_id'], ['Cafe_Orders', 'vendor_id']],

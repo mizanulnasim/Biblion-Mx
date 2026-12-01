@@ -45,5 +45,6 @@
   "home.part.tasks": "আমার কাজ",
   "home.part.waiting": "আমার জন্য অপেক্ষমাণ",
   "home.part.start": "শুরু করা",
-  "home.part.shortcuts": "শর্টকাট"
+  "home.part.shortcuts": "শর্টকাট",
+  "ntf.recurring_due": "{name} ({amount}) এ মাসে দেওয়ার কথা। লিখতে ট্যাপ করুন।"
 }

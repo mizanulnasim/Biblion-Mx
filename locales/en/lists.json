@@ -45,5 +45,10 @@
   "lists.delete_title": "Delete this?",
   "lists.delete_body": "{name} will be removed from the list. The activity log keeps a record of it.",
   "lists.deleted": "Deleted.",
-  "err.in_use": "This is used by {count, plural, one {# other record} other {# other records}}, so it can't be deleted. Make it inactive instead."
+  "err.in_use": "This is used by {count, plural, one {# other record} other {# other records}}, so it can't be deleted. Make it inactive instead.",
+  "lists.recurring": "Recurring expenses",
+  "lists.add_recurring": "Add a recurring expense",
+  "lists.recurring_help": "Expenses that come every month, like rent or the internet bill. On their day, everyone who enters expenses is reminded, with the money screen filled in; it closes once the month's expense is entered.",
+  "lists.recurring_day": "Day of the month",
+  "lists.recurring_day_help": "In a shorter month, its last day."
 }

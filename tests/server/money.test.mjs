@@ -149,3 +149,25 @@ test('approval settings change the rules', () => {
   const r = call(manager, 'money.save', expense(ids, { amount: 150 })).data.data;
   assert.deepEqual(r.reasons.map((x) => x.code), ['approve.why.over_limit', 'approve.why.kind_rule']);
 });
+
+test('a recurring expense reminds on its day with the money screen filled in, until the month\'s one is entered', () => {
+  const s = shop();
+  const day = Number(new Date(Date.now() + 6 * 3600000).toISOString().slice(8, 10));
+  const id = s.call(s.owner, 'list.recurring_expenses.save', { name: 'Internet bill', category_id: s.ids.milk, account_id: s.ids.cash, amount: 1500, day, status: 'active' }).data.record_id;
+  assert.ok(id);
+  s.server.job();
+  const reminder = () => s.call(s.manager, 'notify.list', {}).data.items.find((n) => n.text.t === 'ntf.recurring_due');
+  assert.equal(reminder().text.p.name, 'Internet bill');
+  assert.match(reminder().link, /kind=expense&category_id=.+&amount=1500/);
+  assert.equal(reminder().done, null);
+  s.call(s.manager, 'money.save', { kind: 'expense', date: new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), amount: 1500, account_id: s.ids.cash, category_id: s.ids.milk });
+  s.server.job();
+  assert.equal(reminder().done.t, 'ntf.done');
+  // Its category can't be deleted while the recurring expense names it.
+  const used = (table, id) => {
+    const row = s.call(s.owner, 'setup.money').data.categories.find((x) => x.id === id);
+    return s.call(s.owner, 'setup.item.remove', { table, id, version: row.version }).data.error;
+  };
+  // The month's expense and the recurring expense.
+  assert.deepEqual(used('Expense_Categories', s.ids.milk), { code: 'IN_USE', params: { count: 2 }, fields: null });
+});

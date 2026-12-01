@@ -152,6 +152,13 @@ export const setupHrPage = {
   mount: (el) => mountLists(el, 'hr'),
 };
 
+export const setupRecurringPage = {
+  path: '/setup/recurring',
+  title: 'lists.recurring',
+  perm: 'acc.setup',
+  mount: (el) => mountLists(el, 'money'),
+};
+
 export const setupTasksPage = {
   path: '/setup/tasks',
   title: 'nav.setup_tasks',

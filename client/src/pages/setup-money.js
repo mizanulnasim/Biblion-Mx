@@ -172,18 +172,19 @@ export const setupMoneyPage = {
       (err) => render(notice, errorBox(errorText(err))),
     );
     const section = (btn) => SECTIONS.find((s) => s.key === btn.dataset.key);
-    const off = on(el, 'click', {
+    // Only this page's own sections: the lists below handle their own.
+    const off = on(body, 'click', {
       add: (e, btn) => openRecord(section(btn), null, data, reload),
       edit: (e, tr) => openRecord(section(tr), data[tr.dataset.key].find((r) => r.id === tr.dataset.id), data, reload),
     });
     const onKey = (e) => {
       if (e.key === 'Enter' && e.target.matches('tr[data-act="edit"]')) e.target.click();
     };
-    el.addEventListener('keydown', onKey);
+    body.addEventListener('keydown', onKey);
     reload();
     return () => {
       off();
-      el.removeEventListener('keydown', onKey);
+      body.removeEventListener('keydown', onKey);
     };
   },
 };
