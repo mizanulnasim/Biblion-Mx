@@ -77,5 +77,8 @@
   "ntf.outside_hours": "{name}: {date}-এ {start}–{end} শিফট খোলার সময়ের বাইরে",
   "ntf.choices_missing": "{count} জন {date}-এর শিফট বাছেননি: {names}",
   "ntf.salary_change": "{name} {staff}-এর বেতন {amount} করেছেন: অনুমোদন দিন",
-  "ntf.applicant_approve": "{name} {position} পদের জন্য নির্বাচিত হয়েছেন এবং আপনার অনুমোদনের অপেক্ষায়।"
+  "ntf.applicant_approve": "{name} {position} পদের জন্য নির্বাচিত হয়েছেন এবং আপনার অনুমোদনের অপেক্ষায়।",
+  "ntf.backup_failed": "একটি ব্যাকআপ ব্যর্থ হয়েছে: {error}",
+  "ntf.backup_test_failed": "মাসিক ফেরত-আনার পরীক্ষা ব্যর্থ হয়েছে: ব্যাকআপটি আগের মতো করে বানানো যায়নি।",
+  "ntf.backup_missing": "মাসিক ফেরত-আনার পরীক্ষায় ড্রাইভে {count}টি নথি পাওয়া যায়নি।"
 }

@@ -55,10 +55,12 @@ export function passwordDialog(wrong) {
         <div class="field"><label for="reauth-pw">${t('signin.password')}</label>
           <input id="reauth-pw" type="password" autocomplete="current-password" required></div>
         <div class="dialog-actions">
-          <button class="btn" value="cancel" formnovalidate>${t('common.cancel')}</button>
+          <button type="button" class="btn" data-act="cancel">${t('common.cancel')}</button>
           <button class="btn btn-primary" value="ok">${t('reauth.ok')}</button>
         </div>
       </form>`, { onClose: (value) => resolve(value === 'ok' ? typed : null) });
+    // Not a submit button: Enter in the password field confirms, never cancels.
+    dialog.querySelector('[data-act=cancel]').addEventListener('click', () => dialog.close('cancel'));
     const input = dialog.querySelector('#reauth-pw');
     input.addEventListener('input', () => { typed = input.value; });
     input.focus();

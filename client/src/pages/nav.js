@@ -17,7 +17,7 @@ const NAV_GROUPS = Object.freeze([
 ]);
 
 // Everyone who may change any setting, users, the activity log or devices.
-const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage';
+const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage';
 
 const NAV = Object.freeze([
   { path: '/', group: 'top', title: 'nav.home', icon: 'home' },
@@ -84,6 +84,7 @@ const NAV = Object.freeze([
   { path: '/settings/onboarding', group: 'setup', title: 'nav.settings_onboarding', hint: 'nav.settings_onboarding_hint', icon: 'settings', perm: 'setup.hr' },
   { path: '/users', group: 'setup', title: 'nav.users', hint: 'nav.users_hint', icon: 'users', perm: 'users.manage' },
   { path: '/activity', group: 'setup', title: 'nav.activity', hint: 'nav.activity_hint', icon: 'log', perm: 'audit.view' },
+  { path: '/backup', group: 'setup', title: 'nav.backup', hint: 'nav.backup_hint', icon: 'settings', perm: 'backup.manage' },
 ]);
 
 const shown = (item, can) => !item.perm || item.perm.split('|').some(can);

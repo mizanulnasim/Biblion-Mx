@@ -156,5 +156,8 @@
   "date.short_year": "{wd} {day} {mon} {year}",
   "date.doc": "{day} {mon} {year}",
   "shell.find_page": "Find on this page",
-  "files.allow_popups": "Your browser blocked the new tab, so the file was saved instead. To open files and print, allow pop-ups for this app in the browser's settings (the icon in the address bar)."
+  "files.allow_popups": "Your browser blocked the new tab, so the file was saved instead. To open files and print, allow pop-ups for this app in the browser's settings (the icon in the address bar).",
+  "nav.backup": "Backup",
+  "nav.backup_hint": "Backups, restore, reset and storage",
+  "err.restore_failed": "The rebuilt data didn't match the backup, so nothing was changed."
 }

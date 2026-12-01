@@ -103,5 +103,6 @@
   "perm.events_manage": "Event bookings",
   "perm.area.customers": "Customers and events",
   "perm.performance_sensitive": "Disciplinary records (sensitive)",
-  "perm.reports_view": "HR reports"
+  "perm.reports_view": "HR reports",
+  "perm.backup_manage": "Backups and storage (restore and reset: owners)"
 }

@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 
 const signed = (buf) => Array.from(buf, (b) => (b > 127 ? b - 256 : b));
 const unsigned = (bytes) => Buffer.from(typeof bytes === 'string' ? Buffer.from(bytes, 'utf8') : bytes.map((b) => b & 255));
@@ -168,10 +169,15 @@ function driveServices(state) {
   state.ocr = state.ocr || {};
   state.fetch = state.fetch || {};
   const file = (id) => {
+    // A spreadsheet is a Drive file too (it can be binned).
+    const book = state.books && state.books[id];
+    if (book) return { getId: () => id, setTrashed: (v) => { book.trashed = v; }, isTrashed: () => Boolean(book.trashed), getSize: () => 0 };
     const f = state.files[id];
     if (!f) throw new Error(`No file ${id}`);
     return {
       getId: () => id,
+      isTrashed: () => Boolean(f.trashed),
+      getSize: () => Buffer.from(f.data, 'base64').length,
       getBlob: () => blob(signed(Buffer.from(f.data, 'base64')), f.mime, f.name),
       setTrashed: (v) => { f.trashed = v; },
       setName: (name) => { f.name = name; },
@@ -192,6 +198,9 @@ function driveServices(state) {
       createFolder: (name) => folder(`FOLDER-${name}`),
       getFolderById: (id) => folder(id),
       getFileById: (id) => file(id),
+      // What the files take (spreadsheets counted as nothing, as on Google).
+      getStorageUsed: () => Object.values(state.files).reduce((sum, f) => sum + Buffer.from(f.data, 'base64').length, 0),
+      getStorageLimit: () => 15 * 1024 ** 3,
     },
     Drive: {
       Files: {
@@ -215,8 +224,24 @@ function driveServices(state) {
   };
 }
 
+// The server's clock: the real one, or state.now (ms) when a test sets it.
+function clockOf(state) {
+  const Real = Date;
+  return class ShopDate extends Real {
+    constructor(...args) {
+      if (args.length || state.now === undefined) super(...args);
+      else super(state.now);
+    }
+
+    static now() {
+      return state.now === undefined ? Real.now() : state.now;
+    }
+  };
+}
+
 export function gasGlobals(state) {
   return {
+    Date: clockOf(state),
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: (k) => (k in state.props ? state.props[k] : null),
@@ -272,6 +297,8 @@ export function gasGlobals(state) {
       getUuid: () => crypto.randomUUID(),
       newBlob: (data, mime = 'text/plain', name = '') => blob(data, mime, name),
       base64Decode: (text) => signed(Buffer.from(text, 'base64')),
+      gzip: (b) => blob(signed(zlib.gzipSync(b._buf)), 'application/x-gzip', `${b.getName()}.gz`),
+      ungzip: (b) => blob(signed(zlib.gunzipSync(b._buf)), 'application/octet-stream', ''),
       base64Encode: (bytes) => unsigned(bytes).toString('base64'),
       computeHmacSha256Signature: (value, key) => signed(crypto.createHmac('sha256', unsigned(key)).update(unsigned(value)).digest()),
       computeDigest: (alg, data) => signed(crypto.createHash(alg).update(typeof data === 'string' ? Buffer.from(data, 'utf8') : unsigned(data)).digest()),

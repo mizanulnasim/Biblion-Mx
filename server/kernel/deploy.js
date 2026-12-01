@@ -1,7 +1,8 @@
 // Run once by the deployer from the Apps Script editor.
 //
-// initialize(): makes the spreadsheets with every table's sheet, the Drive
-// folder for files, and the hourly trigger. Biblion's starting lists are
+// initialize(): makes the spreadsheets with every table's sheet (their
+// grids trimmed to what is used), the Drive folder for files, and the
+// hourly trigger. Biblion's starting lists are
 // made when the first shareholder signs up (server/modules/setup.js), so
 // they belong to a real person from the start.
 //
@@ -10,13 +11,14 @@
 // It reads only: nothing is written to the data.
 
 import { TABLES } from '../store/tables.js';
-import { createDatabase, openDb } from '../store/db.js';
-import { addHourlyTrigger, folderFor, getProp, hasHourlyTrigger, mailQuota, report } from '../platform.js';
+import { GROUP_NAMES, createDatabase, openDb } from '../store/db.js';
+import { addHourlyTrigger, folderFor, getProp, hasHourlyTrigger, mailQuota, report, trimSheets } from '../platform.js';
 
 export function initialize() {
   createDatabase();
   const db = openDb(new Date());
   for (const table of Object.keys(TABLES)) db.all(table);
+  for (const group of Object.keys(GROUP_NAMES)) trimSheets(getProp(`DB_ID_${group}`));
   folderFor('uploads');
   if (!hasHourlyTrigger()) addHourlyTrigger();
   return runSelfTest();

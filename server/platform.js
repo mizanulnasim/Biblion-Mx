@@ -198,3 +198,77 @@ export function mailQuota() {
 export function report(text) {
   Logger.log(text);
 }
+
+// ---- Backups and storage (server/modules/backup.js) ----
+
+// Every sheet of a spreadsheet as its values: {name: rows}.
+export function sheetGrids(id) {
+  const out = {};
+  for (const sheet of openSpreadsheet(id).getSheets()) {
+    const rows = sheet.getLastRow();
+    const cols = sheet.getLastColumn();
+    out[sheet.getName()] = rows && cols ? sheet.getRange(1, 1, rows, cols).getValues() : [];
+  }
+  return out;
+}
+
+// A new spreadsheet holding these sheets: {name: {values, formats}}, the
+// formats one per column; the grid grows to fit first.
+export function spreadsheetOf(name, sheets) {
+  const book = createSpreadsheet(name);
+  for (const [sheetName, { values, formats }] of Object.entries(sheets)) {
+    const sheet = book.insertSheet(sheetName);
+    if (!values.length) continue;
+    const rows = sheet.getMaxRows();
+    const cols = sheet.getMaxColumns();
+    if (values.length > rows) sheet.insertRowsAfter(rows, values.length - rows);
+    if (formats.length > cols) sheet.insertColumnsAfter(cols, formats.length - cols);
+    const range = sheet.getRange(1, 1, values.length, formats.length);
+    range.setNumberFormats(values.map(() => formats));
+    range.setValues(values);
+  }
+  return book.getId();
+}
+
+export function gzipText(text, name) {
+  return Utilities.gzip(Utilities.newBlob(text, 'application/json', name)).getBytes();
+}
+
+export function gunzipText(bytes) {
+  return Utilities.ungzip(Utilities.newBlob(bytes, 'application/x-gzip')).getDataAsString();
+}
+
+// A Drive file: 'ok', 'trashed' or 'missing'.
+export function fileState(id) {
+  try {
+    return DriveApp.getFileById(id).isTrashed() ? 'trashed' : 'ok';
+  } catch (err) {
+    return 'missing';
+  }
+}
+
+// What the Google account's Drive holds, against its limit (bytes).
+export function driveUsage() {
+  return { used: DriveApp.getStorageUsed(), limit: DriveApp.getStorageLimit() };
+}
+
+// Each sheet's grid and how much of it is used.
+export function sheetSizes(id) {
+  return openSpreadsheet(id).getSheets().map((s) => ({ name: s.getName(), rows: s.getMaxRows(), cols: s.getMaxColumns(), used_rows: s.getLastRow(), used_cols: s.getLastColumn() }));
+}
+
+// Trims each sheet's grid to what is used (one spare row; the data layer
+// grows it again when needed). Returns the cells freed.
+export function trimSheets(id) {
+  let freed = 0;
+  for (const s of openSpreadsheet(id).getSheets()) {
+    const rows = s.getMaxRows();
+    const cols = s.getMaxColumns();
+    const keepRows = Math.max(s.getLastRow(), 1) + 1;
+    const keepCols = Math.max(s.getLastColumn(), 1);
+    if (rows > keepRows) s.deleteRows(keepRows + 1, rows - keepRows);
+    if (cols > keepCols) s.deleteColumns(keepCols + 1, cols - keepCols);
+    freed += rows * cols - Math.min(rows, keepRows) * Math.min(cols, keepCols);
+  }
+  return freed;
+}

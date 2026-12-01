@@ -103,5 +103,6 @@
   "perm.events_manage": "অনুষ্ঠানের বুকিং",
   "perm.area.customers": "গ্রাহক ও অনুষ্ঠান",
   "perm.performance_sensitive": "শৃঙ্খলাজনিত রেকর্ড (সংবেদনশীল)",
-  "perm.reports_view": "এইচআর রিপোর্ট"
+  "perm.reports_view": "এইচআর রিপোর্ট",
+  "perm.backup_manage": "ব্যাকআপ আর জায়গা (ফেরত আনা আর মুছে ফেলা: মালিকেরা)"
 }

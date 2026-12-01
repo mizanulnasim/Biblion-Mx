@@ -180,7 +180,7 @@ function search(el, text) {
 export const setupPage = {
   path: '/setup',
   title: 'nav.setup',
-  perm: 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage',
+  perm: 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage',
   mount(el) {
     let data = null;
     const bind = (area) => {

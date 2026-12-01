@@ -211,6 +211,22 @@ export const ACTIONS = Object.freeze({
   },
   'audit.list': { perm: 'audit.view', schema: PAGED },
 
+  // Backups, restore, reset and storage (rulebook 23). Restore, reset and
+  // downloading a backup are for owners, with the password. The download
+  // reply holds the whole file, so it is never stored.
+  'backup.view': { perm: 'backup.manage' },
+  'backup.now': { write: true, perm: 'backup.manage', area: 'core' },
+  'backup.download': { write: true, reauth: true, replay: false, perm: 'backup.manage', schema: { id: { type: 'id', required: true } } },
+  'backup.restore': {
+    write: true, reauth: true, replay: false, perm: 'backup.manage', area: 'core',
+    schema: { id: { type: 'id' }, file: { type: 'text', max: 40000000 }, reason: { type: 'text', required: true, max: 300 }, confirm: { type: 'text', required: true, max: 10 } },
+  },
+  'backup.reset': {
+    write: true, reauth: true, replay: false, perm: 'backup.manage', area: 'core',
+    schema: { parts: { type: 'list', max: 6, of: { part: { type: 'enum', required: true, values: ['money', 'books', 'cafe', 'customers', 'staff', 'other'] } } }, confirm: { type: 'text', required: true, max: 10 } },
+  },
+  'backup.storage': { write: true, perm: 'backup.manage' },
+
   'home.get': {},
 
   'setup.money': { perm: 'acc.setup' },

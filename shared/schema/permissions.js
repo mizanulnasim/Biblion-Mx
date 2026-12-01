@@ -26,6 +26,8 @@
 //   acc.view_all      see every money entry and the account balances
 //   acc.approve       approve entries waiting for a shareholder
 //   acc.setup         money accounts, categories, due contacts, shareholders
+//   backup.manage     backups and storage (restore, reset and downloading
+//                     one are for owners, with the password)
 //   settings.manage   Setup: business (the shop, approvals, closing, café,
 //                     reading documents, signing in, display)
 //   setup.hr          Setup: HR policies (attendance, leave and rota,
@@ -75,7 +77,7 @@
 // payslips, tasks, reviews, and reading what is addressed to them without a
 // permission.
 export const PERMISSIONS = Object.freeze([
-  'users.manage', 'audit.view', 'settings.manage', 'me.password', 'setup.hr', 'setup.tasks',
+  'users.manage', 'audit.view', 'backup.manage', 'settings.manage', 'me.password', 'setup.hr', 'setup.tasks',
   'acc.entry', 'acc.expense', 'acc.income', 'acc.dues', 'acc.loans', 'acc.transfer', 'acc.shareholders',
   'acc.daily', 'closing.day', 'closing.month', 'acc.view_all', 'acc.approve', 'acc.setup',
   'acc.vendor.purchase', 'acc.vendor.pay', 'acc.publisher.pay',
@@ -95,6 +97,7 @@ export const PERMISSIONS = Object.freeze([
 export const PERMISSION_INFO = Object.freeze({
   'users.manage': ['admin', 'manage', 'perm.users_manage'],
   'audit.view': ['admin', 'view', 'perm.audit_view'],
+  'backup.manage': ['admin', 'manage', 'perm.backup_manage'],
   'settings.manage': ['admin', 'manage', 'perm.settings_manage'],
   'me.password': ['admin', 'edit', 'perm.me_password'],
   'setup.hr': ['admin', 'manage', 'perm.setup_hr'],

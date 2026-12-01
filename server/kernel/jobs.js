@@ -23,6 +23,7 @@ import { setAsideOld } from '../modules/intake.js';
 import { readFilesText, remindExpiring } from '../modules/library.js';
 import { remindChoices } from '../modules/rota.js';
 import { expireHolds } from '../modules/shop-events.js';
+import { backupJob, storageJob } from '../modules/backup.js';
 
 const JOBS = [
   { id: 'event_holds', area: 'core', run: expireHolds },
@@ -43,6 +44,8 @@ const JOBS = [
   { id: 'recurring', area: 'core', run: remindRecurring },
   { id: 'nightly_check', area: 'core', run: nightlyCheck },
   { id: 'notify_email', area: 'core', run: emailNotifications },
+  { id: 'backup', area: 'core', run: backupJob },
+  { id: 'storage', area: 'core', run: storageJob },
   // Last: the shop's own emails come first within the daily limit.
   { id: 'promotions', area: 'core', run: sendPromotions },
 ];

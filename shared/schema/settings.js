@@ -34,6 +34,7 @@ export const SETTING_AREAS = Object.freeze({
   stars: { title: 'set.area.stars', perm: 'setup.hr', intro: 'set.area.stars_intro' },
   reading: { title: 'set.area.reading', perm: 'settings.manage', intro: 'settings.intake_intro' },
   security: { title: 'set.area.security', perm: 'settings.manage' },
+  backup: { title: 'set.area.backup', perm: 'backup.manage' },
   display: { title: 'me.display', perm: 'settings.manage' },
 });
 
@@ -325,6 +326,19 @@ export const SETTINGS = Object.freeze({
   'auth.session_days': { area: 'security', kind: 'int', min: 1, max: 365, required: true, start: 30, label: 'set.auth.session_days' },
   'auth.max_failed': { area: 'security', kind: 'int', min: 3, max: 20, required: true, start: 5, label: 'set.auth.max_failed' },
   'auth.lock_minutes': { area: 'security', kind: 'int', min: 1, max: 1440, required: true, start: 15, label: 'set.auth.lock_minutes' },
+
+  // ---- Backups (rulebook 23.1): the changed tables every few hours (kept
+  // two days), daily after an hour, weekly on a day after 03:00, monthly on
+  // the 11th after 04:00; how many of each are kept.
+  'backup.incremental_hours': { area: 'backup', kind: 'int', min: 1, max: 24, required: true, start: 6, label: 'set.backup.incremental_hours', help: 'set.backup.incremental_hours.help' },
+  'backup.daily_hour': { area: 'backup', kind: 'int', min: 0, max: 23, required: true, start: 2, label: 'set.backup.daily_hour' },
+  'backup.weekly_day': {
+    area: 'backup', kind: 'choice', start: '5', label: 'set.backup.weekly_day',
+    choices: { 6: 'date.wd.sat', 0: 'date.wd.sun', 1: 'date.wd.mon', 2: 'date.wd.tue', 3: 'date.wd.wed', 4: 'date.wd.thu', 5: 'date.wd.fri' },
+  },
+  'backup.keep_daily': { area: 'backup', kind: 'int', min: 1, max: 60, required: true, start: 14, label: 'set.backup.keep_daily' },
+  'backup.keep_weekly': { area: 'backup', kind: 'int', min: 1, max: 52, required: true, start: 8, label: 'set.backup.keep_weekly' },
+  'backup.keep_monthly': { area: 'backup', kind: 'int', min: 1, max: 60, required: true, start: 12, label: 'set.backup.keep_monthly' },
 
   // ---- Display: everyone's starting choice; each person changes their own
   // in My settings.

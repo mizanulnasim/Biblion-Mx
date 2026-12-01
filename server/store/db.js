@@ -10,7 +10,7 @@ import { BASE_COLUMNS, TABLES } from './tables.js';
 import { allProps, cacheGetAll, cachePutAll, createSpreadsheet, getProp, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
 import { AppError } from '../../shared/contract/errors.js';
 
-const GROUP_NAMES = { core: 'Biblion data · core', accounts: 'Biblion data · accounts', books: 'Biblion data · books', cafe: 'Biblion data · café', hr: 'Biblion data · staff', customers: 'Biblion data · customers' };
+export const GROUP_NAMES = { core: 'Biblion data · core', accounts: 'Biblion data · accounts', books: 'Biblion data · books', cafe: 'Biblion data · café', hr: 'Biblion data · staff', customers: 'Biblion data · customers' };
 
 function parseColumn(spec) {
   const [name, type = 's'] = spec.split(':');
@@ -27,10 +27,13 @@ function encode(type, value) {
   if (type === 'j') return JSON.stringify(value);
   if (type === 'b') return value ? '1' : '';
   if (type === 'n') return Number(value);
-  // Sheets makes a formula of any value starting with "=", even in a
-  // plain-text cell; a leading apostrophe keeps it text and is dropped
-  // when read (so text already starting with one gets a second).
-  const text = String(value);
+  return cellText(String(value));
+}
+
+// Sheets makes a formula of any value starting with "=", even in a
+// plain-text cell; a leading apostrophe keeps it text and is dropped when
+// read (so text already starting with one gets a second).
+export function cellText(text) {
   return text[0] === '=' || text[0] === "'" ? `'${text}` : text;
 }
 
@@ -427,6 +430,16 @@ export function openDb(now, { cache = false } = {}) {
         touched(table);
       }
       flush();
+    },
+    // After the app switched to other spreadsheets (a restore or reset):
+    // everything waiting is written first, then this request forgets what
+    // it had open and read, and can't undo what came before.
+    forget() {
+      flush();
+      journal = null;
+      for (const store of [spreadsheets, sheets, rowsCache, nextRow]) for (const key of Object.keys(store)) delete store[key];
+      fromCache.clear();
+      flushed.clear();
     },
     // Changes so far stay even if the write then fails (a wrong password
     // still counts towards the lockout).

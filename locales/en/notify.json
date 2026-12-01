@@ -77,5 +77,8 @@
   "ntf.outside_hours": "{name}: a shift {start}–{end} on {date} is outside opening hours",
   "ntf.choices_missing": "{count, plural, one {# person hasn't} other {# people haven't}} chosen a shift for {date}: {names}",
   "ntf.salary_change": "{name} changed {staff}'s salary to {amount}: approve it",
-  "ntf.applicant_approve": "{name} was selected for {position} and waits for your approval."
+  "ntf.applicant_approve": "{name} was selected for {position} and waits for your approval.",
+  "ntf.backup_failed": "A backup failed: {error}",
+  "ntf.backup_test_failed": "The monthly restore test failed: the backup could not be rebuilt as it was.",
+  "ntf.backup_missing": "The monthly restore test couldn't find {count, plural, one {# document} other {# documents}} on Drive."
 }

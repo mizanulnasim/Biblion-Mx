@@ -749,6 +749,18 @@ export const TABLES = Object.freeze({
     columns: ['user_id', 'area', 'priority', 'key', 'text:j', 'link', 'read_at', 'done:j', 'hidden:b', 'emailed_at'],
     log: true,
   },
+  // Each backup, restore test, restore and reset (server/modules/backup.js).
+  // kind: incremental, daily, weekly, monthly, before, manual, restore_test,
+  // restore or reset; base: the whole backup an incremental one started
+  // from (a restore test's and a restore's: the backup used); versions:
+  // every table's version then, to see what changed since; removed: the
+  // file binned as older than what is kept; documents and missing: how many
+  // documents it lists, and how many the restore test couldn't find.
+  Backup_Runs: {
+    group: 'core',
+    prefix: 'BKP',
+    columns: ['kind', 'file_id', 'name', 'checksum', 'bytes:n', 'tables:n', 'rows:n', 'result', 'note', 'base', 'versions:j', 'removed:b', 'documents:n', 'missing:n'],
+  },
   // A ticked step of a checklist (server/kernel/steps.js): list, what it
   // is for (ref: a date, a month, an onboarding), the step, and done.
   // Who and when are the row's updated_by and updated_at.
