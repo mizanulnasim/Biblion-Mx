@@ -23,6 +23,8 @@ const day = (date) => {
   const d = new Date(`${date}T00:00:00Z`);
   return t('pub.date', { wd: t(WEEKDAYS[d.getUTCDay()]), day: d.getUTCDate(), mon: t(MONTHS[d.getUTCMonth()]), year: d.getUTCFullYear() });
 };
+// Sold out, or how many places are left once only a few are.
+const places = (e) => (e.sold_out ? ` · <strong>${t('pub.full')}</strong>` : e.left !== null ? ` · ${t('pub.left', { count: e.left })}` : '');
 const price = (n) => (n ? t('pub.price', { amount: n }) : t('pub.free'));
 
 async function call(action, payload = {}, write = false) {
@@ -57,7 +59,7 @@ function card(e) {
   return `<a class="pub-card" href="#/e/${esc(e.id)}">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-photo">` : ''}
     <div class="pub-card-body"><span class="muted">${esc(e.type)}</span><h2>${esc(e.title)}</h2>
     <p>${day(e.date)} · ${esc(e.start)}–${esc(e.end)}${e.venue ? ` · ${esc(e.venue)}` : ''}</p>
-    <p><strong>${price(e.price)}</strong>${e.left !== null ? ` · ${e.left ? t('pub.left', { count: e.left }) : t('pub.full')}` : ''}</p></div></a>`;
+    <p><strong>${price(e.price)}</strong>${places(e)}</p></div></a>`;
 }
 
 async function listPage() {
@@ -93,12 +95,13 @@ async function eventPage(id) {
   }
   const e = d.event;
   const methods = e.price ? [d.pay.bkash && 'bkash', d.pay.bank && 'bank', 'shop'].filter(Boolean) : [];
-  const full = e.left === 0;
+  const full = e.sold_out;
   frame(`<p><a href="#/">${t('pub.back')}</a></p>
     <article class="pub-event">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-photo">` : ''}
       <span class="muted">${esc(e.type)}</span><h1>${esc(e.title)}</h1>
       <p><strong>${day(e.date)} · ${esc(e.start)}–${esc(e.end)}</strong>${e.venue ? ` · ${esc(e.venue)}` : ''}</p>
-      <p><strong>${price(e.price)}</strong>${e.left !== null ? ` · ${full ? t('pub.full') : t('pub.left', { count: e.left })}` : ''}</p>
+      <p><strong>${price(e.price)}</strong>${places(e)}</p>
+      ${full ? `<p class="pub-done">${t('pub.sold_out_note')}</p>` : ''}
       ${e.description ? `<p class="pub-desc">${esc(e.description).replace(/\n/g, '<br>')}</p>` : ''}</article>
     ${full ? '' : `<form class="pub-form" novalidate>
       <h2>${t('pub.register')}</h2>
@@ -135,7 +138,8 @@ async function eventPage(id) {
         form.outerHTML = `<section class="pub-done"><h2>${t('pub.thanks')}</h2><p>${t('pub.your_code', { code: esc(r.data.code) })}</p><p>${t(STATUS[r.data.status], { amount: r.data.amount })}</p></section>`;
       } catch (err) {
         const field = err && err.fields && Object.values(err.fields)[0];
-        root.querySelector('.pub-error').textContent = t((field && ERRORS[field.code]) || 'pub.err.general', field ? field.params : {});
+        const id = field && field.code === 'val.seats_left' && field.params.left === null ? 'pub.err.too_many' : (field && ERRORS[field.code]) || 'pub.err.general';
+        root.querySelector('.pub-error').textContent = t(id, field ? field.params : {});
         button.disabled = false;
       }
     });

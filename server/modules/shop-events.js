@@ -39,6 +39,8 @@ const addMonth = (date, n) => {
 };
 const plain = { to_account_id: '', category_id: '', party_id: '', direction: '', covers_up_to: '' };
 const ACTIVE = new Set(['pending', 'pay_at_shop', 'paid', 'free']);
+// Customers see how many places are left only from this many (staff always).
+const SHOW_LEFT_FROM = 10;
 // Public registrations allowed in an hour, all events together (spam guard).
 const PUBLIC_PER_HOUR = 60;
 
@@ -342,12 +344,16 @@ function participants(ctx, query) {
 
 const listed = (db) => db.all('Shop_Events').filter((e) => e.status === 'published' && e.listed && e.date >= today(db));
 
+// What a customer sees of the places: "sold out", or how many are left
+// once only a few are (more than that stays private).
+const publicPlaces = (left) => ({ sold_out: left === 0, left: left !== null && left <= SHOW_LEFT_FROM ? left : null });
+
 function publicView(db, e) {
   const type = db.get('Event_Types', e.type_id);
   const taken = seatsTaken(db, e.id);
   return {
     id: e.id, title: e.title, type: type ? type.name : '', description: e.description, date: e.date, start: e.start, end: e.end, venue: e.venue,
-    price: e.price, left: e.capacity ? Math.max(0, e.capacity - taken) : null, photo: Boolean(e.photo_id),
+    price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id),
   };
 }
 
@@ -395,7 +401,15 @@ function publicRegister(ctx, input) {
   if (db.all('Event_Registrations').filter((r) => r.source === 'public' && r.created_at > hourAgo).length >= PUBLIC_PER_HOUR) throw new AppError('BUSY');
   const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === input.event_id) : null;
   if (!e) throw fieldError({ event_id: { code: 'val.event_closed', params: {} } });
-  const row = register({ ...ctx, user: { id: 'PUBLIC' } }, e, input, 'public');
+  let row;
+  try {
+    row = register({ ...ctx, user: { id: 'PUBLIC' } }, e, input, 'public');
+  } catch (err) {
+    // Too many places asked for: the number left is told only when few are.
+    const seats = err.fields && err.fields.seats;
+    if (seats && seats.code === 'val.seats_left' && seats.params.left > SHOW_LEFT_FROM) seats.params.left = null;
+    throw err;
+  }
   return saved(row.id, { code: row.code, status: row.status, amount: row.amount });
 }
 

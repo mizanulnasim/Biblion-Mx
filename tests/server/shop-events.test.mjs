@@ -69,6 +69,29 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.ok(mail.body.split('\n').length <= 12);
 });
 
+test('places: never more sold than set; customers see the number only for the last 10, then "sold out"; staff always see it', () => {
+  const s = shop();
+  setSettings(s, 'events', { 'events.public': true, 'events.max_seats': 50 });
+  const ev = screening(s, { capacity: 14, price: 0, listed: true }).record_id;
+  const seen = () => s.call(null, 'public.event', { id: ev }).data.event;
+  const reg = (phone, seats) => s.call(null, 'public.register', { event_id: ev, name: 'Guest', phone, email: `${phone}@example.com`, seats }).data;
+  assert.deepEqual([seen().left, seen().sold_out], [null, false]);
+  // Asking for more than are left doesn't tell how many are, while that's private.
+  const tooMany = code(reg('01811000010', 15)).fields.seats;
+  assert.deepEqual([tooMany.code, tooMany.params.left], ['val.seats_left', null]);
+  reg('01811000011', 4);
+  assert.deepEqual([seen().left, seen().sold_out], [10, false]);
+  assert.equal(code(reg('01811000012', 11)).fields.seats.params.left, 10);
+  reg('01811000013', 10);
+  assert.deepEqual([seen().left, seen().sold_out], [0, true]);
+  assert.equal(s.call(null, 'public.events', {}).data.items[0].sold_out, true);
+  assert.equal(code(reg('01811000014', 1)).fields.seats.code, 'val.seats_left');
+  // Staff can't sell past the places either, and see the numbers.
+  assert.equal(code(s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Walk-in', phone: '01811000015' })).fields.seats.code, 'val.seats_left');
+  const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
+  assert.deepEqual([got.taken, got.capacity, got.left], [14, 14, 0]);
+});
+
 test('at the shop: registered and paid at the counter; participants show members and loyalty customers', () => {
   const s = shop();
   const ev = screening(s).record_id;

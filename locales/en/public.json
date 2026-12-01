@@ -21,8 +21,8 @@
   "pub.mon.dec": "Dec",
   "pub.price": "Tk {amount}",
   "pub.free": "Free",
-  "pub.left": "{count, plural, one {# place left} other {# places left}}",
-  "pub.full": "Full",
+  "pub.left": "{count, plural, one {Only # place left} other {Only # places left}}",
+  "pub.full": "Sold out",
   "pub.loading": "Loading…",
   "pub.closed": "Event registration isn't open right now.",
   "pub.title": "Events at {shop}",
@@ -72,5 +72,7 @@
   "pub.unsub.done_title": "Unsubscribed",
   "pub.unsub.done": "{shop} won't send you promotional emails any more.",
   "pub.unsub.see_events": "See upcoming events",
-  "pub.unsub.bad_link": "This link isn't valid any more."
+  "pub.unsub.bad_link": "This link isn't valid any more.",
+  "pub.sold_out_note": "All places are taken. Keep an eye on our other events.",
+  "pub.err.too_many": "Not that many places are left. Try fewer."
 }

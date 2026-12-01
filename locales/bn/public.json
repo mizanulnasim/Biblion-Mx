@@ -21,8 +21,8 @@
   "pub.mon.dec": "ডিসেম্বর",
   "pub.price": "{amount} টাকা",
   "pub.free": "বিনামূল্যে",
-  "pub.left": "{count}টি আসন বাকি",
-  "pub.full": "আসন পূর্ণ",
+  "pub.left": "মাত্র {count}টি আসন বাকি",
+  "pub.full": "সব আসন শেষ",
   "pub.loading": "লোড হচ্ছে…",
   "pub.closed": "এখন অনুষ্ঠানে নিবন্ধন চালু নেই।",
   "pub.title": "{shop}-এর অনুষ্ঠান",
@@ -72,5 +72,7 @@
   "pub.unsub.done_title": "আনসাবস্ক্রাইব হয়েছে",
   "pub.unsub.done": "{shop} আপনাকে আর প্রচারণা ইমেইল পাঠাবে না।",
   "pub.unsub.see_events": "আসন্ন অনুষ্ঠান দেখুন",
-  "pub.unsub.bad_link": "এই লিংকটি আর কাজ করে না।"
+  "pub.unsub.bad_link": "এই লিংকটি আর কাজ করে না।",
+  "pub.sold_out_note": "সব আসন নেওয়া হয়ে গেছে। আমাদের অন্য অনুষ্ঠানগুলো দেখুন।",
+  "pub.err.too_many": "এতগুলো আসন বাকি নেই। কম আসন দিয়ে চেষ্টা করুন।"
 }
