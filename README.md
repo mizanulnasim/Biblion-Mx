@@ -118,15 +118,6 @@ Each entry made offline goes to **Saved on this phone** and is sent later:
 
 Lists show "Figures from …" when they come from the phone's copy.
 
-## Deploying (outline; a deploy command comes in a later milestone)
+## Deploying
 
-1. Build with the Apps Script address and the GitHub Pages address:
-   ```bash
-   node tools/build.mjs --api https://script.google.com/macros/s/…/exec --pages https://….github.io/Biblion-Mx/
-   ```
-   The Pages address is for the second way in: the Apps Script address itself opens the app (for computers; no offline or install), loading its files from GitHub Pages and calling the server directly. Its health check is the same address with `?health=1`.
-2. Push `dist/gas` to an Apps Script project with `clasp`. Deploy it as a web app that runs as you, with anyone allowed to access it (the app has its own sign-in). The project uses the Drive advanced service (v3) and asks to read and write your Drive and Docs (for keeping uploads and reading their text), and to reach other services (only for the optional Gemini reading).
-3. In the script's Project Settings, add a Script Property `SETUP_CODE` with a one-time code of your choice.
-4. In the script editor, run `initialize` once. It makes the six spreadsheets with every table (their grids trimmed), the Drive folder for files, and the hourly trigger for `jobHourly` (repeating tasks, automatic requisition drafts, salaries kept in step, the daily warnings email and the hourly notifications email). Google asks once for the permissions. It ends by running `runSelfTest`, whose report is in the execution log; run `runSelfTest` again any time to check the deployment.
-5. Publish `dist/web` on GitHub Pages.
-6. Open the app and create the first shareholder account with the code. The code is deleted once it has been used. This also makes Biblion's starting lists (rulebook S3): money accounts, expense categories, the shareholders and their shares, HR lists, shift templates, leave types, task categories and routine tasks. Every one can be changed afterwards.
+Step by step, with what to try on real Google afterwards: [docs/TRY_ON_GOOGLE.md](docs/TRY_ON_GOOGLE.md). In short: build with both addresses (`node tools/build.mjs --api <Apps Script /exec> --pages <GitHub Pages address>`), push `dist/gas` with `clasp`, run `initialize` once, and the **Publish app** action puts `dist/web` on GitHub Pages from `main` once the repository variable `BIBLION_API_URL` is set.
