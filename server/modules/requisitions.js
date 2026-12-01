@@ -1,6 +1,8 @@
-// Requisitions to publishers. A draft suggests replacing what sold since the
-// last requisition (or the last N days for a first one) and adds customers'
-// open special orders. A manager edits it, sends it, and later deliveries
+// Requisitions to publishers. A draft suggests, for each title, copies from
+// its forecast (enough for the lead and cover days, less stock and copies
+// still expected) or, for a title too new to forecast, replacing what sold
+// since the last requisition (or the last N days for a first one); each
+// line says why. Customers' open special orders are added. A manager edits it, sends it, and later deliveries
 // are matched against it title by title. What is left can be closed with a
 // reason. Drafts can also be made automatically each week or month.
 
@@ -10,6 +12,7 @@ import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { getProp, setProp } from '../platform.js';
+import { forecast, toOrder } from '../../shared/books/forecast.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -40,14 +43,30 @@ function buildDraft(db, userId, publisherId, skipEmpty) {
   const books = db.all('Books').filter((b) => b.publisher_id === publisherId && b.status === 'active');
   const ids = new Set(books.map((b) => b.id));
   const sold = new Map();
+  const sales = new Map();
+  const onHand = new Map();
   for (const m of db.all('Stock_Movements')) {
-    if (m.status === 'active' && m.kind === 'sale' && ids.has(m.book_id) && m.date >= from && m.date <= today) {
-      sold.set(m.book_id, (sold.get(m.book_id) || 0) - m.qty);
-    }
+    if (m.status !== 'active' || !ids.has(m.book_id)) continue;
+    onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
+    if (m.kind !== 'sale' || m.date > today) continue;
+    sales.set(m.book_id, [...(sales.get(m.book_id) || []), { date: m.date, qty: -m.qty }]);
+    if (m.date >= from) sold.set(m.book_id, (sold.get(m.book_id) || 0) - m.qty);
+  }
+  // Copies still expected from requisitions already sent.
+  const expected = new Map();
+  for (const r of reqs.filter((x) => x.status === 'sent' || x.status === 'part')) {
+    for (const l of r.lines) if (l.book_id) expected.set(l.book_id, (expected.get(l.book_id) || 0) + remaining(l));
   }
   const lines = [];
   for (const b of books) {
-    if (sold.get(b.id)) lines.push({ key: nextKey([{ key: 'L0' }, ...lines]), book_id: b.id, title: b.title, qty: sold.get(b.id), received: 0, cancelled: 0, special_order_ids: [] });
+    const weekly = forecast(sales.get(b.id) || [], today);
+    const stock = onHand.get(b.id) || 0;
+    const coming = expected.get(b.id) || 0;
+    const qty = weekly === null ? sold.get(b.id) || 0 : toOrder(weekly, stock, coming);
+    if (!qty) continue;
+    const reason = weekly === null ? { t: 'req.reason.sold', p: { count: qty, since: from } }
+      : { t: 'req.reason.forecast', p: { weekly: Math.round(weekly * 10) / 10, stock, expected: coming } };
+    lines.push({ key: nextKey([{ key: 'L0' }, ...lines]), book_id: b.id, title: b.title, qty, received: 0, cancelled: 0, special_order_ids: [], reason });
   }
   const orders = db.all('Special_Orders').filter((o) => o.status === 'open' && o.publisher_id === publisherId);
   for (const o of orders) {
@@ -132,6 +151,8 @@ function saveDraft(ctx, input) {
       title: book ? book.title : l.title || (old ? old.title : ''),
       qty: l.qty, received: 0, cancelled: 0,
       special_order_ids: old ? old.special_order_ids : [],
+      // Why it was suggested (kept when the copies are changed).
+      ...(old && old.reason ? { reason: old.reason } : {}),
     });
   });
   if (Object.keys(fields).length) throw fieldError(fields);

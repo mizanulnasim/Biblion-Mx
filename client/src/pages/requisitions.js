@@ -82,11 +82,14 @@ function asText(r) {
   return [t('req.text_head', { number: r.number, publisher: r.publisher, date: dateShort(r.date) }), ...lines, t('req.text_foot')].join('\n');
 }
 
+// Why a line was suggested: its forecast, or what sold since a day.
+const reasonText = (r) => t(r.t, r.p.since ? { ...r.p, since: dateShort(r.p.since) } : r.p);
+
 function draftRow(l, i) {
   return html`<div class="req-row">
     <input type="hidden" name="lines.${i}.key" value="${l.key || ''}">
     <div class="field line-title"><label for="f-lines.${i}.title">${t('books.title')}</label>
-      ${l.key ? html`<input id="f-lines.${i}.title" value="${l.title}" readonly>${l.special_order_ids && l.special_order_ids.length ? html`<p class="help">${t('req.has_orders', { count: l.special_order_ids.length })}</p>` : ''}`
+      ${l.key ? html`<input id="f-lines.${i}.title" value="${l.title}" readonly>${l.reason ? html`<p class="help">${reasonText(l.reason)}</p>` : ''}${l.special_order_ids && l.special_order_ids.length ? html`<p class="help">${t('req.has_orders', { count: l.special_order_ids.length })}</p>` : ''}`
         : html`<input id="f-lines.${i}.title" name="lines.${i}.title" list="book-titles" value="${l.title || ''}" autocomplete="off">`}</div>
     <div class="field"><label for="f-lines.${i}.qty">${t('books.copies')}</label>
       <input id="f-lines.${i}.qty" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}" aria-describedby="f-lines.${i}.qty-err"><p class="field-error" id="f-lines.${i}.qty-err"></p></div>

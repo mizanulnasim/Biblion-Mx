@@ -153,3 +153,15 @@ test('the hourly job drafts requisitions once per week when set to', () => {
   assert.equal(drafts.length, 1);
   assert.equal(drafts[0].entered_by, '');
 });
+
+test('a requisition suggests copies from a title\'s forecast once it has sold for 4 weeks, saying why', () => {
+  const s = bookshop();
+  const ago = (days) => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+  s.call(s.owner, 'books.delivery.save', { date: ago(40), publisher_id: s.ids.pathak, challan: 'OLD', lines: [{ book_id: s.ids.other, printed_price: 200, qty: 20 }] });
+  for (const days of [35, 28, 21, 14, 7]) s.call(s.manager, 'books.sales.save', { date: ago(days), lines: [{ book_id: s.ids.other, qty: 3, amount: 540 }] });
+  const id = s.call(s.manager, 'books.req.build', { publisher_id: s.ids.pathak }).data.record_id;
+  const line = s.call(s.manager, 'books.req.get', { id }).data.lines.find((l) => l.book_id === s.ids.other);
+  assert.equal(line.reason.t, 'req.reason.forecast');
+  // About 2.7 a week for 37 days is 15 copies, less the 5 in stock.
+  assert.deepEqual([line.qty, line.reason.p.stock], [10, 5]);
+});

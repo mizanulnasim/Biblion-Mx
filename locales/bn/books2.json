@@ -122,5 +122,7 @@
   "take.uncounted": "যে বই গোনা হয়নি",
   "take.uncounted_leave": "যেমন আছে থাকবে",
   "take.uncounted_zero": "একটিও নেই (০ ধরা হবে)",
-  "take.applied_waiting": "প্রয়োগ হয়েছে: {changed}টি বই বদলেছে; {waiting}টি অনুমোদনের অপেক্ষায়।"
+  "take.applied_waiting": "প্রয়োগ হয়েছে: {changed}টি বই বদলেছে; {waiting}টি অনুমোদনের অপেক্ষায়।",
+  "req.reason.forecast": "সপ্তাহে প্রায় {weekly}টি বিক্রি; স্টকে {stock}, আসার বাকি {expected}।",
+  "req.reason.sold": "{since} থেকে {count}টি বিক্রি।"
 }

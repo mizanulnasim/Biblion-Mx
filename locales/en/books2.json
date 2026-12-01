@@ -122,5 +122,7 @@
   "take.uncounted": "Titles not counted",
   "take.uncounted_leave": "Leave as they are",
   "take.uncounted_zero": "None left (set to 0)",
-  "take.applied_waiting": "Applied: {changed} titles changed; {waiting} wait for approval."
+  "take.applied_waiting": "Applied: {changed} titles changed; {waiting} wait for approval.",
+  "req.reason.forecast": "Sells about {weekly} a week; {stock} in stock, {expected} still expected.",
+  "req.reason.sold": "{count} sold since {since}."
 }
