@@ -1362,8 +1362,8 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 - **Light backups:** one compressed file of the **data only** (every table of every spreadsheet), with a checksum. Sign-ins are not included.
 - **Documents** stay in their Drive folders, where Drive keeps its own history and bin. Each backup lists every document, so nothing can go missing unnoticed.
 - **The restore test** rebuilds the latest backup into temporary spreadsheets, reads every table back, compares row counts and checksums, records the result, and bins the copies.
-- **Every run** is listed with its rows, checksum and result. A failed backup or restore test alerts the owners (owner alert address).
-- **Keeping a copy elsewhere.** Backups live in a private folder. Owners should share it (view only) with a second Google account, or download the monthly backup once a month. Downloading a backup asks for the password.
+- **Every run** is listed with its rows, checksum and result, a failed one too. A backup stays while changed-table backups are laid over it. A failed backup or restore test alerts the owners (owner alert address).
+- **Keeping a copy elsewhere.** Backups live in a private folder. Owners should share it (view only) with a second Google account, or download the monthly backup once a month. Downloading a backup asks for the password. A backup holds the scrambled passwords and PINs and the punch devices' keys, so a downloaded copy is kept as private as the Google account. A file of changed tables is downloaded whole. Only a whole backup can be restored: a file of some tables, or a year's archive, is refused.
 
 ### 23.2 Restore (owners only)
 1. Choose the backup, give the reason, type `RESTORE`, and enter the password.

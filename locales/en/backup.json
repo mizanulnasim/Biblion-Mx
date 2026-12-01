@@ -64,6 +64,7 @@
   "bkp.part.staff": "Staff: attendance, rota, leave, payslips, tasks and records",
   "bkp.part.other": "Other: notifications, nightly checks, uploads waiting and ticked checklists",
   "val.backup_damaged": "This backup is damaged or was changed: its checksum doesn't match.",
+  "val.backup_incomplete": "This isn't a whole backup (it has only some tables, or no owner who can sign in), so it can't be restored. Choose a daily, weekly, monthly or downloaded backup.",
   "val.type_word": "Type {word} exactly.",
   "bkp.gb": "{n} GB",
   "bkp.lists": "Also clear their setup lists",

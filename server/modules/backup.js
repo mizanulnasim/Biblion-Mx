@@ -26,6 +26,7 @@ import {
   allProps, driveUsage, fileBytes, fileState, folderFor, getProp, gunzipText, gzipText, base64ToBytes, bytesToBase64,
   saveFile, setProp, setProps, sha256Hex, sheetGrids, sheetSizes, spreadsheetOf, trashFile, trimSheets, utf8Bytes, uuid,
 } from '../platform.js';
+import { allRoles } from '../../shared/schema/permissions.js';
 import { setting } from '../kernel/settings.js';
 import { alertOwners } from '../kernel/notify.js';
 
@@ -132,19 +133,26 @@ export function writeTables(title, tables) {
   return { id, ok: Object.keys(sheets).every((name) => sameText(back[name] || []) === sameText(wanted[name])) };
 }
 
+const binAll = (ids) => Object.values(ids).forEach((id) => trashFile(id, true));
+
+// If Google fails half-way, what was made so far goes to the bin: those
+// copies hold every table and sit outside the private folder.
 function build(tables, label) {
   const ids = {};
   let ok = true;
-  for (const group of groups()) {
-    const mine = Object.fromEntries(Object.entries(tables).filter(([n]) => TABLES[n] && TABLES[n].group === group));
-    const made = writeTables(`${GROUP_NAMES[group]} · ${label}`, mine);
-    ids[group] = made.id;
-    if (!made.ok) ok = false;
+  try {
+    for (const group of groups()) {
+      const mine = Object.fromEntries(Object.entries(tables).filter(([n]) => TABLES[n] && TABLES[n].group === group));
+      const made = writeTables(`${GROUP_NAMES[group]} · ${label}`, mine);
+      ids[group] = made.id;
+      if (!made.ok) ok = false;
+    }
+  } catch (err) {
+    binAll(ids);
+    throw err;
   }
   return { ids, ok };
 }
-
-const binAll = (ids) => Object.values(ids).forEach((id) => trashFile(id, true));
 
 // The app now uses these spreadsheets; the earlier ones are kept (their
 // ids too, to switch back), and every table's cache is out of date.
@@ -164,18 +172,31 @@ function switchTo(db, ids) {
 
 // The file: {app, format, kind, made_at, base, checksum, data}, data being
 // the tables and documents as JSON text, and checksum its SHA-256.
-function writeFile(db, kind, tables, base) {
-  const data = JSON.stringify({ tables, documents: documentsOf(db) });
+function packFile(db, kind, tables, base, documents) {
+  const data = JSON.stringify({ tables, documents });
   const checksum = sha256Hex(utf8Bytes(data));
   const stamp = local(db.now.getTime()).toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const name = `biblion-${kind}-${stamp}.json.gz`;
-  const bytes = gzipText(JSON.stringify({ app: 'biblion', format: 1, kind, made_at: db.nowIso, base, checksum, data }), name);
+  return { name, checksum, bytes: gzipText(JSON.stringify({ app: 'biblion', format: 1, kind, made_at: db.nowIso, base, checksum, data }), name) };
+}
+
+function writeFile(db, kind, tables, base) {
+  const { name, checksum, bytes } = packFile(db, kind, tables, base, documentsOf(db));
   return { file_id: saveFile(folderFor('Backups'), name, 'application/gzip', bytes), name, checksum, bytes: bytes.length };
+}
+
+// A whole backup's tables include someone who can sign in as an owner; a
+// file of only some tables (or a year archive) never passes.
+function hasOwner(tables) {
+  const [head, ...body] = tables.Users || [];
+  if (!head) return false;
+  const owners = new Set(allRoles().filter((r) => r.level === 3).map((r) => r.id));
+  return body.map((r) => Object.fromEntries(head.map((k, i) => [k, r[i]]))).some((u) => u.status === 'active' && owners.has(u.role_id));
 }
 
 // A backup file read back: its tables, if the checksum matches; a damaged
 // or edited file is refused.
-function readFile(bytes, field) {
+function readFile(bytes, field, kinds) {
   let file;
   try {
     file = JSON.parse(gunzipText(bytes));
@@ -183,6 +204,7 @@ function readFile(bytes, field) {
     throw fieldError(field, 'val.backup_damaged');
   }
   if (!file || file.app !== 'biblion' || file.format !== 1 || typeof file.data !== 'string' || sha256Hex(utf8Bytes(file.data)) !== file.checksum) throw fieldError(field, 'val.backup_damaged');
+  if (!kinds.includes(file.kind)) throw fieldError(field, 'val.backup_incomplete');
   return { ...file, ...JSON.parse(file.data) };
 }
 
@@ -193,14 +215,17 @@ const lastOf = (db, kinds) => kept(db).filter((r) => kinds.includes(r.kind)).sor
 // The data a kept backup holds: an incremental one is laid over the whole
 // backup it started from and every incremental one in between.
 function dataOf(db, run) {
+  // Every incremental one since the base, none binned: a gap would bring
+  // some tables back older than the rest.
   const chain = run.kind === 'incremental'
-    ? [db.get('Backup_Runs', run.base), ...kept(db).filter((r) => r.kind === 'incremental' && r.base === run.base && r.created_at <= run.created_at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))]
+    ? [db.get('Backup_Runs', run.base), ...runs(db).filter((r) => r.kind === 'incremental' && r.result === 'ok' && r.base === run.base && r.created_at <= run.created_at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))]
     : [run];
   if (chain.some((r) => !r || r.removed || r.result !== 'ok')) throw fieldError('id', 'val.backup_damaged');
   const tables = {};
   let documents = [];
   for (const r of chain) {
-    const file = readFile(fileBytes(r.file_id), 'id');
+    const file = readFile(fileBytes(r.file_id), 'id', [...WHOLE, 'incremental']);
+    if (file.checksum !== r.checksum) throw fieldError('id', 'val.backup_damaged');
     Object.assign(tables, file.tables);
     documents = file.documents;
   }
@@ -212,10 +237,20 @@ function tidy(db, kind) {
   const all = kept(db).filter((r) => r.kind === kind).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const keep = kind === 'incremental' ? null : KEEP_FIXED[kind] || setting(db, KEEP_SETTING[kind]);
   const cutoff = new Date(db.now.getTime() - INCREMENTAL_DAYS * 24 * HOUR).toISOString();
-  all.forEach((r, i) => {
-    if (keep === null ? r.created_at >= cutoff : i < keep) return;
+  const live = kept(db).filter((r) => r.kind === 'incremental');
+  // A whole backup stays while incremental ones are laid over it, and an
+  // incremental one while a later one of the same chain is kept.
+  const needed = (r) => live.some((x) => (keep === null ? x.base === r.base : x.base === r.id) && x.created_at >= cutoff);
+  const bin = (r) => {
     trashFile(r.file_id, true);
     db.update('Backup_Runs', r, { removed: true });
+  };
+  all.forEach((r, i) => {
+    if (keep === null ? r.created_at >= cutoff : i < keep) return;
+    if (needed(r)) return;
+    bin(r);
+    // Changed tables laid over a binned backup can't be restored any more.
+    live.filter((x) => x.base === r.id).forEach(bin);
   });
 }
 
@@ -256,6 +291,8 @@ function backUp(db, kind) {
   } catch (err) {
     if (err instanceof AppError) throw err;
     failed(db, kind, err);
+    // Kept, and the owners told, though the request itself fails.
+    db.commit();
     throw err;
   }
 }
@@ -366,7 +403,12 @@ function download(ctx, { id }) {
   ownersOnly(ctx);
   const run = ctx.db.get('Backup_Runs', id);
   if (!run || !run.file_id || run.removed) throw new AppError('NOT_FOUND');
-  return saved(run.id, { name: run.name, data: bytesToBase64(fileBytes(run.file_id)) });
+  if (run.kind !== 'incremental') return saved(run.id, { name: run.name, data: bytesToBase64(fileBytes(run.file_id)) });
+  // Only some tables changed in this one: the file is made whole, as it
+  // would be restored.
+  const { tables, documents } = dataOf(ctx.db, run);
+  const { name, bytes } = packFile(ctx.db, 'merged', tables, '', documents);
+  return saved(run.id, { name, data: bytesToBase64(bytes) });
 }
 
 // Restore (owners): from a kept backup, or a downloaded file sent back.
@@ -377,7 +419,8 @@ function restore(ctx, { id, file, reason, confirm }) {
   if (!id && !file) throw fieldError('file', 'val.required');
   const from = id ? db.get('Backup_Runs', id) : null;
   if (id && (!from || !from.file_id || from.removed)) throw new AppError('NOT_FOUND');
-  const data = from ? dataOf(db, from) : readFile(base64ToBytes(file), 'file');
+  const data = from ? dataOf(db, from) : readFile(base64ToBytes(file), 'file', [...WHOLE, 'merged']);
+  if (!hasOwner(data.tables)) throw fieldError(from ? 'id' : 'file', 'val.backup_incomplete');
   // A backup of the data as it is now, kept even if the restore fails.
   backUp(db, 'before');
   db.commit();
@@ -400,11 +443,11 @@ function reset(ctx, { parts, lists, confirm }) {
   ownersOnly(ctx);
   const { db } = ctx;
   if (confirm !== 'RESET') throw fieldError('confirm', 'val.type_word', { word: 'RESET' });
-  const chosen = parts.map((p) => p.part);
+  const chosen = [...new Set((parts || []).map((p) => p.part))];
   if (!chosen.length) throw fieldError('parts', 'val.required');
   // Archived years' rows would come back after clearing one part: with a
   // year archived, only everything (archives too) can be cleared.
-  if (db.all('Year_Archives').length && chosen.length < Object.keys(RESET_PARTS).length) throw fieldError('parts', 'val.reset_archived');
+  if (db.all('Year_Archives').length && !Object.keys(RESET_PARTS).every((p) => chosen.includes(p))) throw fieldError('parts', 'val.reset_archived');
   backUp(db, 'before');
   db.commit();
   const cleared = new Set(chosen.flatMap((p) => [...RESET_PARTS[p], ...(lists ? RESET_LISTS[p] : [])]));

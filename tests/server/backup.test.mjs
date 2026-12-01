@@ -64,8 +64,14 @@ test('the schedule: monthly (with a restore test), weekly and daily, then the ch
   setSettings(s, 'backup', { 'backup.keep_daily': 1 });
   at(s, '2026-12-12T02:10:00');
   s.server.job();
-  const daily = runs(s).filter((r) => r.kind === 'daily');
-  assert.deepEqual(daily.map((r) => r.kept), [true, false]);
+  // The earlier daily one stays while the day's changed tables are laid
+  // over it; two days on it goes, with them.
+  const daily = () => runs(s).filter((r) => r.kind === 'daily').map((r) => r.kept);
+  assert.deepEqual(daily(), [true, true]);
+  at(s, '2026-12-14T02:10:00');
+  s.server.job();
+  assert.deepEqual(daily(), [true, false, false]);
+  assert.ok(runs(s).filter((r) => r.kind === 'incremental').every((r) => !r.kept));
 });
 
 test('restore: checked, rebuilt, switched; history kept; everyone signs in again', () => {
@@ -224,4 +230,53 @@ test('a closed year moves to its archive; figures stay as they were; waiting row
   assert.equal(s.server.job().year_archive, 0);
   // A partial reset is refused once a year is archived.
   assert.equal(s.call(s.owner, 'backup.reset', { parts: [{ part: 'money' }], confirm: 'RESET' }).data.error.fields.parts.code, 'val.reset_archived');
+  // Naming one part six times is still one part.
+  assert.equal(s.call(s.owner, 'backup.reset', { parts: Array(6).fill({ part: 'money' }), confirm: 'RESET' }).data.error.fields.parts.code, 'val.reset_archived');
+  // The year's archive file is not a backup.
+  const yearFile = Object.values(s.state.files).find((f) => f.name.startsWith('biblion-year-'));
+  assert.equal(s.call(s.owner, 'backup.restore', { file: yearFile.data, reason: 'Wrong file', confirm: 'RESTORE' }).data.error.fields.file.code, 'val.backup_incomplete');
+});
+
+test('an incremental backup downloads whole, and restores without losing anyone', () => {
+  const s = shop();
+  at(s, '2026-12-11T04:30:00');
+  for (let i = 0; i < 3; i++) s.server.job();
+  at(s, '2026-12-11T11:00:00');
+  spend(s, 40);
+  s.server.job();
+  const inc = runs(s)[0];
+  assert.equal(inc.kind, 'incremental');
+  const got = s.call(s.owner, 'backup.download', { id: inc.id }).data;
+  assert.match(got.data.name, /^biblion-merged-/);
+  assert.equal(s.call(s.owner, 'backup.restore', { file: got.data.data, reason: 'Check', confirm: 'RESTORE' }).data.status, 'saved');
+  relogin(s);
+  assert.ok(s.owner);
+  assert.equal(entries(s), 1);
+});
+
+test('Google failing half-way: the copies made so far go to the bin, and nothing switches', () => {
+  const s = shop();
+  s.call(s.owner, 'backup.now');
+  const id = runs(s)[0].id;
+  const real = s.state.books;
+  const before = Object.keys(real).length;
+  let made = 0;
+  s.state.books = new Proxy(real, { set(t, k, v) { if (++made === 4) throw new Error('Service Spreadsheets failed'); t[k] = v; return true; } });
+  assert.equal(s.call(s.owner, 'backup.restore', { id, reason: 'Check', confirm: 'RESTORE' }).error.code, 'SERVER');
+  s.state.books = real;
+  const left = Object.values(real).slice(before).filter((b) => !b.name.startsWith('biblion-'));
+  assert.ok(left.length > 0);
+  assert.ok(left.every((b) => b.trashed));
+  assert.equal(entries(s), 0);
+});
+
+test('a failed backup is listed and the owners told, though the request fails', () => {
+  const s = shop();
+  const real = s.state.files;
+  s.state.files = new Proxy(real, { set(t, k, v) { if (String(v.name).startsWith('biblion-manual')) throw new Error('Drive is full'); t[k] = v; return true; } });
+  assert.equal(s.call(s.owner, 'backup.now').error.code, 'SERVER');
+  s.state.files = real;
+  const [run] = runs(s);
+  assert.equal(run.result, 'failed');
+  assert.match(run.note, /Drive is full/);
 });
