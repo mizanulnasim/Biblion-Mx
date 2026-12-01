@@ -31,11 +31,31 @@ export const TABLES = Object.freeze({
     prefix: 'ROL',
     columns: ['name', 'level:n', 'permissions:j', 'status'],
   },
+  // device: what the person signed in on ("Phone · Chrome"); device_hash:
+  // the SHA-256 of the app's random id for that device; last_used_at: kept
+  // to the hour.
   Sessions: {
     group: 'core',
     prefix: 'SES',
-    columns: ['user_id', 'token_hash', 'expires_at', 'revoked:b'],
+    columns: ['user_id', 'token_hash', 'expires_at', 'revoked:b', 'device', 'device_hash', 'last_used_at'],
     secret: ['token_hash'],
+    log: true,
+  },
+  // An owner's new device waits for the code emailed to them (rulebook
+  // 2.4): only its SHA-256 is kept; it lasts 15 minutes and 5 tries.
+  Device_Codes: {
+    group: 'core',
+    prefix: 'DVC',
+    columns: ['user_id', 'device_hash', 'code_hash', 'expires_at', 'tries:n', 'used:b'],
+    secret: ['code_hash'],
+    log: true,
+  },
+  // A device an owner confirmed with a code: remembered for the sign-in's
+  // days, forgotten at sign-out.
+  Trusted_Devices: {
+    group: 'core',
+    prefix: 'TRD',
+    columns: ['user_id', 'device_hash', 'expires_at', 'revoked:b'],
     log: true,
   },
   // Every saved write keeps its client op_id here for good, so a write sent

@@ -42,6 +42,7 @@ const ERRORS = Object.freeze({
   ALREADY_DECIDED: 'err.already_decided',
   MUST_CHANGE: 'err.must_change',
   RESTORE_FAILED: 'err.restore_failed',
+  DEVICE_CODE: 'err.device_code',
 });
 
 export class AppError extends Error {

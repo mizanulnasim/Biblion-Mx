@@ -509,13 +509,19 @@ function matchLines(ctx, { account_id: accountId, lines }) {
   return { ...r, extra: r.extra.filter((e) => e.date >= dates[0] && e.date <= dates[dates.length - 1]) };
 }
 
+// Accounts named in these fields must be ones the person may use, also
+// for payments made inside a delivery, a refund or café receiving.
+export function checkAccounts(ctx, input, fields) {
+  const usable = new Set(usableAccounts(ctx).map((a) => a.id));
+  for (const field of fields) {
+    if (input[field] && !usable.has(input[field])) throw new AppError('VALIDATION', {}, { [field]: { code: 'val.account_not_yours', params: {} } });
+  }
+}
+
 export function prepareEntry(ctx, input) {
   if (kindAccess(permissionsOf(ctx), input.kind) === 'none') throw new AppError('FORBIDDEN');
   const entry = shape(ctx.db, input);
-  const usable = new Set(usableAccounts(ctx).map((a) => a.id));
-  for (const field of ['account_id', 'to_account_id']) {
-    if (input[field] && !usable.has(input[field])) throw new AppError('VALIDATION', {}, { [field]: { code: 'val.account_not_yours', params: {} } });
-  }
+  checkAccounts(ctx, input, ['account_id', 'to_account_id']);
   return entry;
 }
 

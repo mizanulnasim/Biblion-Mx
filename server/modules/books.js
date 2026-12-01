@@ -8,7 +8,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { newId } from '../store/db.js';
 import { page } from '../kernel/paging.js';
-import { assertDayOpen, record } from './money.js';
+import { assertDayOpen, checkAccounts, record } from './money.js';
 import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
@@ -391,6 +391,7 @@ export function createDelivery(ctx, input, fileId) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
   const { publisher, prices, checks } = checkDelivery(db, input, ctx.can('acc.entry'));
+  checkAccounts(ctx, input, ['paid_account_id', 'charge_account_id']);
   const id = newId('DLV');
   const base = {
     id, date: input.date, publisher_id: publisher.id, challan: input.challan || '', note: input.note || '', entered_by: ctx.user.id,
@@ -548,6 +549,7 @@ function recordDeliveryPayment(ctx, { id, account_id: accountId }) {
   const d = db.get('Deliveries', id);
   if (!d) throw new AppError('NOT_FOUND');
   if (!(d.pay_todo > 0)) throw new AppError('CONFLICT', { by: '' });
+  checkAccounts(ctx, { account_id: accountId }, ['account_id']);
   const reply = record(ctx, {
     ...plainEntry, kind: 'publisher_payment', date: d.date, amount: d.pay_todo, account_id: accountId,
     party_id: d.publisher_id, note: '', ref: d.challan,
@@ -646,6 +648,7 @@ function customerReturn(ctx, input) {
   if (!book) throw fieldError({ book_id: { code: 'val.not_found', params: {} } });
   const category = db.all('Expense_Categories').find((c) => c.status === 'active' && c.name === 'Customer refunds');
   if (input.refund === 'cash' && !input.account_id) throw fieldError({ account_id: { code: 'val.required', params: {} } });
+  if (input.refund === 'cash') checkAccounts(ctx, input, ['account_id']);
   if (input.refund === 'cash' && !category) throw fieldError({ refund: { code: 'val.no_refund_category', params: {} } });
   db.setReason(input.reason || '');
   const row = move(ctx, {

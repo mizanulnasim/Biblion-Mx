@@ -22,7 +22,7 @@ import { eventFactor, forecastOf } from './cafe-forecast.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
-import { record } from './money.js';
+import { checkAccounts, record } from './money.js';
 import { addBatches, byPlace, onHand, putCount } from './cafe.js';
 import { dhakaDate } from './requisitions.js';
 import { alreadyDecided } from '../kernel/decided.js';
@@ -225,6 +225,7 @@ function receive(ctx, input) {
   const fields = {};
   if (!vendor || vendor.kind !== 'vendor') fields.vendor_id = { code: 'val.not_found', params: {} };
   if (input.paid === 'now' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
+  if (input.paid === 'now') checkAccounts(ctx, input, ['account_id']);
   if (!input.lines.length) fields.lines = { code: 'val.no_lines', params: {} };
   input.lines.forEach((l, i) => {
     if (!o.lines.some((x) => x.item_id === l.item_id)) fields[`lines.${i}.item_id`] = { code: 'val.not_found', params: {} };

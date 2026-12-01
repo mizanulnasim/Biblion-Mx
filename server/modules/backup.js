@@ -43,7 +43,7 @@ const KEEP_FIXED = { before: 10, manual: 10 };
 const INCREMENTAL_DAYS = 2;
 
 // Never in a backup: sign-ins.
-const LEFT_OUT = ['Sessions'];
+const LEFT_OUT = ['Sessions', 'Device_Codes', 'Trusted_Devices'];
 // Carried from the data as it is into a restore: the history of what was
 // done, the backup list and the operation ids (so nothing sent before is
 // applied twice).

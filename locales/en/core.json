@@ -159,5 +159,20 @@
   "files.allow_popups": "Your browser blocked the new tab, so the file was saved instead. To open files and print, allow pop-ups for this app in the browser's settings (the icon in the address bar).",
   "nav.backup": "Backup",
   "nav.backup_hint": "Backups, restore, reset and storage",
-  "err.restore_failed": "The rebuilt data didn't match the backup, so nothing was changed."
+  "err.restore_failed": "The rebuilt data didn't match the backup, so nothing was changed.",
+  "err.device_code": "{wrong, plural, =0 {} other {That code isn't right. }}A code was emailed to {to}: enter it to confirm this device.",
+  "auth.code_subject": "Biblion: confirm a new device",
+  "auth.code_body": "Your code to sign in on a new device is {code}. It works for {minutes} minutes. If you didn't try to sign in, change your password.",
+  "signin.code": "Code from the email",
+  "signin.phone": "Phone",
+  "signin.tablet": "Tablet",
+  "signin.computer": "Computer",
+  "signins.title": "Where you're signed in",
+  "signins.none": "Not signed in anywhere.",
+  "signins.unknown": "A device",
+  "signins.this": "This device",
+  "signins.when": "Signed in {since} · last used {used}",
+  "signins.end": "Sign out",
+  "signins.ended": "Signed out there.",
+  "signins.theirs": "Where they're signed in"
 }

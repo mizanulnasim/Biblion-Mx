@@ -9,6 +9,7 @@ import { getLang, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, device, getState, setState } from '../core/state.js';
 import { applyLook } from '../core/look.js';
+import { mountSessions } from '../ui/sessions.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS } from '../../../shared/schema/settings.js';
 
@@ -140,6 +141,7 @@ export const mePage = {
         <section class="panel"><h2 class="section-title">${t('me.notify')}</h2><div data-slot="notify">${notifyForm(getState().meta.settings)}</div></section>
         <section class="panel"><h2 class="section-title">${t('me.home')}</h2><div data-slot="home">${homeForm(getState().meta.settings)}</div></section>
         ${can('self.staff') ? html`<div data-slot="details"></div>` : ''}
+        <section class="panel"><h2 class="section-title">${t('signins.title')}</h2><div data-slot="signins"></div></section>
         <section class="panel"><h2 class="section-title">${t('me.password')}</h2>
           ${can('me.password') ? html`<div data-slot="password">${passwordForm()}</div>` : html`<p>${t('me.password_ask')}</p>`}</section>`);
 
@@ -179,6 +181,7 @@ export const mePage = {
       });
 
       if (can('self.staff')) mountDetails(el.querySelector('[data-slot="details"]'));
+      mountSessions(el.querySelector('[data-slot="signins"]'));
 
       // Only for people allowed to change their own password.
       const pw = el.querySelector('[data-slot="password"] form');

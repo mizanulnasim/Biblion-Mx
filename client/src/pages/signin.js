@@ -4,6 +4,7 @@ import { html, render } from '../ui/html.js';
 import { formView, bindForm } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
+import { device } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 
 function frame(title, intro, form) {
@@ -18,6 +19,20 @@ function frame(title, intro, form) {
     </div>`;
 }
 
+// This device: a random id the app keeps, and what it is ("Phone · Chrome")
+// for Active sign-ins.
+function thisDevice() {
+  let id = device.get('deviceId');
+  if (!id) {
+    id = crypto.randomUUID();
+    device.set('deviceId', id);
+  }
+  const ua = navigator.userAgent;
+  const kind = /Mobi|Android|iPhone/.test(ua) ? t('signin.phone') : /iPad|Tablet/.test(ua) ? t('signin.tablet') : t('signin.computer');
+  const browser = (/(Edg|OPR|Firefox|Chrome|Safari)\//.exec(ua) || [])[1] || '';
+  return { device_id: id, device: [kind, { Edg: 'Edge', OPR: 'Opera' }[browser] || browser].filter(Boolean).join(' · ') };
+}
+
 export function showSignIn(root, { onSignedIn }) {
   render(root, frame(t('signin.title'), '', formView({
     submit: t('signin.submit'),
@@ -25,12 +40,25 @@ export function showSignIn(root, { onSignedIn }) {
       { name: 'username', label: t('signin.username'), autocomplete: 'username', required: true },
       { name: 'password', label: t('signin.password'), type: 'password', autocomplete: 'current-password', required: true },
     ],
+    // An owner's new device: the code emailed to them.
+    extra: html`<div class="field" data-role="code" hidden><label for="f-code">${t('signin.code')}</label>
+      <input id="f-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><p class="field-error" id="f-code-err"></p></div>`,
   })));
-  bindForm(root.querySelector('form'), {
+  const form = root.querySelector('form');
+  bindForm(form, {
     schema: ACTIONS['auth.login'].schema,
     busyLabel: t('signin.busy'),
     guard: false,
-    onSubmit: (values) => write('auth.login', values),
+    mapValues: (v) => ({ username: v.username, password: v.password, ...(v.code ? { code: v.code.trim() } : {}) }),
+    onSubmit: async (values) => {
+      const reply = await write('auth.login', { ...values, ...thisDevice() });
+      if (reply.status === 'rejected' && reply.error.code === 'DEVICE_CODE') {
+        const box = form.querySelector('[data-role=code]');
+        box.hidden = false;
+        box.querySelector('input').focus();
+      }
+      return reply;
+    },
     onSaved: (reply) => onSignedIn(reply.data),
   });
 }

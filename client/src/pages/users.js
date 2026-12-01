@@ -13,6 +13,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { getState } from '../core/state.js';
 import { dateShortTime } from '../core/format.js';
+import { mountSessions } from '../ui/sessions.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { PERMISSION_AREAS, PERMISSION_INFO, PERMISSION_KINDS } from '../../../shared/schema/permissions.js';
 
@@ -73,6 +74,14 @@ function openUser(user, options, onSaved) {
   };
   form.elements.role_id.addEventListener('change', showByLevel);
   showByLevel();
+  // Owners see where this person is signed in and can sign them out.
+  if (user && getState().meta.user.level === 3) {
+    const box = document.createElement('section');
+    box.className = 'signins';
+    form.after(box);
+    render(box, html`<h3 class="kind-group">${t('signins.theirs')}</h3><div></div>`);
+    mountSessions(box.lastElementChild, user.id);
+  }
   bindForm(form, {
     schema: ACTIONS['users.save'].schema,
     busyLabel: t('common.saving'),

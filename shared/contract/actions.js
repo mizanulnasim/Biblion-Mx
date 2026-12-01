@@ -147,8 +147,17 @@ export const ACTIONS = Object.freeze({
   },
   'auth.login': {
     public: true, write: true, replay: false,
-    schema: { username: { type: 'username', required: true, max: 40 }, password: { type: 'text', required: true } },
+    schema: {
+      username: { type: 'username', required: true, max: 40 }, password: { type: 'text', required: true },
+      // The app's random id for this device and what it is; an owner's new
+      // device also sends the code emailed to them.
+      device_id: { type: 'text', max: 64 }, device: { type: 'text', max: 60 }, code: { type: 'text', max: 6 },
+    },
   },
+  // Where a person is signed in (their own; an owner's for anyone), and
+  // ending one (their own; owners anyone's).
+  'sessions.list': { schema: { user_id: { type: 'id' } } },
+  'sessions.end': { write: true, area: 'core', schema: { id: { type: 'id', required: true } } },
   'auth.logout': { write: true, replay: false },
   // Replacing a temporary password; the punch PIN can be set with it.
   'auth.first_password': { write: true, replay: false, schema: { next: { type: 'password', required: true }, pin: { type: 'pin' } } },

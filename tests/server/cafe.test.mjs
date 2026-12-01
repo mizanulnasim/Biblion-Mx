@@ -80,6 +80,9 @@ test('bills: a vendor purchase, batches with expiry, part then fully bought; exp
   const bill = (qty, more) => s.call(s.manager, 'cafe.order.receive', {
     id, date: day(0), vendor_id: s.ids.dairy, paid: 'now', account_id: s.ids.cash, lines: [{ item_id: milk.item_id, qty, cost: 90 }], ...more,
   }).data;
+  // Paid only from an account the person may use, as on the money screen.
+  const bank = s.call(s.owner, 'setup.money').data.accounts.find((a) => a.name === 'Bank').id;
+  assert.equal(bill(8, { bill_no: 'MV-0', account_id: bank }).error.fields.account_id.code, 'val.account_not_yours');
   const first = bill(8, { bill_no: 'MV-1', lines: [{ item_id: milk.item_id, qty: 8, cost: 90, expiry: day(1) }] });
   assert.equal(first.status, 'saved');
   assert.equal(first.data.amount, 720);
