@@ -12,6 +12,7 @@
 
 import { PERMISSIONS } from '../schema/permissions.js';
 import { KINDS, SCREEN_KINDS } from '../money/kinds.js';
+import { UTILITIES } from '../money/utility.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../intake/kinds.js';
 import { LETTER_KINDS } from '../hr/letters.js';
 import { PUNCH_TYPES } from '../hr/attendance.js';
@@ -282,6 +283,13 @@ export const ACTIONS = Object.freeze({
       pair_id: { type: 'id' },
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
+      // A utility bill's details (an expense).
+      utility: { type: 'enum', values: Object.keys(UTILITIES) },
+      bill_month: { type: 'month' },
+      units: { type: 'number', min: 0, max: 100000000 },
+      meter: { type: 'number', min: 0, max: 1000000000 },
+      late_fee: { type: 'money', zero: true },
+      due_date: { type: 'date' },
       reason: { type: 'text', max: 500 },
     },
   },

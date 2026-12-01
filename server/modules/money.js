@@ -316,7 +316,14 @@ function shape(db, input) {
     const supplier = activeIn('Suppliers', 'party_id');
     if (supplier && supplier.kind !== kind.party) fields.party_id = { code: 'val.not_found', params: {} };
   }
+  // A utility bill names the month it is for.
+  if (input.kind === 'expense' && input.utility && !input.bill_month) fields.bill_month = { code: 'val.required', params: {} };
   if (Object.keys(fields).length) throw fieldError(fields);
+  const utility = input.kind === 'expense' && input.utility ? {
+    utility: {
+      kind: input.utility, month: input.bill_month, units: input.units ?? null, meter: input.meter ?? null, late_fee: input.late_fee || 0, due_date: input.due_date || '',
+    },
+  } : null;
   return {
     kind: input.kind,
     date: input.date,
@@ -332,6 +339,7 @@ function shape(db, input) {
     period: kind.period ? input.period : '',
     ...(kind.instalment && input.instalment ? { details: { instalment: input.instalment } } : {}),
     ...(kind.loan && input.loan_id ? { details: { loan_id: input.loan_id } } : {}),
+    ...(utility ? { details: utility } : {}),
     category_needs_shareholder: Boolean(category && category.needs_shareholder),
   };
 }

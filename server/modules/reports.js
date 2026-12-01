@@ -6,7 +6,7 @@
 // columns: [{label, type}], rows: [[cell]], total: [cell]}, a note
 // {kind: 'note', text}, or signature lines {kind: 'sign', labels}.
 // A text is a plain string, {s: plain string}, {t: message id, p: params}
-// or {d: date}; a cell is a text or a number (money unless its column says
+// {d: date} or {mo: month}; a cell is a text or a number (money unless its column says
 // 'percent'), and {n: a count} is a number that isn't money. Titles, headings and labels are given here as message ids,
 // or as {s: a name}. Figures follow the same rules as the screens they
 // come from.
@@ -17,6 +17,7 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { KINDS, cashEffect, dueEffect, payEffect } from '../../shared/money/kinds.js';
+import { UTILITIES } from '../../shared/money/utility.js';
 import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
@@ -468,9 +469,38 @@ function payables(db, { from, to }) {
   return { title: 'rep.title.payables', sub: [rangeText(from, to)], blocks };
 }
 
+// ---- Utility bills -------------------------------------------------------------------
+
+// Each utility bill entered in the range (by its date), by utility then
+// the month it is for: units, cost, cost per unit and the change in cost
+// from that utility's bill before it.
+function utilities(db, { from, to }) {
+  const bills = db.all('Transactions').filter((e) => counts(e) && e.kind === 'expense' && e.details && e.details.utility)
+    .sort((a, b) => (a.details.utility.month < b.details.utility.month ? -1 : 1));
+  const before = new Map();
+  const rows = [];
+  for (const e of bills) {
+    const u = e.details.utility;
+    const prev = before.get(u.kind);
+    before.set(u.kind, e.amount);
+    if (e.date < from || e.date > to) continue;
+    rows.push({
+      kind: u.kind,
+      cells: [t(UTILITIES[u.kind].label), { mo: u.month }, u.units === null ? '' : n(u.units), e.amount, u.units ? r2(e.amount / u.units) : '', prev ? r2(((e.amount - prev) / prev) * 100) : ''],
+    });
+  }
+  rows.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
+  return {
+    title: 'rep.title.utilities',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [table([['rep.col.utility'], ['rep.col.bill_month'], ['rep.col.units', 'count'], ['rep.col.amount', 'money'], ['rep.col.per_unit', 'money'], ['rep.col.change', 'percent']],
+      rows.map((r) => r.cells), [t('rep.col.total'), '', '', sum(rows, (r) => r.cells[3]), '', ''])] : [note(t('rep.no_utilities'))],
+  };
+}
+
 const BUILD = {
   daily, monthly, shareholders, salary, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
-  tracker, vendors, vendor_statement: vendorStatement, payables,
+  tracker, vendors, vendor_statement: vendorStatement, payables, utilities,
 };
 
 // What each report is asked for; left out, a sensible default.

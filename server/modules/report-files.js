@@ -8,7 +8,7 @@ import { xlsx } from '../../shared/lib/xlsx.js';
 import { reportSheets } from '../../shared/reports/sheets.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { dayText, figureText, moneyText, text } from '../kernel/i18n.js';
+import { dayText, figureText, monthText, moneyText, text } from '../kernel/i18n.js';
 import { personalSettings } from '../kernel/settings.js';
 import { folderFor, htmlToPdf, saveFile, sendMail, sha256Hex } from '../platform.js';
 import { shopDetails } from './meta.js';
@@ -40,6 +40,7 @@ function textOf(lang) {
     if ('s' in x) return x.s;
     if ('n' in x) return digitsFor(lang, x.n);
     if ('d' in x) return x.d ? dayText(lang, x.d) : '';
+    if ('mo' in x) return monthText(lang, x.mo);
     return text(lang, x.t, Object.fromEntries(Object.entries(x.p || {}).map(([k, v]) => [k, v && typeof v === 'object' ? words(v) : v])));
   };
   return words;

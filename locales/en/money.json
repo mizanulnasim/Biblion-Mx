@@ -289,5 +289,20 @@
   "dup.claim_paid": "An expense claim of this amount was already paid.",
   "dup.pay_claim": "This pays {name}'s claim of {amount}",
   "val.claim_not_open": "This claim isn't approved and waiting to be paid.",
-  "val.claim_amount": "A claim is paid in full: {amount}."
+  "val.claim_amount": "A claim is paid in full: {amount}.",
+  "util.utility": "Utility bill",
+  "util.not_utility": "Not a utility bill",
+  "util.electricity": "Electricity",
+  "util.water": "Water",
+  "util.gas": "Gas",
+  "util.internet": "Internet",
+  "util.phone": "Phone",
+  "util.other": "Other utility",
+  "util.month": "Bill for the month",
+  "util.units": "Units used",
+  "util.units_in": "Units used ({unit})",
+  "util.meter": "Meter reading",
+  "util.late_fee": "Late fee",
+  "util.late_fee_help": "Included in the amount above.",
+  "util.due_date": "Due date"
 }

@@ -289,5 +289,20 @@
   "dup.claim_paid": "এই টাকার একটি খরচের দাবি আগেই দেওয়া হয়েছে।",
   "dup.pay_claim": "এটি দিয়ে {name}-এর {amount} দাবি দেওয়া হলো",
   "val.claim_not_open": "এই দাবি অনুমোদিত হয়ে দেওয়ার অপেক্ষায় নেই।",
-  "val.claim_amount": "দাবি পুরোটা দেওয়া হয়: {amount}।"
+  "val.claim_amount": "দাবি পুরোটা দেওয়া হয়: {amount}।",
+  "util.utility": "ইউটিলিটি বিল",
+  "util.not_utility": "ইউটিলিটি বিল নয়",
+  "util.electricity": "বিদ্যুৎ",
+  "util.water": "পানি",
+  "util.gas": "গ্যাস",
+  "util.internet": "ইন্টারনেট",
+  "util.phone": "ফোন",
+  "util.other": "অন্য ইউটিলিটি",
+  "util.month": "যে মাসের বিল",
+  "util.units": "ব্যবহৃত ইউনিট",
+  "util.units_in": "ব্যবহৃত ইউনিট ({unit})",
+  "util.meter": "মিটার রিডিং",
+  "util.late_fee": "বিলম্ব ফি",
+  "util.late_fee_help": "উপরের টাকার মধ্যে ধরা আছে।",
+  "util.due_date": "শেষ তারিখ"
 }

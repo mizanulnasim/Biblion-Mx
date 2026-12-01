@@ -17,13 +17,15 @@ import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS, KIND_GROUPS } from '../../../shared/money/kinds.js';
+import { UTILITIES } from '../../../shared/money/utility.js';
 import { decide } from '../../../shared/rules/approval.js';
 import { details, kindLabel, reasonTexts, saveUnlessSimilar } from './money-common.js';
 
 // What a fix turns the entry into, by kind.
 const FIX_LABELS = { transfer: 'dup.fix.transfer', vendor_purchase_paid: 'dup.fix.vendor', publisher_payment: 'dup.fix.publisher' };
 
-const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref'];
+const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
+  'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date'];
 // Sent beside the fields when it was opened to pay a claim.
 const KEPT = ['claim_id'];
 
@@ -72,7 +74,7 @@ function newCategory(boot, onPicked) {
 }
 
 // links: also offer choices that open another form (the money screen only).
-export function fieldsFor(kind, boot, { links = false } = {}) {
+export function fieldsFor(kind, boot, { links = false, values = {} } = {}) {
   const k = KINDS[kind];
   const accounts = boot.accounts.map((a) => ({ value: a.id, label: a.name }));
   const fields = [
@@ -97,6 +99,20 @@ export function fieldsFor(kind, boot, { links = false } = {}) {
       options: boot.categories.map((c) => ({ value: c.id, label: c.name })),
       help: can('acc.setup') ? '' : t('money.category_ask'),
     });
+  }
+  // An expense may be a utility bill, with its details.
+  if (kind === 'expense' && links) {
+    fields.push({ name: 'utility', label: t('util.utility'), type: 'select', placeholder: t('util.not_utility'), options: Object.entries(UTILITIES).map(([value, u]) => ({ value, label: t(u.label) })) });
+    const u = UTILITIES[values.utility];
+    if (u) {
+      fields.push(
+        { name: 'bill_month', label: t('util.month'), type: 'month', required: true },
+        { name: 'units', label: u.unit ? t('util.units_in', { unit: u.unit }) : t('util.units'), inputmode: 'decimal' },
+        { name: 'meter', label: t('util.meter'), inputmode: 'decimal' },
+        { name: 'late_fee', label: t('util.late_fee'), inputmode: 'decimal', help: t('util.late_fee_help') },
+        { name: 'due_date', label: t('util.due_date'), type: 'date' },
+      );
+    }
   }
   if (k.party === 'contact') {
     fields.push({
@@ -232,6 +248,13 @@ function fromEntry(e) {
   values.amount = String(e.amount);
   values.instalment = e.details && e.details.instalment ? String(e.details.instalment) : '';
   values.loan_id = e.details && e.details.loan_id ? e.details.loan_id : '';
+  const u = e.details && e.details.utility;
+  if (u) {
+    Object.assign(values, {
+      utility: u.kind, bill_month: u.month, units: u.units === null ? '' : String(u.units), meter: u.meter === null ? '' : String(u.meter),
+      late_fee: u.late_fee ? String(u.late_fee) : '', due_date: u.due_date,
+    });
+  }
   return values;
 }
 
@@ -294,7 +317,7 @@ export const moneyFormPage = {
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
         <section class="panel">${formView({
-          fields: fieldsFor(values.kind, boot, { links: true }),
+          fields: fieldsFor(values.kind, boot, { links: true, values }),
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
           extra: html`<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
@@ -318,7 +341,7 @@ export const moneyFormPage = {
       form.addEventListener('change', (e) => {
         values = current();
         if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) location.hash = '#/books/delivery?cash=1';
-        else if (e.target.name === 'kind') draw();
+        else if (e.target.name === 'kind' || e.target.name === 'utility') draw();
         else if (e.target.name === 'party_id' || e.target.name === 'amount') publisherHint(form);
       });
       publisherHint(form);

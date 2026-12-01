@@ -213,5 +213,12 @@
   "rep.break_even": "লাভ-ক্ষতি সমান হওয়ার বিক্রি",
   "rep.break_even_note": "প্রতিটি অংশের নিজের খরচ আর ভাগের খরচ মেটাতে কত বিক্রি লাগে (ভাগের খরচ থেকে ভাগের আয় বাদে, বিক্রির অনুপাতে ভাগ)। শুধু এই হিসাবের জন্য: উপরের অংশভিত্তিক লাভ ভাগ করা হয় না।",
   "rep.area.books_break_even": "বইয়ের দরকার",
-  "rep.area.cafe_break_even": "ক্যাফের দরকার"
+  "rep.area.cafe_break_even": "ক্যাফের দরকার",
+  "rep.title.utilities": "ইউটিলিটি বিল",
+  "rep.col.utility": "ইউটিলিটি",
+  "rep.col.bill_month": "মাস",
+  "rep.col.units": "ইউনিট",
+  "rep.col.per_unit": "প্রতি ইউনিট",
+  "rep.col.change": "পরিবর্তন %",
+  "rep.no_utilities": "এই তারিখগুলোতে কোনো ইউটিলিটি বিল নেই।"
 }

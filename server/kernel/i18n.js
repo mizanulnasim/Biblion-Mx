@@ -40,7 +40,7 @@ export function moneyText(lang, amount) {
 }
 
 // "November 2026" from "2026-11".
-function monthText(lang, month) {
+export function monthText(lang, month) {
   return text(lang, 'date.month_year', { mon: text(lang, MONTHS[Number(month.slice(5, 7)) - 1]), year: digitsFor(lang, month.slice(0, 4)) });
 }
 

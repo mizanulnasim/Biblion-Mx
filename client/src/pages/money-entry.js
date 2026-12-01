@@ -8,14 +8,23 @@ import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort, dateShortTime, money } from '../core/format.js';
+import { dateShort, dateShortTime, money, monthLabel } from '../core/format.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { details, kindLabel, reasonTexts, stateChip } from './money-common.js';
+import { UTILITIES } from '../../../shared/money/utility.js';
 
 const DIRECTIONS = { in: 'money.direction.in', out: 'money.direction.out' };
 const ADJUST = { in: 'money.adjust.add', out: 'money.adjust.cut' };
+
+// A utility bill's details on its expense.
+function utilityRows(u) {
+  const unit = UTILITIES[u.kind].unit;
+  return html`${row(t('util.utility'), t(UTILITIES[u.kind].label))}${row(t('util.month'), monthLabel(u.month))}
+    ${row(t('util.units'), u.units === null ? '' : `${u.units}${unit ? ` ${unit}` : ''}`)}${row(t('util.meter'), u.meter === null ? '' : String(u.meter))}
+    ${row(t('util.late_fee'), u.late_fee ? money(u.late_fee) : '')}${row(t('util.due_date'), u.due_date ? dateShort(`${u.due_date}T06:00:00Z`) : '')}`;
+}
 
 function row(label, value) {
   return value ? html`<dt>${label}</dt><dd>${value}</dd>` : '';
@@ -28,6 +37,7 @@ function detailsView({ entry: e, history, can }) {
       ${row(t('money.field.date'), dateShort(e.date))}
       ${row(t('money.field.amount'), money(e.amount))}
       ${row(t('money.field.details'), details(e))}
+      ${e.details && e.details.utility ? utilityRows(e.details.utility) : ''}
       ${e.kind === 'salary_adjustment' ? row(t('money.field.adjust'), t(ADJUST[e.direction])) : row(t('money.field.direction'), e.direction ? t(DIRECTIONS[e.direction]) : '')}
       ${row(t('money.field.note'), e.note)}
       ${row(t('money.field.ref'), e.ref)}

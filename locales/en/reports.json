@@ -213,5 +213,12 @@
   "rep.break_even": "Break-even sales",
   "rep.break_even_note": "The sales each area needs to cover its own costs and a share of the shared costs (shared costs less shared income, shared by each area's part of the sales). For break-even only: profit by area above isn't split.",
   "rep.area.books_break_even": "Books need",
-  "rep.area.cafe_break_even": "Café needs"
+  "rep.area.cafe_break_even": "Café needs",
+  "rep.title.utilities": "Utility bills",
+  "rep.col.utility": "Utility",
+  "rep.col.bill_month": "Month",
+  "rep.col.units": "Units",
+  "rep.col.per_unit": "Per unit",
+  "rep.col.change": "Change %",
+  "rep.no_utilities": "No utility bills in these dates."
 }

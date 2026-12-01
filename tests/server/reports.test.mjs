@@ -92,3 +92,15 @@ test('a publisher paid every N months: counted from the last payment, overdue wh
   assert.deepEqual([row()[5], row()[7]], [{ d: days(-10) }, { t: 'rep.status.due', p: {} }]);
   assert.deepEqual(s.call(s.owner, 'people.waiting').data.publishers, []);
 });
+
+test('utility bills: kept on the expense, and the report shows units, cost per unit and the change', () => {
+  const s = shop();
+  const bill = (date, month, amount, units) => s.call(s.owner, 'money.save', { kind: 'expense', date, amount, account_id: s.ids.cash, category_id: s.ids.milk, utility: 'electricity', bill_month: month, units, meter: 5000, late_fee: 0 }).data;
+  assert.equal(s.call(s.owner, 'money.save', { kind: 'expense', date: '2026-11-08', amount: 900, account_id: s.ids.cash, category_id: s.ids.milk, utility: 'water' }).data.error.fields.bill_month.code, 'val.required');
+  bill('2026-10-08', '2026-09', 1000, 100);
+  const id = bill('2026-11-08', '2026-10', 1200, 120).record_id;
+  assert.deepEqual(s.call(s.owner, 'money.get', { id }).data.entry.details.utility, { kind: 'electricity', month: '2026-10', units: 120, meter: 5000, late_fee: 0, due_date: '' });
+  const model = s.call(s.owner, 'reports.get', { report: 'utilities', from: '2026-11-01', to: '2026-11-30' }).data.model;
+  const [table] = model.blocks;
+  assert.deepEqual(table.rows, [[{ t: 'util.electricity', p: {} }, { mo: '2026-10' }, { n: 120 }, 1200, 10, 20]]);
+});
