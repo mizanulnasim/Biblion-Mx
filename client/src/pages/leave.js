@@ -174,9 +174,11 @@ function cancelDialog(id, onDone) {
   });
 }
 
-function adjustDialog(person, onDone) {
+// opening: from Getting started, so the reason is the opening balance's.
+function adjustDialog(person, onDone, opening) {
   const dialog = formDialog(t('leave.adjust_title', { name: person.staff.name }), formView({
     submit: t('common.save'),
+    values: { reason: opening ? t('leave.opening_reason') : '' },
     fields: [
       { name: 'days', label: t('leave.adjust_days'), inputmode: 'decimal', required: true, help: t('leave.adjust_help') },
       { name: 'reason', label: t('hr.fix_reason'), type: 'textarea', required: true },
@@ -266,7 +268,7 @@ export const leavePage = {
   path: '/leave',
   title: 'nav.leave',
   perm: 'leave.approve|self.staff',
-  mount(el) {
+  mount(el, { query }) {
     let overview = null;
     async function load() {
       try {
@@ -288,7 +290,7 @@ export const leavePage = {
       record: () => applyDialog({ staff: overview.balances, onDone: load }),
       cancel: (e, btn) => cancelDialog(btn.dataset.id, load),
       decide: (e, btn) => decideRequest('leave.decide', btn, load),
-      adjust: (e, btn) => adjustDialog(overview.balances.find((b) => b.staff.id === btn.dataset.id), load),
+      adjust: (e, btn) => adjustDialog(overview.balances.find((b) => b.staff.id === btn.dataset.id), load, Boolean(query.opening)),
       override: (e, btn) => overrideDialog(btn.dataset.id, btn.dataset.decision, load),
       calendar: () => calendarDialog(today().slice(0, 7)),
       history: (e, btn) => historyDialog(btn.dataset.id),

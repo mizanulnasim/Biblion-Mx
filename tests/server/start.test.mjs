@@ -23,7 +23,7 @@ test('the checklist: the start date, steps ticked by hand, and only for sharehol
   const s = shop();
   assert.equal(s.call(s.manager, 'start.view').error.code, 'FORBIDDEN');
   const first = s.call(s.owner, 'start.view').data;
-  assert.equal(first.steps.length, 10);
+  assert.equal(first.steps.length, 14);
   assert.equal(first.done, 0);
   // The shop's accounts already have one opening balance (the drawer).
   assert.deepEqual(step(s, 'accounts').info, { count: 1 });
@@ -38,6 +38,14 @@ test('the checklist: the start date, steps ticked by hand, and only for sharehol
   // Steps the app sees for itself can't be ticked; nor can others.
   assert.equal(tick(s.owner, 'stock', true).data.error.code, 'NOT_FOUND');
   assert.equal(tick(s.manager, 'accounts', true).data.error.code, 'FORBIDDEN');
+  // The shop's policies: each confirmed by a shareholder; the step is done
+  // once all are.
+  const policies = () => s.call(s.owner, 'start.view').data.policies;
+  assert.equal(policies().length, 9);
+  assert.deepEqual(step(s, 'policies').info, { left: 9 });
+  for (const p of policies()) s.call(s.owner, 'steps.tick', { list: 'policies', ref: '', step: p.id, done: true });
+  assert.deepEqual([step(s, 'policies').done, policies()[0].by], [true, 'Owner']);
+  assert.equal(s.call(s.manager, 'steps.tick', { list: 'policies', ref: '', step: 'gps', done: false }).data.error.code, 'FORBIDDEN');
 });
 
 test('shareholders\' opening figures and the cash they hold count in their account', () => {

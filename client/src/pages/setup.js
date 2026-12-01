@@ -181,7 +181,7 @@ export const setupPage = {
   path: '/setup',
   title: 'nav.setup',
   perm: 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage',
-  mount(el) {
+  mount(el, { query }) {
     let data = null;
     const bind = (area) => {
       const section = el.querySelector(`[data-area="${area}"]`);
@@ -243,6 +243,9 @@ export const setupPage = {
         ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}
         ${linksView()}`);
       for (const area of Object.keys(data.areas)) bind(area);
+      // Opened at one section (Getting started's policies).
+      const at = query.area && el.querySelector(`[data-area="${query.area}"]`);
+      if (at) at.scrollIntoView();
     }).catch((err) => render(el, errorBox(errorText(err))));
     return () => {
       offClick();

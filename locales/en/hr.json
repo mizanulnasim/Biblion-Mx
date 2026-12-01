@@ -568,5 +568,6 @@
   "set.users.own_password.help": "The starting choice when adding a sign-in; each person's can be changed in Users. Shareholders always may.",
   "hr.staff_file": "Staff file",
   "hr.print_file": "Print the staff file",
-  "hr.file_pdfs": "Kept as PDF, to print separately: {names}."
+  "hr.file_pdfs": "Kept as PDF, to print separately: {names}.",
+  "leave.opening_reason": "Opening balance from the earlier HR records"
 }

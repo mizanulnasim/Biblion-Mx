@@ -922,7 +922,7 @@ export const ACTIONS = Object.freeze({
   'steps.tick': {
     write: true, area: 'core',
     schema: {
-      list: { type: 'enum', required: true, values: ['day', 'month', 'start', 'onboarding', 'clearance'] },
+      list: { type: 'enum', required: true, values: ['day', 'month', 'start', 'policies', 'onboarding', 'clearance'] },
       ref: { type: 'text', max: 40 }, step: { type: 'text', required: true, max: 40 }, done: { type: 'bool' },
     },
   },

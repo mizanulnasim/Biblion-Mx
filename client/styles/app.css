@@ -297,6 +297,8 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .panel {
   margin-bottom: var(--space-5); padding: var(--space-5);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  /* Clear of the sticky top bar when a page opens at one. */
+  scroll-margin-top: 5rem;
 }
 .panel .form { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
