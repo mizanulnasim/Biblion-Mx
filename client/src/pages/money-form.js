@@ -8,6 +8,7 @@
 import { html, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
+import { holdDropped } from '../ui/files.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -262,6 +263,9 @@ export const moneyFormPage = {
       render(el, html`
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
+        ${!replaces && can('intake.upload') ? html`<div class="list-bar"><label class="btn">${t('money.bill_photo')}
+          <input type="file" accept="image/*,application/pdf" capture="environment" data-role="bill-photo" hidden></label>
+          <span class="muted">${t('money.bill_photo_help')}</span></div>` : ''}
         <section class="panel">${formView({
           fields: fieldsFor(values.kind, boot, { links: true, values }),
           values,
@@ -270,6 +274,17 @@ export const moneyFormPage = {
         })}</section>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);
+      // A bill photo first (rulebook 6.2): it is read, and the entry it
+      // makes is checked and confirmed on the upload's screen.
+      const photo = el.querySelector('[data-role="bill-photo"]');
+      if (photo) {
+        photo.addEventListener('change', () => {
+          if (!photo.files.length) return;
+          holdDropped(photo.files);
+          markDirty(form, false);
+          location.hash = '#/upload?dropped=1&send=1';
+        });
+      }
       // Someone who manages setup adds a category here.
       const category = form.elements.category_id;
       if (category && can('acc.setup')) {
