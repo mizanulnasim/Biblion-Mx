@@ -218,5 +218,7 @@
   "set.books.web_lookup.help": "Open Library ও Google Books থেকে, প্রতি ঘণ্টায় কয়েকটি বই; পূরণ করা অংশ চিহ্নিত থাকে।",
   "books.which_title": "“{name}” কোন বই?",
   "books.which_title_help": "ক্যাটালগ থেকে বেছে নিন; এই নামটি তার আরেক নাম হিসেবে মনে রাখা হবে।",
-  "books.use_title": "এই বই"
+  "books.use_title": "এই বই",
+  "books.at_price": "{price}-এ {count}টি",
+  "books.price_auto": "পুরোনো দাম আগে"
 }

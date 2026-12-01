@@ -20,6 +20,7 @@ import { KINDS, cashEffect, dueEffect, payEffect } from '../../shared/money/kind
 import { UTILITIES } from '../../shared/money/utility.js';
 import { scheduleOf } from '../../shared/money/terms.js';
 import { forecast } from '../../shared/books/forecast.js';
+import { stockByPrice } from './books.js';
 import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
@@ -621,22 +622,21 @@ const DISCREPANCY = ['count', 'lost', 'found', 'fewer', 'damaged'];
 
 const activeMoves = (db, to) => db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date <= to);
 
-// Stock on a day, title by title and by publisher, at cost.
+// Stock on a day, by title and printed price and by publisher, at cost.
 function bookStock(db, { date }) {
   const costs = bookCosts(db);
   const pubs = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
-  const onHand = new Map();
-  for (const m of activeMoves(db, date)) onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
-  const titles = db.all('Books').filter((b) => onHand.get(b.id)).map((b) => {
-    const qty = onHand.get(b.id);
-    return { pub: pubs.get(b.publisher_id) || '', cells: [s(b.title), s(pubs.get(b.publisher_id) || ''), n(qty), costs.get(b.id) || 0, r2(qty * (costs.get(b.id) || 0))] };
-  }).sort((a, b) => a.pub.localeCompare(b.pub) || a.cells[0].s.localeCompare(b.cells[0].s));
+  const byPrice = stockByPrice(db, date);
+  const titles = db.all('Books').flatMap((b) => [...(byPrice.get(b.id) || [])].filter(([, qty]) => qty).sort((x, y) => x[0] - y[0]).map(([price, qty]) => ({
+    pub: pubs.get(b.publisher_id) || '', book: b.id,
+    cells: [s(b.title), s(pubs.get(b.publisher_id) || ''), price, n(qty), costs.get(b.id) || 0, r2(qty * (costs.get(b.id) || 0))],
+  }))).sort((a, b) => a.pub.localeCompare(b.pub) || a.cells[0].s.localeCompare(b.cells[0].s));
   const byPub = new Map();
   for (const x of titles) {
-    const row = byPub.get(x.pub) || { titles: 0, copies: 0, value: 0 };
-    byPub.set(x.pub, { titles: row.titles + 1, copies: row.copies + x.cells[2].n, value: r2(row.value + x.cells[4]) });
+    const row = byPub.get(x.pub) || { titles: new Set(), copies: 0, value: 0 };
+    byPub.set(x.pub, { titles: row.titles.add(x.book), copies: row.copies + x.cells[3].n, value: r2(row.value + x.cells[5]) });
   }
-  const pubRows = [...byPub].map(([name, v]) => [s(name), n(v.titles), n(v.copies), v.value]);
+  const pubRows = [...byPub].map(([name, v]) => [s(name), n(v.titles.size), n(v.copies), v.value]);
   return {
     title: 'rep.title.book_stock',
     sub: [t('rep.on_day', { date: d(date) })],
@@ -645,8 +645,8 @@ function bookStock(db, { date }) {
       table([['rep.col.publisher'], ['rep.col.titles', 'count'], ['rep.col.copies', 'count'], ['rep.col.value', 'money']], pubRows,
         [t('rep.col.total'), n(sum(pubRows, (r) => r[1].n)), n(sum(pubRows, (r) => r[2].n)), sum(pubRows, (r) => r[3])]),
       section('rep.by_title'),
-      table([['rep.col.title'], ['rep.col.publisher'], ['rep.col.copies', 'count'], ['rep.col.unit_cost', 'money'], ['rep.col.value', 'money']], titles.map((x) => x.cells),
-        [t('rep.col.total'), '', n(sum(titles, (x) => x.cells[2].n)), '', sum(titles, (x) => x.cells[4])]),
+      table([['rep.col.title'], ['rep.col.publisher'], ['rep.col.printed_price', 'money'], ['rep.col.copies', 'count'], ['rep.col.unit_cost', 'money'], ['rep.col.value', 'money']], titles.map((x) => x.cells),
+        [t('rep.col.total'), '', '', n(sum(titles, (x) => x.cells[3].n)), '', sum(titles, (x) => x.cells[5])]),
       note(t('rep.stock_note')),
     ] : [note(t('rep.no_stock'))],
   };

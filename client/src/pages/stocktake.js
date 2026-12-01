@@ -14,7 +14,7 @@ import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort } from '../core/format.js';
+import { dateShort, money } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -48,7 +48,7 @@ function waitingView(take) {
     <p class="help">${t(take.can_decide ? 'take.opening_decide' : 'take.opening_waiting', { name: take.sent_by })}</p>
     <div class="list-body"><table class="table">
       <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('take.counted')}</th></tr></thead>
-      <tbody>${counted.map((l) => html`<tr><td data-label="${t('books.title')}"><span>${l.title}</span></td><td data-label="${t('take.counted')}" class="num"><span>${l.counted}</span></td></tr>`)}</tbody>
+      <tbody>${counted.map((l) => html`<tr><td data-label="${t('books.title')}"><span>${l.title}${l.several ? ` · ${t('take.at_price', { price: money(l.printed_price) })}` : ''}</span></td><td data-label="${t('take.counted')}" class="num"><span>${l.counted}</span></td></tr>`)}</tbody>
     </table></div>
     ${take.can_decide ? html`<div class="form-actions">
       <button type="button" class="btn" data-act="send_back">${t('take.send_back')}</button>
@@ -72,9 +72,9 @@ function countView(take, filter) {
         ${rows.length ? html`<div class="list-body"><table class="table">
           <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('take.expected')}</th><th scope="col">${t('take.counted')}</th></tr></thead>
           <tbody>${rows.map((l) => html`<tr>
-            <td data-label="${t('books.title')}"><span>${l.title}${l.author ? html`<br><span class="muted">${l.author}</span>` : ''}</span></td>
+            <td data-label="${t('books.title')}"><span>${l.title}${l.several ? html` · <strong>${t('take.at_price', { price: money(l.printed_price) })}</strong>` : ''}${l.author ? html`<br><span class="muted">${l.author}</span>` : ''}</span></td>
             <td data-label="${t('take.expected')}" class="num"><span>${l.expected}</span></td>
-            <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.book_id}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}">${l.counted_by ? html` <span class="muted">${l.counted_by}</span>` : ''}</span></td>
+            <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.key}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}">${l.counted_by ? html` <span class="muted">${l.counted_by}</span>` : ''}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('list.no_match'))}
       </form>
       <div class="take-error"></div>
@@ -118,7 +118,11 @@ export const stocktakePage = {
     }
 
     async function save() {
-      const counts = [...changed].map(([bookId, value]) => ({ book_id: bookId, counted: value === '' ? null : value }));
+      // Each input is a title at a printed price ("BOK-…@400").
+      const counts = [...changed].map(([key, value]) => {
+        const [bookId, price] = key.split('@');
+        return { book_id: bookId, printed_price: Number(price), counted: value === '' ? null : value };
+      });
       if (!counts.length) return true;
       const reply = await write('books.stocktake.save', { id: data.take.id, counts });
       if (reply.status !== 'saved') {

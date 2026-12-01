@@ -204,6 +204,8 @@ export const TABLES = Object.freeze({
       'discount:n',
       // status waiting (a stock change or sale by the approval switches) until approved.
       'approved_by', 'approved_at',
+      // The copies' printed price (stock is kept by title and printed price).
+      'printed_price:n',
     ],
   },
   // A requisition to a publisher. lines: [{key, book_id, title, qty,

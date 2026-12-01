@@ -357,3 +357,23 @@ test('a typed name matched to a title by hand is learnt as another name for it',
   s.call(s.manager, 'books.sales.save', { date: '2026-11-13', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'podma nodir majhi ' }] });
   assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].aliases, 'Podma Nodir Majhi');
 });
+
+test('stock is kept by title and printed price: older copies go out first, the stock-take counts each price', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  // A reprint at a new price: the title's price follows it.
+  deliver(s, s.manager, { challan: 'CH-2', lines: [{ book_id: s.ids.book, printed_price: 450, qty: 5 }] });
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 405, printed_price: 450 }] });
+  const book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  assert.deepEqual([book.printed_price, book.on_hand, book.prices], [450, 11, [{ price: 400, qty: 7 }, { price: 450, qty: 4 }]]);
+  const id = s.call(s.manager, 'books.stocktake.start', {}).data.record_id;
+  const lines = s.call(s.manager, 'books.stocktake').data.take.lines;
+  assert.deepEqual(lines.map((l) => [l.printed_price, l.expected]), [[400, 7], [450, 4]]);
+  s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.book, printed_price: 400, counted: 6 }] });
+  assert.equal(s.call(s.manager, 'books.stocktake.apply', { id, uncounted: 'leave' }).data.data.fewer, 1);
+  // The stock-take is dated today.
+  const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const stock = s.call(s.owner, 'reports.get', { report: 'book_stock', date: today }).data.model.blocks[3];
+  assert.deepEqual(stock.rows.map((r) => [r[2], r[3].n]), [[400, 6], [450, 4]]);
+});

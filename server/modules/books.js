@@ -42,6 +42,38 @@ function onHandMap(db) {
   return map;
 }
 
+// ---- Stock by printed price (rulebook D31) ----------------------------------
+// Each movement keeps its copies' printed price (older movements: the
+// title's). A title's printed price follows its latest delivery; copies
+// going out are taken from an older price still in stock first, unless the
+// person chooses the price.
+
+const priceOf = (m, book) => m.printed_price || (book ? book.printed_price : 0);
+
+// Map book_id → Map printed price → copies, up to a day if given.
+export function stockByPrice(db, to = '') {
+  const books = new Map(db.all('Books').map((b) => [b.id, b]));
+  const out = new Map();
+  for (const m of db.all('Stock_Movements')) {
+    if (m.status !== 'active' || (to && m.date > to)) continue;
+    const per = out.get(m.book_id) || new Map();
+    const price = priceOf(m, books.get(m.book_id));
+    per.set(price, (per.get(price) || 0) + m.qty);
+    out.set(m.book_id, per);
+  }
+  return out;
+}
+
+// The prices a title has copies at, lowest first.
+const pricesInStock = (byPrice, bookId) => [...(byPrice.get(bookId) || [])].filter(([, qty]) => qty !== 0).map(([price, qty]) => ({ price, qty })).sort((a, b) => a.price - b.price);
+
+// The price copies go out at when none is chosen.
+function outPrice(byPrice, book, chosen) {
+  if (chosen) return chosen;
+  const older = pricesInStock(byPrice, book.id).find((x) => x.qty > 0 && x.price !== book.printed_price);
+  return older ? older.price : book.printed_price;
+}
+
 function publishers(db) {
   return new Map(db.all('Suppliers').filter((s) => s.kind === 'publisher').map((s) => [s.id, s]));
 }
@@ -57,6 +89,8 @@ function bookView(b, pubs, onHand, costs, ctx) {
     on_hand: onHand.get(b.id) || 0, cost: ctx.showCost ? costs.get(b.id) : null, status: b.status,
     low_stock: b.low_stock ?? null, low: (onHand.get(b.id) || 0) <= low, loyverse_name: b.loyverse_name || '', loyverse_sku: b.loyverse_sku || '',
     loyverse_price: b.loyverse_price || null, notes: b.notes || '', web: b.web || [],
+    // Copies by printed price, when there is more than the title's own.
+    prices: ctx.byPrice ? pricesInStock(ctx.byPrice, b.id) : [],
   };
 }
 
@@ -70,7 +104,7 @@ function boot(ctx) {
   const onHand = onHandMap(db);
   const costs = bookCosts(db);
   return {
-    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, shopFigures(db, false))),
+    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, { ...shopFigures(db, false), byPrice: stockByPrice(db) })),
     publishers: [...pubs.values()].filter((p) => p.status === 'active')
       .map((p) => ({ id: p.id, name: p.name, commission: p.commission || 0, sell_discount: p.sell_discount || 0 }))
       .sort((a, b) => a.name.localeCompare(b.name)),
@@ -90,7 +124,7 @@ function list(ctx, query) {
     const waiting = new Set(movesWaiting(ctx).map((m) => m.book_id));
     rows = rows.filter((b) => waiting.has(b.id));
   }
-  const shop = shopFigures(db, ctx.can('acc.view_all'));
+  const shop = { ...shopFigures(db, ctx.can('acc.view_all')), byPrice: stockByPrice(db) };
   // Low: at the title's own level or the shop's, or fewer; slow: in stock
   // and unsold for the set days (never sold: since it came in).
   if (query.stock === 'low') rows = rows.filter((b) => b.status === 'active' && (onHand.get(b.id) || 0) <= (b.low_stock ?? shop.low));
@@ -141,9 +175,11 @@ function learnAlias(db, book, name) {
 
 // ---- Stock ---------------------------------------------------------------
 
+// fields.printed_price: the copies' printed price (the title's if not given).
 function move(ctx, fields) {
   return ctx.db.insert('Stock_Movements', {
-    unit_cost: 0, sale_amount: 0, reason: '', status: 'active', cancel_reason: '', cancelled_by: '', cancelled_at: '', entered_by: ctx.user.id, ...fields,
+    unit_cost: 0, sale_amount: 0, reason: '', status: 'active', cancel_reason: '', cancelled_by: '', cancelled_at: '', entered_by: ctx.user.id,
+    printed_price: (ctx.db.get('Books', fields.book_id) || {}).printed_price || 0, ...fields,
   });
 }
 
@@ -189,8 +225,10 @@ function adjust(ctx, input) {
   const book = db.get('Books', input.book_id);
   if (!book) throw fieldError({ book_id: { code: 'val.not_found', params: {} } });
   db.setReason(input.reason);
+  // Copies found are at the title's price unless chosen; copies out, as sales.
+  const printed = SIGN[input.kind] > 0 ? input.printed_price || book.printed_price : outPrice(stockByPrice(db), book, input.printed_price);
   const row = move(ctx, {
-    date: input.date, book_id: book.id, kind: input.kind, qty: SIGN[input.kind] * input.qty,
+    date: input.date, book_id: book.id, kind: input.kind, qty: SIGN[input.kind] * input.qty, printed_price: printed,
     unit_cost: input.kind === 'returned' ? bookCosts(db).get(book.id) : 0, ref_type: 'adjust', ref_id: '', reason: input.reason, status: moveStatus(ctx, input.kind),
   });
   return saved(row.id, { status: row.status });
@@ -202,7 +240,7 @@ function moves(ctx, { book_id: bookId }) {
   const items = db.all('Stock_Movements').filter((m) => m.book_id === bookId)
     .sort((a, b) => (a.date === b.date ? b._row - a._row : a.date < b.date ? 1 : -1))
     .map((m) => ({
-      id: m.id, date: m.date, kind: m.kind, qty: m.qty, sale_amount: m.sale_amount, reason: m.reason, ref_id: m.ref_id,
+      id: m.id, date: m.date, kind: m.kind, qty: m.qty, sale_amount: m.sale_amount, reason: m.reason, ref_id: m.ref_id, printed_price: m.printed_price || 0,
       status: m.status, cancel_reason: m.cancel_reason, entered_by: users.get(m.entered_by) || '',
       can_cancel: (m.status === 'active' || m.status === 'waiting') && (ctx.can('acc.approve') || m.entered_by === ctx.user.id || canDecideMove(ctx, m)),
       can_approve: canDecideMove(ctx, m),
@@ -391,7 +429,9 @@ function applyDelivery(ctx, input, id) {
       short = Math.max(0, expected - arrived);
       if (short && l.short_action === 'not_coming') reqLine.cancelled = (reqLine.cancelled || 0) + short;
     }
-    if (good > 0) move(ctx, { date: input.date, book_id: book.id, kind: 'receive', qty: good, unit_cost: unitCost, ref_type: 'delivery', ref_id: id });
+    // The title's printed price follows its latest delivery.
+    if (l.book_id && l.printed_price && l.printed_price !== book.printed_price) db.update('Books', book, { printed_price: l.printed_price });
+    if (good > 0) move(ctx, { date: input.date, book_id: book.id, kind: 'receive', qty: good, unit_cost: unitCost, ref_type: 'delivery', ref_id: id, printed_price: l.printed_price });
     if (keptDamaged) {
       move(ctx, {
         date: input.date, book_id: book.id, kind: 'receive', qty: keptDamaged, unit_cost: damagedAction === 'keep_lower' ? l.damaged_cost : unitCost,
@@ -509,11 +549,13 @@ function saveSales(ctx, input) {
   const batch = newId('BSL');
   const status = moveStatus(ctx, 'sale');
   let late = 0;
+  const byPrice = stockByPrice(db);
   for (const l of input.lines) {
     if (l.alias) learnAlias(db, db.get('Books', l.book_id), l.alias);
+    const printed = outPrice(byPrice, db.get('Books', l.book_id), l.printed_price);
     const reason = lateReason(db, db.get('Books', l.book_id), input.date);
     if (reason) late++;
-    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status });
+    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, discount: l.discount || 0, ref_type: 'sales', ref_id: batch, late: reason, status, printed_price: printed });
   }
   // Titles sold with fewer copies in stock than that: offered as opening stock.
   const stock = onHandMap(db);
@@ -535,7 +577,10 @@ function customerReturn(ctx, input) {
   if (input.refund === 'cash' && !input.account_id) throw fieldError({ account_id: { code: 'val.required', params: {} } });
   if (input.refund === 'cash' && !category) throw fieldError({ refund: { code: 'val.no_refund_category', params: {} } });
   db.setReason(input.reason || '');
-  const row = move(ctx, { date: input.date, book_id: book.id, kind: 'customer_return', qty: input.qty, sale_amount: 0, ref_type: 'return', ref_id: '', reason: input.reason || '' });
+  const row = move(ctx, {
+    date: input.date, book_id: book.id, kind: 'customer_return', qty: input.qty, sale_amount: 0, ref_type: 'return', ref_id: '', reason: input.reason || '',
+    printed_price: input.printed_price || book.printed_price,
+  });
   if (input.refund === 'cash' && input.amount) {
     const reply = record(ctx, {
       ...plainEntry, kind: 'expense', date: input.date, amount: input.amount, account_id: input.account_id, category_id: category.id,

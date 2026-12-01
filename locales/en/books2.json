@@ -131,5 +131,6 @@
   "req.email": "Email to the publisher",
   "req.no_email": "Add the publisher's email in Setup first.",
   "req.emailed": "Emailed to {to}, with the PDF and Excel kept in Drive.",
-  "val.no_publisher_email": "The publisher has no email address yet."
+  "val.no_publisher_email": "The publisher has no email address yet.",
+  "take.at_price": "printed {price}"
 }

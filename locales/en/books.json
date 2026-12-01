@@ -218,5 +218,7 @@
   "set.books.web_lookup.help": "Open Library and Google Books, a few titles each hour; what is filled is marked.",
   "books.which_title": "Which title is “{name}”?",
   "books.which_title_help": "Pick it from the catalogue; this name is then known as another name for it.",
-  "books.use_title": "Use this title"
+  "books.use_title": "Use this title",
+  "books.at_price": "{count} at {price}",
+  "books.price_auto": "An older price first"
 }

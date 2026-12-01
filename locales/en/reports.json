@@ -315,5 +315,6 @@
   "rep.col.per_30_days": "Per 30 days",
   "rep.col.forecast_week": "Forecast a week",
   "rep.selling_note": "Ranges are kept between 30 and 730 days. The forecast needs 4 weeks of sales.",
-  "rep.no_sales": "No copies sold in these dates."
+  "rep.no_sales": "No copies sold in these dates.",
+  "rep.col.printed_price": "Printed price"
 }

@@ -131,5 +131,6 @@
   "req.email": "প্রকাশককে ইমেইল",
   "req.no_email": "আগে সেটআপে প্রকাশকের ইমেইল দিন।",
   "req.emailed": "{to}-এ পাঠানো হয়েছে; PDF ও Excel ড্রাইভে রাখা হয়েছে।",
-  "val.no_publisher_email": "প্রকাশকের ইমেইল এখনো নেই।"
+  "val.no_publisher_email": "প্রকাশকের ইমেইল এখনো নেই।",
+  "take.at_price": "ছাপা দাম {price}"
 }

@@ -425,6 +425,8 @@ export const ACTIONS = Object.freeze({
       kind: { type: 'enum', required: true, values: ['damaged', 'lost', 'found', 'fewer', 'returned'] },
       qty: { type: 'int', required: true, min: 1, max: 10000 },
       reason: { type: 'text', required: true, max: 300 },
+      // The copies' printed price, when the title has more than one in stock.
+      printed_price: { type: 'money' },
     },
   },
   'books.moves': { perm: 'books.view', schema: { book_id: { type: 'id', required: true } } },
@@ -487,7 +489,7 @@ export const ACTIONS = Object.freeze({
     schema: {
       date: { type: 'date', required: true },
       // alias: what was typed for a title matched by hand, learnt as another name.
-      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 } } },
+      lines: { type: 'list', max: 200, of: { book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, amount: { type: 'money', zero: true, required: true }, discount: { type: 'money', zero: true }, alias: { type: 'text', max: 200 }, printed_price: { type: 'money' } } },
     },
   },
   // A customer's return: copies back, the refund from an account or set against a new sale.
@@ -496,6 +498,7 @@ export const ACTIONS = Object.freeze({
     schema: {
       date: { type: 'date', required: true }, book_id: { type: 'id', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 },
       amount: { type: 'money', zero: true, required: true }, refund: { type: 'enum', required: true, values: ['cash', 'new_sale'] }, account_id: { type: 'id' }, reason: { type: 'text', max: 300 },
+      printed_price: { type: 'money' },
     },
   },
   // Copies sold with none in stock, added as opening stock (at the publisher's cost).
@@ -546,7 +549,7 @@ export const ACTIONS = Object.freeze({
   'books.stocktake.start': { write: true, perm: 'books.adjust', area: 'books', schema: { publisher_id: { type: 'id' }, opening: { type: 'bool' } } },
   'books.stocktake.save': {
     write: true, perm: 'books.adjust', area: 'books',
-    schema: { id: { type: 'id', required: true }, counts: { type: 'list', max: 5000, of: { book_id: { type: 'id', required: true }, counted: { type: 'int', min: 0, max: 100000 } } } },
+    schema: { id: { type: 'id', required: true }, counts: { type: 'list', max: 5000, of: { book_id: { type: 'id', required: true }, counted: { type: 'int', min: 0, max: 100000 }, printed_price: { type: 'money' } } } },
   },
   // uncounted: titles not counted are left as they are, or taken as none left.
   'books.stocktake.apply': { write: true, perm: 'books.adjust', area: 'books', schema: { id: { type: 'id', required: true }, uncounted: { type: 'enum', values: ['leave', 'zero'] } } },

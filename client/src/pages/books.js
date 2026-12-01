@@ -61,6 +61,7 @@ function changeStock(book, onSaved) {
     fields: [
       { name: 'kind', label: t('books.change_kind'), type: 'select', required: true, options: ['found', 'fewer', 'damaged', 'lost', 'returned'].map((k) => ({ value: k, label: t(MOVE_KINDS[k]) })) },
       { name: 'qty', label: t('books.copies'), inputmode: 'numeric', required: true },
+      ...(severalPrices(book) ? [priceField(book)] : []),
       { name: 'date', label: t('money.field.date'), type: 'date', required: true },
       { name: 'reason', label: t('books.reason'), type: 'textarea', required: true },
     ],
@@ -68,7 +69,7 @@ function changeStock(book, onSaved) {
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['books.adjust'].schema,
     busyLabel: t('common.saving'),
-    mapValues: (v) => ({ ...v, book_id: book.id }),
+    mapValues: (v) => ({ ...v, book_id: book.id, printed_price: v.printed_price ? Number(v.printed_price) : null }),
     onSubmit: (v) => write('books.adjust', v),
     onSaved: (reply) => {
       dialog.close();
@@ -78,10 +79,10 @@ function changeStock(book, onSaved) {
   });
 }
 
-function movesView(items) {
+function movesView(items, book) {
   if (!items.length) return html`<p class="empty">${t('books.no_moves')}</p>`;
   return html`<ul class="moves">${items.map((m) => html`<li class="${m.status === 'cancelled' ? 'is-cancelled' : ''}">
-    <span>${dateShort(m.date)} · ${t(MOVE_KINDS[m.kind])} · <strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${m.reason ? html` · ${m.reason}` : ''}</span>
+    <span>${dateShort(m.date)} · ${t(MOVE_KINDS[m.kind])} · <strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${severalPrices(book) && m.printed_price ? ` · ${money(m.printed_price)}` : ''}${m.reason ? html` · ${m.reason}` : ''}</span>
     <span class="muted">${m.entered_by}${m.status === 'cancelled' ? html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}` : ''}</span>
     ${m.status === 'waiting' ? chip(t('books.delivery_status.waiting'), 'warn') : ''}
     ${m.can_approve ? html`<button type="button" class="btn btn-small" data-act="approve-move" data-id="${m.id}">${t(m.kind === 'sale' ? 'books.approve_sales' : 'books.delivery_approve')}</button>` : ''}
@@ -98,6 +99,7 @@ function customerReturn(book, onSaved) {
       values: { date: today(), qty: '1', amount: String(book.price), refund: 'cash' },
       fields: [
         { name: 'qty', label: t('books.copies'), inputmode: 'numeric', required: true },
+        ...(severalPrices(book) ? [priceField(book)] : []),
         { name: 'amount', label: t('books.refund_amount'), inputmode: 'decimal', required: true },
         { name: 'refund', label: t('books.refund'), type: 'select', required: true, options: [{ value: 'cash', label: t('books.refund_cash') }, { value: 'new_sale', label: t('books.refund_new_sale') }] },
         { name: 'account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: data.accounts.map((a) => ({ value: a.id, label: a.name })), help: t('books.refund_account_help') },
@@ -108,7 +110,7 @@ function customerReturn(book, onSaved) {
     bindForm(dialog.querySelector('form.form'), {
       schema: ACTIONS['books.return'].schema,
       busyLabel: t('common.saving'),
-      mapValues: (v) => ({ ...v, book_id: book.id, account_id: v.refund === 'cash' ? v.account_id || null : null, reason: v.reason || null }),
+      mapValues: (v) => ({ ...v, book_id: book.id, account_id: v.refund === 'cash' ? v.account_id || null : null, reason: v.reason || null, printed_price: v.printed_price ? Number(v.printed_price) : null }),
       onSubmit: (v) => write('books.return', v),
       onSaved: () => {
         dialog.close();
@@ -119,6 +121,17 @@ function customerReturn(book, onSaved) {
   }).catch((err) => toast(errorText(err), 'error'));
 }
 
+// Copies by printed price, when the title has some at another price.
+const severalPrices = (book) => book.prices.length > 1 || (book.prices.length === 1 && book.prices[0].price !== book.printed_price);
+const priceSplit = (book) => (severalPrices(book) ? html` <span class="muted">(${book.prices.map((p) => t('books.at_price', { count: p.qty, price: money(p.price) })).join(', ')})</span>` : '');
+
+// Which printed price the copies are at; left empty, the server takes an
+// older price still in stock first (copies found: the title's own).
+const priceField = (book) => ({
+  name: 'printed_price', label: t('books.printed_price'), type: 'select', placeholder: t('books.price_auto'),
+  options: [...new Set([...book.prices.map((p) => p.price), book.printed_price])].map((p) => ({ value: String(p), label: money(p) })),
+});
+
 function openBook(book, publishers, onChanged) {
   const dialog = formDialog(book.title, html`
     <dl class="details">
@@ -127,7 +140,7 @@ function openBook(book, publishers, onChanged) {
       <dt>${t('books.printed_price')}</dt><dd>${money(book.printed_price)}</dd>
       <dt>${t('books.price')}</dt><dd>${money(book.price)}</dd>
       ${book.cost !== null ? html`<dt>${t('books.cost')}</dt><dd>${money(book.cost)}</dd>` : ''}
-      <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong></dd>
+      <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong>${priceSplit(book)}</dd>
       ${book.notes ? html`<dt>${t('books.notes')}</dt><dd>${book.notes}</dd>` : ''}
       ${book.loyverse_name || book.loyverse_sku ? html`<dt>${t('books.loyverse')}</dt><dd>${[book.loyverse_name, book.loyverse_sku, book.loyverse_price ? money(book.loyverse_price) : ''].filter(Boolean).join(' · ')}</dd>` : ''}
       ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code> ${book.web.includes('isbn') ? chip(t('books.from_web'), 'muted') : ''}</dd>` : ''}
@@ -143,7 +156,7 @@ function openBook(book, publishers, onChanged) {
   const slot = dialog.querySelector('.moves-slot');
   const loadMoves = async () => {
     try {
-      render(slot, movesView((await read('books.moves', { book_id: book.id })).data.items));
+      render(slot, movesView((await read('books.moves', { book_id: book.id })).data.items, book));
     } catch (err) {
       render(slot, errorBox(errorText(err)));
     } finally {
