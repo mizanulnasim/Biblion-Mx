@@ -3,7 +3,8 @@
 //   - an export nothing imports, or an import nothing uses (dead code)
 //   - console.* or debugger in shipped code (one operational error log in
 //     the server router is allowed)
-//   - colour values outside client/styles/tokens.css
+//   - colour values outside client/styles/tokens.css (and tokens-public.css,
+//     the customer pages' own)
 //   - message ids: unused, missing, only in one language, empty, different
 //     placeholders between languages, or Bangla text with no Bangla in it
 //   - an action without a handler, or a handler without an action

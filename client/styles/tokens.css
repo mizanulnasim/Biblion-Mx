@@ -94,35 +94,6 @@
   }
 }
 
-/* The customer pages (events.html, <html class="pub">): Biblion's colours,
-   dark when the visitor's phone is set to dark. The printed look of the
-   staff app's documents keeps the light ones. */
-:root.pub {
-  --pub-logo-filter: none;
-  /* Text over an event's picture: light in both themes. */
-  --pub-on-photo: #ffffff;
-  --pub-on-photo-soft: #dcebdf;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root.pub {
-    --brand-ink: #ece8df;
-    --brand-sage: #8fbfa9;
-    --brand-muted: #b2afa6;
-    --brand-paper: #1d2220;
-    --brand-cream: #222826;
-    --brand-mist: #2a3a32;
-    --brand-line: #3b423e;
-    --brand-dots: #5d645f;
-    --brand-tint: #1f2b25;
-    --brand-ground: #131715;
-    --brand-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 8px 24px rgb(0 0 0 / 45%);
-    --danger: #ff8a80;
-    --pub-logo-filter: invert(1);
-    color-scheme: dark;
-  }
-}
-
 :root[data-theme="dark"] {
   --bg: #111318;
   --surface: #1a1d24;

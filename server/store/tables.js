@@ -299,6 +299,9 @@ export const TABLES = Object.freeze({
     columns: [
       'number', 'type_id', 'title', 'description', 'date', 'start', 'end', 'venue', 'capacity:n', 'price:n', 'status', 'listed:b', 'photo_id',
       'task_ids:j', 'series_id', 'cancel_reason', 'entered_by',
+      // The ways customers may pay for this event online (bkash, bank);
+      // empty: every way set up in Setup.
+      'pay_methods:j',
     ],
   },
   // A customer's place at one of the shop's events. method: bkash, bank,

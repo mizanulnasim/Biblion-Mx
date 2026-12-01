@@ -113,7 +113,7 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     const client = { modules: [...app.core.modules, ...app.chunks.flatMap((c) => c.modules)] };
     const fonts = `${read('client/styles/tokens.css')}\n${read('client/styles/fonts.css')}`;
     const css = emit('app', 'css', `${fonts}\n${read('client/styles/app.css')}`);
-    const pubCss = emit('public', 'css', `${fonts}\n${read('client/styles/public.css')}`);
+    const pubCss = emit('public', 'css', `${fonts}\n${read('client/styles/tokens-public.css')}\n${read('client/styles/public.css')}`);
     const server = bundle('server/main.js', 'gas');
 
     // Messages only one page's code uses (not the start-up script, the

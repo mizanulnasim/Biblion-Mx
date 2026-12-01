@@ -100,7 +100,7 @@ function editEvent(event, types, onSaved) {
   if (!active.length) return toast(t('sev.no_types'), 'error');
   let type = active.find((x) => x.id === (event ? event.type_id : active[0].id));
   const tasks = event ? [] : type.tasks.map((x) => ({ ...x }));
-  let values = event ? { ...event, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '' }
+  let values = event ? { ...event, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '', pay_methods: event.pay_choice || [] }
     : { type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4' };
   const dialog = formDialog(event ? event.title : t('sev.add'), html`<div class="event-form"></div>`);
   const draw = () => {
@@ -117,6 +117,7 @@ function editEvent(event, types, onSaved) {
         { name: 'capacity', label: t('sev.capacity'), inputmode: 'numeric', required: true, help: t('sev.capacity_help') },
         { name: 'price', label: t('sev.price'), inputmode: 'decimal', help: t('sev.price_help') },
         { name: 'listed', label: t('sev.listed'), type: 'checkbox', help: t('sev.listed_help') },
+        { name: 'pay_methods', label: t('sev.pay_ways'), type: 'checks', options: [{ value: 'bkash', label: t('sev.way.bkash') }, { value: 'bank', label: t('sev.way.bank') }], help: t('sev.pay_ways_help') },
         ...(event ? [] : [
           { name: 'publish', label: t('sev.publish_now'), type: 'checkbox' },
           { name: 'repeat_every', label: t('sev.repeat'), type: 'select', placeholder: t('sev.repeat_none'), options: [{ value: 'week', label: t('sev.repeat_week') }, { value: 'month', label: t('sev.repeat_month') }] },
@@ -137,7 +138,7 @@ function editEvent(event, types, onSaved) {
       schema: {}, busyLabel: t('common.saving'),
       mapValues: (v) => ({
         id: event ? event.id : null, version: event ? event.version : null, type_id: v.type_id, title: v.title, description: v.description || null, date: v.date, start: v.start, end: v.end,
-        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed),
+        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), pay_methods: (v.pay_methods || []).map((method) => ({ method })),
         ...(event ? {} : { publish: Boolean(v.publish), tasks: tasksFrom(v), no_tasks: !tasksFrom(v).length, repeat_every: v.repeat_every || null, repeat_count: v.repeat_every ? num(v.repeat_count) : null }),
       }),
       onSubmit: (v) => write('shop_events.save', v),

@@ -197,3 +197,22 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   assert.equal(s.call(s.manager, 'registrations.refund', { id: regs[0].id, account_id: s.ids.bkash }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations[0].status, 'cancelled');
 });
+
+test('each event can take only some ways to pay; the payment steps can be written in Setup', () => {
+  const s = shop();
+  setSettings(s, 'events', {
+    'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_name': 'Made-up Bank', 'events.bank_account_name': 'Biblion', 'events.bank_account_no': '1234567',
+    'events.bkash_steps': 'Send [amount] to [number]\nType the Transaction ID',
+  });
+  const all = screening(s).record_id;
+  const type = s.call(s.manager, 'shop_events.get', { id: all }).data.type_id;
+  const bankOnly = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Bank only night', date: shift(today, 8), start: '18:00', end: '20:00', capacity: 10, price: 200, publish: true, pay_methods: [{ method: 'bank' }] }).data.record_id;
+  assert.deepEqual(s.call(null, 'public.event', { id: all }).data.event.ways, ['bkash', 'bank']);
+  const pub = s.call(null, 'public.event', { id: bankOnly }).data;
+  assert.deepEqual(pub.event.ways, ['bank']);
+  assert.equal(pub.pay.steps.bkash.en, 'Send [amount] to [number]\nType the Transaction ID');
+  assert.deepEqual(s.call(s.manager, 'shop_events.get', { id: bankOnly }).data.pay_choice, ['bank']);
+  // A way the event doesn't take is refused.
+  assert.equal(s.call(null, 'public.register', { event_id: bankOnly, name: 'Cara', phone: '01811000003', email: 'cara@example.com', method: 'bkash', txn_id: 'MADEUP1' }).data.error.fields.method.code, 'val.required');
+  assert.equal(s.call(null, 'public.register', { event_id: bankOnly, name: 'Cara', phone: '01811000003', email: 'cara@example.com', method: 'bank', txn_id: 'MADEUP2' }).data.status, 'saved');
+});

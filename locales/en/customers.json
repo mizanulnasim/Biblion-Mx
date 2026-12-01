@@ -268,5 +268,9 @@
   "sev.refund_rule": "Tickets aren't refundable. To pay back anyway, at most {max}, with the reason above.",
   "sev.refund_none": "Nothing was paid, so nothing to pay back.",
   "tkt.refund_task": "Send refund: {name}, Tk {amount} by {method} · {title} (event cancelled)",
-  "tkt.refund_details": "Mobile {phone} · send to {payer} · transaction ID {txn} · reference {code}. Record it on the event's page with \"Send refund\"; this task closes itself."
+  "tkt.refund_details": "Mobile {phone} · send to {payer} · transaction ID {txn} · reference {code}. Record it on the event's page with \"Send refund\"; this task closes itself.",
+  "sev.pay_ways": "Ways to pay online",
+  "sev.pay_ways_help": "None ticked: every way set up in Setup → Events.",
+  "sev.way.bkash": "bKash",
+  "sev.way.bank": "Bank transfer"
 }

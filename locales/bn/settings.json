@@ -81,5 +81,10 @@
   "set.backup.keep_daily": "প্রতিদিনের যতগুলো ব্যাকআপ রাখা হবে",
   "set.backup.keep_weekly": "সাপ্তাহিক যতগুলো ব্যাকআপ রাখা হবে",
   "set.backup.keep_monthly": "মাসিক যতগুলো ব্যাকআপ রাখা হবে",
-  "set.audit.archive_years": "এর চেয়ে পুরোনো কাজ (বছর) সংরক্ষণে সরান"
+  "set.audit.archive_years": "এর চেয়ে পুরোনো কাজ (বছর) সংরক্ষণে সরান",
+  "set.events.bkash_steps": "বিকাশে টাকা দেওয়ার ধাপ",
+  "set.events.bkash_steps_bn": "বিকাশে টাকা দেওয়ার ধাপ (বাংলা)",
+  "set.events.bank_steps": "ব্যাংকে টাকা দেওয়ার ধাপ",
+  "set.events.bank_steps_bn": "ব্যাংকে টাকা দেওয়ার ধাপ (বাংলা)",
+  "set.events.steps_help": "প্রতি লাইনে একটি ধাপ। [number] হবে বিকাশ নম্বর আর [amount] কত দিতে হবে। ফাঁকা রাখলে সাধারণ ধাপগুলো দেখায়।"
 }

@@ -740,6 +740,8 @@ export const ACTIONS = Object.freeze({
       description: { type: 'text', max: 4000 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
       // The places: always set beforehand.
       venue: { type: 'text', max: 120 }, capacity: { type: 'int', required: true, min: 1, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
+      // The ways to pay online for this event; none chosen: every way set up.
+      pay_methods: { type: 'list', max: 2, of: { method: { type: 'enum', required: true, values: ['bkash', 'bank'] } } },
       // This event's preparation tasks (its type's, as changed); a staff member or a role each.
       tasks: { type: 'list', max: 30, of: { title: { type: 'text', required: true, max: 120 }, days_before: { type: 'int', min: 0, max: 60 }, role: { type: 'enum', values: ['manager', 'staff'] }, staff_id: { type: 'id' }, details: { type: 'text', max: 500 } } },
       // The same event each week or month, `count` times in all.

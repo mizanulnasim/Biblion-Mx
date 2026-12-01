@@ -257,6 +257,12 @@ export const SETTINGS = Object.freeze({
   'events.bank_account_no': { area: 'events', kind: 'text', max: 40, start: '', label: 'set.events.bank_account_no' },
   'events.bank_branch': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_branch' },
   'events.bank_routing': { area: 'events', kind: 'text', max: 20, start: '', label: 'set.events.bank_routing' },
+  // The payment steps customers see, a line each ([number] the bKash
+  // number, [amount] what to pay); blank: the standard steps.
+  'events.bkash_steps': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bkash_steps', help: 'set.events.steps_help' },
+  'events.bkash_steps_bn': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bkash_steps_bn', help: 'set.events.steps_help' },
+  'events.bank_steps': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps', help: 'set.events.steps_help' },
+  'events.bank_steps_bn': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps_bn', help: 'set.events.steps_help' },
 
   // ---- Café: an order by a manager is final, or a shareholder confirms
   // it; expiry is warned this many days ahead; suggestions need this many

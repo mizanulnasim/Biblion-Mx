@@ -129,7 +129,9 @@ function get(ctx, { id }) {
   if (!ctx.can('events.manage')) return out;
   // How customers can pay on the public page now (bank only once set up).
   const pay = payment(db);
-  out.pay_methods = e.price ? [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean) : [];
+  out.pay_methods = waysFor(db, e);
+  out.pay_choice = e.pay_methods || [];
+  out.pay_set_up = [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean);
   out.public_open = Boolean(setting(db, 'events.public'));
   // The photo, for the printed tickets.
   out.photo_id = e.photo_id || '';
@@ -160,6 +162,7 @@ function save(ctx, input) {
   const values = {
     type_id: type.id, title: input.title.trim(), description: input.description || '', date: input.date, start: input.start, end: input.end, venue: input.venue || '',
     capacity: input.capacity || 0, price: input.price || 0, listed: input.listed !== false,
+    pay_methods: (input.pay_methods || []).map((m) => m.method),
   };
   if (input.id) {
     const e = db.get('Shop_Events', input.id);
@@ -272,7 +275,7 @@ function register(ctx, e, input, source) {
   const method = free ? 'free' : input.method;
   // Online only bKash or bank; at the counter cash too, but only with the
   // money taken there and then (no place is held unpaid; owner's rule).
-  if (!free && !(source === 'public' ? ['bkash', 'bank'] : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
+  if (!free && !(source === 'public' ? waysFor(db, e) : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
   if (!free && method === 'shop' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
   // A transaction ID pays for one registration only.
@@ -451,7 +454,17 @@ function publicView(db, e) {
   };
 }
 
-// How to pay, as set in Setup (only what is filled in is offered).
+// The ways to pay an event online: those set up, narrowed to the event's own
+// choice when it has one.
+function waysFor(db, e) {
+  const pay = payment(db);
+  const set = [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean);
+  const own = e.pay_methods || [];
+  return e.price ? set.filter((m) => !own.length || own.includes(m)) : [];
+}
+
+// How to pay, as set in Setup (only what is filled in is offered), with
+// the steps written there (a line each), if any.
 function payment(db) {
   const bkash = setting(db, 'events.bkash_number');
   const bank = setting(db, 'events.bank_account_no');
@@ -461,6 +474,10 @@ function payment(db) {
       bank: setting(db, 'events.bank_name'), name: setting(db, 'events.bank_account_name'), number: bank, branch: setting(db, 'events.bank_branch'), routing: setting(db, 'events.bank_routing'),
     } : null,
     max_seats: setting(db, 'events.max_seats'),
+    steps: {
+      bkash: { en: setting(db, 'events.bkash_steps'), bn: setting(db, 'events.bkash_steps_bn') },
+      bank: { en: setting(db, 'events.bank_steps'), bn: setting(db, 'events.bank_steps_bn') },
+    },
   };
 }
 
@@ -477,7 +494,7 @@ function publicEvent(ctx, { id }) {
   const { db } = ctx;
   const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
   if (!e) throw new AppError('NOT_FOUND');
-  return { event: publicView(db, e), pay: payment(db), shop: shopContact(db) };
+  return { event: { ...publicView(db, e), ways: waysFor(db, e) }, pay: payment(db), shop: shopContact(db) };
 }
 
 function publicPhoto(ctx, { id }) {

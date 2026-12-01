@@ -91,6 +91,11 @@ async function listPage() {
 
 // How to pay by the chosen way (bKash or bank), step by step.
 function steps(method, pay, amount) {
+  // Steps written in Setup, a line each, if any.
+  const own = (pay.steps[method][lang] || pay.steps[method].en || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const fill = (line) => esc(line).replace(/\[number\]/g, esc(pay.bkash ? pay.bkash.number : '')).replace(/\[amount\]/g, amount);
+  const list = own.length ? `<ol class="pub-steps">${own.map((l) => `<li>${fill(l)}</li>`).join('')}</ol>` : '';
+  if (method === 'bkash' && list) return list;
   if (method === 'bkash') {
     return `<ol class="pub-steps"><li>${t('pub.bkash.payment')}</li><li>${t('pub.bkash.merchant_no', { number: esc(pay.bkash.number) })}</li>
       <li>${t('pub.amount', { amount })}</li><li>${t('pub.bkash.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
@@ -98,7 +103,7 @@ function steps(method, pay, amount) {
   const b = pay.bank;
   return `<dl class="pub-bank"><dt>${t('pub.bank.bank')}</dt><dd>${esc(b.bank)}</dd><dt>${t('pub.bank.name')}</dt><dd>${esc(b.name)}</dd>
     <dt>${t('pub.bank.number')}</dt><dd>${esc(b.number)}</dd>${b.branch ? `<dt>${t('pub.bank.branch')}</dt><dd>${esc(b.branch)}</dd>` : ''}${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${esc(b.routing)}</dd>` : ''}</dl>
-    <ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
+    ${list || `<ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.txn_step')}</li></ol>`}`;
 }
 
 // After registering: the reference to show at the door, and what was booked.
@@ -122,7 +127,7 @@ async function eventPage(id) {
   }
   shop = d.shop;
   const e = d.event;
-  const methods = e.price ? [d.pay.bkash && 'bkash', d.pay.bank && 'bank'].filter(Boolean) : [];
+  const methods = e.ways || [];
   const full = e.sold_out;
   frame(`<section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
       <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}</div><h1 class="pub-title">${esc(e.title)}</h1></div></section>

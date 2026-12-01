@@ -81,5 +81,10 @@
   "set.backup.keep_daily": "Daily backups kept",
   "set.backup.keep_weekly": "Weekly backups kept",
   "set.backup.keep_monthly": "Monthly backups kept",
-  "set.audit.archive_years": "Move activity older than (years) to an archive"
+  "set.audit.archive_years": "Move activity older than (years) to an archive",
+  "set.events.bkash_steps": "bKash payment steps",
+  "set.events.bkash_steps_bn": "bKash payment steps (Bangla)",
+  "set.events.bank_steps": "Bank payment steps",
+  "set.events.bank_steps_bn": "Bank payment steps (Bangla)",
+  "set.events.steps_help": "One step a line. [number] becomes the bKash number and [amount] what to pay. Left blank, the standard steps show."
 }
