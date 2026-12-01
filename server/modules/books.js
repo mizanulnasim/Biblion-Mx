@@ -226,10 +226,15 @@ function cancelMove(ctx, { id, reason }) {
 //   when the "A manager's book delivery" switch says so; a shareholder's is
 //   final. Nobody approves their own.
 
-function checkDelivery(db, input) {
+// self: the delivery being approved (its own challan isn't a duplicate).
+function checkDelivery(db, input, self = '') {
   const fields = {};
   const publisher = db.get('Suppliers', input.publisher_id);
   if (!publisher || publisher.kind !== 'publisher' || publisher.status !== 'active') fields.publisher_id = { code: 'val.not_found', params: {} };
+  // A challan number entered twice for the publisher is blocked.
+  const challan = (input.challan || '').trim().toLowerCase();
+  const earlier = challan && db.all('Deliveries').find((d) => d.id !== self && d.status !== 'rejected' && d.publisher_id === input.publisher_id && d.challan.trim().toLowerCase() === challan);
+  if (earlier) fields.challan = { code: 'dup.challan', params: { id: earlier.id } };
   const req = input.requisition_id ? db.get('Requisitions', input.requisition_id) : null;
   if (input.requisition_id && (!req || req.publisher_id !== input.publisher_id || (req.status !== 'sent' && req.status !== 'part'))) {
     fields.requisition_id = { code: 'val.not_found', params: {} };
@@ -321,7 +326,7 @@ function approveDelivery(ctx, { id }) {
   const permissions = user ? new Set(effectivePermissions(user)) : null;
   const as = user ? { db, user, level: roleById(user.role_id).level, can: (perm) => permissions.has(perm) } : ctx;
   assertDayOpen(ctx, d.date, 'id');
-  checkDelivery(db, d.input);
+  checkDelivery(db, d.input, d.id);
   const done = applyDelivery(as, d.input, d.id);
   db.update('Deliveries', d, { ...done, status: 'approved', input: null, approved_by: ctx.user.id, approved_at: db.nowIso });
   return saved(d.id, { total_cost: done.total_cost });

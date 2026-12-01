@@ -289,3 +289,10 @@ test('a manager\'s stock change and typed sales wait for a shareholder by their 
   assert.equal(onHand(), 7);
   assert.equal(s.call(s.owner, 'books.list', { stock: 'waiting' }).data.items.length, 0);
 });
+
+test('a challan number entered twice for a publisher is blocked', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  const again = deliver(s, s.manager, { challan: ' ch-1 ' });
+  assert.equal(again.error.fields.challan.code, 'dup.challan');
+});

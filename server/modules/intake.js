@@ -241,8 +241,6 @@ function confirm(ctx, input) {
     return saved(doc.id, { records: [{ type: 'money', id: reply.record_id, approval: reply.data.approval }] });
   }
   if (def.target === 'delivery') {
-    const earlier = input.challan && db.all('Deliveries').find((d) => d.publisher_id === input.publisher_id && d.challan.toLowerCase() === input.challan.toLowerCase());
-    if (earlier) throw fieldError({ challan: { code: 'dup.challan', params: { id: earlier.id } } });
     const reply = createDelivery(ctx, {
       date: input.date, publisher_id: input.publisher_id, challan: input.challan, lines: input.lines || [],
       paid: input.paid, paid_account_id: input.paid_account_id, note: input.note,
