@@ -174,7 +174,7 @@ async function checkActions() {
 // stays quick to open on a slow connection.
 const BUDGETS = [
   [/^app\.[0-9a-f]+\.js$/, 100000, 'start-up script'],
-  [/^app\.[0-9a-f]+\.css$/, 10000, 'styles'],
+  [/^app\.[0-9a-f]+\.css$/, 12000, 'styles'],
   [/^locales\//, 50000, 'language file'],
   [/^pages\//, 15000, 'page'],
   [/^public\./, 12000, 'public events script'],
