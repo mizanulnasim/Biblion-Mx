@@ -102,11 +102,15 @@ test('at the shop: registered and paid at the counter; participants show members
   s.call(s.manager, 'members.add', { customer_id: c, number: 3 });
   const r = s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811-000001', method: 'shop', account_id: s.ids.cash }).data;
   assert.equal(r.status, 'saved');
-  s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Bina', phone: '01811000002', method: 'shop' });
+  // No place without its money: cash at the counter needs the account it goes into.
+  assert.equal(s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Bina', phone: '01811000002', method: 'shop' }).data.error.fields.account_id.code, 'val.required');
   const people = s.call(s.manager, 'participants.list', { group: 'members' }).data.items;
   assert.deepEqual(people.map((p) => [p.name, p.member, p.events]), [['Arif', true, 1]]);
   const regs = s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations;
-  assert.deepEqual(regs.map((x) => x.status), ['paid', 'pay_at_shop']);
+  assert.deepEqual(regs.map((x) => x.status), ['paid']);
+  // Online there is no "pay at the shop".
+  setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
+  assert.equal(s.call(null, 'public.register', { event_id: ev, name: 'Cara', phone: '01811000003', email: 'cara@example.com', method: 'shop' }).data.error.fields.method.code, 'val.required');
   assert.equal(s.call(s.staff, 'registrations.add', { event_id: ev, name: 'X', phone: '01811000009', method: 'shop' }).error.code, 'FORBIDDEN');
 });
 

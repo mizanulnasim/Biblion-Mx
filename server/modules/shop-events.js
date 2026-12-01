@@ -103,7 +103,7 @@ function get(ctx, { id }) {
   if (!ctx.can('events.manage')) return out;
   // How customers can pay on the public page now (bank only once set up).
   const pay = payment(db);
-  out.pay_methods = e.price ? [pay.bkash && 'bkash', pay.bank && 'bank', 'shop'].filter(Boolean) : [];
+  out.pay_methods = e.price ? [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean) : [];
   out.public_open = Boolean(setting(db, 'events.public'));
   // The photo, for the printed tickets.
   out.photo_id = e.photo_id || '';
@@ -213,7 +213,10 @@ function register(ctx, e, input, source) {
   if (e.capacity && seatsTaken(db, e.id) + seats > e.capacity) fields.seats = { code: 'val.seats_left', params: { left: Math.max(0, e.capacity - seatsTaken(db, e.id)) } };
   const free = !e.price;
   const method = free ? 'free' : input.method;
-  if (!free && !['bkash', 'bank', 'shop'].includes(method)) fields.method = { code: 'val.required', params: {} };
+  // Online only bKash or bank; at the counter cash too, but only with the
+  // money taken there and then (no place is held unpaid; owner's rule).
+  if (!free && !(source === 'public' ? ['bkash', 'bank'] : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
+  if (!free && method === 'shop' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
   if (source === 'public' && !input.email) fields.email = { code: 'val.required', params: {} };
   if (mobile && db.all('Event_Registrations').some((r) => r.event_id === e.id && r.phone === mobile && ACTIVE.has(r.status))) {
@@ -229,13 +232,14 @@ function register(ctx, e, input, source) {
   return row;
 }
 
-// At the shop: registered by staff, paid there and then if an account is given.
+// At the shop: registered by staff; paid in cash there and then (into the
+// account given), or by bKash or bank with its transaction ID.
 function addRegistration(ctx, input) {
   const { db } = ctx;
   const e = db.get('Shop_Events', input.event_id);
   if (!e) throw fieldError({ event_id: { code: 'val.not_found', params: {} } });
   const row = register(ctx, e, input, 'shop');
-  if (row.status === 'pay_at_shop' && input.account_id) return markPaid(ctx, { id: row.id, account_id: input.account_id });
+  if (row.status === 'pay_at_shop') return markPaid(ctx, { id: row.id, account_id: input.account_id });
   return saved(row.id, { status: row.status });
 }
 
@@ -347,7 +351,6 @@ function payment(db) {
     bank: bank ? {
       bank: setting(db, 'events.bank_name'), name: setting(db, 'events.bank_account_name'), number: bank, branch: setting(db, 'events.bank_branch'), routing: setting(db, 'events.bank_routing'),
     } : null,
-    shop: { name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') },
     max_seats: setting(db, 'events.max_seats'),
   };
 }

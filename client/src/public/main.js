@@ -12,9 +12,9 @@ const root = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MONTHS = ['pub.mon.jan', 'pub.mon.feb', 'pub.mon.mar', 'pub.mon.apr', 'pub.mon.may', 'pub.mon.jun', 'pub.mon.jul', 'pub.mon.aug', 'pub.mon.sep', 'pub.mon.oct', 'pub.mon.nov', 'pub.mon.dec'];
 const WEEKDAYS = ['pub.wd.sun', 'pub.wd.mon', 'pub.wd.tue', 'pub.wd.wed', 'pub.wd.thu', 'pub.wd.fri', 'pub.wd.sat'];
-const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank', shop: 'pub.method.shop' };
-const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank', shop: 'pub.hint.shop' };
-const STATUS = { pending: 'pub.status.pending', pay_at_shop: 'pub.status.pay_at_shop', free: 'pub.status.free' };
+const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank' };
+const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank' };
+const STATUS = { pending: 'pub.status.pending', free: 'pub.status.free' };
 // The server's reasons a registration can't be taken, in the customer's words.
 const ERRORS = {
   'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.cant_register': 'pub.err.cant_register',
@@ -89,19 +89,16 @@ async function listPage() {
   return photos();
 }
 
-// How to pay by the chosen way, step by step.
+// How to pay by the chosen way (bKash or bank), step by step.
 function steps(method, pay, amount) {
   if (method === 'bkash') {
     return `<ol class="pub-steps"><li>${t('pub.bkash.payment')}</li><li>${t('pub.bkash.merchant_no', { number: esc(pay.bkash.number) })}</li>
       <li>${t('pub.amount', { amount })}</li><li>${t('pub.bkash.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
   }
-  if (method === 'bank') {
-    const b = pay.bank;
-    return `<dl class="pub-bank"><dt>${t('pub.bank.bank')}</dt><dd>${esc(b.bank)}</dd><dt>${t('pub.bank.name')}</dt><dd>${esc(b.name)}</dd>
-      <dt>${t('pub.bank.number')}</dt><dd>${esc(b.number)}</dd>${b.branch ? `<dt>${t('pub.bank.branch')}</dt><dd>${esc(b.branch)}</dd>` : ''}${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${esc(b.routing)}</dd>` : ''}</dl>
-      <ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
-  }
-  return `<p>${t('pub.shop_steps', { shop: esc(pay.shop.name), address: esc(pay.shop.address) })}</p>`;
+  const b = pay.bank;
+  return `<dl class="pub-bank"><dt>${t('pub.bank.bank')}</dt><dd>${esc(b.bank)}</dd><dt>${t('pub.bank.name')}</dt><dd>${esc(b.name)}</dd>
+    <dt>${t('pub.bank.number')}</dt><dd>${esc(b.number)}</dd>${b.branch ? `<dt>${t('pub.bank.branch')}</dt><dd>${esc(b.branch)}</dd>` : ''}${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${esc(b.routing)}</dd>` : ''}</dl>
+    <ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
 }
 
 // After registering: the reference to show at the door, and what was booked.
@@ -124,7 +121,7 @@ async function eventPage(id) {
   }
   shop = d.shop;
   const e = d.event;
-  const methods = e.price ? [d.pay.bkash && 'bkash', d.pay.bank && 'bank', 'shop'].filter(Boolean) : [];
+  const methods = e.price ? [d.pay.bkash && 'bkash', d.pay.bank && 'bank'].filter(Boolean) : [];
   const full = e.sold_out;
   frame(`<section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
       <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}</div><h1 class="pub-title">${esc(e.title)}</h1></div></section>
@@ -158,7 +155,6 @@ async function eventPage(id) {
       const m = form.elements.method ? form.elements.method.value : '';
       if (!m) return;
       root.querySelector('.pub-steps-box').innerHTML = steps(m, d.pay, amount());
-      root.querySelector('.pub-txn').hidden = m === 'shop';
     };
     form.addEventListener('input', update);
     form.addEventListener('change', update);

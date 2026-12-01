@@ -259,29 +259,34 @@ function moneyStep(action, reg, onDone) {
   }).catch((err) => toast(errorText(err), 'error'));
 }
 
+// At the counter: a place is booked only with its money (owner's rule):
+// cash taken now into an account, or bKash or bank with the transaction ID.
 function addRegistration(ev, onDone) {
-  const dialog = formDialog(t('sev.add_reg'), formView({
-    submit: t('common.save'), values: { seats: '1', method: 'shop' },
-    fields: [
-      { name: 'name', label: t('users.name'), required: true },
-      { name: 'phone', label: t('cust.mobile'), required: true, inputmode: 'tel' },
-      { name: 'email', label: t('cust.email'), inputmode: 'email' },
-      { name: 'seats', label: t('sev.seats'), inputmode: 'numeric' },
-      ...(ev.price ? [
-        { name: 'method', label: t('sev.how_pay'), type: 'select', required: true, options: ['shop', 'bkash', 'bank'].map((m) => ({ value: m, label: t(METHOD[m]) })) },
-        { name: 'txn_id', label: t('sev.txn'), help: t('sev.txn_help') },
-      ] : []),
-    ],
-  }));
-  bindForm(dialog.querySelector('form.form'), {
-    schema: {}, busyLabel: t('common.saving'),
-    mapValues: (v) => ({ event_id: ev.id, name: v.name, phone: v.phone, email: v.email || null, seats: num(v.seats), method: v.method || null, txn_id: v.txn_id || null }),
-    onSubmit: (v) => write('registrations.add', v),
-    onSaved: () => {
-      dialog.close();
-      onDone();
-    },
-  });
+  read('money.boot').then(({ data }) => {
+    const dialog = formDialog(t('sev.add_reg'), formView({
+      submit: t('common.save'), values: { seats: '1', method: 'shop' },
+      fields: [
+        { name: 'name', label: t('users.name'), required: true },
+        { name: 'phone', label: t('cust.mobile'), required: true, inputmode: 'tel' },
+        { name: 'email', label: t('cust.email'), inputmode: 'email' },
+        { name: 'seats', label: t('sev.seats'), inputmode: 'numeric' },
+        ...(ev.price ? [
+          { name: 'method', label: t('sev.how_pay'), type: 'select', required: true, options: ['shop', 'bkash', 'bank'].map((m) => ({ value: m, label: t(METHOD[m]) })) },
+          { name: 'account_id', label: t('money.field.account'), type: 'select', placeholder: t('money.choose'), help: t('sev.cash_help'), options: data.accounts.map((x) => ({ value: x.id, label: x.name })) },
+          { name: 'txn_id', label: t('sev.txn'), help: t('sev.txn_help') },
+        ] : []),
+      ],
+    }));
+    bindForm(dialog.querySelector('form.form'), {
+      schema: {}, busyLabel: t('common.saving'),
+      mapValues: (v) => ({ event_id: ev.id, name: v.name, phone: v.phone, email: v.email || null, seats: num(v.seats), method: v.method || null, txn_id: v.txn_id || null, account_id: v.account_id || null }),
+      onSubmit: (v) => write('registrations.add', v),
+      onSaved: () => {
+        dialog.close();
+        onDone();
+      },
+    });
+  }).catch((err) => toast(errorText(err), 'error'));
 }
 
 // Printed tickets for these registrations, as a PDF download.
