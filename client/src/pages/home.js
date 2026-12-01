@@ -13,10 +13,11 @@ import { dateShortTime, money } from '../core/format.js';
 import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { icon } from '../ui/icons.js';
+import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
-import { can, getState, subscribe } from '../core/state.js';
+import { can, device, getState, subscribe } from '../core/state.js';
 import { dateShort, partOfDay } from '../core/format.js';
-import { menuFor } from './nav.js';
+import { menuFor, usualPlaces } from './nav.js';
 import { punchCard, startPunch } from './attendance-common.js';
 import { taskActions, taskItem } from './tasks.js';
 import { notificationItem } from './notify-common.js';
@@ -80,6 +81,14 @@ function waitingNotices(att) {
       ${att.docs.to_ack ? html`<a class="notice notice-warn" href="#/notices">${icon('check')}<span>${t('home.to_ack', { count: att.docs.to_ack })}</span></a>` : ''}` : ''}`;
 }
 
+// The places this person uses most, hidden on this device with a tap.
+function placesView(level) {
+  const places = usualPlaces(can, level, device.get('visits') || {});
+  return places.length ? html`<section class="panel places"><div class="panel-head"><h3 class="section-title">${t('home.places')}</h3>
+    <button type="button" class="btn btn-small" data-act="hide-places">${t('home.places_hide')}</button></div>
+    <ul class="place-links">${places.map((item) => html`<li><a class="btn" href="#${item.path}">${icon(item.icon)}<span>${t(item.title)}</span></a></li>`)}</ul></section>` : '';
+}
+
 // The person's open tasks up to today.
 function tasksView(tasks) {
   if (!tasks) return '';
@@ -98,6 +107,7 @@ function view(state, home, att, tasks) {
       <p class="hero-date">${dateShort(new Date(now).toISOString())}</p>
       <h2 class="hero-title">${t(GREETINGS[partOfDay(now)], { name: state.meta.user.display_name })}</h2>
     </section>
+    ${device.get('placesHidden') ? '' : placesView(state.meta.user.level)}
     ${attendanceView(att, shows, state.meta.settings['attendance.home_controls'] !== false)}
     ${shows('tasks') ? tasksView(tasks) : ''}
     ${shows('waiting') ? waitingView(home) : ''}
@@ -174,6 +184,11 @@ export const homePage = {
         loadAttendance();
       },
       punch: (e, btn) => startPunch(btn, loadAttendance),
+      'hide-places': () => {
+        device.set('placesHidden', true);
+        draw();
+        toast(t('home.places_hidden'));
+      },
       ...taskActions((id) => tasks.items.find((x) => x.id === id), loadTasks),
     });
     return () => {

@@ -141,5 +141,8 @@
   "nav.team_hint": "Who is working, late, on a break, on leave or absent",
   "shell.go_to": "Go to…",
   "shell.lang_switch": "বাংলায় দেখুন / Show in English",
-  "shell.lang_offline": "Changing the language needs a connection."
+  "shell.lang_offline": "Changing the language needs a connection.",
+  "home.places": "Your usual places",
+  "home.places_hide": "Hide",
+  "home.places_hidden": "Hidden on this device."
 }

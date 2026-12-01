@@ -190,6 +190,10 @@ export function mountShell(root, { onSignOut }) {
     outlet: root.querySelector('.outlet'),
     setPage(page, nextPath) {
       path = nextPath;
+      // Counted for the usual places on Home.
+      const visits = device.get('visits') || {};
+      visits[nextPath] = (visits[nextPath] || 0) + 1;
+      device.set('visits', visits);
       title.textContent = t(page.title);
       document.title = `${t(page.title)} · Biblion`;
       draw();

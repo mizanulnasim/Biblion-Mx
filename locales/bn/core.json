@@ -141,5 +141,8 @@
   "nav.team_hint": "কে কাজে, দেরিতে, বিরতিতে, ছুটিতে বা অনুপস্থিত",
   "shell.go_to": "যান…",
   "shell.lang_switch": "বাংলায় দেখুন / Show in English",
-  "shell.lang_offline": "ভাষা বদলাতে সংযোগ লাগবে।"
+  "shell.lang_offline": "ভাষা বদলাতে সংযোগ লাগবে।",
+  "home.places": "আপনার নিয়মিত জায়গা",
+  "home.places_hide": "লুকান",
+  "home.places_hidden": "এই ডিভাইসে লুকানো হলো।"
 }
