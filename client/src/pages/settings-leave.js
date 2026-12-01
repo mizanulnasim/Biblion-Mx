@@ -18,7 +18,7 @@ function typesView(types) {
   return html`<section class="panel"><h2 class="section-title">${t('leave.types')}</h2>
     <p class="help">${t('leave.types_help')}</p>
     <ul class="punches">${types.map((x) => html`<li class="punch">
-      <span><strong>${leaveTypeName(x)}</strong> ${yes(x.paid, 'leave.type.paid')} ${yes(x.from_balance, 'leave.type.from_balance')} ${yes(x.half_days, 'leave.type.half_days')}</span>
+      <span><strong>${leaveTypeName(x)}</strong> ${yes(x.paid, 'leave.type.paid')} ${yes(x.from_balance, 'leave.type.from_balance')} ${yes(x.half_days, 'leave.type.half_days')} ${yes(x.needs_paper, 'leave.type.needs_paper')}</span>
       ${x.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}
       ${x.built_in ? html`<span class="muted">${t('leave.type.built_in')}</span>` : html`<button type="button" class="btn btn-small" data-act="type" data-id="${x.id}">${t('common.edit')}</button>`}</li>`)}</ul>
     <div class="form-actions"><button type="button" class="btn" data-act="type">${t('leave.add_type')}</button></div></section>`;
@@ -34,6 +34,7 @@ function editType(type, onDone) {
       { name: 'paid', label: t('leave.type.paid'), type: 'checkbox' },
       { name: 'from_balance', label: t('leave.type.from_balance'), type: 'checkbox', help: t('leave.type.from_balance_help') },
       { name: 'half_days', label: t('leave.type.half_days'), type: 'checkbox' },
+      { name: 'needs_paper', label: t('leave.type.needs_paper'), type: 'checkbox', help: t('leave.type.needs_paper_help') },
       { name: 'status', label: t('users.status'), type: 'select', required: true, options: [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }] },
     ],
   }));

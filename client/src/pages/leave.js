@@ -12,7 +12,8 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, today } from '../core/format.js';
+import { dateShort, monthLabel, today } from '../core/format.js';
+import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { decideRequest } from './decide-common.js';
 import { leaveTypeName } from './leave-common.js';
@@ -45,7 +46,7 @@ function leaveLine(l, { who = false, actions = '' } = {}) {
 function balanceView(b) {
   return html`<p class="leave-left"><strong>${t('leave.balance', { days: days(b.balance) })}</strong></p>
     <p class="muted">${t('leave.balance_parts', { earned: days(b.earned), adjusted: days(b.adjusted), used: days(b.used), waiting: days(b.waiting) })}</p>
-    <p class="muted">${b.earning_from > today() ? t('leave.earning_from', { date: shortDate(b.earning_from) }) : t('leave.earning_since', { date: shortDate(b.earning_from) })}</p>`;
+    <p class="muted">${!b.earning_from ? t('leave.earning_after_probation') : b.earning_from > today() ? t('leave.earning_from', { date: shortDate(b.earning_from) }) : t('leave.earning_since', { date: shortDate(b.earning_from) })}</p>`;
 }
 
 function mineView(mine) {
@@ -53,7 +54,8 @@ function mineView(mine) {
   return html`<section class="panel">
     <h2 class="section-title">${t('leave.mine')}</h2>
     ${balanceView(mine.balance)}
-    <div class="form-actions"><button type="button" class="btn btn-primary" data-act="apply">${t('leave.ask')}</button></div>
+    <div class="form-actions"><button type="button" class="btn btn-primary" data-act="apply">${t('leave.ask')}</button>
+      <button type="button" class="btn" data-act="history" data-id="">${t('leave.history')}</button></div>
     ${mine.items.length ? html`<ul class="waiting-list">${mine.items.map((l) => leaveLine(l, {
       actions: l.status === 'waiting' || (l.status === 'approved' && l.from > now)
         ? html`<button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>` : '',
@@ -69,14 +71,16 @@ function overviewView(o) {
         <button type="button" class="btn btn-small" data-act="decide" data-id="${l.id}" data-decision="reject">${t('hr.reject')}</button>` }))}</ul></section>` : ''}
     <section class="panel"><h2 class="section-title">${t('leave.upcoming')}</h2>
       ${o.upcoming.length ? html`<ul class="waiting-list">${o.upcoming.map((l) => leaveLine(l, { who: true, actions: html`
-        <button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>` }))}</ul>` : emptyState(t('leave.none_upcoming'))}
-      <div class="form-actions"><button type="button" class="btn" data-act="record">${t('leave.record')}</button></div>
+        <button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>
+        ${can('acc.approve') ? html`<button type="button" class="btn btn-small" data-act="override" data-id="${l.id}" data-decision="decline">${t('leave.override')}</button>` : ''}` }))}</ul>` : emptyState(t('leave.none_upcoming'))}
+      <div class="form-actions"><button type="button" class="btn" data-act="record">${t('leave.record')}</button>
+        <button type="button" class="btn" data-act="calendar">${t('leave.calendar')}</button></div>
     </section>
     <section class="panel"><h2 class="section-title">${t('leave.balances')}</h2>
       <div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('leave.left')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th><th scope="col">${t('leave.waiting_col')}</th>${can('leave.adjust') ? html`<th scope="col"></th>` : ''}</tr></thead>
         <tbody>${o.balances.map((b) => html`<tr>
-          <td data-label="${t('users.name')}"><span><strong>${b.staff.name}</strong></span></td>
+          <td data-label="${t('users.name')}"><span><button type="button" class="link-btn" data-act="history" data-id="${b.staff.id}"><strong>${b.staff.name}</strong></button></span></td>
           <td data-label="${t('leave.left')}" class="num"><span>${days(b.balance)}</span></td>
           <td data-label="${t('leave.earned')}" class="num"><span>${days(b.earned)}${b.adjusted ? ` (${b.adjusted > 0 ? '+' : ''}${days(b.adjusted)})` : ''}</span></td>
           <td data-label="${t('leave.used')}" class="num"><span>${days(b.used)}</span></td>
@@ -95,6 +99,7 @@ function applyDialog({ staff = null, onDone }) {
     { name: 'to', label: t('leave.to'), type: 'date', required: true },
     { name: 'half', label: t('leave.half'), type: 'select', placeholder: t('leave.half.whole'), options: Object.keys(HALF).map((k) => ({ value: k, label: t(HALF[k]) })), help: t('leave.half_help') },
     { name: 'reason', label: t('hr.fix_reason'), type: 'textarea', required: true },
+    { name: 'paper', label: t('leave.paper'), type: 'file', help: t('leave.paper_help') },
   ];
   if (staff) fields.unshift({ name: 'staff_id', label: t('nav.staff'), type: 'select', required: true, placeholder: t('money.choose'), options: staff.map((s) => ({ value: s.staff.id, label: s.staff.name })) });
   const dialog = formDialog(t(staff ? 'leave.record' : 'leave.ask'), formView({
@@ -107,9 +112,11 @@ function applyDialog({ staff = null, onDone }) {
   const slot = form.querySelector('[data-role="preview"]');
   // A half day: only for one date, and a kind that allows it.
   const halfField = form.elements.half.closest('.field');
+  form.elements.paper.setAttribute('accept', 'image/*,application/pdf');
   const showHalf = () => {
     const type = types.find((x) => x.id === form.elements.kind.value);
     halfField.hidden = !(type && type.half_days && form.elements.from.value && form.elements.from.value === form.elements.to.value);
+    form.elements.paper.required = Boolean(type && type.needs_paper);
     if (halfField.hidden) form.elements.half.value = '';
   };
   async function preview() {
@@ -132,8 +139,15 @@ function applyDialog({ staff = null, onDone }) {
   bindForm(form, {
     schema: ACTIONS['leave.apply'].schema,
     busyLabel: t('common.saving'),
-    mapValues: (v) => ({ ...v, staff_id: v.staff_id || null, half: v.half || null }),
-    onSubmit: (v) => write('leave.apply', v),
+    mapValues: (v) => ({ ...v, paper: undefined, staff_id: v.staff_id || null, half: v.half || null }),
+    onSubmit: async (v) => {
+      // The paper, a photo made smaller or a PDF, goes with it.
+      const file = form.elements.paper.files[0];
+      if (!file) return write('leave.apply', v);
+      const image = file.type.startsWith('image/');
+      const bytes = image ? (await shrinkPhoto(file)).bytes : new Uint8Array(await file.arrayBuffer());
+      return write('leave.apply', { ...v, paper_name: image ? file.name.replace(/\.[^.]+$/, '.jpg') : file.name, paper_mime: image ? 'image/jpeg' : file.type, paper_data: toBase64(bytes) });
+    },
     onSaved: (reply) => {
       dialog.close();
       toast(t(reply.data && reply.data.final ? 'leave.recorded' : 'hr.fix_sent'));
@@ -181,6 +195,73 @@ function adjustDialog(person, onDone) {
   });
 }
 
+// A shareholder changes a decision already made, with a reason.
+function overrideDialog(id, decision, onDone) {
+  const dialog = formDialog(t('leave.override'), formView({
+    submit: t('leave.override'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true, help: t('leave.override_help') }],
+  }));
+  bindForm(dialog.querySelector('form.form'), {
+    schema: ACTIONS['leave.override'].schema, busyLabel: t('common.saving'),
+    mapValues: (v) => ({ id, decision, reason: v.reason }),
+    onSubmit: (v) => write('leave.override', v),
+    onSaved: () => {
+      dialog.close();
+      onDone();
+    },
+  });
+}
+
+// Who is on leave each day of a month.
+async function calendarDialog(month) {
+  const dialog = formDialog(t('leave.calendar'), html`<div class="leave-cal" aria-busy="true"></div>`);
+  const slot = dialog.querySelector('.leave-cal');
+  const draw = async (m) => {
+    const { data } = await read('leave.calendar', { month: m });
+    const first = new Date(`${data.month}-01T00:00:00Z`);
+    const dates = [];
+    for (let d = first; d.toISOString().slice(0, 7) === data.month; d = new Date(d.getTime() + 86400000)) dates.push(d.toISOString().slice(0, 10));
+    const shift = (n) => {
+      const d = new Date(first);
+      d.setUTCMonth(d.getUTCMonth() + n);
+      return d.toISOString().slice(0, 7);
+    };
+    render(slot, html`<div class="form-actions"><button type="button" class="btn btn-small" data-month="${shift(-1)}">‹</button>
+        <strong>${monthLabel(data.month)}</strong><button type="button" class="btn btn-small" data-month="${shift(1)}">›</button></div>
+      <ul class="moves">${dates.map((date) => {
+    const away = data.items.filter((l) => l.from <= date && l.to >= date);
+    const holiday = data.holidays.find((h) => h.date === date);
+    return away.length || holiday ? html`<li><span><strong>${shortDate(date)}</strong>${holiday ? html` ${chip(holiday.name, 'muted')}` : ''}</span>
+        <span>${away.map((l) => html`${l.staff_name}${l.half ? ` (${t(HALF[l.half])})` : ''}${l.waiting ? html` ${chip(t('hr.fix.waiting'), 'warn')}` : ''} `)}</span></li>` : '';
+  })}</ul>${data.items.length ? '' : emptyState(t('leave.cal_none'))}`);
+    slot.removeAttribute('aria-busy');
+  };
+  slot.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-month]');
+    if (btn) draw(btn.dataset.month).catch((err) => toast(errorText(err), 'error'));
+  });
+  draw(month).catch((err) => render(slot, errorBox(errorText(err))));
+}
+
+// One person's whole leave record: month by month, every application and adjustment.
+async function historyDialog(staffId) {
+  const dialog = formDialog(t('leave.history'), html`<div class="leave-history" aria-busy="true"></div>`);
+  const slot = dialog.querySelector('.leave-history');
+  try {
+    const { data } = await read('leave.record', { staff_id: staffId || null });
+    render(slot, html`<h3 class="kind-group">${data.staff.name}</h3>${balanceView(data.balance)}
+      <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>
+        <th scope="col">${t('leave.adjusted')}</th><th scope="col">${t('leave.left')}</th></tr></thead>
+        <tbody>${data.months.map((m) => html`<tr><td data-label="${t('leave.month')}"><span>${monthLabel(m.month)}</span></td>
+          <td data-label="${t('leave.earned')}" class="num"><span>${days(m.earned)}</span></td><td data-label="${t('leave.used')}" class="num"><span>${days(m.used)}</span></td>
+          <td data-label="${t('leave.adjusted')}" class="num"><span>${m.adjusted ? days(m.adjusted) : ''}</span></td><td data-label="${t('leave.left')}" class="num"><span>${days(m.balance)}</span></td></tr>`)}</tbody></table></div>
+      ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
+      ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}`);
+    slot.removeAttribute('aria-busy');
+  } catch (err) {
+    render(slot, errorBox(errorText(err)));
+  }
+}
+
 export const leavePage = {
   path: '/leave',
   title: 'nav.leave',
@@ -208,6 +289,9 @@ export const leavePage = {
       cancel: (e, btn) => cancelDialog(btn.dataset.id, load),
       decide: (e, btn) => decideRequest('leave.decide', btn, load),
       adjust: (e, btn) => adjustDialog(overview.balances.find((b) => b.staff.id === btn.dataset.id), load),
+      override: (e, btn) => overrideDialog(btn.dataset.id, btn.dataset.decision, load),
+      calendar: () => calendarDialog(today().slice(0, 7)),
+      history: (e, btn) => historyDialog(btn.dataset.id),
     });
     const offArea = onArea('hr', load);
     render(el, html`<div aria-busy="true"></div>`);

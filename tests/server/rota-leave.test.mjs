@@ -221,3 +221,41 @@ test('who may work a shift: places, positions, unavailable days and the person\'
   assert.equal(away.length, 1);
   assert.equal(s.call(s.staff, 'rota.unavailable.remove', { id: away[0].id }).data.status, 'saved');
 });
+
+// ---- Leave papers, overriding a decision, the calendar and each person's record ----
+
+test('a kind that needs a paper refuses an application without one; the paper is kept with the leave, sensitive', () => {
+  const s = team();
+  const sick = s.call(s.owner, 'leave.types').data.types.find((x) => x.name === 'Sick leave');
+  assert.equal(sick.needs_paper, true);
+  const day = nextWeekday(1, 3);
+  const no = s.call(s.staff, 'leave.apply', { kind: sick.id, from: day, to: day, reason: 'Fever' }).data;
+  assert.equal(no.error.fields.paper.code, 'val.paper_needed');
+  const yes = s.call(s.staff, 'leave.apply', { kind: sick.id, from: day, to: day, reason: 'Fever', paper_name: 'note.jpg', paper_mime: 'image/jpeg', paper_data: Buffer.from('doctor').toString('base64') }).data;
+  assert.equal(yes.status, 'saved');
+  const rec = s.call(s.manager, 'leave.record', { staff_id: s.ids.sumi }).data.leaves[0];
+  assert.ok(rec.file_id);
+  // The manager deciding leave may open it; the person themselves too.
+  assert.equal(s.call(s.manager, 'files.get', { id: rec.file_id }).data.mime, 'image/jpeg');
+});
+
+test('a shareholder changes a decision with a reason; the calendar shows who is away; the record runs month by month', () => {
+  const s = team();
+  const day = nextWeekday(1, 3);
+  const id = s.call(s.staff, 'leave.apply', { kind: 'paid', from: day, to: day, reason: 'Exam' }).data.record_id;
+  s.call(s.manager, 'leave.decide', { id, decision: 'accept' });
+  const asManager = s.call(s.manager, 'leave.override', { id, decision: 'decline', reason: 'x' });
+  assert.equal((asManager.error || asManager.data.error).code, 'FORBIDDEN');
+  assert.equal(s.call(s.owner, 'leave.override', { id, decision: 'decline', reason: 'Inventory that day' }).data.status, 'saved');
+  const leave = s.call(s.owner, 'leave.record', { staff_id: s.ids.sumi }).data.leaves.find((l) => l.id === id);
+  assert.deepEqual([leave.status, leave.overrides[0].reason, leave.overrides[0].from], ['declined', 'Inventory that day', 'approved']);
+  s.call(s.owner, 'leave.override', { id, decision: 'approve', reason: 'Inventory moved' });
+  const cal = s.call(s.manager, 'leave.calendar', { month: day.slice(0, 7) }).data;
+  assert.ok(cal.items.some((l) => l.staff_name === 'Sumi' && l.from === day));
+  // The record: months since joining, the balance at each month's end; it ends at today's balance.
+  const record = s.call(s.staff, 'leave.record', {}).data;
+  assert.equal(record.months.length, 7);
+  assert.equal(record.months[0].balance, record.balance.balance);
+  // Someone else's record is only for those who approve leave.
+  assert.equal(s.call(s.staff, 'leave.record', { staff_id: s.ids.rafi }).error.code, 'FORBIDDEN');
+});

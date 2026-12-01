@@ -472,5 +472,20 @@
   "hr.outside.none": "অনুমোদন লাগে না",
   "rota.outside_title": "খোলার সময়ের বাইরের শিফট",
   "rota.outside_help": "অনুমোদনের আগে গোনা হয় না; না হলে দিনটি ব্যক্তির সাধারণ সময়ে ফিরে যায়।",
-  "leave.set.reminder_time": "শিফট বাছাই বাকি থাকলে ম্যানেজারদের জানানো হবে"
+  "leave.set.reminder_time": "শিফট বাছাই বাকি থাকলে ম্যানেজারদের জানানো হবে",
+  "leave.type.needs_paper": "কাগজ লাগে",
+  "leave.type.needs_paper_help": "আবেদনের সাথে একটি কাগজ দিতে হবে (যেমন মেডিকেল সার্টিফিকেট)।",
+  "leave.paper": "একটি কাগজ (ছবি বা পিডিএফ)",
+  "leave.paper_help": "কিছু ছুটিতে লাগে, যেমন অসুস্থতার ছুটিতে মেডিকেল সার্টিফিকেট।",
+  "val.paper_needed": "এই ধরনের ছুটির সাথে একটি কাগজ লাগে (যেমন মেডিকেল সার্টিফিকেট)।",
+  "leave.earning_after_probation": "প্রবেশন নিশ্চিত হলে ছুটি অর্জিত হয়।",
+  "leave.history": "ছুটির রেকর্ড",
+  "leave.calendar": "ছুটির ক্যালেন্ডার",
+  "leave.cal_none": "এই মাসে কেউ ছুটিতে নেই।",
+  "leave.override": "সিদ্ধান্ত বদলান",
+  "leave.override_help": "ব্যক্তিকে এই কারণসহ জানানো হবে; কে ও কখন তা রাখা হবে।",
+  "leave.overridden": "{by} সিদ্ধান্ত বদলেছেন: {reason}",
+  "leave.month": "মাস",
+  "leave.adjusted": "সমন্বয়",
+  "leave.adjustments": "সমন্বয়গুলো"
 }

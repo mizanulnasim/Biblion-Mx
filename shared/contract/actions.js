@@ -1111,8 +1111,15 @@ export const ACTIONS = Object.freeze({
       from: { type: 'date', required: true },
       to: { type: 'date', required: true },
       reason: { type: 'text', required: true, max: 300 },
+      // A paper with it (a kind may need one, such as a medical certificate).
+      paper_name: { type: 'text', max: 120 }, paper_mime: { type: 'enum', values: UPLOAD_TYPES }, paper_data: { type: 'text', max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
     },
   },
+  // A shareholder changes a decision already made, with a reason.
+  'leave.override': { write: true, perm: 'leave.approve', area: 'hr', schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['approve', 'decline'] }, reason: { type: 'text', required: true, max: 300 } } },
+  'leave.calendar': { perm: 'leave.approve', schema: { month: { type: 'month' } } },
+  // One person's whole leave record (their own, or anyone's for those who approve leave).
+  'leave.record': { schema: { staff_id: { type: 'id' } } },
   'leave.decide': { write: true, perm: 'leave.approve', area: 'hr', schema: DECISION },
   'leave.cancel': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
   'leave.overview': { perm: 'leave.approve' },
@@ -1128,6 +1135,7 @@ export const ACTIONS = Object.freeze({
       version: { type: 'int', min: 1 },
       name: NAME,
       name_bn: { type: 'text', max: 80 },
+      needs_paper: { type: 'bool' },
       paid: { type: 'bool' },
       from_balance: { type: 'bool' },
       half_days: { type: 'bool' },

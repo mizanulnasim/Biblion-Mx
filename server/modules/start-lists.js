@@ -44,7 +44,8 @@ export function seedStart(db, ownerId, today) {
   for (const h of holders) account(`Cash with ${h.short}`, 'owner', h.id);
   for (const [name, area] of CATEGORIES) db.insert('Expense_Categories', { name, area, needs_shareholder: false, status: 'active' });
   for (const s of SHIFTS) db.insert('Shifts', { ...s, places: null, positions: [], status: 'active' });
-  for (const [name, nameBn] of LEAVE_TYPES) db.insert('Leave_Types', { name, name_bn: nameBn, paid: true, from_balance: true, half_days: true, status: 'active' });
+  // Sick leave comes with a paper (a medical certificate); the others needn't.
+  for (const [name, nameBn] of LEAVE_TYPES) db.insert('Leave_Types', { name, name_bn: nameBn, paid: true, from_balance: true, half_days: true, status: 'active', needs_paper: name === 'Sick leave' });
   for (const r of ROUTINES) {
     db.insert('Task_Templates', {
       title: r.title, details: '', staff_id: '', role: r.role, position: '', team_id: '', each: false, priority: 'normal', repeat: r.repeat, every: null, days: [],

@@ -472,5 +472,20 @@
   "hr.outside.none": "No approval",
   "rota.outside_title": "Shifts outside opening hours",
   "rota.outside_help": "They don't count until approved; declined, the day goes back to the person's usual hours.",
-  "leave.set.reminder_time": "Tell managers about missing shift choices at"
+  "leave.set.reminder_time": "Tell managers about missing shift choices at",
+  "leave.type.needs_paper": "Needs a paper",
+  "leave.type.needs_paper_help": "An application must come with one (for example a medical certificate).",
+  "leave.paper": "A paper (photo or PDF)",
+  "leave.paper_help": "Needed for some kinds of leave, such as a medical certificate for sick leave.",
+  "val.paper_needed": "This kind of leave needs a paper with it (for example a medical certificate).",
+  "leave.earning_after_probation": "Leave is earned once probation is confirmed.",
+  "leave.history": "Leave record",
+  "leave.calendar": "Leave calendar",
+  "leave.cal_none": "Nobody is on leave this month.",
+  "leave.override": "Change the decision",
+  "leave.override_help": "The person is told, with this reason; it is kept with who and when.",
+  "leave.overridden": "Decision changed by {by}: {reason}",
+  "leave.month": "Month",
+  "leave.adjusted": "Adjusted",
+  "leave.adjustments": "Adjustments"
 }

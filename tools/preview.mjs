@@ -86,6 +86,8 @@ function seed(server, state) {
     staff({ name: 'Preview Staff', user_id: userIds.get('staff'), position: 'Café', pin: '3333', salary: 12000 }),
     staff({ name: 'Kamal', position: 'Books', pin: '1111', salary: 11000 }),
   ];
+  // Probation confirmed when it ended, so leave is earned as for real staff.
+  for (const id of people) if (id) call(server, 'staff.probation', { id, decision: 'confirm', on: day(110) }, token);
   call(server, 'settings.attendance.save', { ...call(server, 'settings.attendance', {}, token).data, lat: PREVIEW_PLACE.lat, lng: PREVIEW_PLACE.lng, device_enabled: true }, token);
   // Rota: two shifts, a public holiday next week, and one person's approved
   // leave.
