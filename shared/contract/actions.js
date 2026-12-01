@@ -420,7 +420,7 @@ export const ACTIONS = Object.freeze({
     schema: {
       book_id: { type: 'id', required: true },
       date: { type: 'date', required: true },
-      kind: { type: 'enum', required: true, values: ['damaged', 'lost', 'found', 'returned'] },
+      kind: { type: 'enum', required: true, values: ['damaged', 'lost', 'found', 'fewer', 'returned'] },
       qty: { type: 'int', required: true, min: 1, max: 10000 },
       reason: { type: 'text', required: true, max: 300 },
     },

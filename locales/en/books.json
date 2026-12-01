@@ -79,7 +79,7 @@
   "books.move.sale": "Sold",
   "books.move.damaged": "Damaged",
   "books.move.lost": "Lost",
-  "books.move.found": "Found",
+  "books.move.found": "Count correction (more)",
   "books.move.returned": "Returned to publisher",
   "books.new_delivery": "Record a delivery",
   "books.type_sales": "Type book sales",
@@ -151,5 +151,6 @@
   "suppliers.bill.overdue": "Overdue · {amount} left",
   "books.late.settled": "Late: that day is already paid for",
   "books.late.ordered": "Late: already ordered",
-  "books.sales_late": "Saved. {count, plural, one {# sale is} other {# sales are}} for days already paid for or ordered, and flagged."
+  "books.sales_late": "Saved. {count, plural, one {# sale is} other {# sales are}} for days already paid for or ordered, and flagged.",
+  "books.move.fewer": "Count correction (fewer)"
 }

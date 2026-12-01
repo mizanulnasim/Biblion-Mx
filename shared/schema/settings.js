@@ -199,7 +199,7 @@ export const SETTINGS = Object.freeze({
   // or not at all; a first requisition looks back this many days of sales.
   'books.req_auto': {
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
-    choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', monthly: 'settings.req_monthly' },
+    choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },
   },
   'books.req_days': { area: 'books', kind: 'int', min: 7, max: 365, required: true, start: 30, label: 'settings.req_days', help: 'settings.req_days_help' },
 

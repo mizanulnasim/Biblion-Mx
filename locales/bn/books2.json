@@ -113,5 +113,6 @@
   "settings.req_weekly": "প্রতি সপ্তাহে (শনিবার থেকে)",
   "settings.req_monthly": "প্রতি মাসে",
   "settings.req_days": "প্রথম রিকুইজিশন কত দিন পিছনে দেখবে",
-  "settings.req_days_help": "কোনো প্রকাশকের প্রথম রিকুইজিশনে কত দিনের বিক্রি আবার চাওয়া হবে।"
+  "settings.req_days_help": "কোনো প্রকাশকের প্রথম রিকুইজিশনে কত দিনের বিক্রি আবার চাওয়া হবে।",
+  "settings.req_fortnightly": "প্রতি দুই সপ্তাহে"
 }

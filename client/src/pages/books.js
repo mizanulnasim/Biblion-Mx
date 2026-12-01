@@ -15,7 +15,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const MOVE_KINDS = {
   receive: 'books.move.receive', sale: 'books.move.sale', damaged: 'books.move.damaged',
-  lost: 'books.move.lost', found: 'books.move.found', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
+  lost: 'books.move.lost', found: 'books.move.found', fewer: 'books.move.fewer', returned: 'books.move.returned', count: 'books.move.count', opening: 'books.move.opening',
 };
 
 function bookFields(publishers) {
@@ -52,7 +52,7 @@ function changeStock(book, onSaved) {
     submit: t('common.save'),
     values: { date: today(), kind: 'damaged' },
     fields: [
-      { name: 'kind', label: t('books.change_kind'), type: 'select', required: true, options: ['damaged', 'lost', 'found', 'returned'].map((k) => ({ value: k, label: t(MOVE_KINDS[k]) })) },
+      { name: 'kind', label: t('books.change_kind'), type: 'select', required: true, options: ['found', 'fewer', 'damaged', 'lost', 'returned'].map((k) => ({ value: k, label: t(MOVE_KINDS[k]) })) },
       { name: 'qty', label: t('books.copies'), inputmode: 'numeric', required: true },
       { name: 'date', label: t('money.field.date'), type: 'date', required: true },
       { name: 'reason', label: t('books.reason'), type: 'textarea', required: true },

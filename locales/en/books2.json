@@ -113,5 +113,6 @@
   "settings.req_weekly": "Every week (from Saturday)",
   "settings.req_monthly": "Every month",
   "settings.req_days": "First requisition looks back (days)",
-  "settings.req_days_help": "For a publisher's first requisition: how many days of sales to ask again for."
+  "settings.req_days_help": "For a publisher's first requisition: how many days of sales to ask again for.",
+  "settings.req_fortnightly": "Every two weeks"
 }

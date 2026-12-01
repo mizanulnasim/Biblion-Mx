@@ -14,7 +14,8 @@ import { ordersArrived } from './special-orders.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
-const SIGN = { damaged: -1, lost: -1, found: 1, returned: -1 };
+// found: a count correction (more); fewer: a count correction (fewer).
+const SIGN = { damaged: -1, lost: -1, found: 1, fewer: -1, returned: -1 };
 
 function sellingPrice(book, publisher) {
   if (book.sell_price) return book.sell_price;

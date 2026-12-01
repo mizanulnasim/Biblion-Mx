@@ -79,7 +79,7 @@
   "books.move.sale": "বিক্রি",
   "books.move.damaged": "নষ্ট",
   "books.move.lost": "হারানো",
-  "books.move.found": "পাওয়া গেছে",
+  "books.move.found": "গণনা সংশোধন (বেশি)",
   "books.move.returned": "প্রকাশককে ফেরত",
   "books.new_delivery": "ডেলিভারি এন্ট্রি",
   "books.type_sales": "বই বিক্রি টাইপ করুন",
@@ -151,5 +151,6 @@
   "suppliers.bill.overdue": "বকেয়া · {amount} বাকি",
   "books.late.settled": "দেরিতে: সেই দিনের টাকা দেওয়া হয়ে গেছে",
   "books.late.ordered": "দেরিতে: আগেই অর্ডার হয়েছে",
-  "books.sales_late": "সংরক্ষিত। {count}টি বিক্রি এমন দিনের যার টাকা দেওয়া বা অর্ডার হয়ে গেছে, চিহ্নিত করা হলো।"
+  "books.sales_late": "সংরক্ষিত। {count}টি বিক্রি এমন দিনের যার টাকা দেওয়া বা অর্ডার হয়ে গেছে, চিহ্নিত করা হলো।",
+  "books.move.fewer": "গণনা সংশোধন (কম)"
 }

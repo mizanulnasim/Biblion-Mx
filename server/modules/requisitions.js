@@ -173,13 +173,15 @@ function close(ctx, { id, reason }) {
   return saved(r.id);
 }
 
-// ---- Automatic drafts (run by the hourly job) --------------------------------
+// ---- Automatic drafts (run by the hourly job): weekly, every two weeks or monthly
 
 function periodKey(date, every) {
   if (every === 'monthly') return date.slice(0, 7);
   // The week starts on Saturday, as the shop's week does.
   const d = new Date(`${date}T00:00:00Z`);
   const saturday = new Date(d.getTime() - ((d.getUTCDay() + 1) % 7) * DAY_MS);
+  // Every two weeks: weeks counted from a Saturday, in pairs.
+  if (every === 'fortnightly') return String(Math.floor((saturday.getTime() - Date.UTC(2000, 0, 1)) / (14 * DAY_MS)));
   return saturday.toISOString().slice(0, 10);
 }
 
