@@ -61,7 +61,8 @@ function attendanceView(att, shows, punch) {
 
 // What waits for the person in the people, books and shareholder parts.
 function waitingNotices(att) {
-  return html`${att.checks ? html`<a class="notice notice-warn" href="#/attendance">${icon('clock')}<span>${t('home.attendance_checks', { count: att.checks })}</span></a>` : ''}
+  return html`${(att.bookings || []).map((b) => html`<a class="notice" href="#/events">${icon('daily')}<span>${t('home.booking', { title: b.title, date: dateShort(b.date), start: b.start, end: b.end })}</span></a>`)}
+    ${att.checks ? html`<a class="notice notice-warn" href="#/attendance">${icon('clock')}<span>${t('home.attendance_checks', { count: att.checks })}</span></a>` : ''}
     ${att.rota ? html`<a class="notice notice-warn" href="#/rota">${icon('daily')}<span>${t('home.rota_waiting', { count: att.rota })}</span></a>` : ''}
     ${att.leave ? html`<a class="notice notice-warn" href="#/leave">${icon('badge')}<span>${t('home.leave_waiting', { count: att.leave })}</span></a>` : ''}
     ${att.tasks ? html`<a class="notice notice-warn" href="#/tasks">${icon('check')}<span>${t('home.tasks_to_check', { count: att.tasks })}</span></a>` : ''}

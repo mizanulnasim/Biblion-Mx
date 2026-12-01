@@ -20,7 +20,7 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 8640
 const ENDING_DAYS = 30;
 
 // The 11-digit form of a Bangladeshi mobile (from +8801…, 8801…, 01…), or ''.
-function mobileOf(text) {
+export function mobileOf(text) {
   const digits = String(text || '').replace(/\D/g, '').replace(/^880/, '0');
   return /^01\d{9}$/.test(digits) ? digits : '';
 }

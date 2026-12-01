@@ -629,6 +629,23 @@ export const ACTIONS = Object.freeze({
   },
   'loyalty.cancel': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
 
+  // Events and bookings: everyone sees upcoming ones; events.manage runs them.
+  'bookings.list': { schema: { ...PAGED, when: { type: 'enum', values: ['upcoming', 'earlier'] } } },
+  'bookings.save': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: {
+      id: { type: 'id' }, version: { type: 'int', min: 1 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
+      title: { type: 'text', required: true, max: 120 }, kind: { type: 'text', max: 60 }, organiser: { type: 'text', max: 80 }, phone: { type: 'text', max: 20 },
+      email: { type: 'email' }, people: { type: 'int', min: 0, max: 10000 }, fee: { type: 'money', zero: true }, deposit: { type: 'money', zero: true }, note: { type: 'text', max: 500 },
+    },
+  },
+  'bookings.confirm': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id' } } },
+  'bookings.done': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id' } } },
+  'bookings.cancel': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 }, refund: { type: 'money', zero: true }, account_id: { type: 'id' } },
+  },
+
   // Café: items, the daily count, expiry, and orders.
   'cafe.items': { perm: 'cafe.view', cache: true },
   // Names bought on purchases that are no café item, and linking one to an item.

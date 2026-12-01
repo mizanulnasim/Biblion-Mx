@@ -51,3 +51,28 @@ test('loyalty: one free drink per full card; a second the same day is asked abou
   assert.ok(got.history.some((h) => h.what === 'free_cancelled' && h.reason === 'Typed twice'));
   assert.equal(s.call(s.manager, 'customers.list', { tab: 'loyalty' }).data.counts.loyalty, 1);
 });
+
+test('bookings: a clash is flagged; deposit and the rest come in as other income; a cancelled one refunds as an expense; upcoming on everyone\'s Home', () => {
+  const s = shop();
+  const date = shift(today, 3);
+  const c = s.call(s.manager, 'customers.save', { name: 'Book club', mobile: '01711000099' }).data.record_id;
+  const a = s.call(s.manager, 'bookings.save', { date, start: '16:00', end: '18:00', title: 'Poetry evening', phone: '01711-000099', people: 30, fee: 5000, deposit: 2000 }).data;
+  assert.deepEqual(a.data.clashes, []);
+  const b = s.call(s.manager, 'bookings.save', { date, start: '17:30', end: '19:00', title: 'Book launch', fee: 3000, deposit: 1000 }).data;
+  assert.deepEqual(b.data.clashes, ['EV-0001']);
+  assert.equal(s.call(s.manager, 'customers.get', { id: c }).data.bookings[0].title, 'Poetry evening');
+  // Staff see when and what, not who or how much.
+  const seen = s.call(s.staff, 'bookings.list', {}).data.items[0];
+  assert.deepEqual([seen.title, seen.fee, seen.phone], ['Poetry evening', undefined, undefined]);
+  assert.equal(s.call(s.staff, 'people.waiting').data.bookings.length, 2);
+  assert.equal(s.call(s.manager, 'bookings.confirm', { id: a.record_id }).data.error.fields.account_id.code, 'val.required');
+  const dep = s.call(s.manager, 'bookings.confirm', { id: a.record_id, account_id: s.ids.cash }).data.data.entry_id;
+  assert.equal(s.call(s.owner, 'money.get', { id: dep }).data.entry.amount, 2000);
+  const rest = s.call(s.manager, 'bookings.done', { id: a.record_id, account_id: s.ids.cash }).data.data;
+  assert.equal(rest.amount, 3000);
+  s.call(s.manager, 'bookings.confirm', { id: b.record_id, account_id: s.ids.cash });
+  assert.equal(s.call(s.manager, 'bookings.cancel', { id: b.record_id, reason: 'Author ill', refund: 1000, account_id: s.ids.cash }).data.status, 'saved');
+  const earlier = s.call(s.manager, 'bookings.list', { when: 'earlier' }).data.items.map((x) => x.status).sort();
+  assert.deepEqual(earlier, ['cancelled', 'done']);
+  assert.equal(s.call(s.staff, 'bookings.save', { date, start: '10:00', end: '11:00', title: 'X' }).error.code, 'FORBIDDEN');
+});

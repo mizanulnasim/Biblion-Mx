@@ -20,6 +20,7 @@ import { profitOverdue } from './month.js';
 import { overCreditLimit, publishersOverdue } from './suppliers.js';
 import { unread } from './notifications.js';
 import { toOrder } from './to-order.js';
+import { upcomingBookings } from './bookings.js';
 
 function waiting(ctx) {
   const checks = ctx.can('attendance.manage') ? waitingChecks(ctx) : null;
@@ -38,6 +39,8 @@ function waiting(ctx) {
     publishers: publishersOverdue(ctx),
     over_limit: overCreditLimit(ctx),
     notifications: unread(ctx),
+    // Event bookings in the next week (everyone).
+    bookings: upcomingBookings(ctx),
     // How many café items and titles to order today.
     to_order: (({ cafe, books }) => ({ cafe: cafe.length, books: books.length }))(toOrder(ctx)),
   };

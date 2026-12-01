@@ -40,6 +40,7 @@ const NAV = Object.freeze([
   { path: '/closing', group: 'today', title: 'nav.closing', hint: 'nav.closing_hint', icon: 'lock', perm: 'closing.day' },
   { path: '/saved', group: 'today', title: 'nav.saved', hint: 'nav.saved_hint', icon: 'phone' },
   { path: '/cafe/orders', group: 'cafe', title: 'nav.cafe_orders', hint: 'nav.cafe_orders_hint', icon: 'truck', perm: 'cafe.view' },
+  { path: '/events', group: 'cafe', title: 'nav.events', hint: 'nav.events_hint', icon: 'daily' },
   { path: '/cafe/items', group: 'cafe', title: 'nav.cafe_items', hint: 'nav.cafe_items_hint', icon: 'cup', perm: 'cafe.view' },
   { path: '/books', group: 'books', title: 'nav.books', hint: 'nav.books_hint', icon: 'book', perm: 'books.view' },
   { path: '/books/order', group: 'books', title: 'order.new_title', hint: 'nav.order_hint', icon: 'book', perm: 'books.order' },
