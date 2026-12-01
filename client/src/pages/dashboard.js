@@ -82,9 +82,9 @@ function view(d, checks) {
     <section class="panel"><h2 class="section-title">${t('dash.to_order')}</h2>
       ${d.to_order.cafe.length || d.to_order.books.length ? html`<ul class="waiting-list">
         ${d.to_order.cafe.map((c) => html`<li class="check-item"><a href="#/cafe/orders">${c.name}</a>
-          <span class="muted">${t('dash.days_left', { count: c.lasts, qty: c.on_hand, unit: c.unit })} · ${t('cafe.fc.use', { daily: c.daily, unit: c.unit })}</span></li>`)}
+          <span class="muted">${t('dash.days_left', { count: c.lasts, qty: c.on_hand, unit: c.unit })} · ${t(c.rate.t, c.rate.p)}</span></li>`)}
         ${d.to_order.books.map((b) => html`<li class="check-item"><a href="#/books/reqs">${b.title}</a>
-          <span class="muted">${b.publisher} · ${t('books.forecast_line', { weekly: b.weekly, days: b.lasts, date: day(b.order_by) })}</span></li>`)}</ul>`
+          <span class="muted">${b.publisher} · ${t('books.forecast_line', { rate: t(b.rate.t, b.rate.p), days: b.lasts, date: day(b.order_by) })}</span></li>`)}</ul>`
     : emptyState(t('dash.nothing_to_order'))}</section>
     <section class="panel"><h2 class="section-title">${t('dash.best_books')}</h2>
       ${d.books.length ? html`<ul class="waiting-list">${d.books.map((b) => html`<li class="check-item"><a href="#/books">${b.title}</a>

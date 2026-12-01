@@ -129,7 +129,7 @@
   "cafe.new_on_approval": "(added to the items when approved)",
   "cafe.why.no_history": "Not enough counts yet to suggest",
   "cafe.why.par": "Up to the usual stock level of {level}",
-  "cafe.why.use": "About {daily} {unit} a day",
+  "cafe.why.use": "about {daily} {unit} a day",
   "cafe.why.busy": "busier on {days}",
   "cafe.why.lead": "{days, plural, one {# day} other {# days}} to arrive",
   "cafe.why.extra": "{percent}% extra while the use is still being learnt",
@@ -155,7 +155,9 @@
   "lists.event_factor_help": "150 means half as much again as usual.",
   "nav.setup_cafe": "Café setup",
   "nav.setup_cafe_hint": "Planned events for the forecast",
-  "cafe.fc.use": "Forecast: about {daily} {unit} a day",
   "cafe.fc.lasts": "on hand lasts {days, plural, one {# day} other {# days}}",
-  "cafe.fc.order_by": "order by {date}"
+  "cafe.fc.order_by": "order by {date}",
+  "cafe.fc.label": "Forecast: {rate}",
+  "cafe.why.use_week": "about {weekly} {unit} a week",
+  "cafe.why.use_every": "about 1 {unit} every {days} days"
 }

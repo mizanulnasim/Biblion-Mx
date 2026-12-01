@@ -2,7 +2,7 @@
 // whenever its counts, checks or purchases change, and nightly at about
 // 03:00 for every item; screens read the kept result.
 
-import { weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
+import { useRate, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 
@@ -70,5 +70,5 @@ export function forecastSummary(db, item, stock) {
   if (!f || !f.daily) return null;
   const lasts = Math.max(0, Math.floor(stock / f.daily));
   const orderBy = addDays(dhakaDate(db.now), Math.max(0, lasts - (item.lead_days || 0)));
-  return { daily: Math.round(f.daily * 100) / 100, lasts, order_by: orderBy, busy: f.factors.map((x, wd) => (x >= 1.2 ? wd : null)).filter((x) => x !== null) };
+  return { daily: Math.round(f.daily * 10000) / 10000, rate: useRate(f.daily, item.unit), lasts, order_by: orderBy, busy: f.factors.map((x, wd) => (x >= 1.2 ? wd : null)).filter((x) => x !== null) };
 }

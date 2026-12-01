@@ -14,7 +14,7 @@ import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { challanPrices } from '../../shared/books/price.js';
-import { LEAD_DAYS, forecast } from '../../shared/books/forecast.js';
+import { LEAD_DAYS, forecast, sellRate } from '../../shared/books/forecast.js';
 import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -115,7 +115,7 @@ function bookForecast(sales, stock, today) {
   if (!weekly) return null;
   const lasts = Math.max(0, Math.floor(stock / (weekly / 7)));
   const by = new Date(Date.parse(`${today}T00:00:00Z`) + Math.max(0, lasts - LEAD_DAYS) * 86400000).toISOString().slice(0, 10);
-  return { weekly: Math.round(weekly * 10) / 10, lasts, order_by: by };
+  return { weekly: Math.round(weekly * 100) / 100, rate: sellRate(weekly), lasts, order_by: by };
 }
 
 // Titles whose forecast says to order by today, soonest out first.

@@ -12,7 +12,9 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
-import { bookLabel, bookList, findBook } from './books-common.js';
+import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
+
+const forecastText = (book) => (book ? lineForecast(book.forecast) : '');
 
 // A sale entered for a day already paid for, or already ordered.
 const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered' };
@@ -23,7 +25,6 @@ const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
 const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '', printed_price: '' });
 
 // A title's forecast and stock, under its line.
-const forecastText = (book) => (book && book.forecast ? t('books.forecast_line', { weekly: book.forecast.weekly, days: book.forecast.lasts, date: dateShort(book.forecast.order_by) }) : '');
 
 // book: the line's title (its printed price is picked when it has copies
 // at more than one; left empty, an older price first).

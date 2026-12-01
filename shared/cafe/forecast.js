@@ -49,14 +49,31 @@ export function weightedUse(counts, today, window) {
 }
 
 // Each weekday's use against the average (0 Sunday … 6 Saturday), from
-// one-day counts; 1 for a weekday with fewer than 2 of them.
+// one-day counts. Slow sellers make chance patterns (one piece happened to
+// go on a Tuesday), so each weekday leans towards the average as if 6 more
+// units had gone at the average rate (little effect on a busy item), and a
+// weekday with fewer than 3 units used stays within 0.8–1.19 (never
+// "busier", never near nothing).
+const PRIOR_UNITS = 6;
+const MIN_UNITS = 3;
 export function weekdayFactors(counts, today, window) {
   const one = counts.filter((c) => c.days === 1 && c.counted !== 0 && days(c.date, today) < window);
   const avg = one.reduce((s, c) => s + c.used, 0) / (one.length || 1);
   return Array.from({ length: 7 }, (_, wd) => {
     const mine = one.filter((c) => weekday(c.date) === wd);
-    return avg && mine.length >= 2 ? r2(mine.reduce((s, c) => s + c.used, 0) / mine.length / avg) : 1;
+    if (!avg || mine.length < 2) return 1;
+    const used = mine.reduce((s, c) => s + c.used, 0);
+    const factor = (used + PRIOR_UNITS) / (mine.length * avg + PRIOR_UNITS);
+    return r2(used >= MIN_UNITS ? factor : Math.min(1.19, Math.max(0.8, factor)));
   });
+}
+
+// How fast something goes, in words that read well at any speed: so much
+// a day, a week, or one every so many days.
+export function useRate(daily, unit) {
+  if (daily >= 1) return { t: 'cafe.why.use', p: { daily: r2(daily), unit } };
+  if (daily * 7 >= 1) return { t: 'cafe.why.use_week', p: { weekly: Math.round(daily * 70) / 10, unit } };
+  return { t: 'cafe.why.use_every', p: { days: Math.round(1 / daily), unit } };
 }
 
 // Use over `n` days from `start`, by weekday and planned events.
@@ -86,7 +103,7 @@ export function stockSuggestion(item, f, { onHand, cover, capped, z, today, even
   const start = addDay(today, 1);
   const need = useOver(f.daily, f.factors, start, cover + lead, eventFactor);
   const safety = extra ? need * extra : z * f.sd * Math.sqrt(Math.max(1, lead));
-  why.push({ t: 'cafe.why.use', p: { daily: r2(f.daily), unit: item.unit } });
+  why.push(useRate(f.daily, item.unit));
   const busy = f.factors.map((x, wd) => (x >= 1.2 ? wd : null)).filter((x) => x !== null);
   if (busy.length) why.push({ t: 'cafe.why.busy', p: { days: busy } });
   if (lead) why.push({ t: 'cafe.why.lead', p: { days: lead } });

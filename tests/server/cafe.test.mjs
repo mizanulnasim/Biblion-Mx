@@ -230,7 +230,7 @@ test('the forecast says why; the delivery charge is kept near its share; planned
   const line = order();
   // 0.5 × 8 days − 2.5 on hand is 1.5, rounded up to 2 kg (Tk 1,000); a Tk 300 charge is 30%: three times as much.
   assert.equal(line.suggested, 6);
-  assert.deepEqual(line.why.map((w) => w.t), ['cafe.why.use', 'cafe.why.lead', 'cafe.why.delivery']);
+  assert.deepEqual(line.why.map((w) => w.t), ['cafe.why.use_week', 'cafe.why.lead', 'cafe.why.delivery']);
   s.call(s.owner, 'list.forecast_events.save', { name: 'Book fair', from: day(1), to: day(8), factor: 200, status: 'active' });
   assert.ok(order().why.some((w) => w.t === 'cafe.why.events'));
   // A supply with no checks: from what was bought, with 15% extra.

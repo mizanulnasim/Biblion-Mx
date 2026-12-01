@@ -2,6 +2,14 @@
 // type ("Title · Author · Publisher"), turned back into the book's id.
 
 import { html } from '../ui/html.js';
+import { t } from '../core/i18n.js';
+import { dateShort } from '../core/format.js';
+
+// A title's forecast in a line: how fast it sells, how long its stock
+// lasts and the day to order by.
+export function forecastText(f) {
+  return f ? t('books.forecast_line', { rate: t(f.rate.t, f.rate.p), days: f.lasts, date: dateShort(f.order_by) }) : '';
+}
 
 export function bookLabel(b) {
   return [b.title, b.author, b.publisher].filter(Boolean).join(' · ');

@@ -155,7 +155,9 @@
   "lists.event_factor_help": "১৫০ মানে স্বাভাবিকের দেড় গুণ।",
   "nav.setup_cafe": "ক্যাফে সেটআপ",
   "nav.setup_cafe_hint": "পূর্বাভাসের জন্য পরিকল্পিত অনুষ্ঠান",
-  "cafe.fc.use": "পূর্বাভাস: দিনে প্রায় {daily} {unit}",
   "cafe.fc.lasts": "মজুতে চলবে {days} দিন",
-  "cafe.fc.order_by": "অর্ডার করুন {date}-এর মধ্যে"
+  "cafe.fc.order_by": "অর্ডার করুন {date}-এর মধ্যে",
+  "cafe.fc.label": "পূর্বাভাস: {rate}",
+  "cafe.why.use_week": "সপ্তাহে প্রায় {weekly} {unit}",
+  "cafe.why.use_every": "প্রায় প্রতি {days} দিনে ১ {unit}"
 }

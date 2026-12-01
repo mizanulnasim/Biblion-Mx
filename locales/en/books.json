@@ -222,5 +222,7 @@
   "books.at_price": "{count} at {price}",
   "books.price_auto": "An older price first",
   "books.forecast": "Forecast",
-  "books.forecast_line": "About {weekly} a week; stock lasts {days, plural, one {# day} other {# days}}; order by {date}"
+  "books.forecast_line": "Sells {rate}; stock lasts {days, plural, one {# day} other {# days}}; order by {date}",
+  "books.rate_week": "about {weekly} a week",
+  "books.rate_every": "about 1 every {weeks, plural, one {week} other {# weeks}}"
 }

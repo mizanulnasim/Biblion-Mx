@@ -59,3 +59,9 @@ export function forecast(sales, today) {
 export function toOrder(weekly, onHand, expected) {
   return Math.max(0, Math.ceil((weekly / 7) * (LEAD_DAYS + COVER_DAYS) - Math.max(0, onHand) - expected));
 }
+
+// A title's selling speed in words that read well at any speed: copies a
+// week, or one every so many weeks.
+export function sellRate(weekly) {
+  return weekly >= 1 ? { t: 'books.rate_week', p: { weekly: Math.round(weekly * 10) / 10 } } : { t: 'books.rate_every', p: { weeks: Math.round(1 / weekly) } };
+}

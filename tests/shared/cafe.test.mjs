@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coverDays, stockSuggestion, usedBetween, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
+import { coverDays, stockSuggestion, useRate, usedBetween, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
 
 test('used between counts', () => {
   assert.equal(usedBetween(10, 6, 1, 0, 9), 6);
@@ -33,9 +33,21 @@ test('weighted use: recent days count more; a day the item ran out is left out',
   assert.equal(Math.round(out.daily * 100) / 100, 4);
 });
 
-test('the weekday pattern: Fridays busier', () => {
+test('the weekday pattern: Fridays busier; a slow seller\'s chance sales make no pattern', () => {
   const f = weekdayFactors(week, '2026-11-28', 28);
-  assert.ok(f[5] > 1.5 && f[1] < 1);
+  assert.ok(f[5] > 1.4 && f[1] < 1);
+  // One piece every 10 days: no weekday stands out.
+  const slow = days('2026-11-01', 28, (d) => (Number(d.slice(8)) % 10 === 0 ? 1 : 0));
+  assert.ok(weekdayFactors(slow, '2026-11-29', 28).every((x) => x >= 0.8 && x < 1.2));
+  // Two pieces every Friday and nothing else: a real pattern.
+  const fridays = days('2026-11-01', 28, (d) => (new Date(`${d}T00:00:00Z`).getUTCDay() === 5 ? 2 : 0));
+  assert.ok(weekdayFactors(fridays, '2026-11-29', 28)[5] > 1.5);
+});
+
+test('slow use reads per week or one every so many days', () => {
+  assert.deepEqual(useRate(2.5, 'litre'), { t: 'cafe.why.use', p: { daily: 2.5, unit: 'litre' } });
+  assert.deepEqual(useRate(0.23, 'piece'), { t: 'cafe.why.use_week', p: { weekly: 1.6, unit: 'piece' } });
+  assert.deepEqual(useRate(0.128, 'piece'), { t: 'cafe.why.use_every', p: { days: 8, unit: 'piece' } });
 });
 
 test('a suggestion: use over cover and delivery days by weekday, safety stock, multiples, with its reasons', () => {

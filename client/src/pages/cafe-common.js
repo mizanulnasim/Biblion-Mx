@@ -17,7 +17,8 @@ export const weekdayNames = (days) => days.map((d) => t(WEEKDAYS[d])).join(', ')
 export function forecastLine(f, unit) {
   if (!f) return '';
   return [
-    t('cafe.fc.use', { daily: f.daily, unit }),
+    // How fast it goes, worded by the server: "2 litre a day", "1 every 8 days".
+    t('cafe.fc.label', { rate: t(f.rate.t, f.rate.p) }),
     f.busy.length ? t('cafe.why.busy', { days: weekdayNames(f.busy) }) : '',
     t('cafe.fc.lasts', { days: f.lasts }),
     t('cafe.fc.order_by', { date: dateShort(f.order_by) }),
