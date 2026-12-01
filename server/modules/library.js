@@ -58,13 +58,15 @@ function view(db, f, uploaders) {
 function list(ctx, query) {
   const { db } = ctx;
   const uploaders = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
-  const read = new Map(db.all('Intake_Docs').map((d) => [d.file_id, d.text || '']));
+  const uploads = new Map(db.all('Intake_Docs').map((d) => [d.file_id, d]));
   const soon = addDays(today(db), setting(db, 'docs.expiry_warn_days'));
   let rows = db.all('Files').filter((f) => f.status === 'active' && mayOpen(ctx, f));
-  if (query.kind) rows = rows.filter((f) => (f.kind || 'other') === query.kind);
+  // A file uploaded before it had its own kind: its upload's.
+  const kindOf = (f) => f.kind || (uploads.get(f.id) || {}).kind || 'other';
+  if (query.kind) rows = rows.filter((f) => kindOf(f) === query.kind);
   if (query.linked === 'no') rows = rows.filter((f) => !(f.record_ids || []).length);
   if (query.linked === 'expiring') rows = rows.filter((f) => f.expires_on && f.expires_on <= soon);
-  const items = rows.map((f) => ({ ...view(db, f, uploaders), _row: f._row, _text: `${read.get(f.id) || ''} ${f.text || ''}` }));
+  const items = rows.map((f) => ({ ...view(db, f, uploaders), kind: kindOf(f), _row: f._row, _text: `${(uploads.get(f.id) || {}).text || ''} ${f.text || ''}` }));
   const result = page(items, query, (f) => `${f.name} ${f.title} ${f.note} ${f.doc_no} ${f.amount || ''} ${f.records.map((r) => r.label).join(' ')} ${f.uploaded_by} ${f._text}`, (f) => f.created_at, false);
   return { ...result, items: result.items.map(({ _row, _text, ...f }) => f) };
 }

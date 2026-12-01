@@ -234,7 +234,8 @@ test('a staff paper is filed on the staff record; a sensitive one opens only for
   assert.deepEqual(reply.data.records, [{ type: 'stf', id: s.ids.rina }]);
   assert.equal(fileAs(s, 'staff_doc', { staff_id: s.ids.rina }).reply.error.fields.category_id.code, 'val.required');
   const fileId = s.call(s.manager, 'intake.get', { id }).data.file.id;
-  assert.equal(s.call(s.owner, 'files.get', { id: fileId }).data.name.startsWith('staff_doc'), true);
+  // Named and filed in Drive as the library has it: date_MODULE_TYPE_number_party.
+  assert.equal(s.call(s.owner, 'files.get', { id: fileId }).data.name, '2026-11-20_HR_DOC_Rina.jpg');
   // Not the uploader, no staff identity papers: as if it isn't there.
   assert.equal(s.call(s.staff, 'files.get', { id: fileId }).error.code, 'NOT_FOUND');
   // Staff papers are never sent for the Gemini reading.
@@ -323,7 +324,7 @@ test('cards: a membership card makes the member (customer by mobile), a full loy
   assert.equal(s.call(s.manager, 'customers.get', { id: customer }).data.member.number, 106);
   // The card's photo opens for those who see customers.
   const fileId = s.call(s.manager, 'intake.get', { id: card }).data.file.id;
-  assert.equal(s.call(s.owner, 'files.get', { id: fileId }).data.name, 'card.jpg');
+  assert.match(s.call(s.owner, 'files.get', { id: fileId }).data.name, /^\d{4}-\d\d-\d\d_CUST_CARD_NadiaRahman\.jpg$/);
   const loyal = photo(s, 'loyalty.jpg', 'Loyalty card\n01711222333\n10 stamps').record_id;
   s.call(s.manager, 'intake.kind', { id: loyal, kind: 'loyalty_card' });
   assert.equal(s.call(s.manager, 'intake.get', { id: loyal }).data.proposal.card.customer_id, customer);
@@ -336,4 +337,50 @@ test('cards: a membership card makes the member (customer by mobile), a full loy
   const done = s.call(s.manager, 'intake.confirm', { id: ledger, date: today(), members: rows.map(({ name, mobile, number, issued_on: on }) => ({ name, mobile, number, issued_on: on || null })) }).data;
   // Card 106 is Nadia's already: that line is listed, the others kept.
   assert.deepEqual([done.data.made, done.data.skipped.map((x) => [x.line, x.code])], [2, [[2, 'val.number_taken']]]);
+});
+
+// ---- The document library ------------------------------------------------------------
+
+test('the library lists what each person may open, finds any word on the scan, and keeps a removed file\'s row', () => {
+  const s = withStaff();
+  const bill = photo(s, 'milk.jpg', BILL).record_id;
+  s.call(s.manager, 'intake.kind', { id: bill, kind: 'vendor_bill' });
+  const e = s.call(s.manager, 'intake.get', { id: bill }).data.proposal.entry;
+  s.call(s.manager, 'intake.confirm', { id: bill, kind: e.kind, date: e.date, amount: e.amount, party_id: e.party_id, ref: e.ref, account_id: s.ids.cash });
+  fileAs(s, 'staff_doc', { staff_id: s.ids.rina, category_id: s.ids.nid });
+  const other = fileAs(s, 'other', { title: 'Trade licence', expires_on: '2026-12-15' }).id;
+  const owner = s.call(s.owner, 'files.list', {}).data.items;
+  assert.equal(owner.length, 3);
+  const milk = owner.find((f) => f.kind === 'vendor_bill');
+  // Its name, number, party and amount from the entry it is filed on.
+  assert.deepEqual([milk.name, milk.doc_no, milk.amount, milk.records[0].label.includes('Milk Vita')], ['2026-11-21_ACC_BILL_5521_MilkVita_Tk1140.jpg', '5521', 1140, true]);
+  // Any word read from the scan finds it.
+  assert.deepEqual(s.call(s.owner, 'files.list', { q: 'curd' }).data.items.map((f) => f.id), [milk.id]);
+  // The staff member sees none of these; the NID only for those who see identity papers.
+  assert.equal(s.call(s.staff, 'files.list', {}).data.items.length, 0);
+  assert.equal(s.call(s.manager, 'files.list', { kind: 'staff_doc' }).data.items.length, 1);
+  assert.equal(s.call(s.owner, 'files.list', { linked: 'no' }).data.items[0].title, 'Trade licence');
+  // Details filled in later; removing needs a reason and keeps the row out of the list.
+  const licence = s.call(s.owner, 'files.list', { q: 'licence' }).data.items[0];
+  assert.equal(s.call(s.manager, 'files.update', { id: licence.id, version: licence.version, title: 'Trade licence 2026', doc_no: 'TL-77' }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'files.remove', { id: licence.id }).data.error.fields.reason.code, 'val.required');
+  s.call(s.manager, 'files.remove', { id: licence.id, reason: 'Renewed; the new one is uploaded' });
+  assert.equal(s.call(s.owner, 'files.list', {}).data.items.length, 2);
+  assert.equal(s.call(s.owner, 'files.get', { id: licence.id }).error.code, 'NOT_FOUND');
+  assert.ok(other);
+});
+
+test('files expiring soon are reminded once; a file can be emailed', () => {
+  const s = withStaff();
+  const soon = new Date(Date.now() + 6 * 3600000 + 10 * 86400000).toISOString().slice(0, 10);
+  fileAs(s, 'other', { title: 'Fire licence', expires_on: soon });
+  const remind = () => s.server.job().files_expiry;
+  assert.ok(remind() >= 2);
+  s.server.job();
+  const bell = s.call(s.owner, 'notify.list', {}).data.items.filter((n) => n.text.t === 'ntf.file_expiring');
+  assert.equal(bell.length, 1);
+  const f = s.call(s.owner, 'files.list', {}).data.items[0];
+  assert.equal(s.call(s.owner, 'files.email', { id: f.id, to: 'accountant@example.com', message: 'For the file' }).data.status, 'saved');
+  const mail = s.state.mails.find((m) => m.to === 'accountant@example.com');
+  assert.deepEqual([mail.subject.includes('Fire licence'), mail.attachments.length], [true, 1]);
 });

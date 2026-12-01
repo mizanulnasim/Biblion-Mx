@@ -129,6 +129,13 @@ export function saveFile(folderId, name, mime, bytes) {
   return DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(bytes, mime, name)).getId();
 }
 
+// A file's name and folder in Drive.
+export function placeFile(id, name, folderId) {
+  const f = DriveApp.getFileById(id);
+  f.setName(name);
+  f.moveTo(DriveApp.getFolderById(folderId));
+}
+
 // Into Drive's bin (kept there 30 days), or back out of it.
 export function trashFile(id, trashed) {
   DriveApp.getFileById(id).setTrashed(trashed);

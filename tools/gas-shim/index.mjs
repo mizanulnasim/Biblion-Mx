@@ -137,6 +137,8 @@ function driveServices(state) {
       getId: () => id,
       getBlob: () => blob(signed(Buffer.from(f.data, 'base64')), f.mime, f.name),
       setTrashed: (v) => { f.trashed = v; },
+      setName: (name) => { f.name = name; },
+      moveTo: (to) => { f.folder = to.getId(); },
     };
   };
   const folder = (id) => ({

@@ -72,5 +72,6 @@
   "ntf.sales_waiting": "{name}'s typed book sales of {date} wait for approval.",
   "ntf.delivery_payment": "{name} paid {amount} on a delivery of {date}: record it.",
   "ntf.registration_verify": "{name} paid {amount} by {method} for an event: check and verify.",
-  "ntf.promotion_waiting": "{name} wrote a promotional email, \"{subject}\": approve it to send."
+  "ntf.promotion_waiting": "{name} wrote a promotional email, \"{subject}\": approve it to send.",
+  "ntf.file_expiring": "{name} expires on {date}."
 }

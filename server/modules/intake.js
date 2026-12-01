@@ -13,7 +13,7 @@ import { extract, findDate, guessKind, readBkash, readShiftReport } from '../../
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
-  base64ToBytes, bytesToBase64, fileBytes, getProp, postJson, readText, sha256Hex, trashFile,
+  base64ToBytes, bytesToBase64, fileBytes, folderFor, getProp, placeFile, postJson, readText, sha256Hex, trashFile,
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
 import { storeFile } from './files.js';
@@ -390,11 +390,32 @@ function list(ctx, query) {
 
 // ---- Confirm, attach, discard -------------------------------------------------------
 
-// next: what is left to do, shown after Confirm ({text, to}).
-function fileOn(ctx, doc, records, status, next = null) {
+// A file's place in Drive (rulebook 15): folders by module, type, year and
+// month; named date_MODULE_TYPE_number_party_TkAmount.ext.
+function driveName(file, kind, facts) {
+  const [module, type] = (INTAKE_KINDS[kind] || INTAKE_KINDS.other).code;
+  const date = facts.date || file.created_at.slice(0, 10);
+  const word = (x) => String(x || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '').slice(0, 30);
+  const ext = (/\.[A-Za-z0-9]{1,5}$/.exec(file.name) || [''])[0].toLowerCase();
+  const name = [date, module, type, word(facts.no), word(facts.party), facts.amount ? `Tk${Math.round(facts.amount)}` : ''].filter(Boolean).join('_') + ext;
+  return { name, folder: `${module}/${type}/${date.slice(0, 4)}/${date.slice(0, 7)}` };
+}
+
+// next: what is left to do, shown after Confirm ({text, to}); facts: the
+// paper's date, number, party and amount, for the library and Drive.
+function fileOn(ctx, doc, records, status, next = null, facts = {}) {
   const { db } = ctx;
   const file = db.get('Files', doc.file_id);
-  db.update('Files', file, { record_ids: [...file.record_ids, ...records.map((r) => r.id)] });
+  const place = driveName(file, doc.kind, facts);
+  try {
+    placeFile(file.drive_id, place.name, folderFor(place.folder));
+  } catch (err) {
+    // Left where it was (Drive busy): the record is still made.
+  }
+  db.update('Files', file, {
+    record_ids: [...file.record_ids, ...records.map((r) => r.id)], name: place.name, kind: file.kind || doc.kind,
+    doc_date: file.doc_date || facts.date || '', doc_no: file.doc_no || facts.no || '', amount: file.amount || facts.amount || 0,
+  });
   db.update('Intake_Docs', doc, { status, result: { records, next }, confirmed_by: ctx.user.id, confirmed_at: db.nowIso });
 }
 
@@ -407,7 +428,8 @@ function confirm(ctx, input) {
     const entry = { ...prepareEntry(ctx, input), file_id: doc.file_id };
     const reply = record(ctx, entry, input);
     if (reply.status !== 'saved') return reply;
-    fileOn(ctx, doc, [{ type: 'money', id: reply.record_id }], 'confirmed');
+    const party = input.party_id ? db.get('Suppliers', input.party_id) : null;
+    fileOn(ctx, doc, [{ type: 'money', id: reply.record_id }], 'confirmed', null, { date: input.date, no: input.ref, party: party && party.name, amount: input.amount });
     return saved(doc.id, { records: [{ type: 'money', id: reply.record_id, approval: reply.data.approval }] });
   }
   if (def.target === 'delivery') {
@@ -417,7 +439,8 @@ function confirm(ctx, input) {
       // Prices off the usual rule and titles not as read are checked on the screen.
       accept_prices: input.accept_prices, accept_checks: input.accept_checks,
     }, doc.file_id);
-    fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
+    const publisher = db.get('Suppliers', input.publisher_id);
+    fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed', null, { date: input.date, no: input.challan, party: publisher && publisher.name, amount: reply.data.total_cost });
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });
   }
   if (LIST_TARGETS.has(def.target)) return confirmList(ctx, doc, def, input);
@@ -501,7 +524,7 @@ function confirmList(ctx, doc, def, input) {
     }
     extra = { made, skipped };
   }
-  fileOn(ctx, doc, records, 'confirmed', null);
+  fileOn(ctx, doc, records, 'confirmed', null, { date: input.date, party: input.bill_to || input.name });
   db.update('Intake_Docs', db.get('Intake_Docs', doc.id), { result: { records, list: extra } });
   return saved(doc.id, { records, ...extra });
 }
@@ -576,7 +599,7 @@ function fileDoc(ctx, doc, def, input) {
     records.push({ type: 'tsk', id: task.record_id });
   }
   const next = nextFor(doc, rows);
-  fileOn(ctx, doc, records, 'confirmed', next);
+  fileOn(ctx, doc, records, 'confirmed', next, { date: input.date, no: input.ref, party: rows[0] && rows[0].name, amount: input.amount });
   return saved(doc.id, { records, next });
 }
 
