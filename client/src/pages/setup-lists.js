@@ -173,3 +173,10 @@ export const setupCafeListsPage = {
   perm: 'cafe.setup',
   mount: (el) => mountLists(el, 'cafe'),
 };
+
+export const vacanciesPage = {
+  path: '/recruitment/vacancies',
+  title: 'lists.vacancies',
+  perm: 'recruitment.manage',
+  mount: (el) => mountLists(el, 'recruitment'),
+};

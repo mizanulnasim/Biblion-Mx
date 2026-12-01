@@ -88,6 +88,22 @@ export const LISTS = Object.freeze({
       { name: 'Intern', name_bn: 'শিক্ষানবিশ' },
     ],
   },
+  // Optional job openings, on the Recruitment page; an applicant may be for one.
+  vacancies: {
+    table: 'Vacancies', prefix: 'VAC', group: 'hr', page: 'recruitment', perm: 'recruitment.manage',
+    title: 'lists.vacancies', add: 'lists.add_vacancy', help: 'lists.vacancies_help',
+    fields: {
+      designation_id: { kind: 'ref', ref: 'designations', label: 'lists.designation' },
+      openings: { kind: 'int', min: 1, max: 50, label: 'lists.openings' },
+      opens_on: { kind: 'date', label: 'lists.opens_on' },
+      closes_on: { kind: 'date', label: 'lists.closes_on' },
+      description: { kind: 'long', max: 4000, label: 'lists.description' },
+      requirements: { kind: 'long', max: 4000, label: 'lists.requirements' },
+    },
+    columns: ['designation_id', 'openings', 'closes_on'],
+    usedBy: [['Applicants', 'vacancy_id']],
+    start: [],
+  },
   doc_categories: {
     table: 'Doc_Categories', prefix: 'DCT', group: 'hr', page: 'hr', perm: 'setup.hr',
     title: 'lists.doc_categories', add: 'lists.add_doc_category', help: 'lists.doc_categories_help',

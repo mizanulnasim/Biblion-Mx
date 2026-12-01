@@ -272,6 +272,7 @@ function profileView(s, photoUrl) {
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
         </div></div></section>
     ${s.status === 'draft' && s.missing.length ? html`<p class="notice notice-warn">${t('hr.missing', { items: s.missing.map((k) => t(MISSING[k])).join(', ') })}</p>` : ''}
+    ${s.status === 'draft' && s.docs_missing.length ? html`<p class="notice notice-warn">${t('hr.docs_missing', { items: s.docs_missing.join(', ') })}</p>` : ''}
     ${s.probation_end ? html`<section class="panel"><h2 class="section-title">${t('hr.probation')}</h2><p>${t('hr.probation_ends', { date: dateShort(s.probation_end) })}</p>
       ${edit ? html`<div class="form-actions">${Object.keys(DECISION).map((d) => html`<button type="button" class="btn ${d === 'confirm' ? 'btn-primary' : ''}" data-act="probation" data-decision="${d}">${t(DECISION[d])}</button>`)}</div>` : ''}</section>` : ''}
     <section class="panel"><h2 class="section-title">${t('hr.details')}</h2><dl class="details">
@@ -399,7 +400,7 @@ export const staffOnePage = {
       },
       card: (e, btn) => whileBusy(btn, t('card.making'), () => downloadCards([s.id])),
       activate: (e, btn) => {
-        if (!s.missing.length) return whileBusy(btn, t('common.saving'), async () => (await write('staff.activate', { id: s.id })).status === 'saved' && load());
+        if (!s.missing.length && !s.docs_missing.length) return whileBusy(btn, t('common.saving'), async () => (await write('staff.activate', { id: s.id })).status === 'saved' && load());
         const dialog = formDialog(t('hr.activate'), formView({ submit: t('hr.activate'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true, help: t('hr.activate_help') }] }));
         bindForm(dialog.querySelector('form.form'), {
           schema: ACTIONS['staff.activate'].schema, busyLabel: t('common.saving'),

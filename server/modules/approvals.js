@@ -18,6 +18,7 @@ import { deliveriesWaiting, deliveryPaymentsToRecord, movesWaiting } from './boo
 import { registrationsToVerify } from './shop-events.js';
 import { promotionsWaiting } from './promotions.js';
 import { salaryChangesWaiting } from './payroll.js';
+import { applicantsToApprove } from './recruitment.js';
 
 // The request context a job uses to see what a user would see.
 export function ctxFor(db, user) {
@@ -58,6 +59,9 @@ const SOURCES = [
   })),
   (ctx, name) => salaryChangesWaiting(ctx).map((c) => ({
     key: `Salary_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.salary_change', p: { name: name.user(c.entered_by), staff: name.staff(c.staff_id), amount: { m: c.total } } }, link: `/staff/one?id=${c.staff_id}`,
+  })),
+  (ctx) => applicantsToApprove(ctx).map((a) => ({
+    key: `Applicants:${a.id}`, area: 'hr', text: { t: 'ntf.applicant_approve', p: { name: a.name, position: a.position } }, link: '/recruitment',
   })),
   (ctx, name) => promotionsWaiting(ctx).map((p) => ({
     key: `Promotions:${p.id}`, area: 'core', text: { t: 'ntf.promotion_waiting', p: { name: name.user(p.created_by), subject: p.subject } }, link: `/promotion?id=${p.id}`,

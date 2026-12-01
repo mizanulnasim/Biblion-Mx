@@ -494,5 +494,8 @@
   "hr.pay.cash": "Cash",
   "hr.pay.bkash": "bKash",
   "hr.pay.nagad": "Nagad",
-  "hr.pay.bank": "Bank"
+  "hr.pay.bank": "Bank",
+  "val.onboarding_docs": "Documents needed at onboarding are missing: {items}. A shareholder can activate the record with a reason.",
+  "val.cv_type": "A CV must be a photo or a PDF.",
+  "hr.docs_missing": "Documents needed at onboarding: {items}."
 }

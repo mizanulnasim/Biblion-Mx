@@ -100,9 +100,9 @@ test('the blood group is asked when recruiting and carried onto the staff record
   const s = hr();
   const id = s.call(s.manager, 'applicants.save', { name: 'Rumi', phone: '01811000000', email: 'rumi@example.com', blood_group: 'O+', position: 'Barista' }).data.record_id;
   const move = (fields) => s.call(s.manager, 'applicants.stage', { id, ...fields }).data;
-  move({ stage: 'interview', interview_at: `${today()} 15:00` });
-  move({ stage: 'offered', offer_salary: 11000, start_date: today() });
-  const hired = move({ stage: 'hired' });
+  move({ stage: 'selected' });
+  s.call(s.owner, 'applicants.stage', { id, stage: 'approved', offer_salary: 11000, start_date: today() });
+  const hired = move({ stage: 'onboarding' });
   const staff = s.call(s.owner, 'staff.get', { id: hired.data.staff_id }).data;
   assert.deepEqual([staff.blood_group, staff.email], ['O+', 'rumi@example.com']);
   assert.match(staff.number, /^BIB\d{4}$/);

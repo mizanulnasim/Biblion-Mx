@@ -17,6 +17,7 @@ import { setting } from '../kernel/settings.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { logOpen } from '../kernel/opened.js';
+import { checklist } from '../kernel/steps.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
@@ -199,7 +200,31 @@ function activate(ctx, { id, reason }) {
   const s = db.get('Staff', id);
   if (!s) throw new AppError('NOT_FOUND');
   if (s.status !== 'draft') throw new AppError('CONFLICT', { by: '' });
-  return saved(db.update('Staff', s, { status: 'active', activation_note: activationCheck(ctx, s, reason) }).id);
+  const note = [activationCheck(ctx, s, reason), onboardingCheck(ctx, s, reason)].find(Boolean) || '';
+  finishRecruitment(ctx, s);
+  return saved(db.update('Staff', s, { status: 'active', activation_note: note }).id);
+}
+
+// The documents needed at onboarding: missing ones, like missing details,
+// only a shareholder may go past, with a reason.
+function onboardingCheck(ctx, s, reason) {
+  const o = ctx.db.all('Onboarding').find((x) => x.staff_id === s.id && x.status === 'open');
+  const left = o ? checklist(ctx.db, 'onboarding', o.id).filter((step) => step.required && step.state === 'todo').map((step) => step.label) : [];
+  if (!left.length) return '';
+  if (ctx.level < 3 || !reason) {
+    throw new AppError('VALIDATION', {}, { missing: { code: ctx.level < 3 ? 'val.onboarding_docs' : 'val.missing_reason', params: { items: left.join(', ') } } });
+  }
+  ctx.db.setReason(reason);
+  return reason;
+}
+
+// Activating a new person's record ends their onboarding and hires them.
+function finishRecruitment(ctx, s) {
+  const { db } = ctx;
+  const o = db.all('Onboarding').find((x) => x.staff_id === s.id && x.status === 'open');
+  if (o) db.update('Onboarding', o, { status: 'done', done_at: db.nowIso });
+  const a = db.all('Applicants').find((x) => x.staff_id === s.id && x.stage === 'onboarding');
+  if (a) db.update('Applicants', a, { stage: 'hired', history: [...(a.history || []), { stage: 'hired', at: db.nowIso, by: ctx.user.display_name, note: '' }] });
 }
 
 // Items missing: only a shareholder may go ahead, with a reason (kept).

@@ -13,7 +13,7 @@ import { extract, findDate, guessKind, readBkash, readShiftReport } from '../../
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
-  base64ToBytes, bytesToBase64, fileBytes, getProp, postJson, readText, sha256Hex, trashFile,
+  base64ToBytes, readText, sha256Hex, trashFile,
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
 import { placeStored, storeFile } from './files.js';
@@ -27,13 +27,11 @@ import { isBookCategory, loyverseKind, readItemList, readReceipts } from '../../
 import { dhakaDate } from './requisitions.js';
 import { createTask } from './tasks.js';
 import { text } from '../kernel/i18n.js';
+import { askGemini } from '../kernel/gemini.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const round = (n) => Math.round(n * 100) / 100;
 const required = (name) => fieldError({ [name]: { code: 'val.required', params: {} } });
-const GEMINI = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-// Tried when the chosen model doesn't answer (renamed, or busy).
-const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 // Uploads left unconfirmed this long are set aside by the hourly job.
 const SET_ASIDE_DAYS = 30;
 
@@ -91,30 +89,11 @@ const AI_ASK = {
 // customers' cards and the ledger; when the free reading left something
 // unsure, for every one, or never (intake.ai).
 function readWithAi(db, file, unsure, ask = 'bill') {
-  const key = getProp('GEMINI_KEY');
   const mode = setting(db, 'intake.ai');
   // Customers' handwriting: only when Setup → Customer cards allows it (members.ai).
   if (ask !== 'bill' && !setting(db, 'members.ai')) return null;
-  if (!key || mode === 'never' || (mode === 'hard' && !unsure)) return null;
-  const body = {
-    contents: [{
-      parts: [
-        { inline_data: { mime_type: file.mime, data: bytesToBase64(fileBytes(file.drive_id)) } },
-        { text: AI_ASK[ask] },
-      ],
-    }],
-    generationConfig: { response_mime_type: 'application/json' },
-  };
-  const chosen = setting(db, 'intake.gemini_model');
-  for (const model of [...new Set([chosen, FALLBACK_MODEL])]) {
-    try {
-      const res = postJson(`${GEMINI(model)}?key=${encodeURIComponent(key)}`, body);
-      if (res.status === 200) return JSON.parse(res.body.candidates[0].content.parts[0].text);
-    } catch (err) {
-      // Not reached, or an answer that isn't JSON: the next model, or none.
-    }
-  }
-  return null;
+  if (mode === 'never' || (mode === 'hard' && !unsure)) return null;
+  return askGemini(db, file, AI_ASK[ask]);
 }
 
 const firstAccount = (db, kind) => (db.all('Money_Accounts').find((a) => a.status === 'active' && a.kind === kind) || {}).id || '';

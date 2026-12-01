@@ -50,5 +50,14 @@
   "lists.add_recurring": "Add a recurring expense",
   "lists.recurring_help": "Expenses that come every month, like rent or the internet bill. On their day, everyone who enters expenses is reminded, with the money screen filled in; it closes once the month's expense is entered.",
   "lists.recurring_day": "Day of the month",
-  "lists.recurring_day_help": "In a shorter month, its last day."
+  "lists.recurring_day_help": "In a shorter month, its last day.",
+  "lists.vacancies": "Vacancies",
+  "lists.add_vacancy": "Add a vacancy",
+  "lists.vacancies_help": "Optional: jobs open now. An applicant can be added for one.",
+  "lists.designation": "Designation",
+  "lists.openings": "Openings",
+  "lists.opens_on": "Opens on",
+  "lists.closes_on": "Closes on",
+  "lists.description": "Description",
+  "lists.requirements": "Requirements"
 }

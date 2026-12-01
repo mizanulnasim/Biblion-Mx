@@ -11,6 +11,7 @@ import { setting } from '../kernel/settings.js';
 import { missingDetails, staffView } from './staff.js';
 import { mayOpen } from './file-access.js';
 import { placeStored, storeFile } from './files.js';
+import { checklist } from '../kernel/steps.js';
 
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
 const named = (db, table, id) => (id ? (db.get(table, id) || { name: '' }).name : '');
@@ -26,6 +27,11 @@ function documents(ctx, s) {
     .sort((a, b) => a.category.localeCompare(b.category) || (a.created_at < b.created_at ? 1 : -1));
 }
 
+function onboardingDocsMissing(db, staffId) {
+  const o = db.all('Onboarding').find((x) => x.staff_id === staffId && x.status === 'open');
+  return o ? checklist(db, 'onboarding', o.id).filter((step) => step.required && step.state === 'todo').map((step) => step.label) : [];
+}
+
 function get(ctx, { id }) {
   const { db } = ctx;
   const s = db.get('Staff', id);
@@ -38,6 +44,8 @@ function get(ctx, { id }) {
     department: named(db, 'Departments', s.department_id), designation: named(db, 'Designations', s.designation_id),
     employment_type: named(db, 'Employment_Types', s.employment_type_id), supervisor: named(db, 'Staff', s.supervisor_id),
     missing: missingDetails(s),
+    // Documents needed at onboarding not yet in the file (rulebook 16.8).
+    docs_missing: onboardingDocsMissing(db, s.id),
     probation: (s.probation || []).map((p) => ({ ...p, by: (users.get(p.by) || { display_name: '' }).display_name })),
     documents: documents(ctx, s),
     // The ID card's valid-until (from the setting, counted from today).

@@ -677,22 +677,29 @@ export const TABLES = Object.freeze({
     prefix: 'SRC',
     columns: ['staff_id', 'kind', 'date', 'title', 'details', 'goals:j', 'action', 'status', 'entered_by'],
   },
-  // People applying for a job. stage: new, interview, offered, hired,
-  // rejected, withdrawn; history:j [{stage, at, by, note}]. When hired,
-  // staff_id is their new staff record.
+  // People applying for a job. stage: new, screening, interview,
+  // reference_check, selected, approved, onboarding, hired, rejected,
+  // withdrawn; history:j [{stage, at, by, note}]. From onboarding, staff_id
+  // is their (draft, then active) staff record. The standard form:
+  // education … available_from. interviews:j [{at, mode, interviewers,
+  // skills, communication, attitude (1–5), recommendation, note, by}];
+  // references:j [{referee, relation, phone, outcome, note, at, by}];
+  // cv_suggest:j what reading the CV found, offered for the form.
   Applicants: {
     group: 'hr',
     prefix: 'APL',
     columns: [
-      'name', 'phone', 'position', 'source', 'notes', 'stage', 'history:j', 'interview_at',
+      'name', 'phone', 'position', 'source', 'notes', 'stage', 'history:j',
       'offer_salary:n', 'start_date', 'staff_id',
       // Carried onto the staff record (and its ID card) when hired.
       'email', 'blood_group',
+      'vacancy_id', 'education', 'experience', 'current_job', 'skills', 'languages', 'expected_salary:n', 'available_from',
+      'interviews:j', 'references:j', 'cv_file_id', 'cv_ai:b', 'cv_suggest:j',
     ],
   },
-  // A new person's first steps. steps:j: the labels, as set when they were
-  // hired; ticks are in Checklist_Ticks.
-  // Status: open, done.
+  // A new person's first steps. steps:j: the labels, as set when they
+  // started onboarding; ticks are in Checklist_Ticks.
+  // Status: open, done (the record activated), cancelled (withdrawn).
   Onboarding: {
     group: 'hr',
     prefix: 'ONB',

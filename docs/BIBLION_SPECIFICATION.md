@@ -1085,9 +1085,10 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Vacancies** (optional): title, designation, openings, description, requirements, opening and closing dates.
 - **Applicants:** name, phone, email, **blood group** (carried onto the staff record and the ID card when hired), the vacancy or job, where they heard of it, the CV (kept as uploaded), a standard form filled by management (reading the CV as 14.2 allows), notes.
 - **Stages:** new, screening, interview, reference check, selected, approved, onboarding, hired; or rejected, withdrawn (with a reason). Every move is kept with who, when and a note.
-- **Interviews** (time, mode, interviewers, scores, recommendation) and **reference checks** (referee, outcome) are optional records.
+- **Interviews** (date, mode, interviewers, scores of 1–5 for skills, communication and attitude, a recommendation) and **reference checks** (referee, how they know them, outcome) are optional records.
+- Stages can be skipped forward up to selected, never moved back. Selected applicants wait on Home for a shareholder's approval.
 - **Approved** is a shareholder's decision; the offer (salary, start date) and letters follow.
-- **Onboarding:** a checklist (`onboarding.steps`) with the required documents (categories marked "needed at onboarding"); ticking records who and when; it shows whether the sign-in is linked and the punch PIN set. Activating it makes the staff record. Tasks held for the position are handed to the new person.
+- **Onboarding:** starting it makes a draft staff record from the applicant (job, offer, phone, email, blood group, the CV filed as their CV paper) and a checklist: the steps in `onboarding.steps`, ticked with who and when, and the documents marked "needed at onboarding", done by adding them to the staff file. It shows whether the sign-in is linked and the punch PIN set. **Activating the record hires them** and ends onboarding; with needed documents missing only a shareholder can activate it, with a reason. Withdrawing during onboarding ends the draft record. Tasks held for the position are handed to the new person.
 - Recruitment is for managers and shareholders (names and phones are personal).
 
 ### 16.9 Other records ("Assets & more")

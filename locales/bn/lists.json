@@ -50,5 +50,14 @@
   "lists.add_recurring": "নিয়মিত খরচ যোগ করুন",
   "lists.recurring_help": "প্রতি মাসে যে খরচ আসে, যেমন ভাড়া বা ইন্টারনেট বিল। নির্দিষ্ট দিনে খরচ লেখেন এমন সবাইকে মনে করানো হয়, টাকার স্ক্রিন ভরা অবস্থায়; মাসের খরচ লেখা হলে বন্ধ হয়।",
   "lists.recurring_day": "মাসের কত তারিখ",
-  "lists.recurring_day_help": "ছোট মাসে শেষ দিন।"
+  "lists.recurring_day_help": "ছোট মাসে শেষ দিন।",
+  "lists.vacancies": "শূন্য পদ",
+  "lists.add_vacancy": "শূন্য পদ যোগ করুন",
+  "lists.vacancies_help": "ঐচ্ছিক: এখন যে পদগুলো খালি। আবেদনকারীকে কোনো পদের জন্য যোগ করা যায়।",
+  "lists.designation": "পদবি",
+  "lists.openings": "পদের সংখ্যা",
+  "lists.opens_on": "শুরু",
+  "lists.closes_on": "শেষ",
+  "lists.description": "বিবরণ",
+  "lists.requirements": "যোগ্যতা"
 }
