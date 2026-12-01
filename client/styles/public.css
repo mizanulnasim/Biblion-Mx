@@ -1,16 +1,16 @@
 /* The public events pages (events.html), in Biblion's own look (its cards
-   and posters), whatever the device's theme. Only these pages load it, and
-   the staff app doesn't load it. */
+   and posters), light or dark as the visitor's phone is set (the colours
+   are in tokens.css). Only these pages load it; the staff app doesn't. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
 html { background: var(--brand-ground); }
 body.bn { font-family: var(--font-bn); }
 /* The public events pages. */
-.pub-page { background: var(--brand-ground); color: var(--brand-ink); color-scheme: light; font-family: var(--font-card); }
+.pub-page { background: var(--brand-ground); color: var(--brand-ink); font-family: var(--font-card); }
 .pub-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); max-width: 760px; margin: 0 auto; }
 .pub-brand { display: flex; align-items: center; gap: var(--space-3); color: var(--brand-ink); text-decoration: none; font: 1.4rem var(--font-label); }
-.pub-logo { height: 44px; }
+.pub-logo { height: 44px; filter: var(--pub-logo-filter); }
 .pub-lang { font: 0.85rem var(--font-bn); color: var(--brand-ink); background: var(--brand-paper); border: 1.5px solid var(--brand-line); border-radius: 999px; padding: var(--space-1) var(--space-3); cursor: pointer; }
 .pub-main { max-width: 760px; margin: 0 auto; padding: 0 var(--space-4) var(--space-4); position: relative; overflow: hidden; }
 .pub-label { font-family: var(--font-label); }
@@ -83,4 +83,4 @@ body.bn { font-family: var(--font-bn); }
 .pub-done dd { margin: 0; border-bottom: 2px dotted var(--brand-dots); padding-bottom: 2px; }
 .pub-note { color: var(--brand-sage); margin: var(--space-3) 0 0; }
 .pub-foot { text-wrap: balance; text-align: center; font: 0.9rem/1.35 var(--font-label); padding: var(--space-5) var(--space-4) var(--space-6); }
-.pub-foot img { display: block; height: 52px; margin: 0 auto var(--space-2); }
+.pub-foot img { display: block; height: 52px; margin: 0 auto var(--space-2); filter: var(--pub-logo-filter); }
