@@ -287,6 +287,17 @@ function getDelivery(ctx, { id }) {
 
 // ---- Typed sales -------------------------------------------------------------
 
+// A sale entered late (rulebook 9.2): its date already settled by a
+// payment to the publisher ("covers up to"), or within a requisition
+// already sent, so it isn't paid for or ordered twice.
+function lateReason(db, book, date) {
+  const paid = db.all('Transactions').filter((e) => e.status === 'active' && e.kind === 'publisher_payment' && e.party_id === book.publisher_id && e.covers_up_to)
+    .some((e) => e.covers_up_to >= date);
+  if (paid) return 'settled';
+  const sent = db.all('Requisitions').some((r) => r.publisher_id === book.publisher_id && r.status !== 'draft' && r.sales_from && r.sales_from <= date && r.sales_to >= date);
+  return sent ? 'ordered' : '';
+}
+
 function saveSales(ctx, input) {
   const { db } = ctx;
   assertDayOpen(ctx, input.date, 'date');
@@ -297,17 +308,20 @@ function saveSales(ctx, input) {
   });
   if (Object.keys(fields).length) throw fieldError(fields);
   const batch = newId('BSL');
+  let late = 0;
   for (const l of input.lines) {
-    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, ref_type: 'sales', ref_id: batch });
+    const reason = lateReason(db, db.get('Books', l.book_id), input.date);
+    if (reason) late++;
+    move(ctx, { date: input.date, book_id: l.book_id, kind: 'sale', qty: -l.qty, sale_amount: l.amount, ref_type: 'sales', ref_id: batch, late: reason });
   }
-  return saved(batch, { lines: input.lines.length });
+  return saved(batch, { lines: input.lines.length, late });
 }
 
 function salesDay(ctx, { date }) {
   const { db } = ctx;
   const books = new Map(db.all('Books').map((b) => [b.id, b.title]));
   const items = db.all('Stock_Movements').filter((m) => m.kind === 'sale' && m.date === date && m.status === 'active')
-    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount }));
+    .map((m) => ({ id: m.id, book_id: m.book_id, title: books.get(m.book_id) || '', qty: -m.qty, amount: m.sale_amount, late: m.late || '' }));
   return { date, items, total: round(items.reduce((s, m) => s + m.amount, 0)) };
 }
 

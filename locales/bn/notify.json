@@ -65,5 +65,6 @@
   "chk.balance_below": "{name} শূন্যের নিচে: {amount}।",
   "chk.stock_below": "“{title}” শূন্যের নিচে: {qty}টি।",
   "chk.waiting_long": "{count}টি এন্ট্রি এক দিনের বেশি অপেক্ষায়।",
-  "chk.running": "যাচাই হচ্ছে…"
+  "chk.running": "যাচাই হচ্ছে…",
+  "chk.late_sales": "{count}টি বই বিক্রি এমন দিনে লেখা হয়েছে যার টাকা দেওয়া বা অর্ডার হয়ে গেছে।"
 }

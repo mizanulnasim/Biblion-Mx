@@ -148,5 +148,8 @@
   "suppliers.bill.paid": "Paid",
   "suppliers.bill.part": "Part paid · {amount} left",
   "suppliers.bill.open": "Open",
-  "suppliers.bill.overdue": "Overdue · {amount} left"
+  "suppliers.bill.overdue": "Overdue · {amount} left",
+  "books.late.settled": "Late: that day is already paid for",
+  "books.late.ordered": "Late: already ordered",
+  "books.sales_late": "Saved. {count, plural, one {# sale is} other {# sales are}} for days already paid for or ordered, and flagged."
 }

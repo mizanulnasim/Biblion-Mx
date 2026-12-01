@@ -3,7 +3,7 @@
 // for that day.
 
 import { html, on, render } from '../ui/html.js';
-import { emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -11,6 +11,9 @@ import { read, write } from '../core/api.js';
 import { dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { bookList, findBook } from './books-common.js';
+
+// A sale entered for a day already paid for, or already ordered.
+const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered' };
 
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
 const emptyLine = () => ({ book: '', qty: '1', amount: '' });
@@ -55,7 +58,7 @@ export const bookSalesPage = {
       try {
         const { data } = await read('books.sales.day', { date });
         render(slot, data.items.length ? html`
-          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
+          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
           <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day')));
       } catch (err) {
         render(slot, errorBox(errorText(err)));
@@ -132,7 +135,7 @@ export const bookSalesPage = {
           return write('books.sales.save', payload, { opId, label: t('books.sales_label', { date: dateShort(date) }) });
         },
         onSaved: (reply) => {
-          toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('books.sales_saved'));
+          toast(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved'), reply.data && reply.data.late ? 'error' : undefined);
           lines = [emptyLine()];
           opId = crypto.randomUUID();
           draw();

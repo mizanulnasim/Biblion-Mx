@@ -196,3 +196,14 @@ test('vendor bills: a payment pays the bill it names, else the oldest; overdue b
   const row = s.call(s.owner, 'reports.get', { report: 'vendor_tracker' }).data.model.blocks[0].rows.find((r) => r[0] === 'Milk Vita Ltd');
   assert.deepEqual([row[2], row[5]], [1000, 1000]);
 });
+
+test('a sale entered for a day already settled by a payment is flagged late', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: '2026-11-15', amount: 100, account_id: s.ids.cash, party_id: s.ids.pathak, covers_up_to: '2026-11-14' });
+  const r = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
+  assert.equal(r.data.late, 1);
+  assert.equal(s.call(s.manager, 'books.sales.day', { date: '2026-11-12' }).data.items[0].late, 'settled');
+  const onTime = s.call(s.manager, 'books.sales.save', { date: '2026-11-16', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
+  assert.equal(onTime.data.late, 0);
+});

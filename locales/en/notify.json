@@ -65,5 +65,6 @@
   "chk.balance_below": "{name} is below zero: {amount}.",
   "chk.stock_below": "“{title}” is below zero copies: {qty}.",
   "chk.waiting_long": "{count, plural, one {# entry has} other {# entries have}} waited more than a day.",
-  "chk.running": "Checking…"
+  "chk.running": "Checking…",
+  "chk.late_sales": "{count, plural, one {# book sale was} other {# book sales were}} entered for days already paid for or ordered."
 }

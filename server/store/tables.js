@@ -191,6 +191,8 @@ export const TABLES = Object.freeze({
     columns: [
       'date', 'book_id', 'kind', 'qty:n', 'unit_cost:n', 'sale_amount:n', 'ref_type', 'ref_id', 'reason',
       'status', 'cancel_reason', 'cancelled_by', 'cancelled_at', 'entered_by',
+      // A sale entered for a day already settled (paid) or ordered (requisition sent).
+      'late',
     ],
   },
   // A requisition to a publisher. lines: [{key, book_id, title, qty,

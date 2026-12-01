@@ -148,5 +148,8 @@
   "suppliers.bill.paid": "পরিশোধিত",
   "suppliers.bill.part": "আংশিক · {amount} বাকি",
   "suppliers.bill.open": "খোলা",
-  "suppliers.bill.overdue": "বকেয়া · {amount} বাকি"
+  "suppliers.bill.overdue": "বকেয়া · {amount} বাকি",
+  "books.late.settled": "দেরিতে: সেই দিনের টাকা দেওয়া হয়ে গেছে",
+  "books.late.ordered": "দেরিতে: আগেই অর্ডার হয়েছে",
+  "books.sales_late": "সংরক্ষিত। {count}টি বিক্রি এমন দিনের যার টাকা দেওয়া বা অর্ডার হয়ে গেছে, চিহ্নিত করা হলো।"
 }
