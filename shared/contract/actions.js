@@ -928,7 +928,11 @@ export const ACTIONS = Object.freeze({
   'closing.day': { perm: 'closing.day', schema: { date: { type: 'date', required: true } } },
   'closing.day.close': {
     write: true, perm: 'closing.day', area: 'money',
-    schema: { date: { type: 'date', required: true }, note: { type: 'text', max: 300 }, skip_reason: { type: 'text', max: 300 } },
+    schema: {
+      date: { type: 'date', required: true }, note: { type: 'text', max: 300 }, skip_reason: { type: 'text', max: 300 },
+      // The balance each bKash and bank account's own app shows.
+      balances: { type: 'list', max: 20, of: { account_id: { type: 'id', required: true }, shown: { type: 'money', zero: true, required: true } } },
+    },
   },
   // A step of a checklist ticked or unticked (server/kernel/steps.js):
   // ref is what the checklist is for (a date, a month, an onboarding).

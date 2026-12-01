@@ -801,7 +801,9 @@ export const TABLES = Object.freeze({
   Day_Closings: {
     group: 'accounts',
     prefix: 'DCL',
-    columns: ['date', 'status', 'checklist:j', 'note', 'skip_reason', 'closed_by', 'closed_at', 'reopened_by', 'reopened_at', 'reopen_reason'],
+    // balances: each bKash and bank account's balance as its own app showed
+    // it at closing, beside the app's ({account_id, name, app, shown, diff}).
+    columns: ['date', 'status', 'checklist:j', 'note', 'skip_reason', 'closed_by', 'closed_at', 'reopened_by', 'reopened_at', 'reopen_reason', 'balances:j'],
   },
   Audit_Log: {
     group: 'core',

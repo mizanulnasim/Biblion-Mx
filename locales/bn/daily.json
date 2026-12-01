@@ -91,5 +91,10 @@
   "val.month_locked": "এই মাস বন্ধ। বদলাতে একজন শেয়ারহোল্ডার কারণসহ এটি খুলবেন।",
   "shift.by_notes": "নোট আর কয়েন ধরে গুনুন",
   "shift.note_of": "{value} টাকা ×",
-  "val.notes_total": "নোট আর কয়েন মিলে {total}।"
+  "val.notes_total": "নোট আর কয়েন মিলে {total}।",
+  "closing.balance_shown": "{name} এখন কত দেখাচ্ছে",
+  "closing.balance_app": "অ্যাপে আছে {amount}।",
+  "closing.balance_line": "{name}: দেখাচ্ছে {shown}, অ্যাপে {app}",
+  "closing.balance_diff": "{amount} আলাদা",
+  "closing.balance_same": "মিলেছে"
 }

@@ -91,5 +91,10 @@
   "val.month_locked": "That month is closed. A shareholder reopens it, with a reason, to change it.",
   "shift.by_notes": "Count by notes and coins",
   "shift.note_of": "Tk {value} ×",
-  "val.notes_total": "The notes and coins add up to {total}."
+  "val.notes_total": "The notes and coins add up to {total}.",
+  "closing.balance_shown": "What {name} shows now",
+  "closing.balance_app": "The app has {amount}.",
+  "closing.balance_line": "{name}: {shown} shown, {app} in the app",
+  "closing.balance_diff": "Differs by {amount}",
+  "closing.balance_same": "Matches"
 }

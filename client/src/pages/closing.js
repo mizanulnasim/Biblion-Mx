@@ -53,6 +53,8 @@ function view(data, phoneStep) {
         ${chip(t(STATE[s.state][0]), STATE[s.state][1])}
         ${s.manual ? html`<span>${stepText(s)}</span> ${tickedBy(s)} ${data.closed ? '' : tickButton('day', data.date, s)}` : html`<a href="${stepLink(s, data.date)}">${stepText(s)}</a>`}</li>`)}</ol>
       ${data.closed ? html`<p class="muted">${t('closing.closed_by', { name: data.closed.by, time: dateShortTime(data.closed.at) })}${data.closed.note ? html` · ${data.closed.note}` : ''}</p>` : ''}
+      ${data.balances.length ? html`<ul class="moves">${data.balances.map((b) => html`<li><span>${t('closing.balance_line', { name: b.name, shown: money(b.shown), app: money(b.app) })}</span>
+        ${b.diff ? chip(t('closing.balance_diff', { amount: money(b.diff) }), 'danger') : chip(t('closing.balance_same'), 'ok')}</li>`)}</ul>` : ''}
       ${data.skip_reason ? html`<p class="notice notice-warn">${t('steps.skipped', { reason: data.skip_reason })}</p>` : ''}
       ${data.reopened ? html`<p class="notice notice-warn">${t('closing.reopened_by', { name: data.reopened.by, time: dateShortTime(data.reopened.at), reason: data.reopened.reason })}</p>` : ''}
       <div class="closing-error"></div>
@@ -69,7 +71,18 @@ function askAndWrite(title, fields, action, date, onDone) {
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS[action].schema,
     busyLabel: t('common.saving'),
-    mapValues: (v) => ({ ...v, date }),
+    mapValues: (v) => {
+      const out = { date };
+      const balances = [];
+      for (const [k, value] of Object.entries(v)) {
+        if (k.startsWith('bal.')) {
+          if (value !== '') balances.push({ account_id: k.slice(4), shown: value });
+        } else {
+          out[k] = value;
+        }
+      }
+      return balances.length ? { ...out, balances } : out;
+    },
     onSubmit: (values) => write(action, values),
     onSaved: () => {
       dialog.close();
@@ -90,6 +103,7 @@ export const closingPage = {
       try {
         const { data } = await read('closing.day', { date });
         missing = data.missing;
+        accounts = data.accounts;
         // Entries still on this phone are checked here, where they are.
         const queued = getState().queued;
         const phoneStep = { id: 'phone', state: queued ? 'warn' : 'done', params: { count: queued } };
@@ -101,9 +115,14 @@ export const closingPage = {
       }
     }
     let missing = [];
+    let accounts = [];
     const off = on(body, 'click', {
       tick: (e, btn) => onTick(btn, load),
-      close: () => askAndWrite(t('closing.close'), [{ name: 'note', label: t('closing.note'), type: 'textarea' }, ...skipField(missing.length)], 'closing.day.close', date, () => {
+      close: () => askAndWrite(t('closing.close'), [
+        // What each bKash and bank app shows now (the app's figure beside it).
+        ...accounts.map((a) => ({ name: `bal.${a.id}`, label: t('closing.balance_shown', { name: a.name }), inputmode: 'decimal', help: t('closing.balance_app', { amount: money(a.balance) }) })),
+        { name: 'note', label: t('closing.note'), type: 'textarea' }, ...skipField(missing.length),
+      ], 'closing.day.close', date, () => {
         toast(t('closing.closed_toast'));
         load();
       }),

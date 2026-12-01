@@ -80,5 +80,6 @@
   "ntf.applicant_approve": "{name} was selected for {position} and waits for your approval.",
   "ntf.backup_failed": "A backup failed: {error}",
   "ntf.backup_test_failed": "The monthly restore test failed: the backup could not be rebuilt as it was.",
-  "ntf.backup_missing": "The monthly restore test couldn't find {count, plural, one {# document} other {# documents}} on Drive."
+  "ntf.backup_missing": "The monthly restore test couldn't find {count, plural, one {# document} other {# documents}} on Drive.",
+  "ntf.balance_differs": "At closing {date}, {name} showed a balance {diff} off the app's."
 }

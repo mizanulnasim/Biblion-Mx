@@ -160,3 +160,17 @@ test('cash counted by notes and coins must add up to the cash counted, and is ke
   const entry = call(manager, 'money.get', { id: r.record_id }).data.entry;
   assert.deepEqual(entry.details.notes, notes);
 });
+
+test('day closing: bKash and bank balances as their apps show them, differences flagged to shareholders', () => {
+  const { call, manager, owner, ids } = withAccounts();
+  call(manager, 'shift.save', shiftOf(ids));
+  const day = call(manager, 'closing.day', { date: DAY }).data;
+  const bkash = day.accounts.find((a) => a.id === ids.bkash);
+  assert.equal(bkash.balance, 1200);
+  assert.equal(call(manager, 'closing.day.close', { date: DAY, skip_reason: 'Test', balances: [{ account_id: ids.cash, shown: 1 }] }).data.error.fields.balances.code, 'val.not_found');
+  assert.equal(call(manager, 'closing.day.close', { date: DAY, skip_reason: 'Test', balances: [{ account_id: ids.bkash, shown: 1150 }, { account_id: ids.bank, shown: 500 }] }).data.status, 'saved');
+  const shown = call(manager, 'closing.day', { date: DAY }).data.balances;
+  assert.deepEqual(shown.map((b) => [b.name, b.app, b.shown, b.diff]), [['bKash', 1200, 1150, -50], ['Card bank', 500, 500, 0]]);
+  const told = call(owner, 'notify.list', {}).data.items.map((n) => (n.text || {}).t);
+  assert.ok(told.includes('ntf.balance_differs'));
+});

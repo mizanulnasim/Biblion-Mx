@@ -6,6 +6,9 @@ import { saved } from '../../shared/contract/reply.js';
 import { tasksDue } from './tasks.js';
 import { isMonthClosed } from '../kernel/locks.js';
 import { setting } from '../kernel/settings.js';
+import { tell } from '../kernel/notify.js';
+import { cashEffect } from '../../shared/money/kinds.js';
+import { roleById } from '../../shared/schema/permissions.js';
 import { checkReady, checklist, defineChecklist, missing } from '../kernel/steps.js';
 
 const RECENT_DAYS = 7;
@@ -51,6 +54,13 @@ defineChecklist('day', {
 
 const steps = (db, date) => checklist(db, 'day', date);
 
+// The bKash and bank accounts, with the app's balance at the end of the date.
+function outsideAccounts(db, date) {
+  const entries = db.all('Transactions').filter((e) => e.status === 'active' && e.date <= date);
+  return db.all('Money_Accounts').filter((a) => a.status === 'active' && (a.kind === 'bkash' || a.kind === 'bank'))
+    .map((a) => ({ id: a.id, name: a.name, balance: Math.round(entries.reduce((sum, e) => sum + cashEffect(e, a.id), a.opening || 0) * 100) / 100 }));
+}
+
 function nameOf(db, id) {
   const user = id ? db.get('Users', id) : null;
   return user ? user.display_name : '';
@@ -75,19 +85,34 @@ function dayView(ctx, { date }) {
     skip_reason: row && row.status === 'closed' ? row.skip_reason : '',
     can_close: !closed,
     can_reopen: closed && ctx.can('acc.approve'),
+    accounts: outsideAccounts(db, date),
+    balances: row && row.balances ? row.balances : [],
     recent,
   };
 }
 
 // A required step not done needs a reason, kept on the closing and logged.
-function close(ctx, { date, note, skip_reason: skipReason }) {
+function close(ctx, { date, note, skip_reason: skipReason, balances = [] }) {
   const { db } = ctx;
   const list = steps(db, date);
   const skipped = checkReady(list, skipReason);
   if (skipped.length) db.setReason(skipReason);
   const row = closingRow(db, date);
   if (row && row.status === 'closed') throw new AppError('CONFLICT', { by: nameOf(db, row.closed_by) });
-  const fields = { date, status: 'closed', checklist: list, note: note || '', skip_reason: skipped.length ? skipReason : '', closed_by: ctx.user.id, closed_at: db.nowIso };
+  // The balances the bKash and bank apps show, beside the app's; any
+  // difference is flagged to the shareholders (rulebook 7.2).
+  const accounts = new Map(outsideAccounts(db, date).map((a) => [a.id, a]));
+  if (balances.some((b) => !accounts.has(b.account_id))) throw new AppError('VALIDATION', {}, { balances: { code: 'val.not_found', params: {} } });
+  const checked = balances.map((b) => {
+    const a = accounts.get(b.account_id);
+    return { account_id: a.id, name: a.name, app: a.balance, shown: b.shown, diff: Math.round((b.shown - a.balance) * 100) / 100 };
+  });
+  const fields = { date, status: 'closed', checklist: list, note: note || '', skip_reason: skipped.length ? skipReason : '', closed_by: ctx.user.id, closed_at: db.nowIso, balances: checked };
+  for (const b of checked.filter((x) => x.diff)) {
+    for (const u of db.all('Users').filter((x) => x.status === 'active' && (roleById(x.role_id) || { level: 0 }).level === 3)) {
+      tell(ctx, u.id, 'money', 'ntf.balance_differs', { name: b.name, date, diff: b.diff }, `/closing?date=${date}`);
+    }
+  }
   const closing = row ? db.update('Day_Closings', row, fields) : db.insert('Day_Closings', { ...fields, reopened_by: '', reopened_at: '', reopen_reason: '' });
   return saved(closing.id);
 }
