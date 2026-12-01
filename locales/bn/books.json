@@ -224,5 +224,7 @@
   "books.forecast": "পূর্বাভাস",
   "books.forecast_line": "বিক্রি {rate}; স্টকে চলবে {days} দিন; অর্ডার করুন {date}-এর মধ্যে",
   "books.rate_week": "সপ্তাহে প্রায় {weekly}টি",
-  "books.rate_every": "প্রায় প্রতি {weeks} সপ্তাহে ১টি"
+  "books.rate_every": "প্রায় প্রতি {weeks} সপ্তাহে ১টি",
+  "set.books.lookup_email": "ওয়েব খোঁজের যোগাযোগ ইমেইল",
+  "set.books.lookup_email.help": "Open Library-র অনুরোধ অনুযায়ী প্রতিটি খোঁজের সাথে পাঠানো হয়, যাতে তারা দোকানের সাথে যোগাযোগ করতে পারে। কিছু না পাঠাতে খালি রাখুন।"
 }

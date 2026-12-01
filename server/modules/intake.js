@@ -13,15 +13,22 @@ import { extract, guessKind, readBkash, readShiftReport } from '../../shared/int
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
-  base64ToBytes, bytesToBase64, fileBytes, getProp, postJson, readText, sha256Hex,
+  base64ToBytes, bytesToBase64, fileBytes, getProp, postJson, readText, sha256Hex, trashFile,
 } from '../platform.js';
 import { prepareEntry, record } from './money.js';
 import { storeFile } from './files.js';
 import { createDelivery } from './books.js';
 import { dhakaDate } from './requisitions.js';
+import { createTask } from './tasks.js';
+import { text } from '../kernel/i18n.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
-const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
+const required = (name) => fieldError({ [name]: { code: 'val.required', params: {} } });
+const GEMINI = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+// Tried when the chosen model doesn't answer (renamed, or busy).
+const FALLBACK_MODEL = 'gemini-flash-lite-latest';
+// Uploads left unconfirmed this long are set aside by the hourly job.
+const SET_ASIDE_DAYS = 30;
 
 // ---- Upload ------------------------------------------------------------------
 
@@ -68,21 +75,25 @@ function readWithAi(db, file, found) {
   const key = getProp('GEMINI_KEY');
   const mode = setting(db, 'intake.ai');
   if (!key || mode === 'never' || (mode === 'hard' && !found.unsure.length)) return null;
-  try {
-    const res = postJson(`${GEMINI}?key=${encodeURIComponent(key)}`, {
-      contents: [{
-        parts: [
-          { inline_data: { mime_type: file.mime, data: bytesToBase64(fileBytes(file.drive_id)) } },
-          { text: 'Read this receipt or bill. Reply with JSON only: {"date":"YYYY-MM-DD","total":number,"bill_no":"","seller":""}. Use "" or null when not shown.' },
-        ],
-      }],
-      generationConfig: { response_mime_type: 'application/json' },
-    });
-    if (res.status !== 200) return null;
-    return JSON.parse(res.body.candidates[0].content.parts[0].text);
-  } catch (err) {
-    return null;
+  const body = {
+    contents: [{
+      parts: [
+        { inline_data: { mime_type: file.mime, data: bytesToBase64(fileBytes(file.drive_id)) } },
+        { text: 'Read this receipt or bill. Reply with JSON only: {"date":"YYYY-MM-DD","total":number,"bill_no":"","seller":""}. Use "" or null when not shown.' },
+      ],
+    }],
+    generationConfig: { response_mime_type: 'application/json' },
+  };
+  const chosen = setting(db, 'intake.gemini_model');
+  for (const model of [...new Set([chosen, FALLBACK_MODEL])]) {
+    try {
+      const res = postJson(`${GEMINI(model)}?key=${encodeURIComponent(key)}`, body);
+      if (res.status === 200) return JSON.parse(res.body.candidates[0].content.parts[0].text);
+    } catch (err) {
+      // Not reached, or an answer that isn't JSON: the next model, or none.
+    }
   }
+  return null;
 }
 
 const firstAccount = (db, kind) => (db.all('Money_Accounts').find((a) => a.status === 'active' && a.kind === kind) || {}).id || '';
@@ -167,7 +178,8 @@ function prepare(db, doc, kind) {
   if (def.target === 'money') {
     return { aiUsed, proposal: moneyProposal(db, kind, found, date) };
   }
-  return { aiUsed, proposal: { target: 'none', unsure: [] } };
+  // A paper for the library: what the free reading found, to check.
+  return { aiUsed, proposal: { target: 'file', file: { doc_date: found.date || '', doc_no: found.bill_no || '', amount: found.amount || null, party_id: found.party_id || '' }, unsure: [] } };
 }
 
 function setKind(ctx, { id, kind }) {
@@ -209,7 +221,8 @@ function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Intake_Docs');
   if (query.status === 'open') rows = rows.filter((d) => OPEN.has(d.status));
-  if (query.status === 'done') rows = rows.filter((d) => !OPEN.has(d.status));
+  if (query.status === 'done') rows = rows.filter((d) => !OPEN.has(d.status) && d.status !== 'set_aside' && d.status !== 'discarded');
+  if (query.status === 'set_aside') rows = rows.filter((d) => d.status === 'set_aside' || d.status === 'discarded');
   const items = rows.map((d) => {
     const v = docView(db, d);
     return { id: v.id, status: v.status, kind: v.kind, name: v.file ? v.file.name : '', uploaded_by: v.uploaded_by, created_at: d.created_at, _row: d._row };
@@ -221,11 +234,12 @@ function list(ctx, query) {
 
 // ---- Confirm, attach, discard -------------------------------------------------------
 
-function fileOn(ctx, doc, records, status) {
+// next: what is left to do, shown after Confirm ({text, to}).
+function fileOn(ctx, doc, records, status, next = null) {
   const { db } = ctx;
   const file = db.get('Files', doc.file_id);
   db.update('Files', file, { record_ids: [...file.record_ids, ...records.map((r) => r.id)] });
-  db.update('Intake_Docs', doc, { status, result: { records }, confirmed_by: ctx.user.id, confirmed_at: db.nowIso });
+  db.update('Intake_Docs', doc, { status, result: { records, next }, confirmed_by: ctx.user.id, confirmed_at: db.nowIso });
 }
 
 function confirm(ctx, input) {
@@ -250,8 +264,134 @@ function confirm(ctx, input) {
     fileOn(ctx, doc, [{ type: 'delivery', id: reply.record_id }], 'confirmed');
     return saved(doc.id, { records: [{ type: 'delivery', id: reply.record_id }] });
   }
-  fileOn(ctx, doc, [], 'confirmed');
-  return saved(doc.id, { records: [] });
+  return fileDoc(ctx, doc, def, input);
+}
+
+// ---- Papers for the library ----------------------------------------------------------
+
+// What a paper is filed on, who may file it there, and what is left to do.
+const LINKS = {
+  staff: { perm: 'staff.edit', field: 'staff_id', table: 'Staff' },
+  leave: { perm: 'leave.approve', field: 'staff_id', table: 'Staff' },
+  applicant: { perm: 'recruitment.manage', field: 'applicant_id', table: 'Applicants' },
+  supplier: { perm: 'acc.entry', field: 'party_id', table: 'Suppliers' },
+  account: { perm: 'acc.entry', field: 'account_id', table: 'Money_Accounts' },
+};
+
+// The record a paper goes on, checked.
+function linkFor(ctx, kind, def, input) {
+  const { db } = ctx;
+  const link = LINKS[def.link];
+  if (!link) return [];
+  if (!ctx.can(link.perm)) throw new AppError('FORBIDDEN');
+  const id = input[link.field];
+  // A quotation may come from someone not yet a supplier.
+  if (!id && kind === 'quotation') return [];
+  const row = id ? db.get(link.table, id) : null;
+  if (!row) throw required(link.field);
+  const records = [row];
+  if (def.link === 'leave' && input.leave_id) {
+    const leave = db.get('Leaves', input.leave_id);
+    if (!leave || leave.staff_id !== row.id) throw fieldError({ leave_id: { code: 'val.not_found', params: {} } });
+    records.push(leave);
+  }
+  return records;
+}
+
+// What to do next, shown after Confirm.
+function nextFor(doc, rows) {
+  const first = rows[0];
+  // perm: who may open where it leads (others are told it's for them).
+  if (doc.kind === 'resignation') return { text: 'intake.next.resignation', to: '/leaving', perm: 'separation.manage' };
+  if (doc.kind === 'account_statement') return { text: 'intake.next.statement', to: `/statements?account=${first.id}&doc=${doc.id}`, perm: 'acc.view_all' };
+  if (doc.kind === 'supplier_statement') {
+    return { text: 'intake.next.supplier_statement', to: `/reports?report=${first.kind === 'publisher' ? 'publisher_statement' : 'vendor_statement'}&party_id=${first.id}`, perm: 'acc.view_all' };
+  }
+  if (doc.kind === 'agreement') return { text: 'intake.next.agreement', to: '/suppliers', perm: 'acc.view_all' };
+  return null;
+}
+
+function fileDoc(ctx, doc, def, input) {
+  const { db } = ctx;
+  const rows = linkFor(ctx, doc.kind, def, input);
+  let sensitive = Boolean(def.sensitive);
+  let category = null;
+  if (def.link === 'staff' && doc.kind === 'staff_doc') {
+    category = db.get('Doc_Categories', input.category_id);
+    if (!category) throw required('category_id');
+    sensitive = Boolean(category.sensitive);
+  }
+  const file = db.get('Files', doc.file_id);
+  db.update('Files', file, {
+    kind: doc.kind, category_id: category ? category.id : '', sensitive, doc_date: input.date || '', doc_no: input.ref || '', amount: input.amount || 0,
+    expires_on: input.expires_on || '', title: input.title || '', note: input.note || '',
+  });
+  const records = rows.map((r) => ({ type: r.id.split('-')[0].toLowerCase(), id: r.id }));
+  // A quotation can become a task for the shareholders to look at it.
+  if (doc.kind === 'quotation' && input.make_task) {
+    const party = rows[0] ? rows[0].name : (input.title || '—');
+    // The app gives it (as for a shareholder), whoever uploaded the quotation.
+    const task = createTask({ ...ctx, level: 3 }, {
+      title: text(setting(db, 'lang'), 'intake.quotation_task', { party, amount: input.amount || 0 }), details: input.note || '', role: 'owner', due_date: dhakaDate(db.now), link: '',
+    });
+    records.push({ type: 'tsk', id: task.record_id });
+  }
+  const next = nextFor(doc, rows);
+  fileOn(ctx, doc, records, 'confirmed', next);
+  return saved(doc.id, { records, next });
+}
+
+// What a paper can be filed on, as far as this person may file there.
+function fileChoices(ctx) {
+  const { db } = ctx;
+  const named = (rows) => rows.map((r) => ({ id: r.id, name: r.name }));
+  const staff = db.all('Staff').filter((x) => x.status === 'active');
+  const since = new Date(db.now.getTime() - 180 * 86400000).toISOString().slice(0, 10);
+  return {
+    staff: ctx.can('staff.edit') || ctx.can('leave.approve') ? named(staff) : [],
+    categories: ctx.can('staff.edit') ? db.all('Doc_Categories').filter((c) => c.status === 'active').map((c) => ({ id: c.id, name: c.name, name_bn: c.name_bn, has_expiry: Boolean(c.has_expiry) })) : [],
+    leaves: ctx.can('leave.approve') ? db.all('Leaves').filter((l) => l.to >= since && l.status !== 'cancelled').map((l) => ({ id: l.id, staff_id: l.staff_id, from: l.from, to: l.to })) : [],
+    applicants: ctx.can('recruitment.manage') ? named(db.all('Applicants').filter((a) => !a.staff_id)) : [],
+    suppliers: ctx.can('acc.entry') ? db.all('Suppliers').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name, kind: x.kind })) : [],
+    accounts: ctx.can('acc.entry') ? named(db.all('Money_Accounts').filter((a) => a.status === 'active')) : [],
+  };
+}
+
+// ---- Setting aside ------------------------------------------------------------------
+
+// The hourly job: uploads never confirmed are set aside after 30 days, the
+// file moved to Drive's bin (recoverable there for 30 days more).
+export function setAsideOld(db) {
+  const before = new Date(db.now.getTime() - SET_ASIDE_DAYS * 86400000).toISOString();
+  let n = 0;
+  for (const doc of db.all('Intake_Docs').filter((d) => OPEN.has(d.status) && d.created_at < before)) {
+    db.update('Intake_Docs', doc, { status: 'set_aside', discard_reason: `Not confirmed in ${SET_ASIDE_DAYS} days` });
+    const file = db.get('Files', doc.file_id);
+    if (file) {
+      trashFile(file.drive_id, true);
+      db.update('Files', file, { status: 'set_aside' });
+    }
+    n++;
+  }
+  return n;
+}
+
+// Brings back an upload set aside (by the job or by hand): out of the bin,
+// to be checked again.
+function bringBack(ctx, { id }) {
+  const { db } = ctx;
+  const doc = openDoc(db, id, ['set_aside', 'discarded']);
+  const file = db.get('Files', doc.file_id);
+  if (db.all('Files').some((f) => f.id !== file.id && f.checksum === file.checksum && f.status === 'active')) throw fieldError({ id: { code: 'val.file_exists', params: { id: '' } } });
+  try {
+    trashFile(file.drive_id, false);
+  } catch (err) {
+    // Emptied from the bin: gone for good.
+    throw new AppError('NOT_FOUND');
+  }
+  db.update('Files', file, { status: 'active' });
+  db.update('Intake_Docs', doc, { status: doc.kind ? 'ready' : 'needs_kind', discard_reason: '' });
+  return saved(doc.id);
 }
 
 // Files the document on a record that already exists (instead of a duplicate).
@@ -273,6 +413,7 @@ function discard(ctx, { id, reason }) {
   db.update('Intake_Docs', doc, { status: 'discarded', discard_reason: reason });
   // The same file may be uploaded again later.
   const file = db.get('Files', doc.file_id);
+  trashFile(file.drive_id, true);
   db.update('Files', file, { status: 'discarded' });
   return saved(doc.id);
 }
@@ -285,4 +426,6 @@ export const INTAKE_HANDLERS = {
   'intake.confirm': confirm,
   'intake.attach': attach,
   'intake.discard': discard,
+  'intake.bring_back': bringBack,
+  'intake.file_choices': fileChoices,
 };

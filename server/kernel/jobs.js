@@ -19,10 +19,12 @@ import { webLookups } from '../modules/web-lookup.js';
 import { cafeForecast } from '../modules/cafe-forecast.js';
 import { starsJob } from '../modules/stars.js';
 import { sendPromotions } from '../modules/promotions.js';
+import { setAsideOld } from '../modules/intake.js';
 
 const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
+  { id: 'uploads_tidy', area: 'intake', run: setAsideOld },
   { id: 'cafe_forecast', area: 'cafe', run: cafeForecast },
   { id: 'stars', area: 'hr', run: starsJob },
   { id: 'tasks', area: 'hr', run: makeTasks },

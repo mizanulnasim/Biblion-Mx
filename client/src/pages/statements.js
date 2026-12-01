@@ -32,14 +32,15 @@ export const statementsPage = {
   path: '/statements',
   title: 'nav.statements',
   perm: 'acc.view_all',
-  mount(el) {
+  mount(el, { query }) {
     render(el, html`<div aria-busy="true"></div>`);
-    read('money.boot').then(({ data }) => {
+    // From an uploaded statement: its account chosen and its text filled in.
+    Promise.all([read('money.boot'), query.doc ? read('intake.get', { id: query.doc }) : null]).then(([{ data }, doc]) => {
       render(el, html`<section class="panel"><p class="help">${t('stmt.help')}</p>
         <div class="field"><label for="stmt-account">${t('money.field.account')}</label>
-          <select id="stmt-account" data-role="account">${data.accounts.map((a) => html`<option value="${a.id}">${a.name}</option>`)}</select></div>
+          <select id="stmt-account" data-role="account">${data.accounts.map((a) => html`<option value="${a.id}" ${a.id === query.account ? 'selected' : ''}>${a.name}</option>`)}</select></div>
         <div class="field"><label for="stmt-file">${t('stmt.file')}</label><input id="stmt-file" type="file" accept=".csv,text/csv,text/plain" data-role="file"></div>
-        <div class="field"><label for="stmt-text">${t('stmt.paste')}</label><textarea id="stmt-text" data-role="text" rows="4"></textarea></div>
+        <div class="field"><label for="stmt-text">${t('stmt.paste')}</label><textarea id="stmt-text" data-role="text" rows="4">${doc ? doc.data.text : ''}</textarea></div>
         <div class="form-actions"><button type="button" class="btn btn-primary" data-act="match">${t('stmt.match')}</button></div></section>
         <div data-slot="result"></div>`);
     }).catch((err) => render(el, errorBox(errorText(err))));

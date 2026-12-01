@@ -129,6 +129,11 @@ export function saveFile(folderId, name, mime, bytes) {
   return DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(bytes, mime, name)).getId();
 }
 
+// Into Drive's bin (kept there 30 days), or back out of it.
+export function trashFile(id, trashed) {
+  DriveApp.getFileById(id).setTrashed(trashed);
+}
+
 export function fileBytes(id) {
   return DriveApp.getFileById(id).getBlob().getBytes();
 }
@@ -148,8 +153,8 @@ export function readText(id, mime) {
 
 // A JSON GET from a public service (web look-ups of a book); throws when
 // it can't be reached or answers with an error.
-export function getJson(url) {
-  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+export function getJson(url, headers = {}) {
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers });
   if (res.getResponseCode() !== 200) throw new Error(`HTTP ${res.getResponseCode()}`);
   return JSON.parse(res.getContentText() || 'null');
 }

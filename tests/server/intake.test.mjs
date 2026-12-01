@@ -105,11 +105,12 @@ test('a discarded upload lets the same file come again; the same bKash TrxID is 
 test('the optional Gemini reading fills what the text didn\'t; the key is never shown', () => {
   const s = withSuppliers();
   assert.equal(s.call(s.manager, 'settings.reading.save', { 'intake.ai': 'always' }).error.code, 'FORBIDDEN');
-  s.call(s.owner, 'settings.reading.save', { 'intake.ai': 'always', 'intake.gemini_key': 'secret-key-123' });
+  s.call(s.owner, 'settings.reading.save', { 'intake.ai': 'always', 'intake.gemini_key': 'secret-key-123', 'intake.gemini_model': 'gemini-old-name' });
   const shown = s.call(s.owner, 'settings.view');
-  assert.deepEqual(shown.data.areas.reading.map((i) => i.value), ['always', true]);
+  assert.deepEqual(shown.data.areas.reading.map((i) => i.value), ['always', true, 'gemini-old-name']);
   assert.ok(!JSON.stringify(shown).includes('secret-key-123'));
-  s.state.fetch['https://generativelanguage.googleapis.com/'] = {
+  // The chosen model doesn't answer (no reply set up for it): the lighter one is asked.
+  s.state.fetch['https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:'] = {
     candidates: [{ content: { parts: [{ text: JSON.stringify({ date: '2026-11-19', total: 777, bill_no: 'X9', seller: 'Milk Vita Ltd' }) }] } }],
   };
   const id = photo(s, 'faded.jpg', 'faded text').record_id;
@@ -176,4 +177,75 @@ test('guard H: typing an entry a paper was uploaded and read for, but not entere
   // Entered from the upload itself: no warning about it.
   const { proposal } = s.call(s.manager, 'intake.get', { id }).data;
   assert.equal(s.call(s.manager, 'intake.confirm', { id, ...proposal.entry, account_id: s.ids.cash }).data.status, 'saved');
+});
+
+// ---- Papers for the library, setting aside ----------------------------------------
+
+// Changes one stored cell (a row made long ago), as if written then.
+function backdate(s, table, id, column, value) {
+  for (const book of Object.values(s.state.books)) {
+    const sheet = book.sheets[table];
+    if (!sheet) continue;
+    const col = sheet.cells[0].indexOf(column);
+    const row = sheet.cells.find((r) => r[0] === id);
+    row[col] = value;
+  }
+  s.state.cache = {};
+}
+
+function withStaff() {
+  const s = withSuppliers();
+  s.ids.rina = s.call(s.owner, 'staff.save', { name: 'Rina', phone: '01711000001', status: 'active', joined_on: '2025-01-01', days_off: [] }).data.record_id;
+  const cats = s.call(s.manager, 'intake.file_choices').data.categories;
+  s.ids.nid = cats.find((c) => c.name === 'NID (front)').id;
+  return s;
+}
+
+const fileAs = (s, kind, fields, who = s.manager) => {
+  const id = photo(s, `${kind}-${Math.random()}.jpg`, 'a paper').record_id;
+  s.call(who, 'intake.kind', { id, kind });
+  return { id, reply: s.call(who, 'intake.confirm', { id, date: '2026-11-20', ...fields }).data };
+};
+
+test('a staff paper is filed on the staff record; a sensitive one opens only for those who see identity papers', () => {
+  const s = withStaff();
+  const { id, reply } = fileAs(s, 'staff_doc', { staff_id: s.ids.rina, category_id: s.ids.nid, expires_on: '2030-01-01' });
+  assert.deepEqual(reply.data.records, [{ type: 'stf', id: s.ids.rina }]);
+  assert.equal(fileAs(s, 'staff_doc', { staff_id: s.ids.rina }).reply.error.fields.category_id.code, 'val.required');
+  const fileId = s.call(s.manager, 'intake.get', { id }).data.file.id;
+  assert.equal(s.call(s.owner, 'files.get', { id: fileId }).data.name.startsWith('staff_doc'), true);
+  // Not the uploader, no staff identity papers: as if it isn't there.
+  assert.equal(s.call(s.staff, 'files.get', { id: fileId }).error.code, 'NOT_FOUND');
+  // Staff papers are never sent for the Gemini reading.
+  assert.equal(s.call(s.manager, 'intake.get', { id }).data.ai_used, false);
+});
+
+test('statements and agreements say what to do next; a quotation can be a task for the shareholders', () => {
+  const s = withStaff();
+  const stmt = fileAs(s, 'account_statement', { account_id: s.ids.bkash }).reply;
+  assert.equal(stmt.data.next.to, `/statements?account=${s.ids.bkash}&doc=${stmt.record_id}`);
+  assert.equal(fileAs(s, 'supplier_statement', { party_id: s.ids.pathak }).reply.data.next.to, `/reports?report=publisher_statement&party_id=${s.ids.pathak}`);
+  assert.equal(fileAs(s, 'resignation', { staff_id: s.ids.rina }).reply.data.next.to, '/leaving');
+  const quote = fileAs(s, 'quotation', { title: 'New coffee machine', amount: 85000, make_task: true }).reply;
+  const task = quote.data.records.find((r) => r.type === 'tsk');
+  const tasks = s.call(s.owner, 'tasks.list', { scope: 'all' }).data;
+  assert.ok(JSON.stringify(tasks).includes('New coffee machine'));
+  assert.ok(task);
+  // Anything else: kept with a title and an expiry date.
+  assert.equal(fileAs(s, 'other', { title: 'Fire licence', expires_on: '2027-06-30' }).reply.status, 'saved');
+});
+
+test('an upload left unconfirmed for 30 days is set aside (its file in the bin) and can be brought back', () => {
+  const s = withStaff();
+  const id = photo(s, 'forgotten.jpg', 'something').record_id;
+  assert.equal(s.server.job().uploads_tidy, 0);
+  backdate(s, 'Intake_Docs', id, 'created_at', new Date(Date.now() - 31 * 86400000).toISOString());
+  assert.equal(s.server.job().uploads_tidy, 1);
+  const doc = s.call(s.manager, 'intake.get', { id }).data;
+  assert.equal(doc.status, 'set_aside');
+  assert.equal(Object.values(s.state.files).find((f) => f.name === 'forgotten.jpg').trashed, true);
+  assert.equal(s.call(s.manager, 'intake.list', { status: 'set_aside' }).data.items[0].id, id);
+  assert.equal(s.call(s.manager, 'intake.bring_back', { id }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'intake.get', { id }).data.status, 'needs_kind');
+  assert.equal(Object.values(s.state.files).find((f) => f.name === 'forgotten.jpg').trashed, false);
 });

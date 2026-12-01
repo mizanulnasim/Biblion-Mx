@@ -582,7 +582,7 @@ export const ACTIONS = Object.freeze({
   },
   'intake.kind': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, kind: { type: 'enum', required: true, values: Object.keys(INTAKE_KINDS) } } },
   'intake.get': { perm: 'intake.upload', schema: { id: { type: 'id', required: true } } },
-  'intake.list': { perm: 'intake.upload', schema: { ...PAGED, status: { type: 'enum', values: ['open', 'done'] } } },
+  'intake.list': { perm: 'intake.upload', schema: { ...PAGED, status: { type: 'enum', values: ['open', 'done', 'set_aside'] } } },
   'intake.confirm': {
     write: true, perm: 'intake.upload', area: 'money',
     schema: {
@@ -604,8 +604,13 @@ export const ACTIONS = Object.freeze({
       paid: { type: 'money', zero: true },
       paid_account_id: { type: 'id' },
       reason: { type: 'text', max: 500 },
+      // … or a paper for the library (the date is the paper's own, ref its number).
+      staff_id: { type: 'id' }, category_id: { type: 'id' }, leave_id: { type: 'id' }, applicant_id: { type: 'id' },
+      expires_on: { type: 'date' }, title: { type: 'text', max: 120 }, make_task: { type: 'bool' },
     },
   },
+  'intake.file_choices': { perm: 'intake.upload' },
+  'intake.bring_back': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true } } },
   'intake.attach': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, record_id: { type: 'id', required: true } } },
   'intake.discard': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   // Who may open it is decided by the records it is filed on.

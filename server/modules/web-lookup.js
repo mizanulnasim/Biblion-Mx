@@ -12,17 +12,18 @@ const PER_HOUR = 10;
 
 // {author, isbn} from the first service that knows the title, or null. A
 // service that can't be reached is passed over (the other may answer).
-function lookup(title) {
+function lookup(title, email) {
   const q = encodeURIComponent(title);
+  const headers = email ? { From: email } : {};
   try {
-    const found = getJson(`https://openlibrary.org/search.json?title=${q}&limit=1&fields=author_name,isbn`);
+    const found = getJson(`https://openlibrary.org/search.json?title=${q}&limit=1&fields=author_name,isbn`, headers);
     const doc = found && found.docs && found.docs[0];
     if (doc) return { author: (doc.author_name || [])[0] || '', isbn: (doc.isbn || []).find((x) => x.length === 13) || (doc.isbn || [])[0] || '' };
   } catch {
     // Open Library not reached: Google Books next.
   }
   try {
-    const found = getJson(`https://www.googleapis.com/books/v1/volumes?q=intitle:${q}&maxResults=1`);
+    const found = getJson(`https://www.googleapis.com/books/v1/volumes?q=intitle:${q}&maxResults=1`, headers);
     const info = found && found.items && found.items[0] && found.items[0].volumeInfo;
     if (info) {
       const ids = info.industryIdentifiers || [];
@@ -36,7 +37,7 @@ function lookup(title) {
 
 // Fills what is empty; returns the fields filled.
 function fill(db, book) {
-  const found = lookup(book.title);
+  const found = lookup(book.title, setting(db, 'books.lookup_email'));
   const filled = [];
   const changes = { web_checked: db.nowIso.slice(0, 10) };
   // An ISBN another title has is left out.

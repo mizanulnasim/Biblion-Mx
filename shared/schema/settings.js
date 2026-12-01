@@ -244,6 +244,8 @@ export const SETTINGS = Object.freeze({
   'approve.book_sale': { area: 'books', kind: 'choice', choices: APPROVE, start: 'final', label: 'set.approve.book_sale' },
   // Titles' empty authors and ISBNs filled from the web each hour.
   'books.web_lookup': { area: 'books', kind: 'bool', start: true, label: 'set.books.web_lookup', help: 'set.books.web_lookup.help' },
+  // Sent with web look-ups, as the services ask, so they can reach the shop.
+  'books.lookup_email': { area: 'books', kind: 'email', start: '', label: 'set.books.lookup_email', help: 'set.books.lookup_email.help' },
   'books.req_auto': {
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
     choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },
@@ -268,6 +270,8 @@ export const SETTINGS = Object.freeze({
     choices: { hard: 'settings.ai_hard', always: 'settings.ai_always', never: 'settings.ai_never' },
   },
   'intake.gemini_key': { area: 'reading', kind: 'secret', max: 200, prop: 'GEMINI_KEY', start: '', label: 'settings.ai_key', help: 'settings.ai_key_help' },
+  // The Gemini model asked first (a lighter one is tried when it doesn't answer).
+  'intake.gemini_model': { area: 'reading', kind: 'text', max: 60, required: true, start: 'gemini-flash-latest', label: 'settings.ai_model', help: 'settings.ai_model_help' },
 
   // ---- Signing in: how long a sign-in lasts, and how many wrong passwords
   // (or punch PINs) in a row lock it, for how long.

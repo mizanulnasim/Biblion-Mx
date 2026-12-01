@@ -148,7 +148,7 @@ export const uploadsPage = {
       empty: t('intake.empty'),
       emptySearch: t('list.no_match'),
       initial: { status: 'open' },
-      filters: [{ name: 'status', label: t('intake.all'), options: [{ value: 'open', label: t('intake.filter.open') }, { value: 'done', label: t('intake.filter.done') }] }],
+      filters: [{ name: 'status', label: t('intake.all'), options: [{ value: 'open', label: t('intake.filter.open') }, { value: 'done', label: t('intake.filter.done') }, { value: 'set_aside', label: t('intake.filter.set_aside') }] }],
       tools: html`<a class="btn btn-primary" href="#/upload">${t('intake.new')}</a>`,
       columns: [
         { label: t('intake.when'), cell: (d) => dateShortTime(d.created_at), kind: 'nowrap' },

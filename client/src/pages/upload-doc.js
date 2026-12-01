@@ -15,8 +15,10 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
+import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { fileForm } from './upload-file.js';
 import { approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
@@ -41,8 +43,9 @@ function scanView(doc, url) {
 function kindStep(doc) {
   return html`<section class="panel"><h2 class="section-title">${t('intake.what_is_it')}</h2>
     <p class="help">${t('intake.what_help')}</p>
-    <div class="kind-grid">${Object.keys(INTAKE_KINDS).map((k) => html`<button type="button" class="btn kind-btn ${doc.guess === k ? 'btn-primary' : ''}" data-act="kind" data-kind="${k}">
-      ${t(INTAKE_KINDS[k].label)}${doc.guess === k ? html`<span class="kind-guess">${t('intake.looks_like')}</span>` : ''}</button>`)}</div></section>`;
+    ${Object.keys(INTAKE_GROUPS).map((g) => html`<h3 class="kind-group">${t(INTAKE_GROUPS[g])}</h3>
+    <div class="kind-grid">${Object.keys(INTAKE_KINDS).filter((k) => INTAKE_KINDS[k].group === g).map((k) => html`<button type="button" class="btn kind-btn ${doc.guess === k ? 'btn-primary' : ''}" data-act="kind" data-kind="${k}">
+      ${t(INTAKE_KINDS[k].label)}${doc.guess === k ? html`<span class="kind-guess">${t('intake.looks_like')}</span>` : ''}</button>`)}</div>`)}</section>`;
 }
 
 // What a bKash slip was, and how a receipt says it was paid.
@@ -61,15 +64,26 @@ function unsureView(proposal) {
   return items.length ? html`<div class="notice notice-warn"><div><strong>${t('intake.check_these')}</strong><ul class="reasons">${items.map((i) => html`<li>${i}</li>`)}</ul></div></div>` : '';
 }
 
+// What each record a document was filed on is, after Confirm.
+const MADE = {
+  money: 'intake.made_money', delivery: 'intake.made_delivery', stf: 'intake.made_staff', lev: 'intake.made_leave', apl: 'intake.made_applicant',
+  sup: 'intake.made_supplier', mac: 'intake.made_account', tsk: 'intake.made_task',
+};
+
 function resultView(doc) {
   const records = (doc.result && doc.result.records) || [];
+  const next = doc.result && doc.result.next;
+  const gone = doc.status === 'discarded' || doc.status === 'set_aside';
   return html`<section class="panel">
     <h2 class="section-title">${intakeChip(doc.status)}</h2>
-    ${doc.status === 'discarded' ? html`<p>${t('intake.discarded_because', { reason: doc.discard_reason })}</p>` : ''}
-    ${records.length ? html`<ul class="moves">${records.map((r) => html`<li><span>${t(r.type === 'money' ? 'intake.made_money' : 'intake.made_delivery')} <code>${r.id}</code></span>
-      ${r.type === 'money' ? html`<button type="button" class="btn btn-small" data-act="open-entry" data-id="${r.id}">${t('shift.open')}</button>` : html`<a class="btn btn-small" href="#/books/deliveries">${t('nav.deliveries')}</a>`}</li>`)}</ul>` : ''}
+    ${gone ? html`<p>${t('intake.discarded_because', { reason: doc.discard_reason })}</p><p class="help">${t('intake.bring_back_help')}</p>` : ''}
+    ${records.length ? html`<ul class="moves">${records.map((r) => html`<li><span>${t(MADE[r.type])} <code>${r.id}</code></span>
+      ${r.type === 'money' ? html`<button type="button" class="btn btn-small" data-act="open-entry" data-id="${r.id}">${t('shift.open')}</button>` : ''}
+      ${r.type === 'delivery' ? html`<a class="btn btn-small" href="#/books/deliveries">${t('nav.deliveries')}</a>` : ''}</li>`)}</ul>` : ''}
+    ${next ? html`<p class="notice">${can(next.perm) ? html`<a href="#${next.to}">${t(next.text)}</a>` : html`${t(next.text)} ${t('intake.next.not_yours')}`}</p>` : ''}
     ${doc.status === 'confirmed' && !records.length ? html`<p>${t('intake.kept_only')}</p>` : ''}
-    <div class="form-actions"><a class="btn btn-primary" href="#/upload">${t('intake.another')}</a></div>
+    <div class="form-actions">${gone ? html`<button type="button" class="btn" data-act="bring-back">${t('intake.bring_back')}</button>` : ''}
+      <a class="btn btn-primary" href="#/upload">${t('intake.another')}</a></div>
   </section>`;
 }
 
@@ -308,7 +322,10 @@ export const uploadDocPage = {
       } else if (target === 'shift') {
         render(slot, shiftView(doc));
       } else {
-        render(slot, html`<p>${t('intake.keep_help')}</p><div class="form-actions"><button type="button" class="btn btn-primary" data-act="keep">${t('intake.keep')}</button></div>`);
+        read('intake.file_choices').then(({ data }) => fileForm(slot, doc, data, () => {
+          toast(t('intake.confirmed'));
+          load();
+        })).catch((err) => render(slot, errorBox(errorText(err))));
       }
     }
 
@@ -341,8 +358,8 @@ export const uploadDocPage = {
         doc = { ...doc, status: 'needs_kind' };
         draw();
       },
-      keep: async () => {
-        const reply = await write('intake.confirm', { id: doc.id, date: today() });
+      'bring-back': async () => {
+        const reply = await write('intake.bring_back', { id: doc.id });
         if (reply.status === 'saved') load();
       },
       'open-entry': (e, btn) => openEntry(btn.dataset.id, load),

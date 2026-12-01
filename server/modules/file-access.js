@@ -22,18 +22,31 @@ const BY_PREFIX = {
   SEV: (ctx) => ctx.can('events.manage') || ctx.can('customers.view'),
   MCD: (ctx) => ctx.can('customers.view'),
   FDR: (ctx) => ctx.can('customers.view'),
+  // Papers in the library: a staff member's (sensitive ones only for those
+  // who see identity papers; the person's own too), their leave's, an
+  // applicant's, a supplier's or an account's.
+  STF: (ctx, row, file) => row.user_id === ctx.user.id || (ctx.can('staff.view') && (!file.sensitive || ctx.can('staff.identity'))),
+  LEV: (ctx, row) => ctx.can('leave.approve') || (ctx.db.get('Staff', row.staff_id) || {}).user_id === ctx.user.id,
+  APL: (ctx) => ctx.can('recruitment.manage'),
+  SUP: (ctx) => ctx.can('acc.view_all'),
+  MAC: (ctx) => ctx.can('acc.view_all'),
 };
-const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events', MCD: 'Member_Cards', FDR: 'Free_Drinks' };
+const TABLE = {
+  TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events',
+  MCD: 'Member_Cards', FDR: 'Free_Drinks', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
+};
 
 function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;
-  if (ctx.can('intake.upload') && ctx.db.all('Intake_Docs').some((d) => d.file_id === file.id)) return true;
+  // An upload not yet filed, by those who handle uploads (a sensitive paper
+  // only by where it is filed).
+  if (!file.sensitive && ctx.can('intake.upload') && ctx.db.all('Intake_Docs').some((d) => d.file_id === file.id)) return true;
   // A repeating task's picture of what to do, copied to the tasks it made.
   if (ctx.db.all('Tasks').some((t) => (t.guide || []).includes(file.id) && maySeeTask(ctx, t))) return true;
   return (file.record_ids || []).some((id) => {
     const prefix = id.split('-')[0];
     const row = TABLE[prefix] ? ctx.db.get(TABLE[prefix], id) : null;
-    return Boolean(row && BY_PREFIX[prefix](ctx, row));
+    return Boolean(row && BY_PREFIX[prefix](ctx, row, file));
   });
 }
 

@@ -224,5 +224,7 @@
   "books.forecast": "Forecast",
   "books.forecast_line": "Sells {rate}; stock lasts {days, plural, one {# day} other {# days}}; order by {date}",
   "books.rate_week": "about {weekly} a week",
-  "books.rate_every": "about 1 every {weeks, plural, one {week} other {# weeks}}"
+  "books.rate_every": "about 1 every {weeks, plural, one {week} other {# weeks}}",
+  "set.books.lookup_email": "Contact email for web look-ups",
+  "set.books.lookup_email.help": "Sent with each look-up, as Open Library asks, so they can reach the shop. Leave empty to send none."
 }

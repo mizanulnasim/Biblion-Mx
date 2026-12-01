@@ -329,7 +329,13 @@ export const TABLES = Object.freeze({
   Files: {
     group: 'core',
     prefix: 'FIL',
-    columns: ['drive_id', 'name', 'mime', 'size:n', 'checksum', 'sensitive:b', 'uploaded_by', 'status', 'record_ids:j'],
+    columns: [
+      'drive_id', 'name', 'mime', 'size:n', 'checksum', 'sensitive:b', 'uploaded_by', 'status', 'record_ids:j',
+      // For the document library: what the paper is (an upload kind), its
+      // staff document category, its own date, number and amount, when it
+      // expires, a title and a note.
+      'kind', 'category_id', 'doc_date', 'doc_no', 'amount:n', 'expires_on', 'title', 'note',
+    ],
   },
   // An uploaded document on its way: reading → needs_kind → ready →
   // confirmed (or attached to an existing record), or discarded.
