@@ -16,6 +16,7 @@ export const REPORTS = Object.freeze({
   publisher_statement: { perm: 'acc.view_all', input: 'publisher' },
   tracker: { perm: 'acc.view_all', input: 'date' },
   vendors: { perm: 'acc.view_all', input: 'range' },
+  vendor_tracker: { perm: 'acc.view_all', input: 'date' },
   vendor_statement: { perm: 'acc.view_all', input: 'vendor' },
   payables: { perm: 'acc.view_all', input: 'range' },
   utilities: { perm: 'acc.view_all', input: 'range' },

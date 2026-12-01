@@ -180,3 +180,19 @@ test('supplier details and terms: fixed payment months set the due date; over th
   const tracker = s.call(s.owner, 'reports.get', { report: 'tracker', date: '2026-11-20' }).data.model.blocks[0].rows.find((r) => r[0] === 'Dyu');
   assert.ok(JSON.stringify(tracker).includes('"2026-12-10"'));
 });
+
+test('vendor bills: a payment pays the bill it names, else the oldest; overdue bills show on Home and in the vendor tracker', () => {
+  const s = bookshop();
+  const id = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
+  const save = (fields) => s.call(s.owner, 'money.save', { party_id: id, account_id: s.ids.cash, ...fields }).data;
+  save({ kind: 'vendor_purchase_credit', date: '2026-11-01', amount: 1000, ref: 'MV-7' });
+  save({ kind: 'vendor_purchase_credit', date: '2026-11-05', amount: 500, ref: 'MV-8' });
+  save({ kind: 'vendor_payment', date: '2026-11-06', amount: 500, ref: 'mv 8' });
+  const bills = s.call(s.owner, 'supplier.statement', { id }).data.bills;
+  assert.deepEqual(bills.map((b) => [b.ref, b.status, b.left]), [['MV-7', 'open', 1000], ['MV-8', 'paid', 0]]);
+  // MV-7 was due by 8 Nov: overdue now.
+  const late = s.call(s.owner, 'people.waiting').data.publishers.find((x) => x.name === 'Milk Vita Ltd');
+  assert.deepEqual([late.kind, late.since, late.owed], ['vendor', '2026-11-09', 1000]);
+  const row = s.call(s.owner, 'reports.get', { report: 'vendor_tracker' }).data.model.blocks[0].rows.find((r) => r[0] === 'Milk Vita Ltd');
+  assert.deepEqual([row[2], row[5]], [1000, 1000]);
+});

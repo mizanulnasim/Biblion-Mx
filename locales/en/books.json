@@ -142,5 +142,11 @@
   "books.open_document": "Open the challan or bill",
   "money.kind.bought_with_cash": "Bought with cash (books paid on the spot)",
   "books.paid_in_full": "Bought with cash: paid in full now",
-  "books.paid_in_full_help": "The whole cost is paid from the account below, so nothing is owed to the publisher."
+  "books.paid_in_full_help": "The whole cost is paid from the account below, so nothing is owed to the publisher.",
+  "suppliers.bills": "Bills",
+  "suppliers.due_by": "Due by {date}",
+  "suppliers.bill.paid": "Paid",
+  "suppliers.bill.part": "Part paid · {amount} left",
+  "suppliers.bill.open": "Open",
+  "suppliers.bill.overdue": "Overdue · {amount} left"
 }

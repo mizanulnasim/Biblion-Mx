@@ -11,10 +11,12 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { dueDate, scheduleOf } from '../../shared/money/terms.js';
+import { allocate } from '../../shared/money/bills.js';
 import { saved } from '../../shared/contract/reply.js';
 import { payableEffect } from '../../shared/money/kinds.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
+import { setting } from '../kernel/settings.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
@@ -187,15 +189,36 @@ export function publisherDue(db, publisher, date) {
   return { owed, last_paid: lastPaid, counted_from: from, due_by: dueBy, overdue: Boolean(dueBy) && owed > 0 && date > dueBy };
 }
 
-// For Home: publishers whose payment is overdue today, for shareholders,
-// whoever can pay publishers, and managers (owner decision).
+// For Home: publishers and vendors whose payment is overdue today, for
+// shareholders, whoever can pay publishers, and managers (owner decision).
 export function publishersOverdue(ctx) {
   const { db } = ctx;
   if (!ctx.can('acc.publisher.pay') && ctx.level < 2) return [];
   const today = dhakaDate(db.now.getTime());
   return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status === 'active' && scheduleOf(s))
     .map((s) => ({ name: s.name, ...publisherDue(db, s, today) })).filter((x) => x.overdue)
-    .map((x) => ({ name: x.name, since: addDays(x.due_by, 1), owed: x.owed }));
+    .map((x) => ({ kind: 'publisher', name: x.name, since: addDays(x.due_by, 1), owed: x.owed }))
+    .concat(vendorsOverdue(db, today));
+}
+
+// A vendor's bills on a date (shared/money/bills.js): the opening amount
+// (from the day it was owed since) and each purchase on credit, paid by
+// payments and credit notes, by name else oldest first.
+export function vendorBills(db, vendor, date) {
+  const entries = db.all('Transactions').filter((e) => e.status === 'active' && e.party_id === vendor.id && e.date <= date)
+    .sort((a, b) => (a.date === b.date ? (a.created_at < b.created_at ? -1 : 1) : a.date < b.date ? -1 : 1));
+  const opening = vendor.opening_due ? [{ id: '', date: vendor.opening_since || setting(db, 'accounting.start_date') || date, amount: vendor.opening_due, ref: '' }] : [];
+  const bills = [...opening, ...entries.filter((e) => e.kind === 'vendor_purchase_credit').map((e) => ({ id: e.id, date: e.date, amount: e.amount, ref: e.ref }))];
+  const payments = entries.filter((e) => e.kind === 'vendor_payment' || e.kind === 'vendor_credit_note').map((e) => ({ amount: e.amount, ref: e.ref }));
+  return allocate(vendor, bills, payments, date);
+}
+
+// For Home: vendors with bills overdue today (since the earliest).
+function vendorsOverdue(db, today) {
+  return db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active' && scheduleOf(s)).map((s) => {
+    const late = vendorBills(db, s, today).filter((b) => b.overdue);
+    return late.length ? { kind: 'vendor', name: s.name, since: addDays(late.map((b) => b.due_by).sort()[0], 1), owed: round(late.reduce((t, b) => t + b.left, 0)) } : null;
+  }).filter(Boolean);
 }
 
 // For Home: suppliers owed more than their credit limit, for those who pay
@@ -218,7 +241,8 @@ function statement(ctx, { id }) {
     running = round(running + l.amount);
     l.owed = running;
   }
-  return { supplier: pick(supplier, supplierBalances(db)), opening_due: supplier.opening_due || 0, lines };
+  const bills = supplier.kind === 'vendor' ? vendorBills(db, supplier, dhakaDate(db.now.getTime())) : [];
+  return { supplier: pick(supplier, supplierBalances(db)), opening_due: supplier.opening_due || 0, lines, bills };
 }
 
 // For a publisher paid as copies sell: what is owed now, the latest date a
@@ -247,8 +271,8 @@ function suggest(ctx, { id, amount }) {
   return { owed, settled_to: settled, suggest: covered };
 }
 
-// Vendor bills: each vendor the shop owes, most owed first.
-function vendorBills(ctx) {
+// Vendor bills to pay: each vendor the shop owes, most owed first.
+function vendorsToPay(ctx) {
   const owed = supplierBalances(ctx.db);
   return {
     items: ctx.db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active' && (owed.get(s.id) || 0) > 0)
@@ -257,7 +281,7 @@ function vendorBills(ctx) {
 }
 
 export const SUPPLIER_HANDLERS = {
-  'pay.vendors': vendorBills,
+  'pay.vendors': vendorsToPay,
   'setup.supplier.save': save,
   'suppliers.list': list,
   'supplier.statement': statement,

@@ -257,5 +257,9 @@
   "rep.sch.months": "প্রতি {count} মাসে",
   "rep.sch.days": "প্রতি {count} দিনে",
   "rep.sch.within": "বিলের {count} দিনের মধ্যে",
-  "rep.sch.fixed": "{months} মাসে, {from}–{to} তারিখ"
+  "rep.sch.fixed": "{months} মাসে, {from}–{to} তারিখ",
+  "rep.title.vendor_tracker": "বিক্রেতা ট্র্যাকার",
+  "rep.col.oldest_bill": "সবচেয়ে পুরোনো খোলা বিল",
+  "rep.col.overdue": "বকেয়া",
+  "rep.no_open_bills": "কোনো বিক্রেতার খোলা বিল নেই।"
 }

@@ -142,5 +142,11 @@
   "books.open_document": "চালান বা বিল খুলুন",
   "money.kind.bought_with_cash": "নগদে কেনা (সঙ্গে সঙ্গে দাম দেওয়া বই)",
   "books.paid_in_full": "নগদে কেনা: এখনই পুরো দাম দেওয়া",
-  "books.paid_in_full_help": "পুরো দাম নিচের অ্যাকাউন্ট থেকে দেওয়া হয়, তাই প্রকাশকের কাছে কিছু পাওনা থাকে না।"
+  "books.paid_in_full_help": "পুরো দাম নিচের অ্যাকাউন্ট থেকে দেওয়া হয়, তাই প্রকাশকের কাছে কিছু পাওনা থাকে না।",
+  "suppliers.bills": "বিল",
+  "suppliers.due_by": "{date}-এর মধ্যে",
+  "suppliers.bill.paid": "পরিশোধিত",
+  "suppliers.bill.part": "আংশিক · {amount} বাকি",
+  "suppliers.bill.open": "খোলা",
+  "suppliers.bill.overdue": "বকেয়া · {amount} বাকি"
 }

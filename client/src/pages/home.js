@@ -72,7 +72,7 @@ function waitingNotices(att) {
     ${(att.publishers || []).map((x) => {
     const text = html`${icon('truck')}<span>${t('home.publisher_overdue', { name: x.name, since: dateShort(`${x.since}T06:00:00Z`), amount: money(x.owed) })}</span>`;
     // Managers are told but can't open the tracker.
-    return can('acc.view_all') ? html`<a class="notice notice-warn" href="#/reports?report=tracker">${text}</a>` : html`<p class="notice notice-warn">${text}</p>`;
+    return can('acc.view_all') ? html`<a class="notice notice-warn" href="#/reports?report=${x.kind === 'vendor' ? 'vendor_tracker' : 'tracker'}">${text}</a>` : html`<p class="notice notice-warn">${text}</p>`;
   })}
     ${(att.over_limit || []).map((x) => html`<p class="notice notice-warn">${icon('truck')}<span>${t('home.over_limit', { name: x.name, owed: money(x.owed), limit: money(x.limit) })}</span></p>`)}
     ${att.profit_overdue ? html`<a class="notice notice-warn" href="#/shareholders">${icon('money')}<span>${t('home.profit_overdue', { amount: money(att.profit_overdue) })}</span></a>` : ''}

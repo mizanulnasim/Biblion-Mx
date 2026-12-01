@@ -17,6 +17,7 @@ import { KINDS } from '../../../shared/money/kinds.js';
 
 const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared' };
 const PAYS_ON = { sale: 'suppliers.pays_on_sale', delivery: 'suppliers.pays_on_delivery' };
+const BILL = { paid: 'suppliers.bill.paid', part: 'suppliers.bill.part', open: 'suppliers.bill.open', overdue: 'suppliers.bill.overdue' };
 const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale' };
 
 const SCHEDULE = { within: 'suppliers.sch.within', every_months: 'suppliers.sch.every_months', every_days: 'suppliers.sch.every_days', fixed: 'suppliers.sch.fixed' };
@@ -114,6 +115,9 @@ function statement(supplier) {
     render(body, html`
       <p><strong>${t('suppliers.owed_now', { owed: money(data.supplier.owed) })}</strong></p>
       ${data.opening_due ? html`<p class="muted">${t('suppliers.opening_line', { amount: money(data.opening_due) })}</p>` : ''}
+      ${data.bills.length ? html`<h3 class="section-title">${t('suppliers.bills')}</h3><ul class="waiting-list">${data.bills.slice().reverse().map((b) => html`<li class="check-item">
+        <span>${b.ref ? html`<code>${b.ref}</code> · ` : ''}${dateShort(b.date)} · <strong>${money(b.amount)}</strong>${b.due_by ? html`<br><span class="muted">${t('suppliers.due_by', { date: dateShort(b.due_by) })}</span>` : ''}</span>
+        ${chip(t(BILL[b.overdue ? 'overdue' : b.status], { amount: money(b.left) }), b.overdue ? 'danger' : b.status === 'paid' ? 'ok' : 'warn')}</li>`)}</ul>` : ''}
       ${data.lines.length ? html`<div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('money.field.date')}</th><th scope="col">${t('money.what')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('suppliers.owed')}</th></tr></thead>
         <tbody>${data.lines.map((l) => html`<tr>

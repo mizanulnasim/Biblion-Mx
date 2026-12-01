@@ -257,5 +257,9 @@
   "rep.sch.months": "Every {count, plural, one {month} other {# months}}",
   "rep.sch.days": "Every {count} days",
   "rep.sch.within": "Within {count} days of a bill",
-  "rep.sch.fixed": "Months {months}, days {from}–{to}"
+  "rep.sch.fixed": "Months {months}, days {from}–{to}",
+  "rep.title.vendor_tracker": "Vendor tracker",
+  "rep.col.oldest_bill": "Oldest open bill",
+  "rep.col.overdue": "Overdue",
+  "rep.no_open_bills": "No vendor has a bill open."
 }

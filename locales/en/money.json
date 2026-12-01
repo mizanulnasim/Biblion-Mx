@@ -375,5 +375,7 @@
   "shc.sign_shareholder": "The shareholder",
   "shc.sign_confirmed": "Confirmed by",
   "val.leaver_keeps": "The one leaving can't keep a share.",
-  "val.cash_held": "They still hold {amount} of the shop's cash. Bring it to 0 first."
+  "val.cash_held": "They still hold {amount} of the shop's cash. Bring it to 0 first.",
+  "money.field.pays_bill": "Bill it pays",
+  "money.pays_bill_help": "The vendor's bill number. Left empty, it pays the oldest bill still open."
 }

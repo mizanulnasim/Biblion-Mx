@@ -23,7 +23,7 @@ import { setting } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
 import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
-import { bookCosts, publisherDue, supplierLines } from './suppliers.js';
+import { bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
 import { planner } from './rota.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -415,6 +415,25 @@ function tracker(db, { date }) {
   };
 }
 
+// Each vendor on a date with bills still open: how they are paid, what is
+// owed, the oldest open bill, the next due date, and what is overdue.
+function vendorTracker(db, { date }) {
+  const rows = suppliersOf(db, 'vendor').filter((v) => v.status === 'active').map((v) => {
+    const open = vendorBills(db, v, date).filter((b) => b.left > 0);
+    if (!open.length) return null;
+    const late = open.filter((b) => b.overdue);
+    const next = open.map((b) => b.due_by).filter(Boolean).sort()[0] || '';
+    return [v.name, scheduleText(v), sum(open, (b) => b.left), d(open[0].date), next ? d(next) : '', sum(late, (b) => b.left),
+      t(late.length ? 'rep.status.overdue' : next ? 'rep.status.due' : 'rep.status.no_schedule')];
+  }).filter(Boolean);
+  return {
+    title: 'rep.title.vendor_tracker',
+    sub: [t('rep.as_of', { date: d(date) })],
+    blocks: rows.length ? [table([['rep.col.vendor'], ['rep.col.schedule'], ['rep.col.owed', 'money'], ['rep.col.oldest_bill'], ['rep.col.due_by'], ['rep.col.overdue', 'money'], ['rep.col.status']], rows,
+      [t('rep.col.total'), '', sum(rows, (r) => r[2]), '', '', sum(rows, (r) => r[5]), ''])] : [note(t('rep.no_open_bills'))],
+  };
+}
+
 // Each vendor over a range: owed before, bought on credit or paid on the
 // spot, credit notes, paid, owed after, and the cost in the range.
 function vendors(db, { from, to }) {
@@ -534,7 +553,7 @@ function utilities(db, { from, to }) {
 
 const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
-  tracker, vendors, vendor_statement: vendorStatement, payables, utilities,
+  tracker, vendor_tracker: vendorTracker, vendors, vendor_statement: vendorStatement, payables, utilities,
 };
 
 // What each report is asked for; left out, a sensible default.

@@ -180,9 +180,10 @@ export function fieldsFor(kind, boot, { links = false, values = {} } = {}) {
   }
   fields.push(
     { name: 'note', label: t('money.field.note'), type: 'textarea' },
-    k.bill
-      ? { name: 'ref', label: t('money.field.bill_no'), help: t('money.bill_help') }
-      : { name: 'ref', label: t('money.field.ref'), help: t('money.ref_help') },
+    k.bill ? { name: 'ref', label: t('money.field.bill_no'), help: t('money.bill_help') }
+      // A vendor payment or credit note pays the bill it names, else the oldest.
+      : kind === 'vendor_payment' || kind === 'vendor_credit_note' ? { name: 'ref', label: t('money.field.pays_bill'), help: t('money.pays_bill_help') }
+        : { name: 'ref', label: t('money.field.ref'), help: t('money.ref_help') },
   );
   return fields;
 }
