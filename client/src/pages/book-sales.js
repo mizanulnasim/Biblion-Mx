@@ -22,11 +22,14 @@ const several = (book) => (book && book.prices.some((p) => p.price !== book.prin
 const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
 const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '', printed_price: '' });
 
-// book: the line's title when it has copies at more than one printed price
-// (the person picks which; left empty, an older price first).
+// A title's forecast and stock, under its line.
+const forecastText = (book) => (book && book.forecast ? t('books.forecast_line', { weekly: book.forecast.weekly, days: book.forecast.lasts, date: dateShort(book.forecast.order_by) }) : '');
+
+// book: the line's title (its printed price is picked when it has copies
+// at more than one; left empty, an older price first).
 function lineRow(l, i, book) {
   const id = (f) => `f-lines.${i}.${f}`;
-  const prices = book ? [...new Set([...book.prices.map((p) => p.price), book.printed_price])] : [];
+  const prices = several(book) ? [...new Set([...book.prices.map((p) => p.price), book.printed_price])] : [];
   return html`<div class="sale-row">
     <div class="field line-title"><label for="${id('book')}">${t('books.title')}</label>
       <input id="${id('book')}" name="lines.${i}.book" list="book-titles" value="${l.book}" autocomplete="off"></div>
@@ -39,6 +42,7 @@ function lineRow(l, i, book) {
     ${prices.length > 1 ? html`<div class="field"><label for="${id('printed_price')}">${t('books.printed_price')}</label>
       <select id="${id('printed_price')}" name="lines.${i}.printed_price"><option value="">${t('books.price_auto')}</option>
       ${prices.map((p) => html`<option value="${p}" ${String(p) === String(l.printed_price) ? 'selected' : ''}>${money(p)}</option>`)}</select></div>` : ''}
+    <p class="help line-forecast" id="${id('forecast')}">${forecastText(l.book && book)}</p>
     <input type="hidden" name="lines.${i}.alias" value="${l.alias}">
     <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
   </div>`;
@@ -123,7 +127,7 @@ export const bookSalesPage = {
         ${bookList(boot.books, boot.publishers)}
         <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label></div>
         <form class="form panel" novalidate>
-          <div class="lines">${lines.map((l, i) => lineRow(l, i, several(findBook(l.book, boot.books, boot.publishers))))}</div>
+          <div class="lines">${lines.map((l, i) => lineRow(l, i, findBook(l.book, boot.books, boot.publishers)))}</div>
           <!-- Where "add at least one title" is shown. -->
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
           <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
@@ -155,6 +159,7 @@ export const bookSalesPage = {
             const each = line.printed_price ? (book.price * Number(line.printed_price)) / book.printed_price : book.price;
             line.amount = String(Math.max(0, Math.round((each * (num(line.qty) || 1) - num(line.discount)) * 100) / 100));
             form.elements[`lines.${m[1]}.amount`].value = line.amount;
+            form.querySelector(`#${CSS.escape(`f-lines.${m[1]}.forecast`)}`).textContent = forecastText(book);
             // A title with copies at several prices: its price choice appears.
             if (m[2] === 'book' && several(book) && !form.elements[`lines.${m[1]}.printed_price`]) {
               draw();

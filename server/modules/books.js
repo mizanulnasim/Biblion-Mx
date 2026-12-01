@@ -118,6 +118,17 @@ function bookForecast(sales, stock, today) {
   return { weekly: Math.round(weekly * 10) / 10, lasts, order_by: by };
 }
 
+// Titles whose forecast says to order by today, soonest out first.
+export function titlesToOrder(db, today) {
+  const sales = salesByBook(db);
+  const stock = onHandMap(db);
+  const pubs = publishers(db);
+  return db.all('Books').filter((b) => b.status === 'active').map((b) => {
+    const f = bookForecast(sales.get(b.id) || [], stock.get(b.id) || 0, today);
+    return f && f.order_by <= today ? { id: b.id, title: b.title, publisher: (pubs.get(b.publisher_id) || {}).name || '', on_hand: stock.get(b.id) || 0, ...f } : null;
+  }).filter(Boolean).sort((a, b) => a.lasts - b.lasts);
+}
+
 const shopFigures = (db, showCost) => ({ discount: setting(db, 'books.sell_discount'), low: setting(db, 'books.low_stock'), showCost });
 
 // ---- Catalogue ---------------------------------------------------------
@@ -127,8 +138,10 @@ function boot(ctx) {
   const pubs = publishers(db);
   const onHand = onHandMap(db);
   const costs = bookCosts(db);
+  // Worked out once for every title.
+  const shop = { ...shopFigures(db, false), byPrice: stockByPrice(db), sales: salesByBook(db), today: new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10) };
   return {
-    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, { ...shopFigures(db, false), byPrice: stockByPrice(db) })),
+    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, shop)),
     publishers: [...pubs.values()].filter((p) => p.status === 'active')
       .map((p) => ({ id: p.id, name: p.name, commission: p.commission || 0, sell_discount: p.sell_discount || 0 }))
       .sort((a, b) => a.name.localeCompare(b.name)),

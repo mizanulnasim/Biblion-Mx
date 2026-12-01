@@ -79,9 +79,13 @@ function view(d, checks) {
       ${stat(t('dash.last_night', { date: day(d.last_night.date) }), t(d.last_night.closed ? 'team.closed' : 'team.open'), '/closing',
     !d.last_night.shift ? t('dash.no_shift') : d.last_night.short_over ? t(d.last_night.short_over < 0 ? 'dash.short' : 'dash.over', { amount: money(Math.abs(d.last_night.short_over)) }) : t('dash.drawer_right'))}
     </ul></section>
-    <section class="panel"><h2 class="section-title">${t('dash.cafe_low')}</h2>
-      ${d.cafe_low.length ? html`<ul class="waiting-list">${d.cafe_low.map((c) => html`<li class="check-item"><a href="#/cafe/orders">${c.name}</a>
-        <span class="muted">${t('dash.days_left', { count: c.days_left, qty: c.on_hand, unit: c.unit })}</span></li>`)}</ul>` : emptyState(t('dash.cafe_fine'))}</section>
+    <section class="panel"><h2 class="section-title">${t('dash.to_order')}</h2>
+      ${d.to_order.cafe.length || d.to_order.books.length ? html`<ul class="waiting-list">
+        ${d.to_order.cafe.map((c) => html`<li class="check-item"><a href="#/cafe/orders">${c.name}</a>
+          <span class="muted">${t('dash.days_left', { count: c.lasts, qty: c.on_hand, unit: c.unit })} · ${t('cafe.fc.use', { daily: c.daily, unit: c.unit })}</span></li>`)}
+        ${d.to_order.books.map((b) => html`<li class="check-item"><a href="#/books/reqs">${b.title}</a>
+          <span class="muted">${b.publisher} · ${t('books.forecast_line', { weekly: b.weekly, days: b.lasts, date: day(b.order_by) })}</span></li>`)}</ul>`
+    : emptyState(t('dash.nothing_to_order'))}</section>
     <section class="panel"><h2 class="section-title">${t('dash.best_books')}</h2>
       ${d.books.length ? html`<ul class="waiting-list">${d.books.map((b) => html`<li class="check-item"><a href="#/books">${b.title}</a>
         <span class="muted">${t('dash.sold', { count: b.qty, amount: money(b.amount) })}</span></li>`)}</ul>` : emptyState(t('dash.no_sales'))}</section>

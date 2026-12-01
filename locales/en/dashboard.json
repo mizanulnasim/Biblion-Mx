@@ -34,8 +34,6 @@
   "dash.short": "Drawer short {amount}",
   "dash.over": "Drawer over {amount}",
   "dash.drawer_right": "Drawer right",
-  "dash.cafe_low": "Café stock running low",
-  "dash.cafe_fine": "Nothing is running low.",
   "dash.days_left": "{count, plural, one {# day} other {# days}} left ({qty} {unit})",
   "dash.best_books": "Best-selling books, last 30 days",
   "dash.no_sales": "No book sales recorded in the last 30 days.",
@@ -43,5 +41,7 @@
   "dash.made_final": "Made final by managers today",
   "dash.no_shifts": "No shifts in the last four weeks yet.",
   "dash.books_month": "Books this month",
-  "dash.cafe_month": "Café this month"
+  "dash.cafe_month": "Café this month",
+  "dash.to_order": "To order today",
+  "dash.nothing_to_order": "Nothing needs ordering today."
 }

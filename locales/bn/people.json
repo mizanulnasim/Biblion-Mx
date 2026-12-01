@@ -85,5 +85,7 @@
   "reviews.self_setting": "সবাই আগে নিজের মতামত দেবেন",
   "reviews.self_setting_help": "শুধু যাঁরা সাইন ইন করতে পারেন তাঁদের জন্য।",
   "home.salary_overdue": "{count, plural, one {#টি বেতন} other {#টি বেতন}} বাকি পড়েছে",
-  "home.details_waiting": "{count, plural, one {যোগাযোগের তথ্যে #টি বদল} other {যোগাযোগের তথ্যে #টি বদল}} অপেক্ষায়"
+  "home.details_waiting": "{count, plural, one {যোগাযোগের তথ্যে #টি বদল} other {যোগাযোগের তথ্যে #টি বদল}} অপেক্ষায়",
+  "home.cafe_to_order": "আজ ক্যাফের {count}টি আইটেম অর্ডার করতে হবে",
+  "home.books_to_order": "আজ {count}টি বই আবার অর্ডার করতে হবে"
 }

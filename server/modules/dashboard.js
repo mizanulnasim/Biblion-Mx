@@ -19,7 +19,7 @@ import { publisherDue, supplierBalances } from './suppliers.js';
 import { salaryOverdueList } from './payroll.js';
 import { planner } from './rota.js';
 import { tasksDue, tasksToCheck } from './tasks.js';
-import { runningLow } from './cafe-orders.js';
+import { toOrder } from './to-order.js';
 import { isDayClosed } from './closing.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -127,7 +127,7 @@ function get(ctx) {
     money: money(db, today, s.month),
     staff: staff(db, today),
     tasks: { ...tasksDue(db, today), to_check: tasksToCheck(ctx).length },
-    cafe_low: runningLow(db),
+    to_order: toOrder(ctx),
     books: bestBooks(db, today),
     last_night: lastNight(db, today),
     made_final: madeFinal(db, today),

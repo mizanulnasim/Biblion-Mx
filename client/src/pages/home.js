@@ -68,6 +68,8 @@ function waitingNotices(att) {
     ${att.reviews ? html`<a class="notice notice-warn" href="#/reviews">${icon('badge')}<span>${t('home.reviews_waiting', { count: att.reviews })}</span></a>` : ''}
     ${att.salary ? html`<a class="notice notice-warn" href="#/payroll">${icon('money')}<span>${t('home.salary_overdue', { count: att.salary })}</span></a>` : ''}
     ${att.details ? html`<a class="notice notice-warn" href="#/staff/changes">${icon('badge')}<span>${t('home.details_waiting', { count: att.details })}</span></a>` : ''}
+    ${att.to_order && att.to_order.cafe ? html`<a class="notice notice-warn" href="#/cafe/orders">${icon('cup')}<span>${t('home.cafe_to_order', { count: att.to_order.cafe })}</span></a>` : ''}
+    ${att.to_order && att.to_order.books ? html`<a class="notice notice-warn" href="#/books/reqs">${icon('book')}<span>${t('home.books_to_order', { count: att.to_order.books })}</span></a>` : ''}
     ${att.opening_stock ? html`<a class="notice notice-warn" href="#/books/stocktake">${icon('book')}<span>${t('home.opening_stock')}</span></a>` : ''}
     ${(att.publishers || []).map((x) => {
     const text = html`${icon('truck')}<span>${t('home.publisher_overdue', { name: x.name, since: dateShort(`${x.since}T06:00:00Z`), amount: money(x.owed) })}</span>`;

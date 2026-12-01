@@ -252,3 +252,15 @@ test('the forecast follows each count at once and shows on the count sheet and t
   assert.equal(line().forecast.lasts, 3);
   assert.ok(s.call(s.manager, 'cafe.items').data.items.find((i) => i.id === s.ids.milk_item).forecast.daily > 5);
 });
+
+test('what to order today: on the Dashboard and counted on Home, for those who order', () => {
+  const s = cafe();
+  history(s);
+  assert.equal(s.call(s.owner, 'dashboard.get').data.to_order.cafe.length, 0);
+  // 4 left at 5 a day: it won't last the day it takes to arrive.
+  count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 4 }]);
+  const milk = s.call(s.owner, 'dashboard.get').data.to_order.cafe[0];
+  assert.deepEqual([milk.name, milk.lasts], ['Milk', 0]);
+  assert.equal(s.call(s.manager, 'people.waiting').data.to_order.cafe, 1);
+  assert.equal(s.call(s.staff, 'people.waiting').data.to_order.cafe, 0);
+});

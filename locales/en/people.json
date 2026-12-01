@@ -85,5 +85,7 @@
   "reviews.self_setting": "People give their own view first",
   "reviews.self_setting_help": "Only for people who can sign in.",
   "home.salary_overdue": "{count, plural, one {# salary is} other {# salaries are}} overdue",
-  "home.details_waiting": "{count, plural, one {# change} other {# changes}} to contact details waiting"
+  "home.details_waiting": "{count, plural, one {# change} other {# changes}} to contact details waiting",
+  "home.cafe_to_order": "{count, plural, one {# café item} other {# café items}} to order today",
+  "home.books_to_order": "{count, plural, one {# title} other {# titles}} to reorder today"
 }

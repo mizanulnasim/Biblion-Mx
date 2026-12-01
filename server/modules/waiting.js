@@ -3,7 +3,8 @@
 // reviews, announcements and procedures to read, salaries overdue, and
 // changes to people's own contact details; for shareholders, Getting
 // started steps left, the opening stock to approve and profit shares
-// overdue; publisher payments overdue; and their unread notifications.
+// overdue; publisher payments overdue; what to order today; and their
+// unread notifications.
 
 import { waitingChecks } from './attendance.js';
 import { docsWaiting } from './docs.js';
@@ -18,6 +19,7 @@ import { openingWaiting } from './stocktake.js';
 import { profitOverdue } from './month.js';
 import { overCreditLimit, publishersOverdue } from './suppliers.js';
 import { unread } from './notifications.js';
+import { toOrder } from './to-order.js';
 
 function waiting(ctx) {
   const checks = ctx.can('attendance.manage') ? waitingChecks(ctx) : null;
@@ -36,6 +38,8 @@ function waiting(ctx) {
     publishers: publishersOverdue(ctx),
     over_limit: overCreditLimit(ctx),
     notifications: unread(ctx),
+    // How many café items and titles to order today.
+    to_order: (({ cafe, books }) => ({ cafe: cafe.length, books: books.length }))(toOrder(ctx)),
   };
 }
 

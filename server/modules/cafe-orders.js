@@ -71,22 +71,6 @@ function keepDeliveryShare(db, vendorId, lines) {
   }
 }
 
-// Stock items that run out before more could come (their lead days plus
-// two), soonest first, for the Dashboard.
-export function runningLow(db) {
-  const out = [];
-  const today = dhakaDate(db.now);
-  for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock')) {
-    const f = forecastOf(db, item, today);
-    const daily = f && f.daily;
-    if (!daily) continue;
-    const left = onHand(db, item.id);
-    const days = Math.floor(left / daily);
-    if (days <= (item.lead_days || 0) + 2) out.push({ id: item.id, name: item.name, unit: item.unit, on_hand: left, days_left: days });
-  }
-  return out.sort((a, b) => a.days_left - b.days_left);
-}
-
 function create(ctx, { vendor_id: vendorId, cover }) {
   const { db } = ctx;
   if (vendorId) {
