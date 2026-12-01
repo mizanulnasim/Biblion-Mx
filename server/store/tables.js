@@ -234,6 +234,8 @@ export const TABLES = Object.freeze({
     columns: [
       'number', 'date', 'publisher_id', 'status', 'counts:j', 'started_by', 'applied_by', 'applied_at', 'result:j', 'cancel_reason',
       'opening:b', 'sent_by', 'sent_back_reason',
+      // Who counted each title ({book_id: user_id}).
+      'counted_by:j',
     ],
   },
   // Every file kept on Drive. checksum (SHA-256) refuses the same file twice;

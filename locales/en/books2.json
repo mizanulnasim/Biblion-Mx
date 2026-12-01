@@ -104,7 +104,7 @@
   "take.save": "Save counts",
   "take.saved": "Counts saved.",
   "take.apply": "Apply stock-take",
-  "take.apply_body": "Each counted title whose count differs from the stock gets a stock change. Titles not counted stay as they are.",
+  "take.apply_body": "Each title whose count differs from the stock gets a stock change.",
   "take.applied": "Applied: {changed} titles changed.",
   "take.cancel": "Cancel stock-take",
   "settings.req_auto": "Draft requisitions automatically",
@@ -118,5 +118,9 @@
   "settings.low_stock": "Low stock at (copies or fewer)",
   "settings.slow_days": "Slow sellers: unsold for (days)",
   "settings.sell_discount": "Shop discount to customers (%)",
-  "settings.sell_discount_help": "Used for a publisher with no discount of its own."
+  "settings.sell_discount_help": "Used for a publisher with no discount of its own.",
+  "take.uncounted": "Titles not counted",
+  "take.uncounted_leave": "Leave as they are",
+  "take.uncounted_zero": "None left (set to 0)",
+  "take.applied_waiting": "Applied: {changed} titles changed; {waiting} wait for approval."
 }

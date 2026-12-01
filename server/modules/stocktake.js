@@ -1,7 +1,10 @@
 // Full stock-take: start one (all titles, or one publisher's), enter counts
 // over several sittings, then apply. Each counted title whose count differs
-// from the stock gets a stock change ("count") naming the stock-take.
-// Titles not counted are left as they are. One stock-take is open at a time.
+// from the stock gets a stock change ("count") naming the stock-take; the
+// changes follow the stock-change approvals. Titles not counted are left as
+// they are or taken as none left, chosen when applying. Several people can
+// count at once (each title keeps who counted it). One stock-take is open
+// at a time.
 //
 // The opening stock (Getting started) is counted the same way, as of the
 // start date. Instead of being applied it is sent for approval; a
@@ -15,6 +18,7 @@ import { nextNumber } from '../store/db.js';
 import { dhakaDate } from './requisitions.js';
 import { setting } from '../kernel/settings.js';
 import { bookCosts } from './suppliers.js';
+import { countStatus } from './books.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 
@@ -48,7 +52,10 @@ function current(ctx) {
   const lines = db.all('Books')
     .filter((b) => b.status === 'active' && (!take.publisher_id || b.publisher_id === take.publisher_id))
     .sort((a, b) => a.title.localeCompare(b.title))
-    .map((b) => ({ book_id: b.id, title: b.title, author: b.author, publisher: pubs.get(b.publisher_id) || '', expected: stock.get(b.id) || 0, counted: take.counts[b.id] ?? null }));
+    .map((b) => ({
+      book_id: b.id, title: b.title, author: b.author, publisher: pubs.get(b.publisher_id) || '', expected: stock.get(b.id) || 0, counted: take.counts[b.id] ?? null,
+      counted_by: users.get((take.counted_by || {})[b.id]) || '',
+    }));
   return {
     take: {
       id: take.id, number: take.number, date: take.date, publisher: pubs.get(take.publisher_id) || '', lines,
@@ -80,7 +87,7 @@ function start(ctx, { publisher_id: publisherId, opening }) {
   if (opening && openingStock(db)) throw fieldError({ opening: { code: 'val.opening_done', params: {} } });
   const row = db.insert('Stock_Takes', {
     number: nextNumber(db.all('Stock_Takes'), 'ST'), date: opening ? startDate : dhakaDate(db.now), publisher_id: publisherId || '', status: 'open',
-    counts: {}, started_by: ctx.user.id, applied_by: '', applied_at: '', result: null, cancel_reason: '',
+    counts: {}, counted_by: {}, started_by: ctx.user.id, applied_by: '', applied_at: '', result: null, cancel_reason: '',
     opening: Boolean(opening), sent_by: '', sent_back_reason: '',
   });
   return saved(row.id);
@@ -97,15 +104,21 @@ function saveCounts(ctx, { id, counts }) {
   const { db } = ctx;
   const take = openById(db, id);
   const next = { ...take.counts };
+  const by = { ...(take.counted_by || {}) };
   for (const c of counts) {
-    if (c.counted === null) delete next[c.book_id];
-    else next[c.book_id] = c.counted;
+    if (c.counted === null) {
+      delete next[c.book_id];
+      delete by[c.book_id];
+    } else {
+      next[c.book_id] = c.counted;
+      by[c.book_id] = ctx.user.id;
+    }
   }
-  db.update('Stock_Takes', take, { counts: next });
+  db.update('Stock_Takes', take, { counts: next, counted_by: by });
   return saved(take.id, { counted: Object.keys(next).length });
 }
 
-function apply(ctx, { id }) {
+function apply(ctx, { id, uncounted }) {
   const { db } = ctx;
   const take = openById(db, id);
   if (take.opening) {
@@ -114,18 +127,27 @@ function apply(ctx, { id }) {
     return saved(take.id, { waiting: true, counted: Object.keys(take.counts).length });
   }
   const stock = onHand(db);
-  const result = { counted: 0, changed: 0, more: 0, fewer: 0 };
+  const result = { counted: 0, changed: 0, more: 0, fewer: 0, waiting: 0 };
+  const status = countStatus(ctx);
   db.setReason(take.number);
-  for (const [bookId, counted] of Object.entries(take.counts)) {
-    result.counted++;
+  // Titles in the stock-take not counted: taken as none left, if so chosen.
+  const counts = { ...take.counts };
+  if (uncounted === 'zero') {
+    for (const b of db.all('Books')) {
+      if (b.status === 'active' && (!take.publisher_id || b.publisher_id === take.publisher_id) && counts[b.id] === undefined && (stock.get(b.id) || 0) > 0) counts[b.id] = 0;
+    }
+  }
+  for (const [bookId, counted] of Object.entries(counts)) {
+    if (take.counts[bookId] !== undefined) result.counted++;
     const diff = counted - (stock.get(bookId) || 0);
     if (!diff) continue;
     result.changed++;
     if (diff > 0) result.more += diff;
     else result.fewer -= diff;
+    if (status === 'waiting') result.waiting++;
     db.insert('Stock_Movements', {
       date: take.date, book_id: bookId, kind: 'count', qty: diff, unit_cost: 0, sale_amount: 0, ref_type: 'stocktake', ref_id: take.id,
-      reason: take.number, status: 'active', cancel_reason: '', cancelled_by: '', cancelled_at: '', entered_by: ctx.user.id,
+      reason: take.number, status, cancel_reason: '', cancelled_by: '', cancelled_at: '', entered_by: ctx.user.id,
     });
   }
   db.update('Stock_Takes', take, { status: 'applied', applied_by: ctx.user.id, applied_at: db.nowIso, result });

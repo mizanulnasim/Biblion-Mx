@@ -141,6 +141,9 @@ const MOVE_SWITCH = { sale: 'approve.book_sale' };
 const MOVE_PERM = { sale: 'books.sell' };
 const moveStatus = (ctx, kind) => (deciderLevel(ctx.db, ctx.level, MOVE_SWITCH[kind] || 'approve.book_stock') ? 'waiting' : 'active');
 
+// A stock-take's corrections are stock changes like any other.
+export const countStatus = (ctx) => moveStatus(ctx, 'count');
+
 function moveDecider(db, m) {
   const user = db.get('Users', m.entered_by);
   return user ? deciderLevel(db, roleById(user.role_id).level, MOVE_SWITCH[m.kind] || 'approve.book_stock') || 2 : 2;

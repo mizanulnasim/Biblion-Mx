@@ -74,7 +74,7 @@ function countView(take, filter) {
           <tbody>${rows.map((l) => html`<tr>
             <td data-label="${t('books.title')}"><span>${l.title}${l.author ? html`<br><span class="muted">${l.author}</span>` : ''}</span></td>
             <td data-label="${t('take.expected')}" class="num"><span>${l.expected}</span></td>
-            <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.book_id}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}"></span></td>
+            <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.book_id}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}">${l.counted_by ? html` <span class="muted">${l.counted_by}</span>` : ''}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('list.no_match'))}
       </form>
       <div class="take-error"></div>
@@ -152,6 +152,32 @@ export const stocktakePage = {
         markDirty(el.querySelector('.take-form'), true);
       }
     });
+    // Applying: what to do with titles not counted, then the changes.
+    function applyDialog() {
+      const dialog = formDialog(t('take.apply'), formView({
+        submit: t('take.apply'),
+        values: { uncounted: 'leave' },
+        fields: [{
+          name: 'uncounted', label: t('take.uncounted'), type: 'select', required: true, help: t('take.apply_body'),
+          options: [{ value: 'leave', label: t('take.uncounted_leave') }, { value: 'zero', label: t('take.uncounted_zero') }],
+        }],
+      }));
+      bindForm(dialog.querySelector('form.form'), {
+        schema: ACTIONS['books.stocktake.apply'].schema,
+        busyLabel: t('common.saving'),
+        mapValues: (v) => ({ id: data.take.id, uncounted: v.uncounted }),
+        onSubmit: async (v) => {
+          if (!(await save())) return { status: 'cancelled' };
+          return write('books.stocktake.apply', v);
+        },
+        onSaved: async (reply) => {
+          dialog.close();
+          toast(reply.data.waiting ? t('take.applied_waiting', reply.data) : t('take.applied', reply.data));
+          await load();
+        },
+      });
+    }
+
     const off = on(el, 'click', {
       save: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
         if (await save()) {
@@ -160,15 +186,18 @@ export const stocktakePage = {
         }
       }),
       apply: async (e, btn) => {
-        const opening = data.take.opening;
-        const title = t(opening ? 'take.send' : 'take.apply');
-        const ok = await confirmDialog({ title, body: t(opening ? 'take.send_body' : 'take.apply_body'), ok: title });
+        if (!data.take.opening) {
+          applyDialog();
+          return;
+        }
+        const title = t('take.send');
+        const ok = await confirmDialog({ title, body: t('take.send_body'), ok: title });
         if (!ok) return;
         await whileBusy(btn, t('common.saving'), async () => {
           if (!(await save())) return;
           const reply = await write('books.stocktake.apply', { id: data.take.id });
           if (reply.status === 'saved') {
-            toast(opening ? t('take.sent') : t('take.applied', reply.data));
+            toast(t('take.sent'));
             await load();
           } else {
             // Nothing counted yet: say so rather than "check the form".

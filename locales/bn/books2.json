@@ -104,7 +104,7 @@
   "take.save": "গণনা সেভ করুন",
   "take.saved": "গণনা সেভ হয়েছে।",
   "take.apply": "স্টক গণনা প্রয়োগ করুন",
-  "take.apply_body": "যে বইয়ের গণনা স্টকের সাথে মেলে না, তার স্টক বদলানো হবে। যা গোনা হয়নি তা যেমন আছে থাকবে।",
+  "take.apply_body": "যে বইয়ের গণনা স্টকের সাথে মেলে না, তার স্টক বদলানো হবে।",
   "take.applied": "প্রয়োগ হয়েছে: {changed}টি বই বদলেছে।",
   "take.cancel": "স্টক গণনা বাতিল",
   "settings.req_auto": "রিকুইজিশন নিজে থেকে খসড়া করুন",
@@ -118,5 +118,9 @@
   "settings.low_stock": "কম মজুদ (এত কপি বা কম)",
   "settings.slow_days": "ধীরে বিক্রি: এত দিন বিক্রি হয়নি",
   "settings.sell_discount": "গ্রাহকদের দোকানের ছাড় (%)",
-  "settings.sell_discount_help": "যে প্রকাশকের নিজের ছাড় নেই তাদের জন্য।"
+  "settings.sell_discount_help": "যে প্রকাশকের নিজের ছাড় নেই তাদের জন্য।",
+  "take.uncounted": "যে বই গোনা হয়নি",
+  "take.uncounted_leave": "যেমন আছে থাকবে",
+  "take.uncounted_zero": "একটিও নেই (০ ধরা হবে)",
+  "take.applied_waiting": "প্রয়োগ হয়েছে: {changed}টি বই বদলেছে; {waiting}টি অনুমোদনের অপেক্ষায়।"
 }

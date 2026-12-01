@@ -534,7 +534,8 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'books.adjust', area: 'books',
     schema: { id: { type: 'id', required: true }, counts: { type: 'list', max: 5000, of: { book_id: { type: 'id', required: true }, counted: { type: 'int', min: 0, max: 100000 } } } },
   },
-  'books.stocktake.apply': { write: true, perm: 'books.adjust', area: 'books', schema: { id: { type: 'id', required: true } } },
+  // uncounted: titles not counted are left as they are, or taken as none left.
+  'books.stocktake.apply': { write: true, perm: 'books.adjust', area: 'books', schema: { id: { type: 'id', required: true }, uncounted: { type: 'enum', values: ['leave', 'zero'] } } },
   'books.stocktake.cancel': { write: true, perm: 'books.adjust', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   // The opening stock, sent for approval: approved by a shareholder who
   // didn't count or send it, or sent back with a reason.

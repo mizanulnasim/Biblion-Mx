@@ -121,9 +121,24 @@ test('stock-take: one at a time, counts over several sittings, applied as stock 
   const take = s.call(s.manager, 'books.stocktake').data.take;
   assert.deepEqual(take.lines.map((l) => [l.title, l.expected, l.counted]), [['Aranyak', 6, 5], ['Lalsalu', 0, null]]);
   const r = s.call(s.manager, 'books.stocktake.apply', { id }).data;
-  assert.deepEqual(r.data, { counted: 1, changed: 1, more: 0, fewer: 1 });
+  assert.deepEqual(r.data, { counted: 1, changed: 1, more: 0, fewer: 1, waiting: 0 });
   assert.equal(stock(s, 'aranyak'), 5);
   assert.equal(s.call(s.manager, 'books.stocktake').data.take, null);
+});
+
+test('stock-take: several counters, titles not counted taken as none left, corrections waiting by the switch', () => {
+  const s = bookshop();
+  setSettings(s, 'books', { 'approve.book_stock': 'shareholder' });
+  const id = s.call(s.manager, 'books.stocktake.start', {}).data.record_id;
+  s.call(s.owner, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.other, counted: 2 }] });
+  const take = s.call(s.manager, 'books.stocktake').data.take;
+  assert.equal(take.lines.find((l) => l.title === 'Lalsalu').counted_by, 'Owner');
+  const r = s.call(s.manager, 'books.stocktake.apply', { id, uncounted: 'zero' }).data;
+  assert.deepEqual(r.data, { counted: 1, changed: 2, more: 2, fewer: 6, waiting: 2 });
+  assert.equal(stock(s, 'aranyak'), 6);
+  const count = s.call(s.owner, 'books.moves', { book_id: s.ids.book }).data.items.find((m) => m.kind === 'count');
+  s.call(s.owner, 'books.move.approve', { id: count.id });
+  assert.equal(stock(s, 'aranyak'), 0);
 });
 
 test('the hourly job drafts requisitions once per week when set to', () => {
