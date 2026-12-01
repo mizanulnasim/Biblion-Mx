@@ -369,7 +369,8 @@ test('stock is kept by title and printed price: older copies go out first, the s
   assert.deepEqual([book.printed_price, book.on_hand, book.prices], [450, 11, [{ price: 400, qty: 7 }, { price: 450, qty: 4 }]]);
   const id = s.call(s.manager, 'books.stocktake.start', {}).data.record_id;
   const lines = s.call(s.manager, 'books.stocktake').data.take.lines;
-  assert.deepEqual(lines.map((l) => [l.printed_price, l.expected]), [[400, 7], [450, 4]]);
+  // A line for each price; blind while counting (no expected numbers).
+  assert.deepEqual(lines.map((l) => [l.printed_price, l.expected]), [[400, null], [450, null]]);
   s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.book, printed_price: 400, counted: 6 }] });
   assert.equal(s.call(s.manager, 'books.stocktake.apply', { id, uncounted: 'leave' }).data.data.fewer, 1);
   // The stock-take is dated today.

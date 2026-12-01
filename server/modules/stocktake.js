@@ -67,7 +67,9 @@ function current(ctx) {
         const c = counts.get(keyOf(b.id, price));
         return {
           key: keyOf(b.id, price), book_id: b.id, printed_price: price, several: prices.length > 1, title: b.title, author: b.author, publisher: pubs.get(b.publisher_id) || '',
-          expected: per.get(price) || 0, counted: c ? c.counted : null, counted_by: c ? users.get(c.counted_by) || '' : '',
+          // Blind while counting (rulebook 10): what the stock says only once
+          // the stock-take is sent or applied.
+          expected: take.status === 'open' ? null : per.get(price) || 0, counted: c ? c.counted : null, counted_by: c ? users.get(c.counted_by) || '' : '',
         };
       });
     });

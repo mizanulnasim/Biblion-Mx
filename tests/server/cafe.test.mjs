@@ -247,8 +247,11 @@ test('the forecast follows each count at once and shows on the count sheet and t
   const s = cafe();
   history(s);
   const line = () => s.call(s.manager, 'cafe.count.get', { date: day(0) }).data.lines.find((l) => l.item_id === s.ids.milk_item);
-  // 5 a day, 30 on hand: lasts 6 days, order 1 day ahead of that.
-  assert.deepEqual([line().forecast.daily, line().forecast.lasts, line().forecast.order_by], [5, 6, day(5)]);
+  // Blind before today's count: no expected amount or forecast on the sheet;
+  // the items list has it (5 a day, 30 on hand: lasts 6 days, order 1 day ahead).
+  assert.deepEqual([line().blind, line().expected, line().forecast], [true, null, null]);
+  const listed = () => s.call(s.manager, 'cafe.items').data.items.find((i) => i.id === s.ids.milk_item).forecast;
+  assert.deepEqual([listed().daily, listed().lasts, listed().order_by], [5, 6, day(5)]);
   // Today's count: 10 used since yesterday's 30 left 20, so use goes up at once.
   count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 20 }]);
   assert.ok(line().forecast.daily > 5);

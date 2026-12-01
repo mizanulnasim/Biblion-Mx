@@ -62,6 +62,8 @@ function countView(take, filter) {
   const rows = take.lines.filter((l) => !q || `${l.title} ${l.author}`.toLowerCase().includes(q));
   const counted = take.lines.filter((l) => l.counted !== null).length;
   const scope = take.publisher || t('take.all_titles');
+  // Counts are blind: no expected numbers while counting.
+  const blind = take.status === 'open';
   return html`
     <section class="panel">
       <div class="panel-head"><h2 class="section-title">${take.number} · ${take.opening ? t('take.opening_title', { date: dateShort(take.date) }) : scope}</h2>
@@ -70,10 +72,10 @@ function countView(take, filter) {
       <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label></div>
       <form class="take-form" novalidate>
         ${rows.length ? html`<div class="list-body"><table class="table">
-          <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('take.expected')}</th><th scope="col">${t('take.counted')}</th></tr></thead>
+          <thead><tr><th scope="col">${t('books.title')}</th>${blind ? '' : html`<th scope="col">${t('take.expected')}</th>`}<th scope="col">${t('take.counted')}</th></tr></thead>
           <tbody>${rows.map((l) => html`<tr>
             <td data-label="${t('books.title')}"><span>${l.title}${l.several ? html` · <strong>${t('take.at_price', { price: money(l.printed_price) })}</strong>` : ''}${l.author ? html`<br><span class="muted">${l.author}</span>` : ''}</span></td>
-            <td data-label="${t('take.expected')}" class="num"><span>${l.expected}</span></td>
+            ${blind ? '' : html`<td data-label="${t('take.expected')}" class="num"><span>${l.expected}</span></td>`}
             <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.key}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}">${l.counted_by ? html` <span class="muted">${l.counted_by}</span>` : ''}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('list.no_match'))}
       </form>

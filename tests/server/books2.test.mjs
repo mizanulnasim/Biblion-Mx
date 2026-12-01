@@ -122,7 +122,7 @@ test('stock-take: one at a time, counts over several sittings, applied as stock 
   s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.other, counted: null }, { book_id: s.ids.book, counted: 4 }] });
   s.call(s.manager, 'books.stocktake.save', { id, counts: [{ book_id: s.ids.book, counted: 5 }] });
   const take = s.call(s.manager, 'books.stocktake').data.take;
-  assert.deepEqual(take.lines.map((l) => [l.title, l.expected, l.counted]), [['Aranyak', 6, 5], ['Lalsalu', 0, null]]);
+  assert.deepEqual(take.lines.map((l) => [l.title, l.expected, l.counted]), [['Aranyak', null, 5], ['Lalsalu', null, null]]);
   const r = s.call(s.manager, 'books.stocktake.apply', { id }).data;
   assert.deepEqual(r.data, { counted: 1, changed: 1, more: 0, fewer: 1, waiting: 0 });
   assert.equal(stock(s, 'aranyak'), 5);

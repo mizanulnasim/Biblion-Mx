@@ -189,13 +189,16 @@ function countSheet(ctx, { date }) {
     const prev = mine.filter((c) => c.date < date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const today = mine.find((c) => c.date === date);
     const received = round(receivedBetween(db, item.id, prev ? prev.date : '', date));
+    // Counts are blind (rulebook 11): what should be there, and the
+    // forecast that would show it, only once this day's count is in.
+    const blind = !today;
     return {
-      item_id: item.id, name: item.name, name_bn: item.name_bn, unit: item.unit,
-      before: prev ? prev.counted : null, before_date: prev ? prev.date : '', received,
-      expected: prev ? round(prev.counted + received) : null,
+      item_id: item.id, name: item.name, name_bn: item.name_bn, unit: item.unit, blind,
+      before: prev && !blind ? prev.counted : null, before_date: prev && !blind ? prev.date : '', received: blind ? null : received,
+      expected: prev && !blind ? round(prev.counted + received) : null,
       counted: today ? today.counted : null, wasted: today ? today.wasted : 0, waste_reason: today ? today.waste_reason : '',
       expired: today ? today.expired : 0, used: today ? today.used : null,
-      forecast: forecastSummary(db, item, onHand(db, item.id)),
+      forecast: blind ? null : forecastSummary(db, item, onHand(db, item.id)),
     };
   });
   return { date, lines, saved: lines.some((l) => l.counted !== null) };

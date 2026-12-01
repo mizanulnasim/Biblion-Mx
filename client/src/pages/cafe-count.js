@@ -31,7 +31,7 @@ function lineRow(l, i) {
   return html`<div class="count-row">
     <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
     <div class="count-name"><strong>${itemName(l)}</strong>
-      <span class="muted">${l.expected === null ? t('cafe.first_count') : t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) })}</span>
+      <span class="muted">${l.blind ? t('cafe.blind') : l.expected === null ? t('cafe.first_count') : t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) })}</span>
       ${l.used !== null && l.counted !== null ? html`<span class="muted">${t('cafe.used_line', { used: qtyUnit(l.used, l.unit) })}</span>` : ''}
       ${l.forecast ? html`<span class="muted forecast-line">${forecastLine(l.forecast, l.unit)}</span>` : ''}</div>
     ${num('counted', t('cafe.counted', { unit: l.unit }), l.counted)}
