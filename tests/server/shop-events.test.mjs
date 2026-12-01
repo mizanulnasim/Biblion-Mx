@@ -96,3 +96,12 @@ test('the public pages show events and how to pay, and nothing about customers, 
   // Staff-only actions need a sign-in.
   assert.equal(s.call(null, 'shop_events.get', { id: ev }).error.code, 'AUTH_REQUIRED');
 });
+
+test('an event\'s registrations download as PDF and Excel, kept for those who run events', () => {
+  const s = shop();
+  const ev = screening(s).record_id;
+  s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811000001', method: 'shop', account_id: s.ids.cash });
+  const r = s.call(s.manager, 'shop_events.export', { id: ev }).data;
+  assert.equal(s.call(s.manager, 'files.get', { id: r.data.xlsx }).data.name.endsWith('.xlsx'), true);
+  assert.equal(s.call(s.staff, 'files.get', { id: r.data.pdf }).error.code, 'NOT_FOUND');
+});

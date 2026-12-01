@@ -16,6 +16,7 @@ import { monthReport } from './reports.js';
 import { closeMonth } from './month.js';
 import { requisitionDoc } from './requisitions.js';
 import { customerListDoc } from './customers.js';
+import { eventListDoc } from './shop-events.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 
@@ -160,6 +161,18 @@ function exportCustomers(ctx) {
   return saved(row.id, { pdf: files[0].id, xlsx: files[1].id });
 }
 
+// One event's registrations as a letterhead PDF and Excel, kept in Drive as
+// sensitive (filed on the event: those who run events or see customers).
+function exportEvent(ctx, { id }) {
+  const { db } = ctx;
+  const e = db.get('Shop_Events', id);
+  if (!e) throw new AppError('NOT_FOUND');
+  const lang = (ctx.user.settings || {}).lang || 'en';
+  const model = eventListDoc(db, e);
+  const files = keepFiles(ctx, model, `Events/${e.date.slice(0, 4)}`, `${e.number} ${e.title}`, lang, [e.id], { sensitive: true });
+  return saved(e.id, { pdf: files[0].id, xlsx: files[1].id });
+}
+
 // Emails the month's files to each shareholder who set an address. One
 // refused email doesn't stop the others; returns how many went.
 function sendMonthFiles(db, month, files) {
@@ -184,4 +197,5 @@ export const REPORT_FILE_HANDLERS = {
   'month.close': (ctx, input) => closeMonth(ctx, input, { make: monthFiles, send: sendMonthFiles }),
   'books.req.email': emailRequisition,
   'customers.export': exportCustomers,
+  'shop_events.export': exportEvent,
 };

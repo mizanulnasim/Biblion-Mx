@@ -293,6 +293,25 @@ export function registrationsToVerify(ctx) {
   return ctx.can('events.manage') ? ctx.db.all('Event_Registrations').filter((r) => r.status === 'pending') : [];
 }
 
+// One event's registrations for print and Excel.
+export function eventListDoc(db, e) {
+  const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
+  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled' };
+  const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
+  const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  const live = regs.filter((r) => r.status !== 'cancelled');
+  return {
+    title: { t: 'sev.list_title', p: { title: e.title } },
+    sub: [{ d: e.date }, { s: `${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''}` }],
+    blocks: [{
+      kind: 'table',
+      columns: [col('req.col.sl', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('sev.seats', 'count'), col('sev.how_pay'), col('sev.txn'), col('money.field.amount', 'money'), col('money.field.state')],
+      rows: regs.map((r, i) => [{ n: i + 1 }, { s: r.name }, { s: r.phone }, { s: r.email }, { n: r.seats }, { t: WAY[r.method], p: {} }, { s: r.txn_id }, r.amount, { t: STATUS[r.status], p: {} }]),
+      total: [{ t: 'rep.col.total', p: {} }, '', '', '', { n: live.reduce((s, r) => s + r.seats, 0) }, '', '', live.filter((r) => r.status === 'paid').reduce((s, r) => s + r.amount, 0), ''],
+    }],
+  };
+}
+
 // ---- Participants ---------------------------------------------------------------------
 
 // Everyone who registered, once each: events, last one, and whether a

@@ -18,10 +18,12 @@ const BY_PREFIX = {
   TTP: (ctx) => ctx.can('tasks.manage'),
   ECL: (ctx, row) => ctx.can('acc.expense') || (ctx.db.get('Staff', row.staff_id) || {}).user_id === ctx.user.id,
   CEX: (ctx) => ctx.can('customers.view'),
+  // An event's photo, and its registrations list.
+  SEV: (ctx) => ctx.can('events.manage') || ctx.can('customers.view'),
   MCD: (ctx) => ctx.can('customers.view'),
   FDR: (ctx) => ctx.can('customers.view'),
 };
-const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', MCD: 'Member_Cards', FDR: 'Free_Drinks' };
+const TABLE = { TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events', MCD: 'Member_Cards', FDR: 'Free_Drinks' };
 
 function mayOpen(ctx, file) {
   if (file.uploaded_by === ctx.user.id) return true;

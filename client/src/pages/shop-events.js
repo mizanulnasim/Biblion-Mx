@@ -18,6 +18,7 @@ import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { openStoredFile } from '../ui/open-file.js';
 
 const STATUS = { draft: ['sev.status.draft', 'muted'], published: ['sev.status.published', 'ok'], done: ['sev.status.done', 'ok'], cancelled: ['sev.status.cancelled', 'muted'] };
 const REG = { pending: ['sev.reg.pending', 'warn'], pay_at_shop: ['sev.reg.pay_at_shop', 'warn'], paid: ['sev.reg.paid', 'ok'], free: ['sev.reg.free', 'ok'], cancelled: ['sev.reg.cancelled', 'muted'] };
@@ -303,7 +304,9 @@ function eventView(e) {
       ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
         <span class="muted">${dateShort(x.due_date)} · ${ROLE[x.who] ? t(ROLE[x.who]) : x.who} ${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>
     ${e.registrations ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
-        ${open ? html`<button type="button" class="btn btn-small" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</div>
+        <span class="form-actions">${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
+          <button type="button" class="btn btn-small" data-act="download" data-kind="xlsx">${t('rep.download')}</button>` : ''}
+        ${open ? html`<button type="button" class="btn btn-small" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</span></div>
       ${Object.keys(e.totals).length ? html`<p>${Object.entries(e.totals).map(([m, amount]) => `${t(METHOD[m])}: ${money(amount)}`).join(' · ')}</p>` : ''}
       ${e.registrations.length ? html`<div class="list-body"><table class="table"><thead><tr>
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th><th scope="col"></th></tr></thead>
@@ -369,6 +372,8 @@ export const shopEventPage = {
         toast(t('sev.link_copied'));
       },
       'add-reg': () => addRegistration(e, load),
+      // Made and kept on the server (sensitive), then opened.
+      download: (ev, btn) => openStoredFile(write('shop_events.export', { id: e.id }).then((reply) => reply.data[btn.dataset.kind])),
       paid: (ev, btn) => moneyStep('registrations.paid', reg(btn), load),
       'cancel-reg': (ev, btn) => moneyStep('registrations.cancel', reg(btn), load),
     });

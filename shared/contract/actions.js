@@ -645,6 +645,8 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'events.manage', area: 'core',
     schema: { id: { type: 'id', required: true }, status: { type: 'enum', required: true, values: ['draft', 'published', 'done', 'cancelled'] }, reason: { type: 'text', max: 300 } },
   },
+  // Its registrations as a letterhead PDF and Excel, kept as sensitive.
+  'shop_events.export': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
   'shop_events.photo': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD } },
   'registrations.add': {
     write: true, perm: 'events.manage', area: 'core',

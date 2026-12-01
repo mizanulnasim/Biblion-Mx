@@ -166,5 +166,6 @@
   "sev.txn": "ট্রানজেকশন আইডি",
   "cust.different_person": "অন্য ব্যক্তি",
   "cust.different_person_help": "শুধু অন্য কোনো গ্রাহকের একই ইমেইল থাকলে (পরিবারের একই ঠিকানা)।",
-  "sev.emailed": "নিশ্চিতকরণ ইমেইল গেছে"
+  "sev.emailed": "নিশ্চিতকরণ ইমেইল গেছে",
+  "sev.list_title": "নিবন্ধন: {title}"
 }
