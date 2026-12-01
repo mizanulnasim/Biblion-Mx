@@ -27,4 +27,14 @@ export const REPORTS = Object.freeze({
   book_movements: { perm: 'acc.view_all', input: 'range' },
   book_low: { perm: 'books.view', input: 'date' },
   requisitions: { perm: 'books.requisition', input: 'range' },
+  // HR (M106): narrowed by department, designation, current or former staff.
+  hr_attendance: { perm: 'reports.view', input: 'hr_date' },
+  hr_hours: { perm: 'reports.view', input: 'hr_range' },
+  hr_leave: { perm: 'reports.view', input: 'hr_range' },
+  hr_weekly: { perm: 'reports.view', input: 'hr_range' },
+  hr_schedule: { perm: 'reports.view', input: 'hr_range' },
+  hr_tasks: { perm: 'reports.view', input: 'hr_range' },
+  hr_performance: { perm: 'reports.view', input: 'hr_range' },
+  hr_staff: { perm: 'reports.view', input: 'hr_date' },
+  hr_employment: { perm: 'reports.view', input: 'hr_range' },
 });

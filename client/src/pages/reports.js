@@ -19,12 +19,29 @@ const TITLES = {
   publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
   vendor_statement: 'rep.title.vendor_statement', payables: 'rep.title.payables',
   book_stock: 'rep.title.book_stock', book_selling: 'rep.title.book_selling', book_discrepancies: 'rep.title.book_discrepancies', book_movements: 'rep.title.book_movements', book_low: 'rep.title.book_low', requisitions: 'rep.title.requisitions',
+  hr_attendance: 'rep.title.hr_attendance', hr_hours: 'rep.title.hr_hours', hr_leave: 'rep.title.hr_leave', hr_weekly: 'rep.title.hr_weekly', hr_schedule: 'rep.title.hr_schedule',
+  hr_tasks: 'rep.title.hr_tasks', hr_performance: 'rep.title.hr_performance', hr_staff: 'rep.title.hr_staff', hr_employment: 'rep.title.hr_employment',
 };
+const HR_KEYS = ['who', 'department_id', 'designation_id', 'staff_id'];
+const WHO = { current: 'rep.hr.current', former: 'rep.hr.former', all: 'rep.hr.all' };
 // What each kind of report is asked for, as query keys.
-const KEYS = { date: ['date'], month: ['month'], range: ['from', 'to'], publisher: ['party_id', 'from', 'to'], vendor: ['party_id', 'from', 'to'] };
+const KEYS = { date: ['date'], month: ['month'], range: ['from', 'to'], publisher: ['party_id', 'from', 'to'], vendor: ['party_id', 'from', 'to'], hr_date: ['date', ...HR_KEYS], hr_range: ['from', 'to', ...HR_KEYS] };
 
-function inputsView(report, input, choices) {
+// Narrowing an HR report: current or former staff, a department, a designation.
+function hrView(input, hr) {
+  const pick = (key, label, list) => html`<label class="field-inline">${t(label)} <select data-key="${key}"><option value="">${t('rep.hr.any')}</option>
+    ${list.map((x) => html`<option value="${x.id}" ${x.id === input[key] ? 'selected' : ''}>${x.name}</option>`)}</select></label>`;
+  return html`<label class="field-inline">${t('rep.hr.who')} <select data-key="who">${Object.entries(WHO).map(([v, l]) => html`<option value="${v}" ${v === input.who ? 'selected' : ''}>${t(l)}</option>`)}</select></label>
+    ${pick('department_id', 'rep.hr.department_col', hr.departments)}${pick('designation_id', 'rep.hr.designation_col', hr.designations)}${pick('staff_id', 'rep.hr.person_col', hr.staff)}`;
+}
+
+function inputsView(report, input, choices, hr) {
   const kind = REPORTS[report].input;
+  if (kind === 'hr_date') return html`<label class="field-inline">${t('rep.date')} <input type="date" data-key="date" value="${input.date}"></label>${hrView(input, hr)}`;
+  if (kind === 'hr_range') {
+    return html`<label class="field-inline">${t('rep.from')} <input type="date" data-key="from" value="${input.from}"></label>
+      <label class="field-inline">${t('rep.to')} <input type="date" data-key="to" value="${input.to}"></label>${hrView(input, hr)}`;
+  }
   const range = html`<label class="field-inline">${t('rep.from')} <input type="date" data-key="from" value="${input.from}"></label>
     <label class="field-inline">${t('rep.to')} <input type="date" data-key="to" value="${input.to}"></label>`;
   if (kind === 'publisher' || kind === 'vendor') {
@@ -38,7 +55,7 @@ function inputsView(report, input, choices) {
 export const reportsPage = {
   path: '/reports',
   title: 'nav.reports',
-  perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition',
+  perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition|reports.view',
   mount(el, { query }) {
     const mine = Object.keys(REPORTS).filter((id) => can(REPORTS[id].perm));
     const report = mine.includes(query.report) ? query.report : mine[0];
@@ -54,7 +71,7 @@ export const reportsPage = {
         data = (await read('reports.get', { report, ...asked })).data;
         render(el, html`<div class="list-bar no-print">
             <label class="field-inline">${t('rep.choose')} <select data-role="report">${mine.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</select></label>
-            ${inputsView(report, data.input, data.choices)}
+            ${inputsView(report, data.input, data.choices, data.hr)}
             <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
             <button type="button" class="btn btn-primary" data-act="print">${t('pay.print')}</button>
           </div>
@@ -67,9 +84,9 @@ export const reportsPage = {
     const onChange = (e) => {
       if (e.target.dataset.role === 'report') {
         const keep = { ...query };
-        for (const k of ['date', 'month', 'from', 'to', 'party_id']) delete keep[k];
+        for (const k of ['date', 'month', 'from', 'to', 'party_id', ...HR_KEYS]) delete keep[k];
         location.hash = `#/reports?${new URLSearchParams({ ...keep, report: e.target.value })}`;
-      } else if (e.target.dataset.key && e.target.value) {
+      } else if (e.target.dataset.key && (e.target.value || HR_KEYS.includes(e.target.dataset.key))) {
         go({ report, [e.target.dataset.key]: e.target.value });
       }
     };

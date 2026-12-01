@@ -26,7 +26,7 @@ const NAV = Object.freeze([
   { path: '/tasks', group: 'top', title: 'nav.tasks', hint: 'nav.tasks_hint', icon: 'check', perm: 'tasks.view_all|self.staff' },
   { path: '/stars', group: 'top', title: 'nav.stars', hint: 'nav.stars_hint', icon: 'star' },
   { path: '/notices', group: 'top', title: 'nav.notices', hint: 'nav.notices_hint', icon: 'log' },
-  { path: '/reports', group: 'top', title: 'nav.reports', hint: 'nav.reports_hint', icon: 'log', perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition' },
+  { path: '/reports', group: 'top', title: 'nav.reports', hint: 'nav.reports_hint', icon: 'log', perm: 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition|reports.view' },
   { path: '/me/attendance', group: 'mywork', title: 'nav.my_attendance', hint: 'nav.my_attendance_hint', icon: 'clock', perm: 'self.staff' },
   { path: '/rota', group: 'people', manage: 'schedule.view', title: 'nav.rota', hint: 'nav.rota_hint', icon: 'daily', perm: 'schedule.view|self.staff' },
   { path: '/leave', group: 'people', manage: 'leave.approve', title: 'nav.leave', hint: 'nav.leave_hint', icon: 'badge', perm: 'leave.approve|self.staff' },

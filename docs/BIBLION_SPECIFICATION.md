@@ -1110,7 +1110,7 @@ All optional:
 ### 16.10 People overview and reports
 - **People overview:** headcount, who is in today, probation dates, leave, birthdays and alerts.
 - **Former employees:** everyone who left, with their whole history and documents.
-- **HR reports:** daily attendance; working hours, hours short and overtime; leave balances and transactions; weekly holidays and day-off moves; schedules; tasks; performance; payroll; staff list; employment (joins, leavers, headcount).
+- **HR reports:** daily attendance; working hours, hours short and overtime; leave balances and transactions; weekly holidays and day-off moves; schedules; tasks; performance; payroll; staff list; employment (joins, leavers, headcount). They are on the Reports page (permission `reports.view`, managers and shareholders to start), each on the letterhead, printed or saved as PDF, and downloaded as Excel; payroll is the payroll report (payroll permission). Schedules show at most 31 days at a time.
 - **HR report filters:** besides the person and the dates, every HR report can be narrowed by department, designation, and current or former staff. The filters chosen are named in the report's title, on screen, in Excel and in PDF.
 
 ### 16.11 When a staff member leaves

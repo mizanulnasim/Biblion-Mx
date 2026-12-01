@@ -27,6 +27,7 @@ import { loanRegister, salaried, statements, withShares } from './month.js';
 import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
 import { bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
 import { planner } from './rota.js';
+import { HR_BUILD, hrChoices } from './hr-reports.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const counts = (e) => e.status === 'active';
@@ -774,12 +775,22 @@ const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
   tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities,
   book_stock: bookStock, book_selling: bookSelling, book_discrepancies: bookDiscrepancies, book_movements: bookMovements, book_low: bookLow, requisitions,
+  ...HR_BUILD,
 };
 
 // What each report is asked for; left out, a sensible default.
 function inputs(db, report, input) {
   const today = dhakaDate(db.now.getTime());
   const kind = REPORTS[report].input;
+  // HR: who it is about, then a date or a range.
+  if (kind === 'hr_date' || kind === 'hr_range') {
+    const narrow = { who: input.who || 'current', department_id: input.department_id || '', designation_id: input.designation_id || '', staff_id: input.staff_id || '' };
+    if (kind === 'hr_date') return { date: input.date || today, ...narrow };
+    const to = input.to || today;
+    const from = input.from || `${to.slice(0, 7)}-01`;
+    if (from > to) throw new AppError('VALIDATION', {}, { to: { code: 'val.date_order', params: {} } });
+    return { from, to, ...narrow };
+  }
   if (kind === 'date') return { date: input.date || today };
   if (kind === 'month') {
     if (input.month) return { month: input.month };
@@ -817,6 +828,7 @@ function get(ctx, input) {
   return {
     report: input.report, input: asked, model: { ...model, title: label(model.title) },
     choices: party ? suppliersOf(ctx.db, party).map((x) => ({ id: x.id, name: x.name })) : [],
+    ...(spec.input.startsWith('hr_') ? { hr: hrChoices(ctx.db) } : {}),
   };
 }
 

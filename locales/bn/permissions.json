@@ -102,5 +102,6 @@
   "perm.customers_manage": "গ্রাহক ও কার্ড যোগ ও সম্পাদনা",
   "perm.events_manage": "অনুষ্ঠানের বুকিং",
   "perm.area.customers": "গ্রাহক ও অনুষ্ঠান",
-  "perm.performance_sensitive": "শৃঙ্খলাজনিত রেকর্ড (সংবেদনশীল)"
+  "perm.performance_sensitive": "শৃঙ্খলাজনিত রেকর্ড (সংবেদনশীল)",
+  "perm.reports_view": "এইচআর রিপোর্ট"
 }
