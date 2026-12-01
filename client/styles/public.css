@@ -55,7 +55,6 @@ body.bn { font-family: var(--font-bn); }
 .pub-form input:not([type="radio"]) { display: block; width: 100%; margin-top: var(--space-1); padding: var(--space-3); font: 1rem var(--font-card); color: var(--brand-ink); background: var(--brand-paper); border: 1.5px solid var(--brand-line); border-radius: 12px; }
 .pub-form input:focus-visible, .pub-pay label:has(input:focus-visible) { outline: none; border-color: var(--brand-sage); box-shadow: 0 0 0 3px var(--brand-mist); }
 .pub-form fieldset { border: 0; padding: 0; margin: var(--space-4) 0 0; }
-.pub-rule { text-align: center; margin-top: var(--space-3); }
 .pub-hint { display: block; font: 0.8rem var(--font-card); color: var(--brand-muted); margin-top: 2px; letter-spacing: 0; text-transform: none; }
 .pub-count { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-1); }
 .pub-count input:not([type="radio"]) { width: 4.5rem; text-align: center; margin: 0; font-weight: 600; }
@@ -64,6 +63,7 @@ body.bn { font-family: var(--font-bn); }
 .pub-pay label { margin: 0; color: var(--brand-ink); position: relative; border: 1.5px solid var(--brand-line); border-radius: 12px; padding: var(--space-2) var(--space-3); background: var(--brand-paper); cursor: pointer; line-height: 1.15; }
 .pub-pay input { position: absolute; opacity: 0; }
 .pub-pay label:has(input:checked) { background: var(--brand-sage); border-color: var(--brand-sage); color: var(--brand-paper); }
+.pub-hint.pub-rule { display: block; text-align: center; margin: var(--space-3) 0 0; line-height: 1.4; }
 .pub-pay label:has(input:checked) .pub-hint { color: var(--brand-paper); }
 .pub-steps-box { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 12px; background: var(--brand-tint); font-size: 0.9rem; line-height: 1.55; }
 .pub-steps { margin: 0; padding-left: var(--space-4); }
