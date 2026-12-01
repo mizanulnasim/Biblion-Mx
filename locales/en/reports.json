@@ -261,5 +261,7 @@
   "rep.title.vendor_tracker": "Vendor tracker",
   "rep.col.oldest_bill": "Oldest open bill",
   "rep.col.overdue": "Overdue",
-  "rep.no_open_bills": "No vendor has a bill open."
+  "rep.no_open_bills": "No vendor has a bill open.",
+  "suppliers.delivery_service": "A delivery service",
+  "suppliers.delivery_service_help": "Such as Pathao: its charges can be their own bill on a purchase."
 }

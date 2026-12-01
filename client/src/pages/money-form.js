@@ -21,7 +21,7 @@ import { kindLabel, saveUnlessSimilar } from './money-common.js';
 import { BOUGHT_WITH_CASH, approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
-  'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date'];
+  'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id'];
 // Sent beside the fields when it was opened to pay a claim.
 const KEPT = ['claim_id'];
 
@@ -78,6 +78,24 @@ function linesView(lines, boot) {
       <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">×</button></div>`)}
     <p><button type="button" class="btn btn-small" data-act="add-line">${t('items.add')}</button>
       ${lines.length ? html` <strong>${t('items.total', { amount: money(total) })}</strong>` : ''}</p></section>`;
+}
+
+// Who takes the delivery charge: the vendor (on its bill), a delivery
+// service (its own bill, paid now or owed), or nobody.
+function deliveryView(values, boot) {
+  const select = (name, options, value) => html`<select name="${name}" id="f-${name}">${options.map((o) => html`<option value="${o.value}" ${o.value === value ? 'selected' : ''}>${o.label}</option>`)}</select>`;
+  const mode = values.delivery_mode || 'none';
+  const services = boot.suppliers.filter((s) => s.delivery_service);
+  return html`<section class="panel"><h2 class="section-title">${t('delivery.title')}</h2>
+    <div class="field"><label for="f-delivery_mode">${t('delivery.who')}</label>${select('delivery_mode', [
+    { value: 'none', label: t('delivery.none') }, { value: 'vendor', label: t('delivery.vendor') }, { value: 'service', label: t('delivery.service') }], mode)}</div>
+    ${mode === 'none' ? '' : html`<div class="field"><label for="f-delivery_amount">${t('delivery.amount')}</label><input id="f-delivery_amount" name="delivery_amount" inputmode="decimal" value="${values.delivery_amount || ''}"></div>`}
+    ${mode === 'service' ? html`
+      <div class="field"><label for="f-delivery_service_id">${t('delivery.which')}</label>${select('delivery_service_id', [{ value: '', label: t('money.choose') }, ...services.map((x) => ({ value: x.id, label: x.name }))], values.delivery_service_id || '')}
+        ${services.length ? '' : html`<p class="help">${t('delivery.no_services')}</p>`}</div>
+      <div class="field"><label for="f-delivery_paid">${t('delivery.paid')}</label>${select('delivery_paid', [{ value: 'later', label: t('delivery.later') }, { value: 'now', label: t('delivery.now') }], values.delivery_paid || 'later')}</div>
+      ${values.delivery_paid === 'now' ? html`<div class="field"><label for="f-delivery_account_id">${t('money.field.from_account')}</label>${select('delivery_account_id', [{ value: '', label: t('money.choose') }, ...boot.accounts.map((a) => ({ value: a.id, label: a.name }))], values.delivery_account_id || '')}</div>` : ''}` : ''}
+  </section>`;
 }
 
 function fromEntry(e) {
@@ -151,12 +169,18 @@ export const moneyFormPage = {
     const fillAmount = () => {
       const form = el.querySelector('form');
       if (!form || !lines.length) return;
-      const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+      const onBill = form.elements.delivery_mode && form.elements.delivery_mode.value === 'vendor' ? Number(form.elements.delivery_amount.value) || 0 : 0;
+      const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0) + onBill;
       form.elements.amount.value = String(Math.round(total * 100) / 100);
       values = current();
     };
     const lineAt = (target) => lines[Number(target.closest('.item-row').dataset.i)];
     el.addEventListener('input', (e) => {
+      // A charge on the vendor's bill is part of the amount.
+      if (e.target.name === 'delivery_amount') {
+        fillAmount();
+        return;
+      }
       if (!e.target.dataset.k || !e.target.closest('.item-row')) return;
       lineAt(e.target)[e.target.dataset.k] = e.target.value;
       fillAmount();
@@ -193,7 +217,7 @@ export const moneyFormPage = {
           fields: fieldsFor(values.kind, boot, { links: true, values }),
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
-          extra: html`${KINDS[values.kind].bill ? linesView(lines, boot) : ''}<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
+          extra: html`${KINDS[values.kind].bill ? html`${linesView(lines, boot)}${deliveryView(values, boot)}` : ''}<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
         })}</section>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);
@@ -214,7 +238,13 @@ export const moneyFormPage = {
       form.addEventListener('change', (e) => {
         values = current();
         if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) location.hash = '#/books/delivery?cash=1';
-        else if (e.target.name === 'kind' || e.target.name === 'utility') draw();
+        else if (e.target.name === 'kind' || e.target.name === 'utility' || e.target.name === 'delivery_mode' || e.target.name === 'delivery_paid') draw();
+        else if (e.target.name === 'party_id' && KINDS[values.kind].bill && !values.delivery_mode && boot.delivery_usual[values.party_id]) {
+          // The vendor's usual delivery arrangement, from their last purchase.
+          const usual = boot.delivery_usual[values.party_id];
+          values = { ...values, delivery_mode: usual.mode, delivery_service_id: usual.service_id, delivery_paid: usual.paid || 'later' };
+          draw();
+        }
         else if (e.target.name === 'party_id' || e.target.name === 'amount') publisherHint(form);
       });
       publisherHint(form);

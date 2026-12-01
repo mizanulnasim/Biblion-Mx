@@ -390,5 +390,16 @@
   "items.remove": "এই লাইন সরান",
   "items.add": "পণ্য যোগ করুন",
   "items.total": "মোট {amount}",
-  "val.items_total": "লাইনগুলোর মোট {total}।"
+  "val.items_total": "লাইনগুলোর মোট {total}।",
+  "delivery.title": "ডেলিভারি চার্জ",
+  "delivery.who": "কে নেয়",
+  "delivery.none": "ডেলিভারি চার্জ নেই",
+  "delivery.vendor": "বিক্রেতা, এই বিলেই",
+  "delivery.service": "ডেলিভারি সার্ভিস, তাদের নিজের বিল",
+  "delivery.amount": "ডেলিভারি চার্জ",
+  "delivery.which": "ডেলিভারি সার্ভিস",
+  "delivery.no_services": "আগে সাপ্লায়ারে একজন বিক্রেতাকে ডেলিভারি সার্ভিস হিসেবে চিহ্নিত করুন।",
+  "delivery.paid": "পরিশোধ",
+  "delivery.later": "পরে (তাদের পাওনা)",
+  "delivery.now": "এখনই"
 }

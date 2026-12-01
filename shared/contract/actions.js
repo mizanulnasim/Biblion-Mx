@@ -301,6 +301,10 @@ export const ACTIONS = Object.freeze({
       claim_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
       items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
+      // A purchase's delivery charge: on the vendor's bill, a delivery
+      // service's own linked bill (paid now from an account, or owed), or none.
+      delivery_mode: { type: 'enum', values: ['vendor', 'service', 'none'] }, delivery_amount: { type: 'money', zero: true },
+      delivery_service_id: { type: 'id' }, delivery_paid: { type: 'enum', values: ['now', 'later'] }, delivery_account_id: { type: 'id' },
       // A utility bill's details (an expense).
       utility: { type: 'enum', values: Object.keys(UTILITIES) },
       bill_month: { type: 'month' },
@@ -383,7 +387,7 @@ export const ACTIONS = Object.freeze({
       opening_due: { type: 'int', min: 0 },
       contact: { type: 'text', max: 80 }, email: { type: 'email' }, address: { type: 'text', max: 300 }, supplies: { type: 'text', max: 200 },
       category_id: { type: 'id' }, discount: { type: 'number', min: 0, max: 100 }, terms: { type: 'text', max: 500 }, credit_limit: { type: 'money', zero: true }, opening_since: { type: 'date' },
-      schedule: { type: 'enum', values: SCHEDULES }, pay_days: { type: 'int', min: 1, max: 365 },
+      schedule: { type: 'enum', values: SCHEDULES }, pay_days: { type: 'int', min: 1, max: 365 }, delivery_service: { type: 'bool' },
       pay_months: { type: 'list', max: 12, of: { month: { type: 'int', required: true, min: 1, max: 12 } } },
       pay_day_from: { type: 'int', min: 1, max: 31 }, pay_day_to: { type: 'int', min: 1, max: 31 },
     },

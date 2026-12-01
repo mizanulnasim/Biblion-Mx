@@ -261,5 +261,7 @@
   "rep.title.vendor_tracker": "বিক্রেতা ট্র্যাকার",
   "rep.col.oldest_bill": "সবচেয়ে পুরোনো খোলা বিল",
   "rep.col.overdue": "বকেয়া",
-  "rep.no_open_bills": "কোনো বিক্রেতার খোলা বিল নেই।"
+  "rep.no_open_bills": "কোনো বিক্রেতার খোলা বিল নেই।",
+  "suppliers.delivery_service": "ডেলিভারি সার্ভিস",
+  "suppliers.delivery_service_help": "যেমন পাঠাও: কেনাকাটায় এদের চার্জ আলাদা বিল হতে পারে।"
 }

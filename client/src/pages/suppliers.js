@@ -38,6 +38,7 @@ function fields(kind, categories) {
     { name: 'category_id', label: t('money.field.category'), type: 'select', placeholder: '—', options: categories.map((c) => ({ value: c.id, label: c.name })), help: t('suppliers.category_help') },
     { name: 'area', label: t('setup.area'), type: 'select', required: true, options: ['books', 'cafe', 'shared'].map((v) => ({ value: v, label: t(AREAS[v]) })), help: t('suppliers.area_help') },
     { name: 'discount', label: t('suppliers.discount'), inputmode: 'decimal' },
+    { name: 'delivery_service', label: t('suppliers.delivery_service'), type: 'checkbox', help: t('suppliers.delivery_service_help') },
   ] : [];
   const publisher = kind === 'publisher' ? [
     { name: 'commission', label: t('suppliers.commission'), inputmode: 'numeric', help: t('suppliers.commission_help') },

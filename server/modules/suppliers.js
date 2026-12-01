@@ -83,7 +83,7 @@ function pick(s, owed) {
     id: s.id, version: s.version, kind: s.kind, name: s.name, phone: s.phone, commission: s.commission || 0,
     sell_discount: s.sell_discount || 0, pays_on: s.pays_on || 'sale', area: s.area || 'shared', opening_due: s.opening_due || 0, status: s.status, owed: owed.get(s.id) || 0,
     contact: s.contact || '', email: s.email || '', address: s.address || '', supplies: s.supplies || '', category_id: s.category_id || '', discount: s.discount || 0,
-    terms: s.terms || '', credit_limit: s.credit_limit || 0, opening_since: s.opening_since || '',
+    terms: s.terms || '', credit_limit: s.credit_limit || 0, opening_since: s.opening_since || '', delivery_service: Boolean(s.delivery_service),
     schedule: scheduleOf(s), pay_every: s.pay_every || 0, pay_days: s.pay_days || 0, pay_months: s.pay_months || [], pay_day_from: s.pay_day_from || 0, pay_day_to: s.pay_day_to || 0,
   };
 }
@@ -113,7 +113,7 @@ function save(ctx, input) {
     opening_due: input.opening_due || 0,
     contact: input.contact || '', email: input.email || '', address: input.address || '', terms: input.terms || '',
     opening_since: input.opening_since || '',
-    supplies: input.kind === 'vendor' ? input.supplies || '' : '', category_id: input.kind === 'vendor' ? input.category_id || '' : '', discount: input.kind === 'vendor' ? input.discount || 0 : 0,
+    supplies: input.kind === 'vendor' ? input.supplies || '' : '', delivery_service: input.kind === 'vendor' && Boolean(input.delivery_service), category_id: input.kind === 'vendor' ? input.category_id || '' : '', discount: input.kind === 'vendor' ? input.discount || 0 : 0,
     schedule,
     pay_every: schedule === 'every_months' ? input.pay_every || 0 : 0,
     pay_days: schedule === 'every_days' || schedule === 'within' ? input.pay_days || 0 : 0,

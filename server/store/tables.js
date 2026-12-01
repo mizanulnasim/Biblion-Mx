@@ -169,7 +169,7 @@ export const TABLES = Object.freeze({
     columns: [
       'kind', 'name', 'phone', 'commission:n', 'sell_discount:n', 'pays_on', 'opening_due:n', 'status', 'pay_every:n', 'area',
       'contact', 'email', 'address', 'supplies', 'category_id', 'discount:n', 'terms', 'credit_limit:n', 'opening_since',
-      'schedule', 'pay_days:n', 'pay_months:j', 'pay_day_from:n', 'pay_day_to:n',
+      'schedule', 'pay_days:n', 'pay_months:j', 'pay_day_from:n', 'pay_day_to:n', 'delivery_service:b',
     ],
   },
   Books: {

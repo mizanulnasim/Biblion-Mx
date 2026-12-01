@@ -137,3 +137,19 @@ test('a vendor purchase with item lines: they add up to the amount, and café it
   const item = s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === milk);
   assert.equal(item.unit_cost, 90);
 });
+
+test('a delivery service\'s charge is its own linked bill; cancelling the purchase cancels it; the arrangement is remembered', () => {
+  const s = shop();
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const pathao = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Pathao', status: 'active', delivery_service: true }).data.record_id;
+  const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const buy = (fields) => s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date, amount: 800, party_id: vendor, ref: 'MV-2', ...fields }).data;
+  assert.equal(buy({ delivery_mode: 'service', delivery_service_id: vendor, delivery_amount: 60 }).error.fields.delivery_service_id.code, 'val.not_found');
+  const id = buy({ delivery_mode: 'service', delivery_service_id: pathao, delivery_amount: 60, delivery_paid: 'later' }).record_id;
+  const purchase = s.call(s.owner, 'money.get', { id }).data.entry;
+  const linked = s.call(s.owner, 'money.get', { id: purchase.details.delivery.entry_id }).data.entry;
+  assert.deepEqual([linked.kind, linked.party_id, linked.amount, linked.details.delivery_of], ['vendor_purchase_credit', pathao, 60, id]);
+  assert.deepEqual(s.call(s.owner, 'money.boot').data.delivery_usual[vendor], { mode: 'service', service_id: pathao, paid: 'later' });
+  s.call(s.owner, 'money.cancel', { id, reason: 'Wrong bill' });
+  assert.equal(s.call(s.owner, 'money.get', { id: linked.id }).data.entry.status, 'cancelled');
+});

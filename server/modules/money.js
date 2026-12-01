@@ -167,8 +167,11 @@ function boot(ctx) {
     // account for those who pay staff.
     staff: ctx.can('acc.staffpay') ? staffChoices(db) : [],
     suppliers: active(db.all('Suppliers')).map((s) => ({
-      id: s.id, kind: s.kind, name: s.name, pays_on: s.pays_on, owed: ctx.can('acc.view_all') ? owed.get(s.id) || 0 : null,
+      id: s.id, kind: s.kind, name: s.name, pays_on: s.pays_on, owed: ctx.can('acc.view_all') ? owed.get(s.id) || 0 : null, delivery_service: Boolean(s.delivery_service),
     })),
+    // Each vendor's usual delivery arrangement: their last purchase's.
+    delivery_usual: Object.fromEntries(db.all('Transactions').filter((e) => e.status === 'active' && e.details && e.details.delivery)
+      .sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).map((e) => [e.party_id, { mode: e.details.delivery.mode, service_id: e.details.delivery.service_id, paid: e.details.delivery.paid }])),
   };
 }
 
@@ -327,8 +330,17 @@ function shape(db, input) {
       if (l.item_id && !db.get('Cafe_Items', l.item_id)) fields[`items.${i}.item_id`] = { code: 'val.not_found', params: {} };
       if (!l.item_id && !l.name) fields[`items.${i}.name`] = { code: 'val.required', params: {} };
     });
-    const total = Math.round(lines.reduce((t, l) => t + l.qty * l.rate, 0) * 100) / 100;
+    const onBill = input.delivery_mode === 'vendor' ? input.delivery_amount || 0 : 0;
+    const total = Math.round((lines.reduce((t, l) => t + l.qty * l.rate, 0) + onBill) * 100) / 100;
     if (total !== input.amount) fields.amount = { code: 'val.items_total', params: { total } };
+  }
+  // A delivery service's own bill: the service, the charge, and paid now from an account or owed.
+  const service = kind.bill && input.delivery_mode === 'service' ? activeIn('Suppliers', 'delivery_service_id') : null;
+  if (kind.bill && input.delivery_mode === 'service') {
+    if (!input.delivery_service_id) fields.delivery_service_id = { code: 'val.required', params: {} };
+    else if (service && !service.delivery_service) fields.delivery_service_id = { code: 'val.not_found', params: {} };
+    if (!input.delivery_amount) fields.delivery_amount = { code: 'val.required', params: {} };
+    if (input.delivery_paid === 'now' && !input.delivery_account_id) fields.delivery_account_id = { code: 'val.required', params: {} };
   }
   // A utility bill names the month it is for.
   if (input.kind === 'expense' && input.utility && !input.bill_month) fields.bill_month = { code: 'val.required', params: {} };
@@ -354,6 +366,10 @@ function shape(db, input) {
     ...(kind.instalment && input.instalment ? { details: { instalment: input.instalment } } : {}),
     ...(kind.loan && input.loan_id ? { details: { loan_id: input.loan_id } } : {}),
     ...(utility ? { details: utility } : {}),
+    ...(kind.bill && input.delivery_mode && input.delivery_mode !== 'none' ? { delivery: {
+      mode: input.delivery_mode, amount: input.delivery_amount || 0, service_id: input.delivery_mode === 'service' ? input.delivery_service_id : '',
+      paid: input.delivery_mode === 'service' ? input.delivery_paid || 'later' : '', account_id: input.delivery_mode === 'service' && input.delivery_paid === 'now' ? input.delivery_account_id : '',
+    } } : {}),
     ...(lines ? { details: { items: lines.map((l) => ({ item_id: l.item_id || '', name: l.item_id ? db.get('Cafe_Items', l.item_id).name : l.name, qty: l.qty, unit: l.unit || (l.item_id ? db.get('Cafe_Items', l.item_id).unit : ''), rate: l.rate, expiry: l.expiry || '' })) } } : {}),
     category_needs_shareholder: Boolean(category && category.needs_shareholder),
   };
@@ -434,7 +450,10 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
     replaced_by: '',
     entered_by: ctx.user.id,
   });
-  if (old) db.update('Transactions', old, { status: 'replaced', replaced_by: row.id });
+  if (old) {
+    db.update('Transactions', old, { status: 'replaced', replaced_by: row.id });
+    followDelivery(ctx, old, { status: 'replaced', replaced_by: row.id });
+  }
   if (claim) markClaimPaid(ctx, claim, row.id);
   // A salary paid is told to the person (not again when it is corrected).
   if (row.kind === 'salary_paid' && !old) {
@@ -493,8 +512,34 @@ function save(ctx, input) {
   const reply = record(ctx, entry, input);
   // Café items bought come in as stock batches (not on a correction: its
   // batches came in with the first).
-  if (reply.status === 'saved' && entry.details && entry.details.items && !input.replaces) addBatches(ctx.db, entry.details.items, entry.date, reply.record_id);
+  if (reply.status !== 'saved') return reply;
+  if (entry.details && entry.details.items && !input.replaces) addBatches(ctx.db, entry.details.items, entry.date, reply.record_id);
+  if (entry.delivery) keepDelivery(ctx, entry, reply.record_id);
   return reply;
+}
+
+// A purchase's delivery is kept on it; a delivery service's charge is its
+// own bill for that service, linked both ways.
+function keepDelivery(ctx, entry, purchaseId) {
+  const { db } = ctx;
+  const d = entry.delivery;
+  const purchase = db.get('Transactions', purchaseId);
+  let linked = '';
+  if (d.mode === 'service') {
+    linked = db.insert('Transactions', {
+      kind: d.paid === 'now' ? 'vendor_purchase_paid' : 'vendor_purchase_credit', date: entry.date, amount: d.amount, account_id: d.account_id, to_account_id: '',
+      category_id: '', party_id: d.service_id, direction: '', note: entry.note, ref: entry.ref, details: { delivery_of: purchaseId }, covers_up_to: '', period: '', file_id: '',
+      status: 'active', approval: purchase.approval, wait_reasons: purchase.wait_reasons, approved_by: '', approved_at: '', dup_reason: '', replaces: '', replaced_by: '', entered_by: ctx.user.id,
+    }).id;
+  }
+  db.update('Transactions', purchase, { details: { ...(purchase.details || {}), delivery: { ...d, entry_id: linked } } });
+}
+
+// What a purchase's linked delivery bill does when the purchase is cancelled
+// or corrected: the same.
+function followDelivery(ctx, entry, fields) {
+  const linked = entry.details && entry.details.delivery && entry.details.delivery.entry_id ? ctx.db.get('Transactions', entry.details.delivery.entry_id) : null;
+  if (linked && linked.status === 'active') ctx.db.update('Transactions', linked, fields);
 }
 
 function cancel(ctx, input) {
@@ -502,6 +547,7 @@ function cancel(ctx, input) {
   const entry = changeable(ctx, input.id, 'id');
   db.setReason(input.reason);
   db.update('Transactions', entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
+  followDelivery(ctx, entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
   // Cancelled by someone else: whoever entered it is told why.
   tell(ctx, entry.entered_by, 'accounts', 'msg.entry_cancelled', { kind: { k: entry.kind }, amount: { m: entry.amount }, reason: input.reason }, '/money');
   return saved(entry.id);

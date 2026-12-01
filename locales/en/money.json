@@ -390,5 +390,16 @@
   "items.remove": "Remove this line",
   "items.add": "Add an item",
   "items.total": "Total {amount}",
-  "val.items_total": "The lines add up to {total}."
+  "val.items_total": "The lines add up to {total}.",
+  "delivery.title": "Delivery charge",
+  "delivery.who": "Who takes it",
+  "delivery.none": "No delivery charge",
+  "delivery.vendor": "The vendor, on this bill",
+  "delivery.service": "A delivery service, its own bill",
+  "delivery.amount": "Delivery charge",
+  "delivery.which": "Delivery service",
+  "delivery.no_services": "Mark a vendor as a delivery service in Suppliers first.",
+  "delivery.paid": "Paid",
+  "delivery.later": "Later (owed to them)",
+  "delivery.now": "Now"
 }
