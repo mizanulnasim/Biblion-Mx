@@ -403,7 +403,7 @@
   "items.did_you_mean": "আপনি কি {name} বোঝাচ্ছেন?",
   "items.add_new": "+ “{name}” নতুন আইটেম হিসেবে যোগ করুন",
   "items.not_listed": "ক্যাফের আইটেম তালিকায় নেই",
-  "warn.amount": "এই পরিমাণ, {amount}, এর সাধারণ {usual}-এর চেয়ে অনেক আলাদা।",
+  "warn.amount": "এই পরিমাণ {amount}; এখানে সাধারণত {usual}, তার চেয়ে অনেক আলাদা।",
   "warn.date_past": "এই তারিখটি {days} দিন আগের।",
   "warn.date_ahead": "এই তারিখটি {days} দিন পরের।",
   "money.bill_photo": "বিলের ছবি তুলুন",

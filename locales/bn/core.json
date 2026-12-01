@@ -170,7 +170,7 @@
   "signins.none": "কোথাও সাইন ইন নেই।",
   "signins.unknown": "একটি ডিভাইস",
   "signins.this": "এই ডিভাইস",
-  "signins.when": "সাইন ইন {since} · শেষ ব্যবহার {used}",
+  "signins.when": "সাইন ইন: {since} · শেষ ব্যবহার: {used}",
   "signins.end": "সাইন আউট",
   "signins.ended": "সেখানে সাইন আউট হয়েছে।",
   "signins.theirs": "তিনি কোথায় সাইন ইন আছেন",
