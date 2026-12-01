@@ -216,3 +216,26 @@ test('a name typed on an order becomes a supply item when the order is approved;
   assert.deepEqual([tissue.kind, tissue.unit, tissue.vendor_id, o.lines.find((l) => l.name === 'Tissue box').item_id], ['supply', 'box', s.ids.dairy, tissue.id]);
   assert.deepEqual(o.doc.blocks[0].rows.at(-1).slice(1).map((c) => c.s ?? c), ['Tissue box', 4, 'box']);
 });
+
+test('the forecast says why; the delivery charge is kept near its share; planned events add; supplies learn from purchases', () => {
+  const s = cafe();
+  const coffee = s.call(s.owner, 'cafe.item.save', { name: 'Coffee beans', kind: 'stock', unit: 'kg', vendor_id: s.ids.dairy, lead_days: 1, status: 'active' }).data.record_id;
+  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: day(-16), amount: 5300, party_id: s.ids.dairy, ref: 'C-1', items: [{ item_id: coffee, qty: 10, rate: 500 }], delivery_mode: 'vendor', delivery_amount: 300 });
+  // Half a kilo a day for 15 days: 3 left.
+  for (let i = 15; i >= 1; i--) count(s, s.staff, day(-i), [{ item_id: coffee, counted: 10 - (15 - i) * 0.5 - 0.5 }]);
+  const order = () => {
+    const id = s.call(s.manager, 'cafe.order.new', { vendor_id: s.ids.dairy, cover: '7' }).data.record_id;
+    return s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === coffee);
+  };
+  const line = order();
+  // 0.5 × 8 days − 2.5 on hand is 1.5, rounded up to 2 kg (Tk 1,000); a Tk 300 charge is 30%: three times as much.
+  assert.equal(line.suggested, 6);
+  assert.deepEqual(line.why.map((w) => w.t), ['cafe.why.use', 'cafe.why.lead', 'cafe.why.delivery']);
+  s.call(s.owner, 'list.forecast_events.save', { name: 'Book fair', from: day(1), to: day(8), factor: 200, status: 'active' });
+  assert.ok(order().why.some((w) => w.t === 'cafe.why.events'));
+  // A supply with no checks: from what was bought, with 15% extra.
+  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: day(-20), amount: 600, party_id: s.ids.dairy, ref: 'S-1', items: [{ item_id: s.ids.sugar_item, qty: 6, rate: 100 }] });
+  const id = s.call(s.manager, 'cafe.order.new', { cover: '30' }).data.record_id;
+  const sugar = s.call(s.manager, 'cafe.order.get', { id }).data.lines.find((l) => l.item_id === s.ids.sugar_item);
+  assert.ok(sugar.suggested > 0 && sugar.why.some((w) => w.t === 'cafe.why.extra'));
+});

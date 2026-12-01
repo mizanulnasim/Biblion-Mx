@@ -192,6 +192,12 @@ export const SETTINGS = Object.freeze({
   // it; expiry is warned this many days ahead; suggestions need this many
   // days of counts, from the last 28.
   'approve.cafe_order': { area: 'cafe', kind: 'choice', choices: APPROVE, start: 'final', label: 'settings.cafe_approve' },
+  // The café forecast: safety stock for this service level (%), the delivery
+  // charge kept within this share of an order (%), and how long supplies
+  // are bought for when an item doesn't say.
+  'cafe.service_level': { area: 'cafe', kind: 'choice', start: '90', label: 'settings.cafe_service_level', help: 'settings.cafe_service_level_help', choices: { 80: 'settings.pct80', 85: 'settings.pct85', 90: 'settings.pct90', 95: 'settings.pct95', 98: 'settings.pct98', 99: 'settings.pct99' } },
+  'cafe.max_delivery_share': { area: 'cafe', kind: 'int', min: 1, max: 50, required: true, start: 10, label: 'settings.cafe_delivery_share', help: 'settings.cafe_delivery_share_help' },
+  'cafe.supply_cover_days': { area: 'cafe', kind: 'int', min: 7, max: 120, required: true, start: 30, label: 'settings.cafe_supply_cover' },
   'cafe.expiry_warn_days': { area: 'cafe', kind: 'int', min: 0, max: 30, required: true, start: 2, label: 'settings.cafe_warn', help: 'settings.cafe_warn_help' },
   'cafe.min_history_days': { area: 'cafe', kind: 'int', min: 3, max: 28, required: true, start: 14, label: 'settings.cafe_history', help: 'settings.cafe_history_help' },
 

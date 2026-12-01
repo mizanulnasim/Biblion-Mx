@@ -1,6 +1,10 @@
 // Café orders: one workflow for stock and supplies.
-//   1. A draft suggests quantities from recent use, for the days the order
-//      buys for (never past an item's shelf life).
+//   1. A draft suggests quantities from the café forecast (rulebook 11.4,
+//      shared/cafe/forecast.js), for the days the order buys for (never past
+//      an item's shelf life), each line saying why. The forecast is worked
+//      out nightly at about 03:00 and kept on each item.
+//      With a vendor, stock is bought for longer when its usual delivery
+//      charge would be more than its share of the order (10% to start).
 //   2. A quantity changed from the suggestion needs a reason. A supply's
 //      on-hand check is recorded and the suggestion follows it.
 //   3. Submitted: final for a manager, or a shareholder confirms (a setting).
@@ -13,7 +17,7 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { coverDays, dailyUse, suggestQty } from '../../shared/cafe/forecast.js';
+import { SERVICE_Z, coverDays, stockSuggestion, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
@@ -27,21 +31,101 @@ const USE_WINDOW = 28;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const round = (n) => Math.round(n * 100) / 100;
 
+const DAY_MS = 86400000;
+const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
+
+// An item's forecast on a day: {daily, sd, periods, factors, source}, or
+// null with too little to go on. Café stock: its counts (14 days of them at
+// least). Supplies: the checks typed on orders once two are 14 days apart,
+// else what was bought over the last 90 days.
+function computeForecast(db, item, today) {
+  const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days, counted: c.counted }));
+  const w = weightedUse(history, today, USE_WINDOW);
+  if (item.kind === 'supply') {
+    const dates = history.map((c) => c.date).sort();
+    if (dates.length >= 2 && daysBetween(dates[0], dates[dates.length - 1]) >= 14 && w.covered) return { ...w, factors: Array(7).fill(1), source: 'checks' };
+    const bought = db.all('Cafe_Batches').filter((b) => b.item_id === item.id && b.received_date > addDays(today, -90));
+    if (!bought.length) return null;
+    const since = bought.map((b) => b.received_date).sort()[0];
+    const qty = bought.reduce((s, b) => s + b.qty, 0);
+    return { daily: qty / Math.max(14, daysBetween(since, today)), sd: 0, periods: 0, factors: Array(7).fill(1), source: 'purchases' };
+  }
+  if (w.covered < setting(db, 'cafe.min_history_days')) return null;
+  return { ...w, factors: weekdayFactors(history, today, USE_WINDOW), source: 'counts' };
+}
+
+// The nightly forecast if it is from today or yesterday, else worked out now.
+function forecastOf(db, item, today) {
+  const kept = item.forecast;
+  if (kept && kept.date >= addDays(today, -1)) return kept.none ? null : kept;
+  return computeForecast(db, item, today);
+}
+
+// The nightly job (at about 03:00): each active item's forecast, kept.
+export function cafeForecast(db) {
+  const hour = Number(new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(11, 13));
+  const today = dhakaDate(db.now);
+  const items = db.all('Cafe_Items').filter((i) => i.status === 'active');
+  if (hour < 3 || !items.length || items.every((i) => i.forecast && i.forecast.date === today)) return 0;
+  for (const item of items) db.update('Cafe_Items', item, { forecast: { date: today, ...(computeForecast(db, item, today) || { none: true }) } });
+  return items.length;
+}
+
+// Planned events: on their days demand is scaled by their factor (%).
+function eventFactor(db) {
+  const events = db.all('Forecast_Events').filter((e) => e.status === 'active');
+  return (date) => events.filter((e) => e.from <= date && e.to >= date).reduce((f, e) => Math.max(f, (e.factor || 100) / 100), 1);
+}
+
+// {qty, why} for an item bought for `cover` (a choice) with `stock` on hand.
 function suggestion(db, item, cover, stock) {
-  const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days }));
-  const daily = dailyUse(history, dhakaDate(db.now), USE_WINDOW, setting(db, 'cafe.min_history_days'));
-  // No use to go on yet: top up to the usual stock level, if set.
-  if (daily === null && item.par_level) return round(Math.max(0, item.par_level - stock));
-  return suggestQty(item, daily, stock, coverDays(item, cover));
+  const today = dhakaDate(db.now);
+  const f = forecastOf(db, item, today);
+  const choice = item.kind === 'supply' && cover === 'item' && !item.cover_days ? String(setting(db, 'cafe.supply_cover_days')) : cover;
+  const days = coverDays(item, choice);
+  const capped = Boolean(item.shelf_life_days) && days < coverDays({ ...item, shelf_life_days: 0 }, choice);
+  return stockSuggestion(item, f, {
+    onHand: stock, cover: days, capped, z: SERVICE_Z[setting(db, 'cafe.service_level')] || SERVICE_Z[90], today, eventFactor: eventFactor(db),
+    // Supplies: 15% extra until three periods between checks are known.
+    extra: item.kind === 'supply' && (!f || f.periods < 3) ? 0.15 : 0,
+  });
+}
+
+// With a vendor: when its usual delivery charge (the average of its last 10)
+// is more than the set share of the order, café stock is bought for longer,
+// as far as shelf life allows (at most three times).
+function keepDeliveryShare(db, vendorId, lines) {
+  const charges = db.all('Transactions').filter((e) => e.status === 'active' && e.party_id === vendorId && e.details && e.details.delivery && e.details.delivery.amount)
+    .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10).map((e) => e.details.delivery.amount);
+  if (!charges.length) return;
+  const charge = charges.reduce((s, x) => s + x, 0) / charges.length;
+  const share = setting(db, 'cafe.max_delivery_share') / 100;
+  const value = lines.reduce((s, l) => s + (l.qty || 0) * (db.get('Cafe_Items', l.item_id).unit_cost || 0), 0);
+  if (!value || charge / value <= share) return;
+  const factor = Math.min(3, charge / (share * value));
+  const today = dhakaDate(db.now);
+  for (const l of lines.filter((x) => x.kind === 'stock' && x.qty > 0)) {
+    const item = db.get('Cafe_Items', l.item_id);
+    const f = forecastOf(db, item, today);
+    if (!f) continue;
+    const room = item.shelf_life_days ? f.daily * item.shelf_life_days - l.on_hand : Infinity;
+    const qty = Math.min(round(Math.ceil(l.qty * factor)), Math.max(l.qty, Math.floor(room)));
+    if (qty > l.qty) {
+      Object.assign(l, { qty, suggested: qty });
+      l.why = [...(l.why || []), { t: 'cafe.why.delivery', p: { share: Math.round(share * 100), charge: Math.round(charge) } }];
+    }
+  }
 }
 
 // Stock items that run out before more could come (their lead days plus
 // two), soonest first, for the Dashboard.
 export function runningLow(db) {
   const out = [];
+  const today = dhakaDate(db.now);
   for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock')) {
-    const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days }));
-    const daily = dailyUse(history, dhakaDate(db.now), USE_WINDOW, setting(db, 'cafe.min_history_days'));
+    const f = forecastOf(db, item, today);
+    const daily = f && f.daily;
     if (!daily) continue;
     const left = onHand(db, item.id);
     const days = Math.floor(left / daily);
@@ -61,9 +145,10 @@ function create(ctx, { vendor_id: vendorId, cover }) {
     .sort((a, b) => (a.kind === b.kind ? byPlace(a, b) : a.kind === 'stock' ? -1 : 1))
     .map((item) => {
       const stock = onHand(db, item.id);
-      const suggested = suggestion(db, item, cover, stock);
-      return { item_id: item.id, name: item.name, unit: item.unit, kind: item.kind, on_hand: stock, suggested, qty: suggested || 0, reason: '', bought: 0 };
+      const { qty: suggested, why } = suggestion(db, item, cover, stock);
+      return { item_id: item.id, name: item.name, unit: item.unit, kind: item.kind, on_hand: stock, suggested, qty: suggested || 0, reason: '', bought: 0, why };
     });
+  if (vendorId) keepDeliveryShare(db, vendorId, lines);
   const row = db.insert('Cafe_Orders', {
     number: nextNumber(db.all('Cafe_Orders'), 'CO'), date: dhakaDate(db.now), vendor_id: vendorId || '', cover, status: 'draft',
     lines, note: '', entry_ids: [], approved_by: '', approved_at: '', closed_reason: '', entered_by: ctx.user.id,
@@ -99,14 +184,15 @@ function save(ctx, input) {
     // A supply's on-hand check counts like a count, and the suggestion follows it.
     let stock = old.on_hand;
     let suggested = old.suggested;
+    let { why } = old;
     if (item.kind === 'supply' && l.on_hand !== null && l.on_hand !== undefined && l.on_hand !== old.on_hand) {
       putCount(db, ctx.user.id, today, { item_id: item.id, counted: l.on_hand });
       stock = l.on_hand;
-      suggested = suggestion(db, item, o.cover, stock);
+      ({ qty: suggested, why } = suggestion(db, item, o.cover, stock));
     }
     const changed = suggested !== null && l.qty !== suggested;
     if (changed && !l.reason) fields[`lines.${i}.reason`] = { code: 'val.reason_changed', params: { suggested } };
-    return { ...old, on_hand: stock, suggested, qty: l.qty, reason: changed ? l.reason : '' };
+    return { ...old, on_hand: stock, suggested, why, qty: l.qty, reason: changed ? l.reason : '' };
   });
   if (Object.keys(fields).length) throw fieldError(fields);
   db.update('Cafe_Orders', o, { lines, note: input.note || '' }, input.version);

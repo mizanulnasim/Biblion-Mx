@@ -23,6 +23,7 @@ const CONTROL = {
   bool: () => ({ type: 'checkbox' }),
   int: () => ({ inputmode: 'numeric' }),
   number: () => ({ inputmode: 'decimal' }),
+  date: () => ({ type: 'date' }),
   choice: (f) => ({ type: 'select', options: Object.keys(f.choices).map((value) => ({ value, label: t(f.choices[value]) })) }),
   ref: (f, data, value) => ({
     type: 'select', placeholder: '—',
@@ -164,4 +165,11 @@ export const setupTasksPage = {
   title: 'nav.setup_tasks',
   perm: 'setup.tasks',
   mount: (el) => mountLists(el, 'tasks'),
+};
+
+export const setupCafeListsPage = {
+  path: '/setup/cafe',
+  title: 'nav.setup_cafe',
+  perm: 'cafe.setup',
+  mount: (el) => mountLists(el, 'cafe'),
 };

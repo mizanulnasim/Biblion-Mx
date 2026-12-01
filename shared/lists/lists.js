@@ -10,7 +10,7 @@
 //   perm     permission to see and change it
 //   title, add, help   message ids for the section
 //   fields   name → field. Every list also has name, name_bn and status.
-//            kind: text | long | bool | int | number | choice | ref
+//            kind: text | long | bool | int | number | date | choice | ref
 //            label/help: message ids; choices: value → message id;
 //            ref: another list's key, or a table's name (stored as that
 //            record's id)
@@ -140,6 +140,20 @@ export const LISTS = Object.freeze({
     usedBy: [],
     start: [],
   },
+  // Planned events (a book fair): on their days the café forecast scales
+  // demand by their factor (rulebook 11.4).
+  forecast_events: {
+    table: 'Forecast_Events', prefix: 'FEV', group: 'cafe', page: 'cafe', perm: 'cafe.setup',
+    title: 'lists.forecast_events', add: 'lists.add_forecast_event', help: 'lists.forecast_events_help',
+    fields: {
+      from: { kind: 'date', required: true, label: 'rep.from' },
+      to: { kind: 'date', required: true, label: 'rep.to' },
+      factor: { kind: 'int', min: 50, max: 1000, required: true, label: 'lists.event_factor', help: 'lists.event_factor_help' },
+    },
+    columns: ['from', 'to', 'factor'],
+    usedBy: [],
+    start: [],
+  },
   task_categories: {
     table: 'Task_Categories', prefix: 'TCT', group: 'core', page: 'tasks', perm: 'setup.tasks',
     title: 'lists.task_categories', add: 'lists.add_task_category', help: 'lists.task_categories_help',
@@ -172,7 +186,7 @@ export function listFields(key) {
   return { ...COMMON, ...LISTS[key].fields };
 }
 
-const COLUMN_TYPE = { text: 's', long: 's', bool: 'b', int: 'n', number: 'n', choice: 's', ref: 's' };
+const COLUMN_TYPE = { text: 's', long: 's', bool: 'b', int: 'n', number: 'n', date: 's', choice: 's', ref: 's' };
 
 // The table each list is stored in, for server/store/tables.js.
 export function listTables() {
@@ -191,6 +205,7 @@ const VALIDATOR = {
   bool: () => ({ type: 'bool' }),
   int: (f) => ({ type: 'int', min: f.min, max: f.max }),
   number: (f) => ({ type: 'number', min: f.min, max: f.max }),
+  date: () => ({ type: 'date' }),
   choice: (f) => ({ type: 'enum', values: Object.keys(f.choices) }),
   ref: () => ({ type: 'id' }),
 };

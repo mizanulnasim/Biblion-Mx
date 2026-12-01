@@ -91,10 +91,16 @@ function asText(o) {
   return [t('cafe.text_head', { number: o.number, date: dateShort(o.date) }), ...lines, t('req.text_foot')].join('\n');
 }
 
+// Why a quantity was suggested: use a day, busy weekdays, delivery days,
+// safety stock, shelf life, events, the delivery charge.
+const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
+const whyText = (why) => (why || []).map((w) => t(w.t, w.p.days && Array.isArray(w.p.days) ? { ...w.p, days: w.p.days.map((d) => t(WEEKDAYS[d])).join(', ') } : w.p)).join(' · ');
+
 function draftRow(l, i) {
   const changed = l.suggested !== null && Number(l.qty) !== l.suggested;
   return html`<tr>
-    <td data-label="${t('cafe.item')}"><span><strong>${l.name}</strong> <span class="muted">${l.unit}</span>${l.item_id ? '' : html` <span class="muted">${t('cafe.new_on_approval')}</span>`}</span></td>
+    <td data-label="${t('cafe.item')}"><span><strong>${l.name}</strong> <span class="muted">${l.unit}</span>${l.item_id ? '' : html` <span class="muted">${t('cafe.new_on_approval')}</span>`}
+      ${l.why && l.why.length ? html`<br><small class="muted">${whyText(l.why)}</small>` : ''}</span></td>
     <td data-label="${t('cafe.on_hand')}" class="num"><span>${l.kind === 'supply'
       ? html`<input class="count-input" name="lines.${i}.on_hand" inputmode="decimal" value="${l.on_hand}" aria-label="${t('cafe.on_hand_of', { name: l.name })}">`
       : l.on_hand}</span></td>
