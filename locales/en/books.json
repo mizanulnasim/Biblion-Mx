@@ -139,6 +139,7 @@
   "suppliers.line.receive": "Delivered: {title} × {qty}",
   "suppliers.line.returned": "Returned: {title} × {qty}",
   "suppliers.line.sale": "Sold: {title} × {qty}",
+  "suppliers.line.customer_return": "Brought back by a customer: {title} × {qty}",
   "books.open_document": "Open the challan or bill",
   "money.kind.bought_with_cash": "Bought with cash (books paid on the spot)",
   "books.paid_in_full": "Bought with cash: paid in full now",

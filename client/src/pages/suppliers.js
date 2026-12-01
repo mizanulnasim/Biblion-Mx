@@ -18,7 +18,7 @@ import { KINDS } from '../../../shared/money/kinds.js';
 const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared' };
 const PAYS_ON = { sale: 'suppliers.pays_on_sale', delivery: 'suppliers.pays_on_delivery' };
 const BILL = { paid: 'suppliers.bill.paid', part: 'suppliers.bill.part', open: 'suppliers.bill.open', overdue: 'suppliers.bill.overdue' };
-const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale' };
+const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale', book_customer_return: 'suppliers.line.customer_return' };
 
 const SCHEDULE = { within: 'suppliers.sch.within', every_months: 'suppliers.sch.every_months', every_days: 'suppliers.sch.every_days', fixed: 'suppliers.sch.fixed' };
 const MONTHS = ['date.mon.jan', 'date.mon.feb', 'date.mon.mar', 'date.mon.apr', 'date.mon.may', 'date.mon.jun', 'date.mon.jul', 'date.mon.aug', 'date.mon.sep', 'date.mon.oct', 'date.mon.nov', 'date.mon.dec'];

@@ -139,6 +139,7 @@
   "suppliers.line.receive": "ডেলিভারি: {title} × {qty}",
   "suppliers.line.returned": "ফেরত: {title} × {qty}",
   "suppliers.line.sale": "বিক্রি: {title} × {qty}",
+  "suppliers.line.customer_return": "গ্রাহক ফেরত দিয়েছেন: {title} × {qty}",
   "books.open_document": "চালান বা বিল খুলুন",
   "money.kind.bought_with_cash": "নগদে কেনা (সঙ্গে সঙ্গে দাম দেওয়া বই)",
   "books.paid_in_full": "নগদে কেনা: এখনই পুরো দাম দেওয়া",

@@ -25,7 +25,7 @@ import { setting, monthStarts } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
 import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
-import { bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
+import { bookCostOf, bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
 import { planner } from './rota.js';
 import { HR_BUILD, hrChoices } from './hr-reports.js';
 
@@ -314,7 +314,7 @@ function allMoney(db, { from, to }) {
 
 // ---- Books, publishers and vendors ---------------------------------------------------------
 
-const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale' };
+const LINE_KINDS = { book_receive: 'suppliers.line.receive', book_returned: 'suppliers.line.returned', book_sale: 'suppliers.line.sale', book_customer_return: 'suppliers.line.customer_return' };
 const kindText = (kind) => t(LINE_KINDS[kind] || KINDS[kind].label);
 const suppliersOf = (db, kind) => db.all('Suppliers').filter((x) => x.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
 // What was owed a supplier at the end of a date.
@@ -326,9 +326,11 @@ function booksMonthly(db, { month }) {
   const costs = bookCosts(db);
   const books = new Map(db.all('Books').map((b) => [b.id, b]));
   const moves = db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to);
-  const sold = moves.filter((m) => m.kind === 'sale');
-  const lost = moves.filter((m) => m.kind === 'damaged' || m.kind === 'lost');
-  const cost = (rows) => sum(rows, (m) => -m.qty * (costs.get(m.book_id) || 0));
+  // As the month's figures count them (bookCostOf): sold is net of copies
+  // customers brought back; lost is net of copies found or counted more.
+  const sold = moves.filter((m) => m.kind === 'sale' || m.kind === 'customer_return');
+  const lost = moves.filter((m) => ['damaged', 'lost', 'fewer', 'found', 'count'].includes(m.kind));
+  const cost = (rows) => r2(bookCostOf(rows, costs));
   const sales = sum(sold, (m) => m.sale_amount);
   const writeoffs = sum(db.all('Transactions').filter((e) => counts(e) && e.kind === 'publisher_writeoff' && e.date >= per.from && e.date <= per.to), (e) => e.amount);
   const rows = suppliersOf(db, 'publisher').map((p) => {

@@ -28,7 +28,7 @@ import { owedStatus } from '../../shared/money/owed.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { setting, monthStarts } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
-import { bookCosts } from './suppliers.js';
+import { bookCostOf, bookCosts } from './suppliers.js';
 import { monthPay, payrollMonth } from './payroll.js';
 import { dataCheck } from './checks.js';
 import { planner } from './rota.js';
@@ -155,8 +155,7 @@ function monthFigures(db, month) {
   // Books: copies sold and written off, at their cost.
   const costs = bookCosts(db);
   // An advance paid to a publisher and written off is book cost too.
-  const bookCost = r2(db.all('Stock_Movements').filter((m) => m.status === 'active' && m.qty < 0 && m.kind !== 'returned' && m.date >= per.from && m.date <= per.to)
-    .reduce((t, m) => t + -m.qty * (costs.get(m.book_id) || 0), 0) + sum(['publisher_writeoff']));
+  const bookCost = r2(bookCostOf(db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to), costs) + sum(['publisher_writeoff']));
   const p = planner(db);
   const pay = salaried(db).map((s) => monthPay(db, s, month, p));
   const staffSalaries = r2(pay.reduce((t, x) => t + x.net, 0));

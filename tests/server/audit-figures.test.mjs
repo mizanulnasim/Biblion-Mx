@@ -150,3 +150,39 @@ test('M3, M4, M5: a leaver has no absences after the last day, leave earned to i
   assert.equal(slip.employed_days, 10);
   assert.ok(slip.absent_days <= 10);
 });
+
+test('M2: a copy a customer brings back is no longer a cost or owed to its publisher', () => {
+  const s = base();
+  const id = (r) => r.data.record_id;
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, sell_discount: 10, pays_on: 'sale' }));
+  const book = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
+  const month = lastMonth();
+  s.call(s.owner, 'books.delivery.save', { date: `${month}-02`, publisher_id: pub, challan: 'C1', lines: [{ book_id: book, printed_price: 400, qty: 10 }] });
+  const sell = (date) => s.call(s.owner, 'books.sales.save', { date, lines: [{ book_id: book, qty: 1, amount: 360 }] });
+  const now = () => [s.call(s.owner, 'month.view', { month }).data.figures.book_cost, s.call(s.owner, 'suppliers.list', {}).data.items.find((x) => x.id === pub).owed];
+  sell(`${month}-05`);
+  assert.deepEqual(now(), [300, 300]);
+  assert.equal(s.call(s.owner, 'books.return', { date: `${month}-06`, book_id: book, qty: 1, amount: 360, refund: 'cash', account_id: s.ids.cash, reason: 'Changed mind' }).data.status, 'saved');
+  assert.deepEqual(now(), [0, 0]);
+  sell(`${month}-07`);
+  assert.deepEqual(now(), [300, 300]);
+});
+
+test('M9: count corrections net at cost, and the month and the books report agree', () => {
+  const s = base();
+  const id = (r) => r.data.record_id;
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'delivery' }));
+  const a = id(s.call(s.owner, 'books.save', { title: 'A', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
+  const b = id(s.call(s.owner, 'books.save', { title: 'B', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
+  const month = lastMonth();
+  s.call(s.owner, 'books.delivery.save', { date: `${month}-02`, publisher_id: pub, challan: 'C1', lines: [{ book_id: a, printed_price: 400, qty: 10 }, { book_id: b, printed_price: 400, qty: 10 }] });
+  s.call(s.owner, 'books.adjust', { book_id: a, date: `${month}-09`, kind: 'fewer', qty: 2, reason: 'Stock-take' });
+  s.call(s.owner, 'books.adjust', { book_id: b, date: `${month}-09`, kind: 'found', qty: 2, reason: 'Stock-take' });
+  assert.equal(s.call(s.owner, 'month.view', { month }).data.figures.book_cost, 0);
+  const rows = s.call(s.owner, 'reports.get', { report: 'books_monthly', month }).data.model.blocks[1].rows;
+  assert.equal(rows.find((r) => r.label.t === 'rep.cost_lost').value, 0);
+  // Two fewer on their own are a cost in both.
+  s.call(s.owner, 'books.adjust', { book_id: a, date: `${month}-10`, kind: 'fewer', qty: 2, reason: 'Stock-take' });
+  assert.equal(s.call(s.owner, 'month.view', { month }).data.figures.book_cost, 600);
+  assert.equal(s.call(s.owner, 'reports.get', { report: 'books_monthly', month }).data.model.blocks[1].rows.find((r) => r.label.t === 'rep.cost_lost').value, 600);
+});

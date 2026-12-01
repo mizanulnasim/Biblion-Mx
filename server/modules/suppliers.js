@@ -27,6 +27,13 @@ export function supplierCostRule(publisher) {
   return (printed) => round(printed * (1 - (publisher ? publisher.commission || 0 : 0) / 100));
 }
 
+// The cost of books in a list of stock movements (rulebook 6.11): copies
+// sold, damaged, lost or counted fewer, less copies customers brought back
+// and copies found or counted more. Copies received, opening stock and
+// returns to the publisher are not a cost.
+const NOT_COST = ['receive', 'opening', 'returned'];
+export const bookCostOf = (moves, costs) => moves.filter((m) => !NOT_COST.includes(m.kind)).reduce((t, m) => t + -m.qty * (costs.get(m.book_id) || 0), 0);
+
 // Average cost per book, from active deliveries and opening stock.
 export function bookCosts(db) {
   const sums = new Map();
@@ -61,7 +68,8 @@ function bookDueLines(db) {
     let amount = 0;
     if (onDelivery && m.kind === 'receive') amount = m.qty * m.unit_cost;
     else if (onDelivery && m.kind === 'returned') amount = m.qty * (m.unit_cost || costs.get(m.book_id));
-    else if (!onDelivery && m.kind === 'sale') amount = -m.qty * costs.get(m.book_id);
+    // A copy a customer brought back is no longer sold: its due comes off.
+    else if (!onDelivery && (m.kind === 'sale' || m.kind === 'customer_return')) amount = -m.qty * costs.get(m.book_id);
     if (amount) lines.push({ supplier_id: publisher.id, date: m.date, amount: round(amount), kind: m.kind, book: book.title, book_id: book.id, qty: Math.abs(m.qty), id: m.id });
   }
   return lines;
@@ -152,7 +160,8 @@ function save(ctx, input) {
 
 // Every line that changed what is owed a supplier, oldest first: money
 // entries (kind, amount owed added or taken off) and, for a publisher, book
-// movements (kind book_receive, book_returned or book_sale).
+// movements (kind book_receive, book_returned, book_sale or
+// book_customer_return).
 export function supplierLines(db, id) {
   const lines = [];
   for (const e of db.all('Transactions')) {
