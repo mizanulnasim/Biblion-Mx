@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, setSettings } from './shop.mjs';
 
 function bookshop() {
   const s = shop();
@@ -206,4 +206,18 @@ test('a sale entered for a day already settled by a payment is flagged late', ()
   assert.equal(s.call(s.manager, 'books.sales.day', { date: '2026-11-12' }).data.items[0].late, 'settled');
   const onTime = s.call(s.manager, 'books.sales.save', { date: '2026-11-16', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
   assert.equal(onTime.data.late, 0);
+});
+
+test('low stock at the shop\'s level or the title\'s own; slow sellers; the shop discount when a publisher has none', () => {
+  const s = bookshop();
+  deliver(s, s.manager);
+  const plain = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Plain', commission: 20, status: 'active' }).data.record_id;
+  const other = s.call(s.owner, 'books.save', { title: 'Second title', publisher_id: plain, printed_price: 200, status: 'active', low_stock: 5 }).data.record_id;
+  s.call(s.owner, 'books.delivery.save', { date: '2026-11-10', publisher_id: plain, lines: [{ book_id: other, printed_price: 200, qty: 3 }] });
+  const list = (stock) => s.call(s.owner, 'books.list', { stock }).data.items.map((b) => b.title);
+  // 9 copies of the first (level 1), 3 of the second (its own level 5).
+  assert.deepEqual(list('low'), ['Second title']);
+  assert.deepEqual(list('slow'), []);
+  setSettings(s, 'books', { 'books.sell_discount': 10 });
+  assert.equal(s.call(s.owner, 'books.list', { q: 'second' }).data.items[0].price, 180);
 });

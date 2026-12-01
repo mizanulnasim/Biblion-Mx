@@ -11,15 +11,26 @@ import { page } from '../kernel/paging.js';
 import { assertDayOpen, record } from './money.js';
 import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
+import { setting } from '../kernel/settings.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 // found: a count correction (more); fewer: a count correction (fewer).
 const SIGN = { damaged: -1, lost: -1, found: 1, fewer: -1, returned: -1 };
 
-function sellingPrice(book, publisher) {
+// A title's own price, else the printed price less its publisher's discount
+// to customers, else the shop's standard discount.
+function sellingPrice(book, publisher, shopDiscount) {
   if (book.sell_price) return book.sell_price;
-  return Math.round(book.printed_price * (1 - (publisher ? publisher.sell_discount || 0 : 0) / 100));
+  const discount = publisher && publisher.sell_discount ? publisher.sell_discount : shopDiscount;
+  return Math.round(book.printed_price * (1 - discount / 100));
+}
+
+// The last day each title sold.
+function lastSold(db) {
+  const map = new Map();
+  for (const m of db.all('Stock_Movements')) if (m.status === 'active' && m.kind === 'sale' && m.date > (map.get(m.book_id) || '')) map.set(m.book_id, m.date);
+  return map;
 }
 
 function onHandMap(db) {
@@ -32,15 +43,21 @@ function publishers(db) {
   return new Map(db.all('Suppliers').filter((s) => s.kind === 'publisher').map((s) => [s.id, s]));
 }
 
-function bookView(b, pubs, onHand, costs, showCost) {
+// ctx: the shop's discount and low-stock level, and whether costs show.
+function bookView(b, pubs, onHand, costs, ctx) {
   const publisher = pubs.get(b.publisher_id);
+  const low = b.low_stock ?? ctx.low;
   return {
     id: b.id, version: b.version, title: b.title, author: b.author, isbn: b.isbn, aliases: b.aliases,
     publisher_id: b.publisher_id, publisher: publisher ? publisher.name : '',
-    printed_price: b.printed_price, sell_price: b.sell_price, price: sellingPrice(b, publisher),
-    on_hand: onHand.get(b.id) || 0, cost: showCost ? costs.get(b.id) : null, status: b.status,
+    printed_price: b.printed_price, sell_price: b.sell_price, price: sellingPrice(b, publisher, ctx.discount),
+    on_hand: onHand.get(b.id) || 0, cost: ctx.showCost ? costs.get(b.id) : null, status: b.status,
+    low_stock: b.low_stock ?? null, low: (onHand.get(b.id) || 0) <= low, loyverse_name: b.loyverse_name || '', loyverse_sku: b.loyverse_sku || '',
+    loyverse_price: b.loyverse_price || null, notes: b.notes || '', web: b.web || [],
   };
 }
+
+const shopFigures = (db, showCost) => ({ discount: setting(db, 'books.sell_discount'), low: setting(db, 'books.low_stock'), showCost });
 
 // ---- Catalogue ---------------------------------------------------------
 
@@ -50,7 +67,7 @@ function boot(ctx) {
   const onHand = onHandMap(db);
   const costs = bookCosts(db);
   return {
-    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, false)),
+    books: db.all('Books').filter((b) => b.status === 'active').map((b) => bookView(b, pubs, onHand, costs, shopFigures(db, false))),
     publishers: [...pubs.values()].filter((p) => p.status === 'active')
       .map((p) => ({ id: p.id, name: p.name, commission: p.commission || 0, sell_discount: p.sell_discount || 0 }))
       .sort((a, b) => a.name.localeCompare(b.name)),
@@ -66,7 +83,16 @@ function list(ctx, query) {
   if (query.publisher_id) rows = rows.filter((b) => b.publisher_id === query.publisher_id);
   if (query.stock === 'in') rows = rows.filter((b) => (onHand.get(b.id) || 0) > 0);
   if (query.stock === 'out') rows = rows.filter((b) => (onHand.get(b.id) || 0) <= 0);
-  const items = rows.map((b) => ({ ...bookView(b, pubs, onHand, costs, ctx.can('acc.view_all')), _row: b._row, created_at: b.created_at }));
+  const shop = shopFigures(db, ctx.can('acc.view_all'));
+  // Low: at the title's own level or the shop's, or fewer; slow: in stock
+  // and unsold for the set days (never sold: since it came in).
+  if (query.stock === 'low') rows = rows.filter((b) => b.status === 'active' && (onHand.get(b.id) || 0) <= (b.low_stock ?? shop.low));
+  if (query.stock === 'slow') {
+    const sold = lastSold(db);
+    const since = new Date(db.now.getTime() + 6 * 3600000 - setting(db, 'books.slow_days') * 86400000).toISOString().slice(0, 10);
+    rows = rows.filter((b) => b.status === 'active' && (onHand.get(b.id) || 0) > 0 && (sold.get(b.id) || b.created_at.slice(0, 10)) < since);
+  }
+  const items = rows.map((b) => ({ ...bookView(b, pubs, onHand, costs, shop), _row: b._row, created_at: b.created_at }));
   // The catalogue reads A to Z.
   const result = page(items, query, (b) => `${b.title} ${b.author} ${b.isbn} ${b.aliases} ${b.publisher}`, (b) => b.title.toLowerCase(), true);
   return { ...result, items: result.items.map(({ _row, created_at: _created, ...b }) => b) };
@@ -79,6 +105,7 @@ function saveBook(ctx, input) {
   const fields = {
     title: input.title, author: input.author || '', isbn: (input.isbn || '').replace(/[\s-]/g, ''), publisher_id: input.publisher_id,
     printed_price: input.printed_price, sell_price: input.sell_price || 0, aliases: input.aliases || '', status: input.status,
+    low_stock: input.low_stock ?? null, loyverse_name: input.loyverse_name || '', loyverse_sku: input.loyverse_sku || '', loyverse_price: input.loyverse_price || 0, notes: input.notes || '',
   };
   const clash = db.all('Books').find((b) => b.id !== input.id && fields.isbn && b.isbn === fields.isbn);
   if (clash) throw fieldError({ isbn: { code: 'val.isbn_taken', params: { title: clash.title } } });

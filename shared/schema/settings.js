@@ -201,6 +201,12 @@ export const SETTINGS = Object.freeze({
     area: 'books', kind: 'choice', start: 'off', label: 'settings.req_auto', help: 'settings.req_auto_help',
     choices: { off: 'settings.req_off', weekly: 'settings.req_weekly', fortnightly: 'settings.req_fortnightly', monthly: 'settings.req_monthly' },
   },
+  // Low stock at this many copies or fewer (a title may have its own); slow
+  // sellers: unsold this many days; the shop's discount to customers when a
+  // publisher has none of its own.
+  'books.low_stock': { area: 'books', kind: 'int', min: 0, max: 100, required: true, start: 1, label: 'settings.low_stock' },
+  'books.slow_days': { area: 'books', kind: 'int', min: 7, max: 730, required: true, start: 90, label: 'settings.slow_days' },
+  'books.sell_discount': { area: 'books', kind: 'int', min: 0, max: 100, required: true, start: 0, label: 'settings.sell_discount', help: 'settings.sell_discount_help' },
   'books.req_days': { area: 'books', kind: 'int', min: 7, max: 365, required: true, start: 30, label: 'settings.req_days', help: 'settings.req_days_help' },
 
   // ---- Repeating tasks are made this many days ahead (besides today).

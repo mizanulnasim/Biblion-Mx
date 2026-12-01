@@ -152,5 +152,15 @@
   "books.late.settled": "দেরিতে: সেই দিনের টাকা দেওয়া হয়ে গেছে",
   "books.late.ordered": "দেরিতে: আগেই অর্ডার হয়েছে",
   "books.sales_late": "সংরক্ষিত। {count}টি বিক্রি এমন দিনের যার টাকা দেওয়া বা অর্ডার হয়ে গেছে, চিহ্নিত করা হলো।",
-  "books.move.fewer": "গণনা সংশোধন (কম)"
+  "books.move.fewer": "গণনা সংশোধন (কম)",
+  "books.low_stock": "নিজের কম-মজুদ সীমা",
+  "books.low_stock_help": "ফাঁকা: সেটআপে দোকানের সীমা।",
+  "books.loyverse_name": "লয়ভার্সে নাম",
+  "books.loyverse_sku": "লয়ভার্সে SKU",
+  "books.loyverse_price": "লয়ভার্সে দাম",
+  "books.loyverse": "লয়ভার্স",
+  "books.notes": "নোট",
+  "books.low": "কম মজুদ",
+  "books.slow": "ধীরে বিক্রি",
+  "books.low_chip": "কম"
 }

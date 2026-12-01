@@ -152,5 +152,15 @@
   "books.late.settled": "Late: that day is already paid for",
   "books.late.ordered": "Late: already ordered",
   "books.sales_late": "Saved. {count, plural, one {# sale is} other {# sales are}} for days already paid for or ordered, and flagged.",
-  "books.move.fewer": "Count correction (fewer)"
+  "books.move.fewer": "Count correction (fewer)",
+  "books.low_stock": "Its own low-stock level",
+  "books.low_stock_help": "Empty: the shop's level in Setup.",
+  "books.loyverse_name": "Name in Loyverse",
+  "books.loyverse_sku": "SKU in Loyverse",
+  "books.loyverse_price": "Price in Loyverse",
+  "books.loyverse": "Loyverse",
+  "books.notes": "Notes",
+  "books.low": "Low stock",
+  "books.slow": "Slow sellers",
+  "books.low_chip": "Low"
 }

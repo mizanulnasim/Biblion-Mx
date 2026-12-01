@@ -175,7 +175,8 @@ export const TABLES = Object.freeze({
   Books: {
     group: 'books',
     prefix: 'BOK',
-    columns: ['title', 'author', 'isbn', 'publisher_id', 'printed_price:n', 'sell_price:n', 'aliases', 'status'],
+    // low_stock: its own low-stock level; loyverse_*: as in Loyverse; web: fields filled from the web.
+    columns: ['title', 'author', 'isbn', 'publisher_id', 'printed_price:n', 'sell_price:n', 'aliases', 'status', 'low_stock:n', 'loyverse_name', 'loyverse_sku', 'loyverse_price:n', 'notes', 'web:j'],
   },
   // A delivery from a publisher, line by line; its stock is in Stock_Movements.
   Deliveries: {

@@ -399,7 +399,7 @@ export const ACTIONS = Object.freeze({
 
   // Books: the catalogue, stock, deliveries and typed sales.
   'books.boot': { perm: 'books.view', cache: true },
-  'books.list': { perm: 'books.view', cache: true, schema: { ...PAGED, publisher_id: { type: 'id' }, stock: { type: 'enum', values: ['in', 'out'] } } },
+  'books.list': { perm: 'books.view', cache: true, schema: { ...PAGED, publisher_id: { type: 'id' }, stock: { type: 'enum', values: ['in', 'out', 'low', 'slow'] } } },
   'books.save': {
     write: true, perm: 'books.catalog', area: 'books',
     schema: {
@@ -412,6 +412,8 @@ export const ACTIONS = Object.freeze({
       printed_price: { type: 'money', required: true },
       sell_price: { type: 'money' },
       aliases: { type: 'text', max: 300 },
+      low_stock: { type: 'int', min: 0, max: 1000 },
+      loyverse_name: { type: 'text', max: 200 }, loyverse_sku: { type: 'text', max: 60 }, loyverse_price: { type: 'money' }, notes: { type: 'text', max: 1000 },
       status: STATUS,
     },
   },

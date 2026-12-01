@@ -114,5 +114,9 @@
   "settings.req_monthly": "প্রতি মাসে",
   "settings.req_days": "প্রথম রিকুইজিশন কত দিন পিছনে দেখবে",
   "settings.req_days_help": "কোনো প্রকাশকের প্রথম রিকুইজিশনে কত দিনের বিক্রি আবার চাওয়া হবে।",
-  "settings.req_fortnightly": "প্রতি দুই সপ্তাহে"
+  "settings.req_fortnightly": "প্রতি দুই সপ্তাহে",
+  "settings.low_stock": "কম মজুদ (এত কপি বা কম)",
+  "settings.slow_days": "ধীরে বিক্রি: এত দিন বিক্রি হয়নি",
+  "settings.sell_discount": "গ্রাহকদের দোকানের ছাড় (%)",
+  "settings.sell_discount_help": "যে প্রকাশকের নিজের ছাড় নেই তাদের জন্য।"
 }

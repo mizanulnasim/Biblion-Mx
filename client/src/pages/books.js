@@ -27,17 +27,23 @@ function bookFields(publishers) {
     { name: 'sell_price', label: t('books.sell_price'), inputmode: 'decimal', help: t('books.sell_price_help') },
     { name: 'isbn', label: t('books.isbn'), inputmode: 'numeric' },
     { name: 'aliases', label: t('books.aliases'), help: t('books.aliases_help') },
+    { name: 'low_stock', label: t('books.low_stock'), inputmode: 'numeric', help: t('books.low_stock_help') },
+    { name: 'loyverse_name', label: t('books.loyverse_name') },
+    { name: 'loyverse_sku', label: t('books.loyverse_sku') },
+    { name: 'loyverse_price', label: t('books.loyverse_price'), inputmode: 'decimal' },
+    { name: 'notes', label: t('books.notes'), type: 'textarea' },
     { name: 'status', label: t('users.status'), type: 'select', required: true, options: [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }] },
   ];
 }
 
 function editBook(book, publishers, onSaved) {
-  const values = book ? { ...book, printed_price: String(book.printed_price), sell_price: book.sell_price ? String(book.sell_price) : '' } : { status: 'active' };
+  const text = (n) => (n === null || n === undefined || n === 0 ? '' : String(n));
+  const values = book ? { ...book, printed_price: String(book.printed_price), sell_price: text(book.sell_price), low_stock: book.low_stock === null ? '' : String(book.low_stock), loyverse_price: text(book.loyverse_price) } : { status: 'active' };
   const dialog = formDialog(book ? t('books.edit_title') : t('books.add_title'), formView({ fields: bookFields(publishers), values, submit: t('common.save') }));
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['books.save'].schema,
     busyLabel: t('common.saving'),
-    mapValues: (v) => ({ ...v, id: book ? book.id : null, version: book ? book.version : null, sell_price: v.sell_price || null }),
+    mapValues: (v) => ({ ...v, id: book ? book.id : null, version: book ? book.version : null, sell_price: v.sell_price || null, low_stock: v.low_stock === '' ? null : v.low_stock, loyverse_price: v.loyverse_price || null }),
     onSubmit: (v) => write('books.save', v),
     onSaved: () => {
       dialog.close();
@@ -89,6 +95,8 @@ function openBook(book, publishers, onChanged) {
       <dt>${t('books.price')}</dt><dd>${money(book.price)}</dd>
       ${book.cost !== null ? html`<dt>${t('books.cost')}</dt><dd>${money(book.cost)}</dd>` : ''}
       <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong></dd>
+      ${book.notes ? html`<dt>${t('books.notes')}</dt><dd>${book.notes}</dd>` : ''}
+      ${book.loyverse_name || book.loyverse_sku ? html`<dt>${t('books.loyverse')}</dt><dd>${[book.loyverse_name, book.loyverse_sku, book.loyverse_price ? money(book.loyverse_price) : ''].filter(Boolean).join(' · ')}</dd>` : ''}
       ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code></dd>` : ''}
     </dl>
     <div class="dialog-actions">
@@ -165,14 +173,14 @@ export const booksPage = {
         emptySearch: t('list.no_match'),
         filters: [
           { name: 'publisher_id', label: t('books.all_publishers'), options: publishers.map((p) => ({ value: p.id, label: p.name })) },
-          { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }] },
+          { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }] },
         ],
         tools: can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('books.add')}</button>` : '',
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },
           { label: t('books.publisher'), cell: (b) => b.publisher },
           { label: t('books.price'), cell: (b) => money(b.price), kind: 'nowrap num' },
-          { label: t('books.on_hand'), cell: (b) => html`<span class="${b.on_hand < 0 ? 'warn-text' : ''}">${b.on_hand}</span>`, kind: 'nowrap num' },
+          { label: t('books.on_hand'), cell: (b) => html`<span class="${b.on_hand < 0 ? 'warn-text' : ''}">${b.on_hand}</span>${b.low && b.status === 'active' ? html` ${chip(t('books.low_chip'), 'warn')}` : ''}`, kind: 'nowrap num' },
         ],
         onRow: (b) => openBook(b, publishers, () => list.reload()),
         onTool: () => editBook(null, publishers, () => list.reload()),
