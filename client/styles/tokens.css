@@ -29,6 +29,12 @@
   --gold: #9a6f00;
   --silver: #6b6f78;
   --bronze: #8b4a1f;
+  /* Biblion's printed look (ID cards, letterhead): the same whatever the
+     theme, as on the shop's membership cards and posters. */
+  --brand-ink: #262626;
+  --brand-sage: #5b8b77;
+  --brand-muted: #5b5b57;
+  --brand-paper: #ffffff;
 
   --radius: 10px;
   --radius-small: 6px;
@@ -43,6 +49,9 @@
   --font-bn: "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Vrinda", system-ui, sans-serif;
   --font-doc: Georgia, "Noto Serif Bengali", "Noto Serif", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-label: "Squada One", var(--font-bn);
+  --font-brush: "Caveat Brush", var(--font-bn);
+  --font-card: Outfit, var(--font-bn);
 
   color-scheme: light;
 }

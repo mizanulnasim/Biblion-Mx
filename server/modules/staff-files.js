@@ -53,7 +53,6 @@ function get(ctx, { id }) {
     documents: documents(ctx, s),
     // The ID card's valid-until (from the setting, counted from today).
     card_years: setting(db, 'staff.card_years'),
-    shop: setting(db, 'shop.name'),
   };
 }
 

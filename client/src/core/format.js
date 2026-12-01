@@ -52,6 +52,11 @@ export function dateShort(iso, withYear = false) {
   return t(!withYear && p.year === parts(new Date().toISOString()).year ? 'date.short' : 'date.short_year', p);
 }
 
+// "1 Dec 2028": a date on a document or card.
+export function dateDoc(iso) {
+  return iso ? t('date.doc', parts(iso)) : '';
+}
+
 // morning before 12:00, afternoon before 17:00, then evening (Dhaka time).
 export function partOfDay(ms) {
   const hour = new Date(ms + DHAKA_OFFSET_MS).getUTCHours();

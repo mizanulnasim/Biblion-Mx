@@ -1,3 +1,10 @@
+/* Biblion's own type (free, SIL Open Font License; see docs/FONTS.md):
+   the square capitals of its cards, the brush lettering of its posters, and
+   a plain face for details. Loaded only where a page uses them. */
+@font-face { font-family: "Squada One"; src: url("assets/squada-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Caveat Brush"; src: url("assets/caveat-brush.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Outfit; src: url("assets/outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 /* Layout and components. Colours come only from tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
