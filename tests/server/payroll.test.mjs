@@ -255,3 +255,20 @@ test('pay staff: this month per person with what to pay; vendor bills: who is ow
   assert.deepEqual(s.call(s.owner, 'pay.vendors').data.items.map((v) => [v.name, v.owed]), [['Milk Vita', 900]]);
   assert.equal(s.call(s.staff, 'pay.staff').error.code, 'FORBIDDEN');
 });
+
+test('food allowance: weeks from the day set, paid oldest first, and the day it is paid up to (ahead too)', () => {
+  const s = payroll();
+  setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'period_days', 'food.unpaid_rule': 'every_day', 'food.rates': [{ from: '2000-01-01', amount: 100 }], 'food.week_start': '0' });
+  const account = () => row(s, today().slice(0, 7), 'Sumi').account;
+  // Every week starts on a Sunday.
+  assert.ok(account().food_weeks.every((w) => new Date(`${w.from}T00:00:00Z`).getUTCDay() === 0));
+  const earned = account().food_earned;
+  pay(s, { kind: 'food_paid', amount: earned - 150 });
+  // Everything but the last day and a half: paid up to the day before yesterday.
+  assert.equal(account().food_paid_up_to, plus(today(), -2));
+  const last = account().food_weeks.at(-1);
+  assert.equal(last.earned - last.paid, 150);
+  // Paid three days ahead.
+  pay(s, { kind: 'food_paid', amount: 450 });
+  assert.equal(account().food_paid_up_to, plus(today(), 3));
+});

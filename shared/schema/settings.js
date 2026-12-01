@@ -100,6 +100,11 @@ export const SETTINGS = Object.freeze({
     area: 'payroll', kind: 'choice', start: 'every_day', label: 'pay.set.food_rule',
     choices: { every_day: 'pay.set.food_every', skip_unpaid: 'pay.set.food_skip_unpaid', skip_unpaid_absent: 'pay.set.food_skip_absent', worked_days: 'pay.set.food_worked' },
   },
+  // The day a food allowance week starts on (6: Saturday).
+  'food.week_start': {
+    area: 'payroll', kind: 'choice', start: '6', label: 'pay.set.food_week_start',
+    choices: { 6: 'date.wd.sat', 0: 'date.wd.sun', 1: 'date.wd.mon', 2: 'date.wd.tue', 3: 'date.wd.wed', 4: 'date.wd.thu', 5: 'date.wd.fri' },
+  },
   'food.rates': { area: 'payroll', kind: 'rates', max: 20, start: [{ from: '2000-01-01', amount: 100 }], label: 'pay.set.rates', help: 'pay.set.rates_help' },
   // The day the app's records start (opening figures are as of then);
   // empty: the day the app was set up. Changed in Getting started.

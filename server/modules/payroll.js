@@ -9,7 +9,9 @@
 // month's salary not fully paid some days after the month ends is overdue,
 // issued or not (owner decision).
 // Advances may be repaid in instalments: the month's instalment is
-// suggested as a deduction. Food allowance is shown by week from Saturday.
+// suggested as a deduction. Food allowance is shown by week (from the
+// day set, Saturday to start), paid oldest week first, with the day it is
+// paid up to.
 //
 // The pay account: what the shop owes the person (starting balance +
 // issued payslips + food allowance earned − salary and food paid −
@@ -26,7 +28,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { leaveDays } from '../../shared/hr/leave.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
-import { employedDates, foodEarned, foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
+import { employedDates, foodEarned, foodPaidUpTo, foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
 import { payEffect } from '../../shared/money/kinds.js';
 import { owedStatus } from '../../shared/money/owed.js';
 import { setting } from '../kernel/settings.js';
@@ -146,7 +148,8 @@ export function payAccount(db, staff, p = planner(db)) {
     opening_owed: opening.owed || 0, opening_advance: opening.advance || 0, payslips: slips.reduce((t, s) => t + s.net, 0), food_earned: food, settlement: settled,
     salary_paid: sum('salary_paid'), food_paid: sum('food_paid'), deductions: sum('staff_deduction'), advances: sum('staff_advance'), bonuses: sum('bonus_paid'),
     owed: Math.round(owed), advance: Math.round(advance), instalment_due: Math.min(due, Math.round(advance)),
-    food_weeks: foodWeeks(foodRate(db, staff), foodDates(db, staff, p)).slice(-FOOD_WEEKS_SHOWN),
+    food_weeks: foodWeeks(foodRate(db, staff), foodDates(db, staff, p), Number(setting(db, 'food.week_start')), sum('food_paid')).slice(-FOOD_WEEKS_SHOWN),
+    food_paid_up_to: foodPaidUpTo(foodRate(db, staff), foodDates(db, staff, p), sum('food_paid'), today(db)),
   };
 }
 

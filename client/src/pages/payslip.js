@@ -4,7 +4,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { letterhead, signatures } from '../ui/letterhead.js';
-import { emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
@@ -37,11 +37,15 @@ export function slipLines(s) {
 }
 
 // Food allowance earned by week (Saturday to Friday), newest first.
-function foodWeeksView(weeks) {
+// Food allowance by week, newest first, each paid, partly paid or not, and
+// the day it is paid up to.
+function foodWeeksView(weeks, upTo) {
   const earning = weeks.filter((w) => w.earned);
   if (!earning.length) return '';
+  const state = (w) => (w.paid >= w.earned ? chip(t('pay.state.paid'), 'ok') : w.paid ? chip(t('pay.state.partial', { amount: money(w.earned - w.paid) }), 'warn') : chip(t('pay.state.pending'), 'muted'));
   return html`<h3 class="subhead">${t('pay.food_weeks')}</h3>
-    <dl class="slip">${earning.slice().reverse().map((w) => html`<dt>${t('pay.period', { from: dateShort(`${w.from}T06:00:00Z`), to: dateShort(`${w.to}T06:00:00Z`) })}</dt><dd>${money(w.earned)}</dd>`)}</dl>`;
+    ${upTo ? html`<p class="muted">${t('pay.food_paid_up_to', { date: dateShort(`${upTo}T06:00:00Z`) })}</p>` : ''}
+    <dl class="slip">${earning.slice().reverse().map((w) => html`<dt>${t('pay.period', { from: dateShort(`${w.from}T06:00:00Z`), to: dateShort(`${w.to}T06:00:00Z`) })}</dt><dd>${money(w.earned)} ${state(w)}</dd>`)}</dl>`;
 }
 
 function documentView(data) {
@@ -91,7 +95,7 @@ export const myPayPage = {
             <p class="leave-left"><strong>${t('pay.owed_to_you', { amount: money(a.owed) })}</strong></p>
             ${a.advance ? html`<p>${t('pay.advance_to_return', { amount: money(a.advance) })}</p>` : ''}
             <p class="muted">${t('pay.account_parts', { payslips: money(a.payslips), food: money(a.food_earned), salary: money(a.salary_paid), food_paid: money(a.food_paid), deductions: money(a.deductions) })}</p>
-            ${foodWeeksView(a.food_weeks)}
+            ${foodWeeksView(a.food_weeks, a.food_paid_up_to)}
           </section>
           <section class="panel"><h2 class="section-title">${t('pay.my_payslips')}</h2>
             ${data.payslips.length ? html`<ul class="punches">${data.payslips.map((s) => html`<li class="punch">

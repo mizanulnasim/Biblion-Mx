@@ -97,23 +97,47 @@ export function foodEarned(rateOf, dates) {
   return Math.round(dates.reduce((sum, d) => sum + rateOf(d), 0));
 }
 
-// The Saturday a week (Saturday to Friday) starts on.
-function weekStart(date) {
+// The day a week starts on for a date; startDay 0–6 (Sunday–Saturday).
+function weekStart(date, startDay) {
   const wd = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return addDays(date, -((wd + 1) % 7));
+  return addDays(date, -((wd - startDay + 7) % 7));
 }
 
-// Food allowance earned, by week from Saturday, oldest first:
-// [{from, to, earned}].
-export function foodWeeks(rateOf, dates) {
+// Food allowance earned, by week, oldest first, with what is paid set
+// against the oldest weeks first: [{from, to, earned, paid}].
+export function foodWeeks(rateOf, dates, startDay, paid) {
   const weeks = new Map();
   for (const d of dates) {
-    const from = weekStart(d);
+    const from = weekStart(d, startDay);
     if (!weeks.has(from)) weeks.set(from, []);
     weeks.get(from).push(d);
   }
-  return [...weeks.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([from, ds]) => ({ from, to: addDays(from, 6), earned: foodEarned(rateOf, ds) }));
+  let left = paid;
+  return [...weeks.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([from, ds]) => {
+    const earned = foodEarned(rateOf, ds);
+    const covered = Math.min(earned, Math.max(0, left));
+    left -= covered;
+    return { from, to: addDays(from, 6), earned, paid: covered };
+  });
+}
+
+// The last day food allowance is paid up to: the earning days covered by
+// what was paid, oldest first; anything paid beyond them covers the days
+// after `today` at today's rate (paid ahead). '' when nothing is covered.
+export function foodPaidUpTo(rateOf, dates, paid, today) {
+  let left = paid;
+  let upTo = '';
+  for (const d of dates) {
+    if (left < rateOf(d)) return upTo;
+    left -= rateOf(d);
+    upTo = d;
+  }
+  const rate = rateOf(today);
+  for (let d = addDays(today, 1); rate > 0 && left >= rate; d = addDays(d, 1)) {
+    left -= rate;
+    upTo = d;
+  }
+  return upTo;
 }
 
 // The deduction to suggest this month for advances repaid in instalments.

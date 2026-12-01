@@ -152,5 +152,7 @@
   "paynow.ahead": "Paid ahead {amount}",
   "paynow.pay_food": "Pay food {amount}",
   "paynow.vendors": "Vendor bills",
-  "paynow.no_bills": "No vendor is owed anything."
+  "paynow.no_bills": "No vendor is owed anything.",
+  "pay.set.food_week_start": "Food allowance weeks start on",
+  "pay.food_paid_up_to": "Paid up to {date}"
 }

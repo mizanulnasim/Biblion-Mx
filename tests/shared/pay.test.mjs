@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
+import { foodPaidUpTo, foodRateOf, foodWeeks, instalmentDue, payslipFigures, periodKey, periodOf, salaryOn, salaryTotal } from '../../shared/hr/pay.js';
 
 test('the accounting month runs from its start day to the day before it next month', () => {
   assert.deepEqual(periodOf('2026-11', 11), { key: '2026-11', from: '2026-11-11', to: '2026-12-10', days: 30 });
@@ -36,10 +36,16 @@ test('a payslip: a whole month at one salary, a change in the month by its days,
   assert.deepEqual([cut.unpaid_cut, cut.net], [1000, 11000]);
 });
 
-test('food allowance by week from Saturday', () => {
-  // 2026-11-27 is a Friday, 2026-11-28 a Saturday.
-  const weeks = foodWeeks(foodRateOf([{ from: '2000-01-01', amount: 100 }], []), ['2026-11-26', '2026-11-27', '2026-11-28']);
-  assert.deepEqual(weeks, [{ from: '2026-11-21', to: '2026-11-27', earned: 200 }, { from: '2026-11-28', to: '2026-12-04', earned: 100 }]);
+test('food allowance by week from the day set, paid oldest week first', () => {
+  // 2026-11-27 is a Friday, 2026-11-28 a Saturday, 2026-11-29 a Sunday.
+  const rate = foodRateOf([{ from: '2000-01-01', amount: 100 }], []);
+  const days = ['2026-11-26', '2026-11-27', '2026-11-28'];
+  assert.deepEqual(foodWeeks(rate, days, 6, 250), [{ from: '2026-11-21', to: '2026-11-27', earned: 200, paid: 200 }, { from: '2026-11-28', to: '2026-12-04', earned: 100, paid: 50 }]);
+  assert.deepEqual(foodWeeks(rate, days, 0, 0).map((w) => w.from), ['2026-11-22']);
+  // Paid up to: the days covered, then days after today at today's rate.
+  assert.equal(foodPaidUpTo(rate, days, 250, '2026-11-28'), '2026-11-27');
+  assert.equal(foodPaidUpTo(rate, days, 500, '2026-11-28'), '2026-11-30');
+  assert.equal(foodPaidUpTo(rate, days, 50, '2026-11-28'), '');
 });
 
 test('a person\'s own food rate from a salary change, else the shop\'s', () => {
