@@ -998,6 +998,7 @@ export const ACTIONS = Object.freeze({
   'attendance.board': { perm: 'attendance.view', schema: { date: { type: 'date' } } },
   // Today's team: where everyone is, the day's checklist and tasks to check.
   'team.today': { perm: 'attendance.view' },
+  'people.overview': { perm: 'staff.view' },
   // The Dashboard's figures.
   'dashboard.get': { perm: 'acc.view_all' },
   // The nightly check's last findings, and running it now.

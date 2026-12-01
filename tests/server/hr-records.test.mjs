@@ -55,3 +55,23 @@ test('management notes are for shareholders only, never the person or managers',
   assert.equal(s.call(s.staff, 'staff_records.list', {}).data.items.length, 0);
   assert.ok(!s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.p && n.text.p.title === 'Talk about hours'));
 });
+
+test('the people overview: headcount, birthdays (no year), probation, drafts and papers expiring', () => {
+  const s = team();
+  const plus = (n) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
+  const birthday = `1995-${plus(5).slice(5)}`;
+  s.call(s.owner, 'staff.save', { reason: 'Birth date', ...sumi, days_off: [], birth_date: birthday, pin: null });
+  s.call(s.owner, 'staff.save', { reason: 'Being registered', name: 'Nila', status: 'draft', days_off: [] });
+  const cats = s.call(s.owner, 'staff.doc_categories').data.items;
+  const nid = cats.find((c) => c.has_expiry) || cats[0];
+  s.call(s.owner, 'staff.doc.add', { staff_id: s.ids.sumi, category_id: nid.id, name: 'paper.jpg', mime: 'image/jpeg', data: Buffer.from('made-up').toString('base64'), expires_on: plus(3) });
+  const d = s.call(s.manager, 'people.overview').data;
+  assert.deepEqual([d.headcount.active, d.headcount.draft], [2, 1]);
+  assert.deepEqual(d.birthdays.map((b) => [b.name, b.days]), [['Sumi', 5]]);
+  assert.ok(!('birth_date' in d.birthdays[0]) && !d.birthdays[0].date.startsWith('1995'));
+  assert.deepEqual(d.alerts.drafts.map((x) => x.name), ['Nila']);
+  assert.deepEqual(d.alerts.expiring.map((x) => x.name), ['Sumi']);
+  assert.ok(d.today);
+  assert.equal(s.call(s.staff, 'people.overview').error.code, 'FORBIDDEN');
+});

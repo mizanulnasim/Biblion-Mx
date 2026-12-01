@@ -90,7 +90,7 @@ const addMonths = (date, n) => {
 
 // When probation ends: from joining, by the setting's months and each
 // extension; '' once decided (confirmed or not), or with no joining date.
-function probationEnd(db, s) {
+export function probationEnd(db, s) {
   if (s.confirmed_on || !s.joined_on || (s.probation || []).some((p) => p.decision !== 'extend')) return '';
   const extra = (s.probation || []).reduce((n, p) => n + (p.months || 0), 0);
   return addMonths(s.joined_on, setting(db, 'leave.probation_months') + extra);

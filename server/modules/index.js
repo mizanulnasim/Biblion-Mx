@@ -41,6 +41,7 @@ import { PERFORMANCE_HANDLERS } from './performance.js';
 import { WAITING_HANDLERS } from './waiting.js';
 import { RECRUITMENT_HANDLERS } from './recruitment.js';
 import { HR_RECORD_HANDLERS } from './hr-records.js';
+import { PEOPLE_HANDLERS } from './people.js';
 import { USER_HANDLERS } from './users.js';
 import { MONTH_HANDLERS } from './month.js';
 import { START_HANDLERS } from './start.js';
@@ -107,5 +108,6 @@ export const HANDLERS = Object.freeze({
   ...WAITING_HANDLERS,
   ...RECRUITMENT_HANDLERS,
   ...HR_RECORD_HANDLERS,
+  ...PEOPLE_HANDLERS,
   'sync.version': () => ({ areas: areaVersions() }),
 });
