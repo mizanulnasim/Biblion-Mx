@@ -39,11 +39,11 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .btn-danger-quiet { color: var(--danger); }
 .btn-small { min-height: var(--control-compact); padding: 0 14px; font-size: 0.875rem; }
-.btn-quiet, .btn-small:not(.btn-primary), .check-actions .btn:not(.btn-primary), .card-actions .btn:not(.btn-primary) {
+.btn-small:not(.btn-primary), .check-actions .btn:not(.btn-primary), .card-actions .btn:not(.btn-primary) {
   border-color: transparent; background: transparent; color: var(--accent); padding: 0 var(--space-2);
 }
 .check-actions .btn-danger-quiet, .card-actions .btn-danger-quiet { color: var(--danger); order: 9; }
-.btn-quiet:hover, .btn-small:not(.btn-primary):hover, .check-actions .btn:not(.btn-primary):hover, .card-actions .btn:not(.btn-primary):hover { background: var(--surface-2); }
+.btn-small:not(.btn-primary):hover, .check-actions .btn:not(.btn-primary):hover, .card-actions .btn:not(.btn-primary):hover { background: var(--surface-2); }
 .icon-btn {
   display: inline-grid; place-items: center; width: 40px; height: 40px;
   border: 0; border-radius: var(--radius-small); background: transparent; color: inherit;
