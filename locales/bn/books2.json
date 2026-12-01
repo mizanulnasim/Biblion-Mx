@@ -124,5 +124,12 @@
   "take.uncounted_zero": "একটিও নেই (০ ধরা হবে)",
   "take.applied_waiting": "প্রয়োগ হয়েছে: {changed}টি বই বদলেছে; {waiting}টি অনুমোদনের অপেক্ষায়।",
   "req.reason.forecast": "সপ্তাহে প্রায় {weekly}টি বিক্রি; স্টকে {stock}, আসার বাকি {expected}।",
-  "req.reason.sold": "{since} থেকে {count}টি বিক্রি।"
+  "req.reason.sold": "{since} থেকে {count}টি বিক্রি।",
+  "req.doc_title": "রিকুইজিশন {number}",
+  "req.col.sl": "ক্রম",
+  "req.sign_by": "চাহিদাকারী",
+  "req.email": "প্রকাশককে ইমেইল",
+  "req.no_email": "আগে সেটআপে প্রকাশকের ইমেইল দিন।",
+  "req.emailed": "{to}-এ পাঠানো হয়েছে; PDF ও Excel ড্রাইভে রাখা হয়েছে।",
+  "val.no_publisher_email": "প্রকাশকের ইমেইল এখনো নেই।"
 }

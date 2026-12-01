@@ -215,6 +215,8 @@ export const TABLES = Object.freeze({
     columns: [
       'number', 'publisher_id', 'date', 'status', 'lines:j', 'sales_from', 'sales_to', 'note',
       'sent_at', 'sent_by', 'closed_reason', 'closed_by', 'entered_by',
+      // Its PDF and Excel, kept when emailed to the publisher.
+      'file_ids:j', 'emailed_at',
     ],
   },
   // A customer's special order. Status: open, requested (in a requisition),

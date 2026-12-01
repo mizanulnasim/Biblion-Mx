@@ -127,10 +127,31 @@ function list(ctx, query) {
   return { ...result, items: result.items.map(({ _row, created_at: _created, ...r }) => r) };
 }
 
+// The printed requisition (and its PDF and Excel): SL, title, author,
+// copies and ISBN, on the letterhead, as a report model.
+export function requisitionDoc(db, r) {
+  const books = new Map(db.all('Books').map((b) => [b.id, b]));
+  const publisher = db.get('Suppliers', r.publisher_id);
+  const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
+  const rows = r.lines.filter((l) => l.qty > 0).map((l, i) => {
+    const book = books.get(l.book_id) || {};
+    return [{ n: i + 1 }, { s: l.title }, { s: book.author || '' }, { n: l.qty }, { s: book.isbn || '' }];
+  });
+  return {
+    title: { t: 'req.doc_title', p: { number: r.number } },
+    sub: [{ s: publisher ? publisher.name : '' }, { d: r.date }],
+    blocks: [
+      { kind: 'table', columns: [col('req.col.sl', 'count'), col('books.title'), col('books.author'), col('books.copies', 'count'), col('books.isbn')], rows, total: null },
+      { kind: 'sign', labels: [{ t: 'req.sign_by', p: {} }] },
+    ],
+  };
+}
+
 function get(ctx, { id }) {
   const r = ctx.db.get('Requisitions', id);
   if (!r) throw new AppError('NOT_FOUND');
-  return view(r, ctx.db);
+  const publisher = ctx.db.get('Suppliers', r.publisher_id);
+  return { ...view(r, ctx.db), doc: requisitionDoc(ctx.db, r), publisher_email: publisher ? publisher.email || '' : '', file_ids: r.file_ids || [] };
 }
 
 function saveDraft(ctx, input) {

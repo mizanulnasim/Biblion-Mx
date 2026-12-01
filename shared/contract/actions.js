@@ -506,6 +506,8 @@ export const ACTIONS = Object.freeze({
     },
   },
   'books.req.send': { write: true, perm: 'books.requisition', area: 'books', schema: { id: { type: 'id', required: true } } },
+  // Emailed to the publisher with its PDF and Excel (kept in Drive).
+  'books.req.email': { write: true, perm: 'books.requisition', area: 'books', schema: { id: { type: 'id', required: true } } },
   'books.req.close': { write: true, perm: 'books.requisition', area: 'books', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
 
   // Special orders from customers. Staff may take one; following them up

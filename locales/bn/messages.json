@@ -47,5 +47,7 @@
   "msg.task_due": "আপনার কাজ “{title}” {date} {time}-এ করার কথা।",
   "msg.task_due_day": "আপনার কাজ “{title}” {date}-এ করার কথা।",
   "msg.task_late": "আপনার কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।",
-  "msg.task_late_given": "আপনার দেওয়া কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।"
+  "msg.task_late_given": "আপনার দেওয়া কাজ “{title}” {date}-এ করার কথা ছিল, এখনো হয়নি।",
+  "mail.req_subject": "{shop}: রিকুইজিশন {number}",
+  "mail.req_body": "আমাদের রিকুইজিশন {number} সংযুক্ত করা হলো, PDF ও Excel হিসেবে।"
 }

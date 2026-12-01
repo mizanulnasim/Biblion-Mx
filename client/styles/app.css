@@ -505,8 +505,12 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
   .report-grid tfoot td { border-top: 0; }
 }
 
+/* Shown only on paper (a requisition's printed copy). */
+.print-only { display: none; }
+
 @media print {
   .topbar, .sidenav, .bottombar, .scrim, .no-print, .toasts { display: none !important; }
+  .print-only { display: block !important; }
   .app, .outlet { display: block; margin: 0; padding: 0; }
   body, .app, .outlet { background: none; }
   .doc { max-width: none; border: 0; padding: 0; }

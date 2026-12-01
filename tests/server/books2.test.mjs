@@ -165,3 +165,16 @@ test('a requisition suggests copies from a title\'s forecast once it has sold fo
   // About 2.7 a week for 37 days is 15 copies, less the 5 in stock.
   assert.deepEqual([line.qty, line.reason.p.stock], [10, 5]);
 });
+
+test('a sent requisition prints with SL, title, author, copies and ISBN, and is emailed to the publisher with PDF and Excel', () => {
+  const s = bookshop();
+  const req = sentRequisition(s);
+  assert.deepEqual(req.doc.blocks[0].rows[0].map((c) => c.s ?? c.n), [1, 'Aranyak', '', 4, '']);
+  assert.equal(s.call(s.manager, 'books.req.email', { id: req.id }).data.error.fields.id.code, 'val.no_publisher_email');
+  const pub = s.call(s.owner, 'suppliers.list', {}).data.items.find((x) => x.id === s.ids.pathak);
+  s.call(s.owner, 'setup.supplier.save', { ...pub, pay_days: null, pay_day_from: null, pay_day_to: null, email: 'orders@example.com' });
+  assert.equal(s.call(s.manager, 'books.req.email', { id: req.id }).data.status, 'saved');
+  const mail = s.state.mails.find((m) => m.to === 'orders@example.com');
+  assert.equal(mail.attachments.length, 2);
+  assert.equal(s.call(s.manager, 'books.req.get', { id: req.id }).data.file_ids.length, 2);
+});

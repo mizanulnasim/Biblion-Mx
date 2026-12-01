@@ -124,5 +124,12 @@
   "take.uncounted_zero": "None left (set to 0)",
   "take.applied_waiting": "Applied: {changed} titles changed; {waiting} wait for approval.",
   "req.reason.forecast": "Sells about {weekly} a week; {stock} in stock, {expected} still expected.",
-  "req.reason.sold": "{count} sold since {since}."
+  "req.reason.sold": "{count} sold since {since}.",
+  "req.doc_title": "Requisition {number}",
+  "req.col.sl": "SL",
+  "req.sign_by": "Requested by",
+  "req.email": "Email to the publisher",
+  "req.no_email": "Add the publisher's email in Setup first.",
+  "req.emailed": "Emailed to {to}, with the PDF and Excel kept in Drive.",
+  "val.no_publisher_email": "The publisher has no email address yet."
 }

@@ -47,5 +47,7 @@
   "msg.task_due": "Your task “{title}” is due {date} at {time}.",
   "msg.task_due_day": "Your task “{title}” is due {date}.",
   "msg.task_late": "Your task “{title}” was due {date} and isn't done yet.",
-  "msg.task_late_given": "The task “{title}” you gave was due {date} and isn't done yet."
+  "msg.task_late_given": "The task “{title}” you gave was due {date} and isn't done yet.",
+  "mail.req_subject": "{shop}: requisition {number}",
+  "mail.req_body": "Please find our requisition {number} attached, as PDF and Excel."
 }

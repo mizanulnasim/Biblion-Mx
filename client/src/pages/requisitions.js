@@ -18,6 +18,8 @@ import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { bookList, findBook } from './books-common.js';
+import { reportView, workbook } from '../ui/report.js';
+import { xlsx } from '../../../shared/lib/xlsx.js';
 
 const REQ_STATES = {
   draft: ['req.state.draft', 'muted'], sent: ['req.state.sent', 'warn'], part: ['req.state.part', 'warn'],
@@ -209,18 +211,22 @@ export const requisitionPage = {
 
     function draw() {
       render(el, html`
-        <section class="panel">
+        <section class="panel no-print">
           <div class="panel-head"><h2 class="section-title">${req.number} · ${req.publisher}</h2>${reqChip(req.status)}</div>
           <p class="muted">${t('req.meta', { date: dateShort(req.date), by: req.entered_by || t('req.automatic') })}</p>
           ${req.closed_reason ? html`<p class="notice">${t('req.closed_line', { name: req.closed_by, reason: req.closed_reason })}</p>` : ''}
           <div class="req-actions form-actions">
-            ${req.status !== 'draft' ? html`<button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
+            ${req.status !== 'draft' ? html`<button type="button" class="btn" data-act="print">${t('pay.print')}</button>
+              <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
+              ${(req.status === 'sent' || req.status === 'part') && can('books.requisition') ? html`<button type="button" class="btn" data-act="email" ${req.publisher_email ? '' : 'disabled'} title="${req.publisher_email || t('req.no_email')}">${t('req.email')}</button>` : ''}
+              <button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
               <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(asText(req))}">${t('req.whatsapp')}</a>` : ''}
             ${(req.status === 'sent' || req.status === 'part') && can('books.receive') ? html`<a class="btn btn-primary" href="#/books/delivery?requisition=${req.id}">${t('req.record_delivery')}</a>` : ''}
             ${(req.status === 'sent' || req.status === 'part') && can('books.requisition') ? html`<button type="button" class="btn btn-danger-quiet" data-act="close">${t('req.close')}</button>` : ''}
           </div>
         </section>
-        <div class="req-body"></div>`);
+        <div class="req-body no-print"></div>
+        <div class="print-only">${req.status !== 'draft' ? reportView(req.doc) : ''}</div>`);
       const body = el.querySelector('.req-body');
       if (req.status === 'draft' && can('books.requisition')) {
         lines = req.lines.map((l) => ({ ...l, qty: String(l.qty) }));
@@ -240,6 +246,23 @@ export const requisitionPage = {
     }
 
     const off = on(el, 'click', {
+      print: () => window.print(),
+      excel: () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([xlsx(workbook(req.doc))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = `${req.number} ${req.publisher}.xlsx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      },
+      email: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+        try {
+          const reply = await write('books.req.email', { id: req.id });
+          if (reply.status === 'saved') toast(t('req.emailed', { to: reply.data.to }));
+          else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+        } catch (err) {
+          toast(errorText(err), 'error');
+        }
+      }),
       copy: async () => {
         await navigator.clipboard.writeText(asText(req));
         toast(t('req.copied'));

@@ -14,6 +14,9 @@ import { folderFor, htmlToPdf, saveFile, sendMail, sha256Hex } from '../platform
 import { shopDetails } from './meta.js';
 import { monthReport } from './reports.js';
 import { closeMonth } from './month.js';
+import { requisitionDoc } from './requisitions.js';
+import { AppError } from '../../shared/contract/errors.js';
+import { saved } from '../../shared/contract/reply.js';
 
 const MONTH_REPORTS = ['monthly', 'shareholders', 'salary', 'payroll'];
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -101,6 +104,42 @@ function monthFiles(ctx, month) {
   return files;
 }
 
+// Keeps a model's PDF and Excel in a Drive folder; returns the files with
+// their Files rows' ids.
+function keepFiles(ctx, model, folderPath, base, lang, recordIds) {
+  const { db } = ctx;
+  const folder = folderFor(folderPath);
+  const made = [
+    { name: `${base}.pdf`, mime: 'application/pdf', bytes: htmlToPdf(pageHtml(model, lang, shopDetails(db)), base) },
+    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(reportSheets(model, textOf(lang))) },
+  ];
+  return made.map((f) => {
+    const row = db.insert('Files', {
+      drive_id: saveFile(folder, f.name, f.mime, f.bytes), name: f.name, mime: f.mime, size: f.bytes.length, checksum: sha256Hex(f.bytes),
+      sensitive: false, uploaded_by: ctx.user.id, status: 'active', record_ids: recordIds,
+    });
+    return { ...f, id: row.id };
+  });
+}
+
+// A sent requisition emailed to the publisher, with its PDF and Excel kept
+// in Drive (Requisitions, by year).
+function emailRequisition(ctx, { id }) {
+  const { db } = ctx;
+  const r = db.get('Requisitions', id);
+  if (!r) throw new AppError('NOT_FOUND');
+  if (r.status !== 'sent' && r.status !== 'part') throw new AppError('CONFLICT', { by: '' });
+  const publisher = db.get('Suppliers', r.publisher_id);
+  if (!publisher || !publisher.email) throw new AppError('VALIDATION', {}, { id: { code: 'val.no_publisher_email', params: {} } });
+  const lang = (ctx.user.settings || {}).lang || 'en';
+  const shop = shopDetails(db).name;
+  const files = keepFiles(ctx, requisitionDoc(db, r), `Requisitions/${r.date.slice(0, 4)}`, `${r.number} ${publisher.name}`, lang, [r.id]);
+  sendMail(publisher.email, text(lang, 'mail.req_subject', { shop, number: r.number }),
+    `${text(lang, 'mail.greeting', { name: publisher.name })}\n\n${text(lang, 'mail.req_body', { number: r.number })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files);
+  db.update('Requisitions', r, { file_ids: [...(r.file_ids || []), ...files.map((f) => f.id)], emailed_at: db.nowIso });
+  return saved(r.id, { to: publisher.email });
+}
+
 // Emails the month's files to each shareholder who set an address. One
 // refused email doesn't stop the others; returns how many went.
 function sendMonthFiles(db, month, files) {
@@ -123,4 +162,5 @@ function sendMonthFiles(db, month, files) {
 
 export const REPORT_FILE_HANDLERS = {
   'month.close': (ctx, input) => closeMonth(ctx, input, { make: monthFiles, send: sendMonthFiles }),
+  'books.req.email': emailRequisition,
 };
