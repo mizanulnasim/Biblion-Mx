@@ -257,5 +257,7 @@
   "sh.unlinked": "Loan entries naming no loan ({count})",
   "sh.unlinked_help": "No interest is worked out on these until their loan is named. The money stays as it is.",
   "sh.link": "Name this loan",
-  "sh.no_loan_for": "This shareholder has no loan yet. Add one above."
+  "sh.no_loan_for": "This shareholder has no loan yet. Add one above.",
+  "dup.uploaded": "A paper for this, with the same amount, was uploaded and read but isn't entered yet. Enter it from the upload instead, so it is kept with the entry.",
+  "dup.open_upload": "Open the upload"
 }

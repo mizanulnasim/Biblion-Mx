@@ -165,3 +165,15 @@ test('a publisher row with its own commission costs what it says', () => {
   const { proposal } = propose(s, 'challan.jpg', 'Pathak\nসকল বই ৪০%\n৩ রহিম উদ্দিন নদীর গল্প উপন্যাস ৪০০ ৪০ ২ ৪৮০\nতারিখ: ১০.১১.২০২৬', 'book_delivery');
   assert.deepEqual(proposal.delivery.lines.map((l) => [l.printed_price, l.qty, l.unit_cost]), [[400, 2, 240]]);
 });
+
+test('guard H: typing an entry a paper was uploaded and read for, but not entered, offers to open the upload', () => {
+  const s = withSuppliers();
+  const id = photo(s, 'bill.jpg', 'Milk Vita\nBill No: 5521\nDate: 21/11/2026\nTotal 1,140\nPaid').record_id;
+  s.call(s.manager, 'intake.kind', { id, kind: 'vendor_bill' });
+  const ask = s.call(s.manager, 'money.save', { kind: 'vendor_purchase_paid', date: '2026-11-21', amount: 1140, account_id: s.ids.cash, party_id: s.ids.dairy }).data;
+  assert.equal(ask.status, 'needs_input');
+  assert.deepEqual(ask.prompt.warnings.map((w) => [w.code, w.uploads]), [['dup.uploaded', [id]]]);
+  // Entered from the upload itself: no warning about it.
+  const { proposal } = s.call(s.manager, 'intake.get', { id }).data;
+  assert.equal(s.call(s.manager, 'intake.confirm', { id, ...proposal.entry, account_id: s.ids.cash }).data.status, 'saved');
+});

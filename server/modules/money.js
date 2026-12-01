@@ -341,6 +341,7 @@ function prompt(warnings, db) {
       params: w.params,
       fix: w.fix || null,
       existing: w.existing.map((id) => view(db.get('Transactions', id), names)),
+      uploads: w.uploads || [],
     })),
   };
 }
@@ -350,6 +351,16 @@ function prompt(warnings, db) {
 // correction it replaces, and the other half it cancels. Used by the money
 // screen, the daily shift, and payments made with a book delivery (which
 // skip the duplicate checks: the delivery itself is the record).
+// Guard H: a paper for the same kind, party (or category) and amount was
+// uploaded and read but not entered yet: offer to open it. (An entry made
+// from that upload carries its file and isn't warned about it.)
+function notEntered(db, entry) {
+  const about = (e) => e.category_id || e.party_id || '';
+  const docs = db.all('Intake_Docs').filter((d) => d.status === 'ready' && d.file_id !== entry.file_id && d.proposal && d.proposal.target === 'money'
+    && d.proposal.entry.kind === entry.kind && d.proposal.entry.amount === entry.amount && about(d.proposal.entry) === about(entry));
+  return docs.length ? [{ code: 'dup.uploaded', params: {}, existing: [], uploads: docs.map((d) => d.id) }] : [];
+}
+
 export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const { db } = ctx;
   assertDayOpen(ctx, entry.date, 'date');
@@ -361,7 +372,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const ignore = new Set([input.replaces, input.pair_id]);
   const others = db.all('Transactions').filter((e) => counts(e) && !ignore.has(e.id));
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
-  const warnings = checkDuplicates ? findDuplicates(entry, others, suppliers) : [];
+  const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry)] : [];
   const blocking = warnings.find((w) => w.blocks);
   if (blocking) throw fieldError({ [blocking.blocks]: { code: blocking.code, params: blocking.params } });
   if (warnings.length && !input.reason) return { status: 'needs_input', prompt: prompt(warnings, db) };
