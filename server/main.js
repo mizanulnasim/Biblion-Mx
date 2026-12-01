@@ -3,7 +3,7 @@
 
 import { handle } from './kernel/router.js';
 import { CONTRACT } from '../shared/contract/actions.js';
-import { jsonOutput } from './platform.js';
+import { appPage, jsonOutput } from './platform.js';
 import { runJobs } from './kernel/jobs.js';
 import { initialize as initializeApp, runSelfTest as selfTest } from './kernel/deploy.js';
 
@@ -18,9 +18,17 @@ export function jobHourly() {
   return runJobs();
 }
 
-// Public health check.
-export function doGet() {
-  return jsonOutput({ ok: true, data: { app: 'biblion', contract: CONTRACT } });
+// The Apps Script address opens the app itself (a second way in, for
+// computers); ?health=1 is the public health check.
+export function doGet(e) {
+  if (e && e.parameter && e.parameter.health) return jsonOutput({ ok: true, data: { app: 'biblion', contract: CONTRACT } });
+  return appPage();
+}
+
+// The app opened from the Apps Script address calls this directly
+// (google.script.run): the same router, sign-in and checks as a POST.
+export function api(body) {
+  return JSON.stringify(handle(typeof body === 'string' ? body : ''));
 }
 
 // Run once by the deployer from the script editor: the spreadsheets, the

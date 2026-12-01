@@ -48,3 +48,27 @@ test('the first setup makes Biblion\'s starting lists, all of them changeable', 
   assert.deepEqual(templates.map((x) => x[0]).sort(), ['Café closing count', 'Day closing', 'Electricity bill', 'Month closing', 'Print the monthly accounts']);
   assert.deepEqual(templates.find((x) => x[0] === 'Month closing').slice(1), ['owner', 'monthly']);
 });
+
+test('the Apps Script address opens the app, which reaches the server through the same router', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'biblion-pages-'));
+  try {
+    const built = build({ outDir: dir, pagesUrl: 'https://example.github.io/biblion/' });
+    const page = fs.readFileSync(path.join(built.gas, 'App.html'), 'utf8');
+    // Everything the page loads comes from the GitHub Pages site.
+    assert.match(page, /<base href="https:\/\/example\.github\.io\/biblion\/">/);
+    assert.match(page, /window\.BIBLION_CONFIG = \{"API_URL":"apps-script"\}/);
+    assert.doesNotMatch(page, /config\.js/);
+    const state = emptyState();
+    state.props.SETUP_CODE = '1';
+    const server = loadServer(path.join(built.gas, 'Code.js'), state);
+    assert.deepEqual(server.get({}), { page: 'App', title: 'Biblion' });
+    assert.equal(server.get().data.app, 'biblion');
+    // google.script.run: the same actions, sign-in and checks.
+    assert.equal(server.run({ action: 'setup.owner', payload: { code: '1', display_name: 'Owner', username: 'owner', password: 'owner-pass' }, op_id: 'run-0000001', contract: 1 }).data.status, 'saved');
+    const token = server.run({ action: 'auth.login', payload: { username: 'owner', password: 'owner-pass' }, op_id: 'run-0000002', contract: 1 }).data.data.token;
+    assert.equal(server.run({ action: 'home.get', payload: {}, token, contract: 1 }).ok, true);
+    assert.equal(server.run({ action: 'home.get', payload: {}, token: 'f'.repeat(96), contract: 1 }).error.code, 'AUTH_REQUIRED');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

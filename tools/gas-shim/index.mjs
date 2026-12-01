@@ -280,6 +280,13 @@ export function gasGlobals(state) {
       newTrigger: (name) => ({ timeBased: () => ({ everyHours: () => ({ create: () => { (state.triggers ||= []).push(name); } }) }) }),
     },
     Logger: { log: (text) => { (state.log ||= []).push(String(text)); } },
+    // The page the Apps Script address opens: its file name and title.
+    HtmlService: {
+      createHtmlOutputFromFile: (name) => {
+        const out = { file: name, title: '', setTitle: (v) => { out.title = v; return out; }, addMetaTag: () => out };
+        return out;
+      },
+    },
     SpreadsheetApp: {
       openById(id) {
         if (!state.books[id]) throw new Error(`No spreadsheet ${id}`);
@@ -321,7 +328,12 @@ export function loadServer(bundlePath, state) {
   vm.runInContext(fs.readFileSync(bundlePath, 'utf8'), context, { filename: 'Code.js' });
   return {
     post: (body) => JSON.parse(context.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent()),
-    get: () => JSON.parse(context.doGet().getContent()),
+    get: (parameter = { health: '1' }) => {
+      const out = context.doGet({ parameter });
+      return out.getContent ? JSON.parse(out.getContent()) : { page: out.file, title: out.title };
+    },
+    // The app opened from the Apps Script address (google.script.run).
+    run: (body) => JSON.parse(context.api(JSON.stringify(body))),
     job: () => context.jobHourly(),
     initialize: () => context.initialize(),
     selfTest: () => context.runSelfTest(),

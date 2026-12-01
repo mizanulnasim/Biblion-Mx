@@ -75,7 +75,9 @@ function manifest() {
   }, null, 2);
 }
 
-export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}) {
+// pagesUrl: the app's GitHub Pages address, for the page the Apps Script
+// address opens (its scripts, styles and messages load from there).
+export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROOT, 'dist') } = {}) {
   const cwd = process.cwd();
   process.chdir(ROOT);
   try {
@@ -174,6 +176,11 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
     const tokens = Object.fromEntries([...root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
     fs.writeFileSync(path.join(gas, 'Code.js'), `var BIBLION_LOCALES = ${JSON.stringify(serverLocales)};\nvar BIBLION_LOGO = ${JSON.stringify(logo)};\nvar BIBLION_TOKENS = ${JSON.stringify(tokens)};\n${server.code}`);
     fs.copyFileSync(path.join(ROOT, 'server/appsscript.json'), path.join(gas, 'appsscript.json'));
+    // The same page for the Apps Script address: everything it loads comes
+    // from GitHub Pages, and it reaches the server through google.script.run.
+    fs.writeFileSync(path.join(gas, 'App.html'), fs.readFileSync(path.join(web, 'index.html'), 'utf8')
+      .replace('<head>', `<head>\n  <base href="${pagesUrl}">`)
+      .replace('<script src="config.js"></script>', `<script>window.BIBLION_CONFIG = ${JSON.stringify({ API_URL: 'apps-script' })};</script>`));
 
     return { id, web, gas, client: client.modules, server: server.modules, routes };
   } finally {
@@ -182,7 +189,7 @@ export function build({ apiUrl = '/api', outDir = path.join(ROOT, 'dist') } = {}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const i = process.argv.indexOf('--api');
-  const result = build({ apiUrl: i > 0 ? process.argv[i + 1] : '/api' });
+  const arg = (name, fallback) => (process.argv.indexOf(name) > 0 ? process.argv[process.argv.indexOf(name) + 1] : fallback);
+  const result = build({ apiUrl: arg('--api', '/api'), pagesUrl: arg('--pages', './') });
   process.stdout.write(`Built ${result.id}: ${path.relative(ROOT, result.web)} and ${path.relative(ROOT, result.gas)}\n`);
 }

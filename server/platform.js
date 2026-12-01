@@ -90,6 +90,13 @@ export function htmlToPdf(html, name) {
   return Utilities.newBlob(html, 'text/html', `${name}.html`).getAs('application/pdf').getBytes();
 }
 
+/* global HtmlService */
+
+// The app's page (App.html in the Apps Script project, made by the build).
+export function appPage() {
+  return HtmlService.createHtmlOutputFromFile('App').setTitle('Biblion').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
 export function jsonOutput(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }

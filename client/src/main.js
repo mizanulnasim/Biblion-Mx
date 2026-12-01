@@ -96,7 +96,9 @@ async function boot() {
   const look = device.get('look');
   if (look) applyLook(look);
   await loadLang(device.get('lang') || 'en');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  // Not from the Apps Script address: there the page isn't the app's own
+  // site (no offline, no install).
+  if ('serviceWorker' in navigator && (window.BIBLION_CONFIG || {}).API_URL !== 'apps-script') navigator.serviceWorker.register('sw.js');
   window.addEventListener('online', () => setState({ online: true }));
   window.addEventListener('offline', () => setState({ online: false }));
   onApiEvent('authLost', () => {

@@ -39,6 +39,32 @@ function newOpId() {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Opened from the Apps Script address, the page calls the server directly
+// (google.script.run), through the same router; otherwise a POST.
+const SCRIPT = 'apps-script';
+
+function viaScript(body) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS);
+    window.google.script.run
+      .withSuccessHandler((text) => { clearTimeout(timer); resolve(JSON.parse(text)); })
+      .withFailureHandler((err) => { clearTimeout(timer); reject(err); })
+      .api(body);
+  });
+}
+
+async function viaFetch(url, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: controller.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // One POST. Resolves to the reply envelope; a failed connection resolves to
 // {ok:false, error:{code:'NETWORK'}} so callers handle every outcome alike.
 async function post(action, payload, opId, reauth = undefined) {
@@ -47,17 +73,7 @@ async function post(action, payload, opId, reauth = undefined) {
     // Sent again on each try, so the server can correct the phone's clock.
     const body = JSON.stringify({ action, payload, token: device.get('token'), op_id: opId, contract: CONTRACT, client_now: new Date().toISOString(), reauth });
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(String(res.status));
-      const reply = await res.json();
+      const reply = url === SCRIPT ? await viaScript(body) : await viaFetch(url, body);
       if (!getState().online) setState({ online: true });
       if (!reply.ok && reply.error.code === 'AUTH_REQUIRED') handlers.authLost();
       if (!reply.ok && reply.error.code === 'UPDATE_APP') handlers.updateNeeded();
