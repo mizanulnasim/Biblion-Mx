@@ -134,7 +134,7 @@ function saveShareholder(ctx, input) {
   const current = input.id ? db.get('Shareholders', input.id) : null;
   if (current && ((input.opening_owed || 0) !== (current.opening_owed || 0) || (input.opening_owes || 0) !== (current.opening_owes || 0))) ctx.confirm();
   const row = upsert(db, 'Shareholders', input, {
-    name: input.name, phone: input.phone || '', salary: input.salary || 0, status: input.status,
+    name: input.name, phone: input.phone || '', salary: input.salary || 0, salary_from: input.salary_from || '', status: input.status,
     opening_owed: input.opening_owed || 0, opening_owes: input.opening_owes || 0,
   });
   return saved(row.id, pick(row));

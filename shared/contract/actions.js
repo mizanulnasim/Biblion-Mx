@@ -220,7 +220,7 @@ export const ACTIONS = Object.freeze({
   'setup.shareholder.save': {
     write: true, perm: 'acc.setup', area: 'money',
     schema: {
-      ...SETUP_BASE, phone: { type: 'text', max: 20 }, salary: { type: 'money', zero: true },
+      ...SETUP_BASE, phone: { type: 'text', max: 20 }, salary: { type: 'money', zero: true }, salary_from: { type: 'date' },
       opening_owed: { type: 'money', zero: true }, opening_owes: { type: 'money', zero: true },
     },
   },

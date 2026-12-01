@@ -210,3 +210,22 @@ test('month steps the app works out: salaries left to pay, a utility billed befo
   assert.equal(step('utilities').state, 'done');
   assert.equal(step('data_check').manual, undefined);
 });
+
+test('owner salary from its date is paid by days; a month whose shares changed is shared by days', () => {
+  const s = books();
+  const month = lastMonth();
+  const days = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  const nadia = s.call(s.owner, 'setup.money').data.shareholders.find((x) => x.id === s.ids.nadia);
+  s.call(s.owner, 'setup.shareholder.save', { ...nadia, salary: 3000, salary_from: `${month}-11` });
+  const f = () => s.call(s.owner, 'month.view', { month }).data.figures;
+  const salary = Math.round(((3000 * (days - 10)) / days) * 100) / 100;
+  assert.deepEqual(f().owner_salary_by.find((x) => x.shareholder_id === s.ids.nadia), { shareholder_id: s.ids.nadia, amount: salary });
+  // Karim alone until the 10th, then half each.
+  s.call(s.owner, 'shareholders.shares.save', { from: `${month}-01`, shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  s.call(s.owner, 'shareholders.shares.save', { from: `${month}-11`, shares: [{ shareholder_id: s.ids.karim, percent: 50 }, { shareholder_id: s.ids.nadia, percent: 50 }] });
+  save(s, { kind: 'income', date: `${month}-05`, amount: 100000, note: 'Hall hire' });
+  const shares = f().shares;
+  const karim = Math.round(((100 * 10 + 50 * (days - 10)) / days) * 10000) / 10000;
+  assert.equal(shares.find((x) => x.shareholder_id === s.ids.karim).percent, karim);
+  assert.equal(Math.round(shares.reduce((t, x) => t + x.percent, 0)), 100);
+});

@@ -84,6 +84,29 @@ export function loanRegister(db, from, to) {
 
 // ---- Shares ---------------------------------------------------------------------
 
+// A shareholder's owner salary for an accounting month: the days from their
+// "salary from" date (else the whole month) to the day they left (else the
+// month's end), by days.
+function ownerSalaryIn(s, per) {
+  if (!s.salary || (s.status !== 'active' && !s.left_on)) return 0;
+  const from = s.salary_from && s.salary_from > per.from ? s.salary_from : per.from;
+  const to = s.left_on && s.left_on < per.to ? s.left_on : per.to;
+  if (from > to) return 0;
+  return r2((s.salary * datesBetween(from, to).length) / per.days);
+}
+
+// The shares over a period, by days: a split in force for 10 of 30 days
+// counts for a third (rulebook 8.2). {shareholder_id: percent}.
+function sharesOver(db, from, to) {
+  const days = datesBetween(from, to);
+  const out = {};
+  for (const date of days) {
+    for (const [id, percent] of Object.entries(sharesOn(db, date))) out[id] = (out[id] || 0) + percent / days.length;
+  }
+  for (const id of Object.keys(out)) out[id] = Math.round(out[id] * 10000) / 10000;
+  return out;
+}
+
 // The shares in force on a date: {shareholder_id: percent}.
 function sharesOn(db, date) {
   const rows = db.all('Share_History').filter((h) => h.from <= date).sort((a, b) => (a.from < b.from ? -1 : 1));
@@ -137,7 +160,8 @@ function monthFigures(db, month) {
   const staffSalaries = r2(pay.reduce((t, x) => t + x.net, 0));
   const food = r2(pay.reduce((t, x) => t + x.food, 0));
   const bonuses = sum(['bonus_paid']);
-  const ownerSalaries = r2(db.all('Shareholders').filter((s) => s.status === 'active').reduce((t, s) => t + (s.salary || 0), 0));
+  const ownerSalaryBy = db.all('Shareholders').map((s) => ({ shareholder_id: s.id, amount: ownerSalaryIn(s, per) })).filter((x) => x.amount);
+  const ownerSalaries = r2(ownerSalaryBy.reduce((t, x) => t + x.amount, 0));
   const drawer = r2(shifts.reduce((t, e) => t + (e.details.short_over || 0), 0));
   const otherIncome = sum(['income']);
   const income = r2(net + otherIncome + interestFrom);
@@ -162,7 +186,7 @@ function monthFigures(db, month) {
     net, books, cafe: r2(net - books), other_income: otherIncome, interest_from: interestFrom, income,
     categories: [...byCategory.entries()].map(([id, amount]) => ({ id, name: (categories.get(id) || {}).name || '', area: (categories.get(id) || {}).area || '', amount })),
     expenses, vendor_costs: vendorCosts, book_cost: bookCost, opex,
-    staff_salaries: staffSalaries, food, bonuses, owner_salaries: ownerSalaries, interest_owed: interestOwed, drawer, profit, areas,
+    staff_salaries: staffSalaries, food, bonuses, owner_salaries: ownerSalaries, owner_salary_by: ownerSalaryBy, interest_owed: interestOwed, drawer, profit, areas,
     loans: loans.map((l) => ({ id: l.id, number: l.number, shareholder_id: l.shareholder_id, direction: l.direction, rate: l.rate, interest: loanInterest(db, l, per.from, per.to) })),
   };
 }
@@ -179,7 +203,7 @@ export function withShares(db, month) {
   const before = lossBefore(db, month);
   const shareable = r2(Math.max(0, f.profit - before));
   const lossAfter = r2(Math.max(0, before - f.profit));
-  const shares = sharesOn(db, f.period_from);
+  const shares = sharesOver(db, f.period_from, f.period_to);
   const names = new Map(db.all('Shareholders').map((s) => [s.id, s.name]));
   return {
     ...f, loss_before: before, shareable, loss_after: lossAfter,
@@ -371,7 +395,8 @@ export function statements(db, asOf = today(db)) {
   return db.all('Shareholders').map((s) => {
     const mine = entries.filter((e) => e.party_id === s.id);
     const paid = (kind) => r2(mine.filter((e) => e.kind === kind).reduce((t, e) => t + e.amount, 0));
-    const salary = r2(closed.length * (s.salary || 0));
+    // Months closed before salaries went by days kept no per-person figure.
+    const salary = r2(closed.reduce((t, c) => t + (c.figures.owner_salary_by ? (c.figures.owner_salary_by.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount : s.salary || 0), 0));
     const profit = r2(closed.reduce((t, c) => t + (c.figures.shares.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount, 0));
     const loanInt = (dir) => r2(closed.reduce((t, c) => t + c.figures.loans.filter((l) => l.shareholder_id === s.id && l.direction === dir).reduce((u, l) => u + l.interest, 0), 0));
     const interestEarned = loanInt('given');

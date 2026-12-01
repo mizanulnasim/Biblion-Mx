@@ -322,5 +322,7 @@
   "stmt.extra_help": "Entries on this account in the statement's dates that it doesn't show.",
   "stmt.matched": "Matched ({count})",
   "stmt.add": "Add",
-  "stmt.none": "None."
+  "stmt.none": "None.",
+  "sh.salary_from": "Owner salary from",
+  "sh.salary_from_help": "Counts from this day; a part month is paid by days. Empty: every month."
 }

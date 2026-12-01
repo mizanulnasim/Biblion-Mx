@@ -89,7 +89,8 @@ export const TABLES = Object.freeze({
   Shareholders: {
     group: 'accounts',
     prefix: 'SHR',
-    columns: ['name', 'phone', 'salary:n', 'status', 'opening_owed:n', 'opening_owes:n'],
+    // salary_from: the owner salary counts from then; left_on: the last day, once they leave.
+    columns: ['name', 'phone', 'salary:n', 'status', 'opening_owed:n', 'opening_owes:n', 'salary_from', 'left_on'],
   },
   // Shareholders' shares from a date: shares:j [{shareholder_id, percent}],
   // adding up to 100.
