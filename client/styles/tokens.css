@@ -92,7 +92,13 @@
 /* The customer pages (events.html, <html class="pub">): Biblion's colours,
    dark when the visitor's phone is set to dark. The printed look of the
    staff app's documents keeps the light ones. */
-:root.pub { --pub-logo-filter: none; color-scheme: light; }
+:root.pub {
+  --pub-logo-filter: none;
+  /* Text over an event's picture: light in both themes. */
+  --pub-on-photo: #ffffff;
+  --pub-on-photo-soft: #dcebdf;
+  color-scheme: light;
+}
 @media (prefers-color-scheme: dark) {
   :root.pub {
     --brand-ink: #ece8df;
