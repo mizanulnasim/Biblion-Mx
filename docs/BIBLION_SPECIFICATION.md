@@ -1192,7 +1192,7 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - **Each queued item** carries its own operation id, the owner, when it was made, the action, the details and a label, any record it depends on, tries so far and the next try time, its state (waiting, sending, needs input, failed or done), and the last error.
 - **When an entry is saved offline** the person sees "Saved on this phone".
 - **The connection light** on the top bar shows online or offline and the number waiting; orange while something waits; tapping it opens "Saved on this phone".
-- **"Saved on this phone"** lists each item: send now, change (its amounts, dates, numbers and words, in a form filled with what was saved; what links to other records, such as an account or a book, is changed by removing the entry and making it again), remove, and answer a question. A change goes with the others when online.
+- **"Saved on this phone"** lists each item: send now, edit (the same form, filled in), remove (with a reason), and answer a question.
 
 ### 18.5 Sending
 - **When:** when the connection returns, when the app comes back into view, and every 60 seconds while online.
