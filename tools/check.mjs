@@ -195,6 +195,65 @@ function checkSizes(result) {
   }
 }
 
+// The browser bundles leave out whole lines starting with // (bundle.mjs),
+// so no line of a multi-line string or template in the client's code may
+// start that way. Walks the code: strings, templates (with their ${…}
+// parts), comments and regular expressions.
+function templateCommentLines(code) {
+  const found = [];
+  const stack = ['code'];
+  let line = 1;
+  let prev = '';
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    const top = stack[stack.length - 1];
+    if (c === '\n') {
+      line++;
+      if ((top === 'tpl' || top === 'str') && /^[ \t]*\/\//.test(code.slice(i + 1, i + 200))) found.push(line);
+      continue;
+    }
+    if (top === 'tpl') {
+      if (c === '\\') i++;
+      else if (c === '`') stack.pop();
+      else if (c === '$' && code[i + 1] === '{') { stack.push('code'); i++; }
+      continue;
+    }
+    if (top === "'" || top === '"') {
+      if (c === '\\') i++;
+      else if (c === top) stack.pop();
+      continue;
+    }
+    // In code.
+    if (c === '/' && code[i + 1] === '/') { i = code.indexOf('\n', i) - 1; if (i < 0) break; continue; }
+    if (c === '/' && code[i + 1] === '*') { const end = code.indexOf('*/', i + 2); line += code.slice(i, end).split('\n').length - 1; i = end + 1; continue; }
+    if (c === '/' && (!prev || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev) || /\breturn$/.test(code.slice(Math.max(0, i - 7), i).trim()))) {
+      let inClass = false;
+      for (i++; i < code.length && code[i] !== '\n'; i++) {
+        if (code[i] === '\\') i++;
+        else if (code[i] === '[') inClass = true;
+        else if (code[i] === ']') inClass = false;
+        else if (code[i] === '/' && !inClass) break;
+      }
+      prev = '/';
+      continue;
+    }
+    if (c === "'" || c === '"') stack.push(c);
+    else if (c === '`') stack.push('tpl');
+    else if (c === '{') stack.push('code');
+    else if (c === '}' && stack.length > 1) stack.pop();
+    if (!/\s/.test(c)) prev = c;
+  }
+  // Not back where it started: the walk misread the code, so say so.
+  if (stack.length !== 1) found.push(0);
+  return found;
+}
+
+function checkBrowserComments(result) {
+  for (const m of result.client) {
+    for (const n of templateCommentLines(m.source)) problems.push(n ? `${rel(m.file)}:${n}: a line of text starting with // (the browser bundle would drop it)` : `${rel(m.file)}: couldn't be read for lines starting with //`);
+  }
+}
+
 export async function check() {
   problems.length = 0;
   const result = build();
@@ -203,6 +262,7 @@ export async function check() {
   checkImports(files);
   checkMessages(files);
   checkSizes(result);
+  checkBrowserComments(result);
   await checkActions();
   return problems.slice();
 }

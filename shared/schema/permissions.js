@@ -85,6 +85,7 @@ export const PERMISSIONS = Object.freeze([
   'payroll.view', 'payroll.manage', 'acc.staffpay',
   'tasks.create', 'tasks.manage', 'tasks.view_all', 'tasks.verify', 'separation.manage',
   'announcements.manage', 'responsibilities.manage', 'performance.manage', 'recruitment.manage',
+  'customers.view', 'customers.manage', 'events.manage',
 ]);
 
 // What each permission allows, its area and its kind (rulebook S2), for

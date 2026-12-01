@@ -90,6 +90,11 @@ export function bundle(entry, format) {
 // Core modules are registered on window.__bm.m (by path), and a chunk takes
 // what it needs from there; a loaded chunk puts its page module's exports
 // on window.__bm.pages.
+// Whole-line comments, left out of what phones download (the source keeps
+// them). A line inside a multi-line template that starts with // would be
+// lost too: the client's code has none (the hygiene check makes sure).
+const COMMENT_LINE = /^[ \t]*\/\/.*\n/gm;
+
 export function bundleApp(entry, pageFiles) {
   const relOf = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
   const closure = (roots) => {
@@ -120,7 +125,7 @@ export function bundleApp(entry, pageFiles) {
       const names = imp.names.map((n) => (n.name === n.local ? n.name : `${n.name}: ${n.local}`)).join(', ');
       return `const { ${names} } = ${local.has(imp.from) ? local.get(imp.from) : `__bm.m['${relOf(imp.from)}']`};`;
     }).join('\n');
-    return `// ${relOf(m.file)}\nconst ${local.get(m.file)} = (function () {\n${head}\n${m.body.trim()}\nreturn Object.freeze({ ${m.exports.join(', ')} });\n})();`;
+    return `// ${relOf(m.file)}\nconst ${local.get(m.file)} = (function () {\n${head}\n${m.body.replace(COMMENT_LINE, '').trim()}\nreturn Object.freeze({ ${m.exports.join(', ')} });\n})();`;
   };
   const coreCode = `(function () {\n'use strict';\nconst __bm = (window.__bm = window.__bm || { m: {}, pages: {} });\n${
     core.map((m) => `${unit(m, ids)}\n__bm.m['${relOf(m.file)}'] = ${ids.get(m.file)};`).join('\n\n')}\n})();\n`;

@@ -209,8 +209,6 @@ function confirmationEmail(db, r) {
     text(lang, 'mail.event_places', { seats: r.seats, code: r.code }),
     r.amount ? text(lang, 'mail.event_paid', { amount: r.amount, method: text(lang, METHOD[r.method]), txn: r.txn_id || '—' }) : text(lang, 'mail.event_free'),
     text(lang, 'mail.event_contact', { shop, address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') }),
-    '',
-    text(lang, 'mail.footer', { shop }),
   ].filter((x, i, all) => x !== '' || all[i - 1] !== '');
   try {
     sendMail(r.email, text(lang, 'mail.event_subject', { shop, title: e.title }), `${lines.join('\n')}\n`);
