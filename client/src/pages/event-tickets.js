@@ -123,8 +123,9 @@ function ticket(e, r, art, photo, shop) {
     ctx.stroke();
   }
   p.text(note, W / 2, pill.y + 13, { family: B.label, size: 12, colour: confirmed ? B.paper : B.sage });
-  // Biblion, at the foot.
+  // Not refundable (owner's rule), then Biblion at the foot.
   const foot = 600;
+  if (r.amount) p.text(t('tkt.no_refund'), W / 2, foot - 14, { size: 10, colour: B.muted, width: full });
   p.image(art.logo, PAD, foot, 28);
   p.wrap([shop.name, shop.address, shop.phone].filter(Boolean).join(' · '), PAD + 38, foot + 14, 14, { size: 10.5, colour: B.muted, align: 'left', width: full - 38 });
   return p.jpeg();

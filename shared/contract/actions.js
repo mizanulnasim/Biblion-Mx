@@ -724,6 +724,7 @@ export const ACTIONS = Object.freeze({
     write: true, perm: 'events.manage', area: 'core',
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 }, refund: { type: 'money', zero: true }, account_id: { type: 'id' } },
   },
+  'registrations.refund': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
   'participants.list': { perm: 'customers.view', schema: { ...PAGED, group: { type: 'enum', values: ['members', 'loyalty', 'all'] } } },
   // The public events pages (no sign-in, when Setup turns them on).
   'public.events': { public: true },

@@ -108,7 +108,8 @@ function done(e, v, r) {
     <div class="pub-ref"><small>${t('pub.reference')}</small><b>${esc(r.data.code)}</b></div>
     <dl><dt>${t('pub.event')}</dt><dd>${esc(e.title)}</dd><dt>${t('pub.when')}</dt><dd>${day(e.date)}, ${when(e)}</dd>
       <dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, String(Number(v.seats) || 1))}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
-    <p class="pub-note">${t(STATUS[r.data.status], { amount: r.data.amount })}</p></section>`;
+    <p class="pub-note">${t(STATUS[r.data.status], { amount: r.data.amount })}</p>
+    ${r.data.amount ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</section>`;
 }
 
 async function eventPage(id) {
@@ -144,7 +145,8 @@ async function eventPage(id) {
         <div class="pub-txn"><label>${t('pub.txn')}<input name="txn_id" maxlength="40" autocomplete="off"></label>
           <label>${t('pub.payer')}<input name="payer" inputmode="tel" maxlength="20"></label></div>` : ''}
       <p class="pub-error" role="alert"></p>
-      <button type="submit" class="pub-submit"><span>${t('pub.submit')}</span><span class="pub-total"></span></button></form>`}`,
+      <button type="submit" class="pub-submit"><span>${t('pub.submit')}</span><span class="pub-total"></span></button>
+      ${e.price ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</form>`}`,
   leaf('right:-130px; top:420px; width:260px; opacity:.85;'));
   const form = root.querySelector('form');
   if (form) {

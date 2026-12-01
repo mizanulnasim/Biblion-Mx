@@ -71,5 +71,10 @@
   "msg.recognition_added": "আপনাকে স্বীকৃতি দেওয়া হয়েছে: {title}।",
   "mail.show_ticket": "দরজায় এই টিকিট দেখান।",
   "mail.ticket_subject": "আপনার টিকিট: {title}, {date}",
-  "val.txn_used": "এই ট্রানজেকশন আইডি আরেকটি নিবন্ধনে ব্যবহার হয়েছে।"
+  "val.txn_used": "এই ট্রানজেকশন আইডি আরেকটি নিবন্ধনে ব্যবহার হয়েছে।",
+  "val.refund_max": "সর্বোচ্চ {max} ফেরত দেওয়া যায়।",
+  "mail.cancel_subject": "বাতিল: {title}",
+  "mail.booking_cancelled": "{date}-এর {title}-এ আপনার বুকিং (রেফারেন্স {code}) বাতিল হয়েছে।",
+  "mail.event_cancelled": "দুঃখিত: {date}-এর {title} বাতিল হয়েছে। আপনার বুকিং (রেফারেন্স {code})-ও বাতিল।",
+  "mail.refund_coming": "আপনার {amount} {way}-এ ফেরত পাঠানো হবে।"
 }

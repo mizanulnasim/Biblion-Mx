@@ -27,10 +27,11 @@ import { customerFor, mobileOf } from './customers.js';
 import { closeSystemTask, createTask, systemTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
-import { text } from '../kernel/i18n.js';
+import { dayYearText, moneyText, text } from '../kernel/i18n.js';
 import { ticketMail } from './event-ticket-mail.js';
 
 const METHOD_WORD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank' };
+const WAY_WORD = { ...METHOD_WORD, shop: 'sev.method.shop' };
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -192,6 +193,7 @@ function setStatus(ctx, { id, status, reason }) {
   if (status === 'cancelled' && !reason) throw fieldError({ reason: { code: 'val.required', params: {} } });
   if (reason) db.setReason(reason);
   db.update('Shop_Events', e, { status, cancel_reason: reason || '' });
+  if (status === 'cancelled') cancelBookings(ctx, e, reason);
   return saved(e.id);
 }
 
@@ -235,6 +237,25 @@ function paymentTask(db, e, r) {
     details: text('en', 'tkt.task_details', { txn: r.txn_id, phone: r.phone, number: e.number, code: r.code }),
     role: 'manager', due_date: ends.slice(0, 10), due_time: ends.slice(11, 16), priority: 'high',
   });
+}
+
+// Telling the customer their booking is cancelled: by them or by Biblion,
+// and what comes back. Not sent without an address.
+function cancelEmail(db, r, { refund, eventCancelled = false }) {
+  if (!r.email) return;
+  const e = db.get('Shop_Events', r.event_id);
+  const lang = r.lang || 'en';
+  const lines = [
+    text(lang, eventCancelled ? 'mail.event_cancelled' : 'mail.booking_cancelled', { title: e.title, date: dayYearText(lang, e.date), code: r.code }),
+    refund ? text(lang, 'mail.refund_coming', { amount: moneyText(lang, refund), way: text(lang, WAY_WORD[r.method] || 'sev.method.shop') }) : text(lang, 'tkt.no_refund'),
+    '',
+    [setting(db, 'shop.name'), setting(db, 'shop.address'), setting(db, 'shop.phone')].filter(Boolean).join(' · '),
+  ];
+  try {
+    sendMail(r.email, text(lang, 'mail.cancel_subject', { title: e.title }), `${lines.join('\n')}\n`);
+  } catch {
+    // Not sent: the cancellation stands.
+  }
 }
 
 // Checks and saves a registration (public or at the shop).
@@ -310,6 +331,10 @@ function cancelRegistration(ctx, { id, reason, refund, account_id: accountId }) 
   const { db } = ctx;
   const r = db.get('Event_Registrations', id);
   if (!r || !ACTIVE.has(r.status)) throw new AppError('NOT_FOUND');
+  // Tickets aren't refundable (owner's rule), but a manager may pay back,
+  // with the reason: never more than was paid.
+  const paid = r.status === 'paid' ? r.amount : 0;
+  if (refund > paid) throw fieldError({ refund: { code: 'val.refund_max', params: { max: paid } } });
   if (refund > 0) {
     const category = db.all('Expense_Categories').find((c) => c.status === 'active' && c.name === 'Customer refunds');
     if (!category) throw fieldError({ refund: { code: 'val.no_refund_category', params: {} } });
@@ -322,6 +347,42 @@ function cancelRegistration(ctx, { id, reason, refund, account_id: accountId }) 
   db.setReason(reason);
   db.update('Event_Registrations', r, { status: 'cancelled', cancel_reason: reason });
   closeSystemTask(db, r.task_id, { done: false, reason });
+  cancelEmail(db, db.get('Event_Registrations', r.id), { refund: refund || 0 });
+  return saved(r.id);
+}
+
+// An event Biblion cancels: every standing booking is cancelled and its
+// customer told; money paid (or sent and not yet checked) is owed back in
+// full, a task for the managers until it is sent.
+function cancelBookings(ctx, e, reason) {
+  const { db } = ctx;
+  for (const r of db.all('Event_Registrations').filter((x) => x.event_id === e.id && holds(db, x))) {
+    closeSystemTask(db, r.task_id, { done: false, reason });
+    const owed = (r.status === 'paid' || r.status === 'pending') && r.amount > 0;
+    const task = owed ? systemTask(db, {
+      title: text('en', 'tkt.refund_task', { name: r.name, amount: r.amount, method: text('en', WAY_WORD[r.method]), title: e.title }),
+      details: text('en', 'tkt.refund_details', { phone: r.phone, payer: r.payer || r.phone, txn: r.txn_id || '—', code: r.code }),
+      role: 'manager', due_date: today(db), priority: 'high',
+    }) : '';
+    db.update('Event_Registrations', r, { status: owed ? 'refund_due' : 'cancelled', cancel_reason: reason, task_id: task || r.task_id });
+    cancelEmail(db, db.get('Event_Registrations', r.id), { refund: owed ? r.amount : 0, eventCancelled: true });
+  }
+}
+
+// The refund owed after an event was cancelled, paid back from an account
+// (an expense under Customer refunds): the whole amount.
+function sendRefund(ctx, { id, account_id: accountId }) {
+  const { db } = ctx;
+  const r = db.get('Event_Registrations', id);
+  if (!r || r.status !== 'refund_due') throw new AppError('NOT_FOUND');
+  const category = db.all('Expense_Categories').find((c) => c.status === 'active' && c.name === 'Customer refunds');
+  if (!category) throw fieldError({ account_id: { code: 'val.no_refund_category', params: {} } });
+  record(ctx, {
+    ...plain, kind: 'expense', date: today(db), amount: r.amount, account_id: accountId, category_id: category.id, note: `Refund: ${r.name}`, ref: r.number,
+    category_needs_shareholder: Boolean(category.needs_shareholder),
+  }, {}, { checkDuplicates: false });
+  db.update('Event_Registrations', r, { status: 'cancelled' });
+  closeSystemTask(db, r.task_id, { done: true, by: ctx.user.id });
   return saved(r.id);
 }
 
@@ -333,7 +394,7 @@ export function registrationsToVerify(ctx) {
 // One event's registrations for print and Excel.
 export function eventListDoc(db, e) {
   const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
-  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled', expired: 'sev.reg.expired' };
+  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled', expired: 'sev.reg.expired', refund_due: 'sev.reg.refund_due' };
   const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const live = regs.filter((r) => r.status !== 'cancelled');
@@ -459,6 +520,7 @@ export const SHOP_EVENT_HANDLERS = {
   'registrations.add': addRegistration,
   'registrations.paid': markPaid,
   'registrations.cancel': cancelRegistration,
+  'registrations.refund': sendRefund,
   'participants.list': participants,
   'public.events': publicEvents,
   'public.event': publicEvent,

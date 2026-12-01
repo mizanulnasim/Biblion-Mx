@@ -53,6 +53,7 @@ function facts(db, e, r, lang) {
     reference: t('tkt.reference'),
     code: r.code,
     state: t(r.status === 'free' ? 'tkt.free' : 'tkt.confirmed'),
+    noRefund: r.amount ? t('tkt.no_refund') : '',
   };
 }
 
@@ -78,6 +79,7 @@ ${images.photo ? `<tr><td><img src="cid:photo" width="320" alt="" style="display
 <tr><td style="padding:8px 20px 16px"><div style="background:${tint};border-radius:12px;padding:12px;text-align:center">${label(f.reference, 12, sage)}
   <div style="font-family:${BODY};font-size:26px;font-weight:600;letter-spacing:5px;margin:4px 0 8px">${esc(f.code)}</div>
   <span style="display:inline-block;background:${sage};color:${paper};border-radius:999px;padding:3px 14px;font-family:${LABEL};font-size:12px;letter-spacing:1px;text-transform:uppercase">${esc(f.state)}</span></div></td></tr>
+${f.noRefund ? `<tr><td style="padding:0 20px 8px;text-align:center;font-size:12px;color:${muted}">${esc(f.noRefund)}</td></tr>` : ''}
 <tr><td style="padding:4px 20px 18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
   ${images.logo ? `<td valign="middle" style="padding-right:10px"><img src="cid:logo" width="30" alt="Biblion" style="display:block;border:0"></td>` : ''}
   <td style="font-size:11px;line-height:1.4;color:${muted}">${esc([shop.name, shop.address, shop.phone].filter(Boolean).join(' · '))}</td></tr></table></td></tr>
@@ -91,7 +93,7 @@ export function ticketMail(db, r) {
   const shop = { name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') };
   const f = { ...facts(db, e, r, lang), intro: text(lang, 'mail.show_ticket') };
   const images = pictures(db, e);
-  const plain = [f.intro, '', `${f.title} · ${f.day} · ${f.when}`, ...f.rows.map(([name, lines]) => `${name}: ${lines.join(', ')}`), `${f.reference}: ${f.code} · ${f.state}`].join('\n');
+  const plain = [f.intro, '', `${f.title} · ${f.day} · ${f.when}`, ...f.rows.map(([name, lines]) => `${name}: ${lines.join(', ')}`), `${f.reference}: ${f.code} · ${f.state}`, f.noRefund].filter(Boolean).join('\n');
   return {
     subject: text(lang, 'mail.ticket_subject', { title: e.title, date: dayYearText(lang, e.date) }),
     body: `${plain}\n`,

@@ -88,5 +88,6 @@
   "pub.when": "When",
   "pub.payment": "Payment",
   "pub.amount_by": "Tk {amount}, {method}",
-  "pub.err.txn_used": "This transaction ID has already been used. Please check it."
+  "pub.err.txn_used": "This transaction ID has already been used. Please check it.",
+  "pub.no_refund": "Tickets are not refundable, unless Biblion cancels the event."
 }

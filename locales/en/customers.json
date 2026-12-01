@@ -260,5 +260,13 @@
   "qr.pay": "Pay by bKash or bank transfer on your own phone.",
   "qr.help": "Let the customer scan this with their phone camera: they book and pay on their own phone. Or print the poster for the counter or the door.",
   "qr.poster": "Print the poster",
-  "qr.public_off": "The public events pages are off in Setup: the code opens a page saying registration isn't open."
+  "qr.public_off": "The public events pages are off in Setup: the code opens a page saying registration isn't open.",
+  "tkt.no_refund": "Tickets are not refundable, unless Biblion cancels the event.",
+  "sev.reg.refund_due": "refund to send",
+  "sev.send_refund": "Send refund",
+  "sev.refund_help": "Send Tk {amount} back to {to}, then record it here from the account it was paid from.",
+  "sev.refund_rule": "Tickets aren't refundable. To pay back anyway, at most {max}, with the reason above.",
+  "sev.refund_none": "Nothing was paid, so nothing to pay back.",
+  "tkt.refund_task": "Send refund: {name}, Tk {amount} by {method} · {title} (event cancelled)",
+  "tkt.refund_details": "Mobile {phone} · send to {payer} · transaction ID {txn} · reference {code}. Record it on the event's page with \"Send refund\"; this task closes itself."
 }

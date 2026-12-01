@@ -71,5 +71,10 @@
   "msg.recognition_added": "You were recognised: {title}.",
   "mail.show_ticket": "Show this ticket at the door.",
   "mail.ticket_subject": "Your ticket: {title}, {date}",
-  "val.txn_used": "This transaction ID is already used for another registration."
+  "val.txn_used": "This transaction ID is already used for another registration.",
+  "val.refund_max": "At most {max} can be paid back.",
+  "mail.cancel_subject": "Cancelled: {title}",
+  "mail.booking_cancelled": "Your booking for {title} on {date} (reference {code}) is cancelled.",
+  "mail.event_cancelled": "We are sorry: {title} on {date} is cancelled. Your booking (reference {code}) is cancelled with it.",
+  "mail.refund_coming": "We will send your {amount} back by {way}."
 }
