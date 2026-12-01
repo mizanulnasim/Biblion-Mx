@@ -666,7 +666,8 @@ export const ACTIONS = Object.freeze({
     schema: {
       id: { type: 'id', required: true },
       version: { type: 'int', required: true, min: 1 },
-      lines: { type: 'list', max: 200, of: { item_id: { type: 'id', required: true }, on_hand: { type: 'money', zero: true }, qty: { type: 'money', zero: true, required: true }, reason: { type: 'text', max: 200 } } },
+      // A line is an item, or a name typed for one not in the list (with its unit).
+      lines: { type: 'list', max: 200, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, unit: { type: 'text', max: 20 }, on_hand: { type: 'money', zero: true }, qty: { type: 'money', zero: true, required: true }, reason: { type: 'text', max: 200 } } },
       note: { type: 'text', max: 300 },
     },
   },

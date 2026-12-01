@@ -123,5 +123,8 @@
   "cafe.unlisted_line": "{bills}টি বিল · {qty} {unit} · শেষ {date}",
   "cafe.make_item": "আইটেম বানান",
   "cafe.link_to": "যুক্ত করুন…",
-  "cafe.linked": "যুক্ত হয়েছে: আগের বিলের {count}টি লাইন।"
+  "cafe.linked": "যুক্ত হয়েছে: আগের বিলের {count}টি লাইন।",
+  "cafe.doc_title": "ক্যাফে অর্ডার {number}",
+  "cafe.add_by_name": "তালিকায় নেই এমন কিছু",
+  "cafe.new_on_approval": "(অনুমোদনের পর আইটেমে যোগ হবে)"
 }

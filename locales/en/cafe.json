@@ -123,5 +123,8 @@
   "cafe.unlisted_line": "{bills} bills · {qty} {unit} · last {date}",
   "cafe.make_item": "Make an item",
   "cafe.link_to": "Link to…",
-  "cafe.linked": "Linked: {count} past bill lines."
+  "cafe.linked": "Linked: {count} past bill lines.",
+  "cafe.doc_title": "Café order {number}",
+  "cafe.add_by_name": "Something not in the list",
+  "cafe.new_on_approval": "(added to the items when approved)"
 }

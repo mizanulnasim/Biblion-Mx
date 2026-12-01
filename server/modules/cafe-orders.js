@@ -4,7 +4,9 @@
 //   2. A quantity changed from the suggestion needs a reason. A supply's
 //      on-hand check is recorded and the suggestion follows it.
 //   3. Submitted: final for a manager, or a shareholder confirms (a setting).
-//   4. Sent as text (WhatsApp) from the phone.
+//      Items not in the list can be added by name; on approval they
+//      become supply items (rulebook M78).
+//   4. Sent as text (WhatsApp), printed or saved as PDF, or as Excel.
 //   5. One or more bills are entered: each is a vendor purchase, and its
 //      items come in as batches with expiry dates.
 //   6. The order is part bought or bought, or the rest is closed with a reason.
@@ -19,6 +21,7 @@ import { record } from './money.js';
 import { addBatches, byPlace, onHand, putCount } from './cafe.js';
 import { dhakaDate } from './requisitions.js';
 import { alreadyDecided } from '../kernel/decided.js';
+import { matchItem } from '../../shared/cafe/match.js';
 
 const USE_WINDOW = 28;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -80,13 +83,19 @@ function save(ctx, input) {
   const o = openOrder(db, input.id, ['draft']);
   const fields = {};
   const today = dhakaDate(db.now);
+  const active = db.all('Cafe_Items').filter((x) => x.status === 'active');
   const lines = input.lines.map((l, i) => {
-    const old = o.lines.find((x) => x.item_id === l.item_id);
-    const item = db.get('Cafe_Items', l.item_id);
-    if (!old || !item) {
+    // A name typed on the order: an item by any of its names, else kept by name.
+    const item = l.item_id ? db.get('Cafe_Items', l.item_id) : matchItem(active, l.name);
+    if (!item && !l.item_id && l.name) {
+      return { item_id: '', name: l.name.trim(), unit: l.unit || '', kind: 'supply', on_hand: 0, suggested: null, qty: l.qty, reason: '', bought: 0 };
+    }
+    if (!item) {
       fields[`lines.${i}.item_id`] = { code: 'val.not_found', params: {} };
       return null;
     }
+    const old = o.lines.find((x) => x.item_id === item.id)
+      || { item_id: item.id, name: item.name, unit: item.unit, kind: item.kind, on_hand: onHand(db, item.id), suggested: null, qty: 0, reason: '', bought: 0 };
     // A supply's on-hand check counts like a count, and the suggestion follows it.
     let stock = old.on_hand;
     let suggested = old.suggested;
@@ -111,7 +120,7 @@ function submit(ctx, { id }) {
   if (!lines.length) throw fieldError({ lines: { code: 'val.no_lines', params: {} } });
   const final = ctx.level >= 3 || setting(db, 'approve.cafe_order') !== 'shareholder';
   db.update('Cafe_Orders', o, {
-    lines, status: final ? 'approved' : 'waiting',
+    lines: final ? withItems(db, lines, o.vendor_id) : lines, status: final ? 'approved' : 'waiting',
     approved_by: final ? ctx.user.id : '', approved_at: final ? db.nowIso : '',
   });
   return saved(o.id, { status: final ? 'approved' : 'waiting' });
@@ -124,8 +133,36 @@ function approve(ctx, { id }) {
   const o = openOrder(db, id, ['waiting']);
   if (o.entered_by === ctx.user.id) throw new AppError('OWN_ENTRY');
   if (ctx.level < 3) throw new AppError('FORBIDDEN');
-  db.update('Cafe_Orders', o, { status: 'approved', approved_by: ctx.user.id, approved_at: db.nowIso });
+  db.update('Cafe_Orders', o, { lines: withItems(db, o.lines, o.vendor_id), status: 'approved', approved_by: ctx.user.id, approved_at: db.nowIso });
   return saved(o.id);
+}
+
+// Names typed on an approved order become supply items (from its vendor),
+// so the bill brings them in like any other.
+function withItems(db, lines, vendorId) {
+  return lines.map((l) => {
+    if (l.item_id) return l;
+    const item = matchItem(db.all('Cafe_Items'), l.name) || db.insert('Cafe_Items', {
+      name: l.name, name_bn: '', aliases: '', kind: 'supply', unit: l.unit || '', vendor_id: vendorId || '', shelf_life_days: 0,
+      cover_days: 14, lead_days: 1, min_order: 0, order_multiple: 1, unit_cost: 0, status: 'active',
+    });
+    return { ...l, item_id: item.id, name: item.name, unit: l.unit || item.unit };
+  });
+}
+
+// The order as a document (print, PDF and Excel): SL, item, quantity, unit.
+function orderDoc(o, vendor) {
+  const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
+  return {
+    title: { t: 'cafe.doc_title', p: { number: o.number } },
+    sub: [{ s: vendor ? vendor.name : '' }, { d: o.date }],
+    blocks: [
+      { kind: 'table', columns: [col('req.col.sl', 'count'), col('cafe.item'), col('cafe.order_qty', 'number'), col('cafe.unit')],
+        rows: o.lines.filter((l) => l.qty > 0).map((l, i) => [{ n: i + 1 }, { s: l.name }, l.qty, { s: l.unit }]), total: null },
+      ...(o.note ? [{ kind: 'note', text: { s: o.note } }] : []),
+      { kind: 'sign', labels: [{ t: 'req.sign_by', p: {} }] },
+    ],
+  };
 }
 
 // A bill for (part of) the order: a vendor purchase, and the items in as
@@ -176,6 +213,7 @@ function view(db, o) {
     id: o.id, version: o.version, number: o.number, date: o.date, vendor_id: o.vendor_id, vendor: vendor ? vendor.name : '',
     cover: o.cover, status: o.status, lines: o.lines, note: o.note, entry_ids: o.entry_ids, closed_reason: o.closed_reason,
     approved_by: users.get(o.approved_by) || '', entered_by: users.get(o.entered_by) || '', entered_by_id: o.entered_by,
+    doc: orderDoc(o, vendor),
   };
 }
 
@@ -183,7 +221,7 @@ function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Cafe_Orders');
   if (query.status) rows = rows.filter((o) => o.status === query.status);
-  const items = rows.map((o) => ({ ...view(db, o), lines: undefined, count: o.lines.filter((l) => l.qty > 0).length, _row: o._row, created_at: o.created_at }));
+  const items = rows.map((o) => ({ ...view(db, o), lines: undefined, doc: undefined, count: o.lines.filter((l) => l.qty > 0).length, _row: o._row, created_at: o.created_at }));
   const result = page(items, query, (o) => `${o.number} ${o.vendor} ${o.status}`, (o) => `${o.date}|${o.created_at}`);
   return { ...result, items: result.items.map(({ _row, created_at: _c, ...o }) => o) };
 }

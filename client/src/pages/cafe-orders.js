@@ -20,6 +20,8 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { duplicateDialog } from './money-fields.js';
 import { qtyUnit } from './cafe-common.js';
+import { reportView, workbook } from '../ui/report.js';
+import { xlsx } from '../../../shared/lib/xlsx.js';
 
 const STATES = {
   draft: ['cafe.order_state.draft', 'muted'], waiting: ['money.state.waiting', 'warn'], approved: ['cafe.order_state.approved', 'ok'],
@@ -92,13 +94,14 @@ function asText(o) {
 function draftRow(l, i) {
   const changed = l.suggested !== null && Number(l.qty) !== l.suggested;
   return html`<tr>
-    <td data-label="${t('cafe.item')}"><span><strong>${l.name}</strong> <span class="muted">${l.unit}</span></span></td>
+    <td data-label="${t('cafe.item')}"><span><strong>${l.name}</strong> <span class="muted">${l.unit}</span>${l.item_id ? '' : html` <span class="muted">${t('cafe.new_on_approval')}</span>`}</span></td>
     <td data-label="${t('cafe.on_hand')}" class="num"><span>${l.kind === 'supply'
       ? html`<input class="count-input" name="lines.${i}.on_hand" inputmode="decimal" value="${l.on_hand}" aria-label="${t('cafe.on_hand_of', { name: l.name })}">`
       : l.on_hand}</span></td>
     <td data-label="${t('cafe.suggested')}" class="num"><span>${l.suggested === null ? html`<span class="muted" title="${t('cafe.no_history')}">—</span>` : l.suggested}</span></td>
     <td data-label="${t('cafe.order_qty')}"><span><input class="count-input" name="lines.${i}.qty" inputmode="decimal" value="${l.qty}" aria-label="${t('cafe.order_qty_of', { name: l.name })}">
-      <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}"></span></td>
+      <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
+      ${l.item_id ? '' : html`<input type="hidden" name="lines.${i}.name" value="${l.name}"><input type="hidden" name="lines.${i}.unit" value="${l.unit}">`}</span></td>
     <td data-label="${t('cafe.reason')}"><span><input class="reason-input" name="lines.${i}.reason" value="${l.reason}" ${changed ? '' : 'hidden'} placeholder="${t('cafe.reason_placeholder')}" aria-describedby="f-lines.${i}.reason-err" id="f-lines.${i}.reason">
       <span class="field-error" id="f-lines.${i}.reason-err"></span></span></td>
   </tr>`;
@@ -194,9 +197,11 @@ export const cafeOrderPage = {
     }
 
     async function saveDraft(form) {
-      const lines = collect(form).map((r) => {
-        const line = o.lines.find((l) => l.item_id === r.item_id);
-        const out = { item_id: r.item_id, qty: r.qty === '' ? '0' : r.qty, reason: r.reason || null };
+      // Rows are the order's lines in order; a typed one goes by its name.
+      const lines = collect(form).map((r, i) => {
+        const line = o.lines[i];
+        const out = r.item_id ? { item_id: r.item_id, qty: r.qty === '' ? '0' : r.qty, reason: r.reason || null }
+          : { item_id: null, name: r.name, unit: r.unit || null, qty: r.qty === '' ? '0' : r.qty, reason: null };
         if (line.kind === 'supply' && r.on_hand !== undefined && r.on_hand !== '') out.on_hand = r.on_hand;
         return out;
       });
@@ -206,12 +211,15 @@ export const cafeOrderPage = {
     function draw() {
       const draft = o.status === 'draft' && can('cafe.order');
       render(el, html`
-        <section class="panel">
+        <div class="print-only">${reportView(o.doc)}</div>
+        <section class="panel no-print">
           <div class="panel-head"><h2 class="section-title">${o.number} · ${o.vendor || t('cafe.all_items')}</h2>${stateChip(o.status)}</div>
           <p class="muted">${t('cafe.order_meta', { date: dateShort(o.date), by: o.entered_by, cover: t(COVERS[o.cover]) })}</p>
           ${o.closed_reason ? html`<p class="notice">${t('cafe.closed_line', { reason: o.closed_reason })}</p>` : ''}
           <div class="form-actions req-actions">
-            ${['approved', 'part', 'bought'].includes(o.status) ? html`<button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
+            ${['approved', 'part', 'bought'].includes(o.status) ? html`<button type="button" class="btn" data-act="print">${t('pay.print')}</button>
+              <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
+              <button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
               <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(asText(o))}">${t('req.whatsapp')}</a>` : ''}
             ${(o.status === 'approved' || o.status === 'part') && can('cafe.receive') ? html`<button type="button" class="btn btn-primary" data-act="receive">${t('cafe.enter_bill')}</button>` : ''}
             ${o.status === 'waiting' && can('cafe.approve') && o.entered_by_id !== getState().meta.user.id ? html`<button type="button" class="btn btn-primary" data-act="approve">${t('money.approve')}</button>` : ''}
@@ -219,14 +227,20 @@ export const cafeOrderPage = {
           </div>
           <div class="order-error"></div>
         </section>
-        ${draft ? html`<form class="panel take-form" novalidate>
+        ${draft ? html`<form class="panel take-form no-print" novalidate>
           <p class="help">${t('cafe.draft_help')}</p>
           <div class="list-body"><table class="table">
             <thead><tr><th scope="col">${t('cafe.item')}</th><th scope="col">${t('cafe.on_hand')}</th><th scope="col">${t('cafe.suggested')}</th><th scope="col">${t('cafe.order_qty')}</th><th scope="col">${t('cafe.reason')}</th></tr></thead>
             <tbody>${o.lines.map(draftRow)}</tbody></table></div>
+          <div class="pair add-by-name">
+            <div class="field"><label for="f-add-name">${t('cafe.add_by_name')}</label><input id="f-add-name" data-role="add-name" autocomplete="off" placeholder="${t('cafe.item')}"></div>
+            <div class="field"><label for="f-add-unit">${t('cafe.unit')}</label><input id="f-add-unit" data-role="add-unit"></div>
+            <div class="field"><label for="f-add-qty">${t('cafe.order_qty')}</label><input id="f-add-qty" data-role="add-qty" inputmode="decimal"></div>
+            <button type="button" class="btn btn-small" data-act="add-name">${t('books.add_line')}</button>
+          </div>
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn">${t('req.save_draft')}</button><button type="button" class="btn btn-primary" data-act="submit">${t('cafe.submit')}</button></div>
-        </form>` : html`<section class="panel"><div class="list-body"><table class="table">
+        </form>` : html`<section class="panel no-print"><div class="list-body"><table class="table">
           <thead><tr><th scope="col">${t('cafe.item')}</th><th scope="col">${t('cafe.order_qty')}</th><th scope="col">${t('cafe.bought_qty')}</th><th scope="col">${t('cafe.reason')}</th></tr></thead>
           <tbody>${o.lines.filter((l) => l.qty > 0).map((l) => html`<tr>
             <td data-label="${t('cafe.item')}"><span>${l.name}</span></td>
@@ -268,6 +282,22 @@ export const cafeOrderPage = {
 
     const showError = (reply) => render(el.querySelector('.order-error'), errorBox(t(errorMessageId(reply.error.code), reply.error.params)));
     const off = on(el, 'click', {
+      print: () => window.print(),
+      excel: () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([xlsx(workbook(o.doc))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = `${o.number} ${o.vendor}.xlsx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      },
+      // An item not in the list, by name: it becomes a supply item on approval.
+      'add-name': () => {
+        const field = (role) => el.querySelector(`[data-role="${role}"]`).value.trim();
+        if (!field('add-name')) return;
+        o.lines.push({ item_id: '', name: field('add-name'), unit: field('add-unit'), kind: 'supply', on_hand: 0, suggested: null, qty: Number(field('add-qty')) || 0, reason: '', bought: 0 });
+        draw();
+        markDirty(el.querySelector('form.take-form'), true);
+      },
       submit: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
         const form = el.querySelector('form.take-form');
         const saved = await saveDraft(form);

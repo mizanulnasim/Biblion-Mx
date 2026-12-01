@@ -201,3 +201,18 @@ test('item names: any of an item\'s names finds it, a close one picked is learnt
   assert.equal(s.call(s.owner, 'cafe.unlisted').data.items.length, 0);
   assert.equal(s.call(s.owner, 'cafe.items').data.items.find((x) => x.id === bread).aliases, 'Bread loaf');
 });
+
+test('a name typed on an order becomes a supply item when the order is approved; the order prints as a document', () => {
+  const s = cafe();
+  const id = s.call(s.manager, 'cafe.order.new', { vendor_id: s.ids.dairy, cover: '7' }).data.record_id;
+  let o = s.call(s.manager, 'cafe.order.get', { id }).data;
+  const lines = o.lines.map((l) => ({ item_id: l.item_id, qty: l.suggested ?? 0, reason: null }));
+  assert.equal(s.call(s.manager, 'cafe.order.save', { id, version: o.version, lines: [...lines, { name: 'Tissue box', unit: 'box', qty: 4 }] }).data.status, 'saved');
+  o = s.call(s.manager, 'cafe.order.get', { id }).data;
+  assert.equal(o.lines.find((l) => l.name === 'Tissue box').item_id, '');
+  assert.equal(s.call(s.manager, 'cafe.order.submit', { id }).data.status, 'saved');
+  o = s.call(s.manager, 'cafe.order.get', { id }).data;
+  const tissue = s.call(s.manager, 'cafe.items').data.items.find((i) => i.name === 'Tissue box');
+  assert.deepEqual([tissue.kind, tissue.unit, tissue.vendor_id, o.lines.find((l) => l.name === 'Tissue box').item_id], ['supply', 'box', s.ids.dairy, tissue.id]);
+  assert.deepEqual(o.doc.blocks[0].rows.at(-1).slice(1).map((c) => c.s ?? c), ['Tissue box', 4, 'box']);
+});
