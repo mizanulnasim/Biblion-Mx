@@ -179,5 +179,6 @@
   "nav.group.customers": "Customers & events",
   "nav.group.papers": "Papers",
   "nav.book_sales_hint": "The day's book sales, typed or from Loyverse",
-  "nav.delivery_hint": "Books that arrived from a publisher"
+  "nav.delivery_hint": "Books that arrived from a publisher",
+  "shell.refresh": "Refresh: get the latest figures"
 }

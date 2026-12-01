@@ -62,6 +62,13 @@ async function onHashChange() {
   show();
 }
 
+// The page drawn again from the server's figures now (the top bar's
+// refresh), asking first if a form has unsaved changes.
+export async function reloadPage() {
+  if (hasUnsavedChanges() && !(await confirmLeave())) return;
+  show();
+}
+
 export function startRouter(options) {
   routes = options.routes;
   outlet = options.outlet;

@@ -4,6 +4,7 @@
 // saved on this phone.
 
 import { pageFind } from './find.js';
+import { reloadPage } from '../core/router.js';
 import { html, on, render } from './html.js';
 import { icon } from './icons.js';
 import { holdDropped } from './files.js';
@@ -129,6 +130,7 @@ export function mountShell(root, { onSignOut }) {
         <button class="icon-btn menu-btn" data-act="open-menu" aria-label="${t('shell.menu')}">${icon('menu')}</button>
         <h1 class="page-title"></h1>
         <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
+        <button class="icon-btn" data-act="refresh" aria-label="${t('shell.refresh')}" title="${t('shell.refresh')}">${icon('refresh')}</button>
         <button class="icon-btn lang-btn" data-act="lang" lang="${getLang() === 'en' ? 'bn' : 'en'}" title="${t('shell.lang_switch')}">${getLang() === 'en' ? 'বাংলা' : 'EN'}</button>
         ${can('intake.upload') ? html`<a class="icon-btn" href="#/upload" aria-label="${t('nav.upload')}" title="${t('nav.upload')}">${icon('upload')}</a>` : ''}
         <a class="icon-btn bell" href="#/notifications" aria-label="${t('nav.notifications')}" title="${t('nav.notifications')}">${icon('bell')}<span class="bell-count"></span></a>
@@ -168,6 +170,7 @@ export function mountShell(root, { onSignOut }) {
     'close-menu': () => app.classList.remove('menu-open'),
     'sign-out': () => onSignOut(),
     lang: (e, btn) => switchLanguage(btn),
+    refresh: () => reloadPage(),
   });
   nav.addEventListener('input', (e) => {
     if (e.target.matches('.nav-find-input')) findInMenu(nav, e.target.value);

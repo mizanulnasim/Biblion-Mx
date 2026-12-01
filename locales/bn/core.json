@@ -179,5 +179,6 @@
   "nav.group.customers": "গ্রাহক ও অনুষ্ঠান",
   "nav.group.papers": "কাগজপত্র",
   "nav.book_sales_hint": "দিনের বই বিক্রি, লিখে বা লয়ভার্স থেকে",
-  "nav.delivery_hint": "প্রকাশকের কাছ থেকে আসা বই"
+  "nav.delivery_hint": "প্রকাশকের কাছ থেকে আসা বই",
+  "shell.refresh": "রিফ্রেশ: সর্বশেষ হিসাব আনুন"
 }
