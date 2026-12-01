@@ -387,5 +387,7 @@
   "rep.hr.why": "Why",
   "rep.hr.person": "Person: {name}",
   "rep.hr.person_col": "Person",
-  "rep.confidential": "Confidential: for Biblion's managers and shareholders only"
+  "rep.confidential": "Confidential: for Biblion's managers and shareholders only",
+  "rep.starred": "{text} *",
+  "rep.star_note": "* Waiting for a shareholder's approval: counted, and may still change."
 }

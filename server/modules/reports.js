@@ -94,7 +94,8 @@ function daily(db, { date }) {
   blocks.push(
     section('rep.day_entries'),
     table([['rep.col.kind'], ['rep.col.detail'], ['rep.col.account'], ['rep.col.amount', 'money'], ['rep.col.note']],
-      others.map((e) => [t(KINDS[e.kind].label), detailOf(e, names), name(e.account_id), e.amount, e.note || ''])),
+      others.map((e) => [t(KINDS[e.kind].label), e.approval === 'waiting' ? t('rep.starred', { text: detailOf(e, names) }) : detailOf(e, names), name(e.account_id), e.amount, e.note || ''])),
+    ...(others.some((e) => e.approval === 'waiting') ? [note(t('rep.star_note'))] : []),
     kv([['rep.expenses_today', out(['expense']), true], ['rep.expenses_drawer', out(['expense'], (e) => shift && e.account_id === shift.account_id)],
       ['rep.publishers_paid', r2(out(['publisher_payment']) - out(['publisher_refund']))], ['rep.vendors_paid', out(['vendor_payment'])]]),
     ...balanceBlocks(db, date),
@@ -301,8 +302,9 @@ function allMoney(db, { from, to }) {
       section('rep.by_area'), by('area', 'rep.col.area'),
       section('rep.every_movement'),
       table([['rep.col.date'], ['rep.col.kind'], ['rep.col.account'], ['rep.col.detail'], ['rep.col.in', 'money'], ['rep.col.out', 'money'], ['rep.col.state']],
-        lines.map((l) => [d(l.date), t(KINDS[l.kind].label), l.account, l.detail, l.in, l.out, l.waiting ? t('money.state.waiting') : '']),
+        lines.map((l) => [d(l.date), t(KINDS[l.kind].label), l.account, l.waiting ? t('rep.starred', { text: l.detail }) : l.detail, l.in, l.out, l.waiting ? t('money.state.waiting') : '']),
         [t('rep.col.total'), '', '', '', totalIn, totalOut, '']),
+      ...(waiting.length ? [note(t('rep.star_note'))] : []),
       note(t('rep.all_money_note')),
     ],
   };
