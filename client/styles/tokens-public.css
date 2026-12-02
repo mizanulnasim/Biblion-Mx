@@ -34,3 +34,8 @@
     color-scheme: dark;
   }
 }
+
+/* The colour of the shop or the event, washed into the paper (the plain
+   tint where a browser can't mix colours). */
+:root.pub body { --pub-wash: var(--brand-tint); }
+@supports (background: color-mix(in srgb, red, blue)) { :root.pub body { --pub-wash: color-mix(in srgb, var(--brand-sage) 12%, var(--brand-paper)); } }

@@ -37,6 +37,39 @@ const stub = (date) => {
 };
 let shop = null;
 
+// How far off the event is, by the shop's clock (Dhaka).
+const DHAKA_MS = 6 * 3600000;
+function away(date) {
+  const today = new Date(Date.now() + DHAKA_MS).toISOString().slice(0, 10);
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+  if (days === 0) return t('pub.today');
+  if (days === 1) return t('pub.tomorrow');
+  return days > 1 ? t('pub.in_days', { count: days }) : '';
+}
+
+// The event as a calendar file the phone's own calendar opens.
+function calendarFile(e) {
+  const stamp = (time) => new Date(Date.parse(`${e.date}T${time}:00Z`) - DHAKA_MS).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const line = (text) => String(text).replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Biblion//Events//EN', 'BEGIN:VEVENT', `UID:${e.id}@biblion`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `DTSTART:${stamp(e.start)}`, `DTEND:${stamp(e.end)}`, `SUMMARY:${line(e.title)}`, `LOCATION:${line([e.venue, shop.name, shop.address].filter(Boolean).join(', '))}`, `URL:${location.href}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  link.download = 'biblion-event.ics';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// Shared with the phone's own share sheet; where there is none, the link is copied.
+async function share(e, button) {
+  const what = { title: e.title, text: `${e.title}, ${day(e.date)}`, url: location.href };
+  if (navigator.share) return navigator.share(what).catch(() => {});
+  await navigator.clipboard.writeText(what.url);
+  button.textContent = t('pub.copied');
+  return null;
+}
+const mapLink = () => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${shop.address}`)}`;
+
 async function call(action, payload = {}, write = false) {
   const body = { action, payload, contract: 1, client_now: new Date().toISOString(), ...(write ? { op_id: crypto.randomUUID() } : {}) };
   const res = await fetch(window.BIBLION_CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
@@ -48,11 +81,15 @@ async function call(action, payload = {}, write = false) {
 // The page: Biblion's name and the language switch at the top; the shop's
 // address, phone and email at the foot once known. Leaves from its cards.
 function frame(inner, leaves = '') {
-  const contact = shop ? [shop.phone, shop.email].filter(Boolean).map(esc).join(' · ') : '';
+  const reach = shop ? [
+    shop.address && `<a href="${esc(mapLink())}" target="_blank" rel="noopener noreferrer">${t('pub.map')}</a>`,
+    shop.phone && `<a href="tel:${esc(shop.phone.replace(/[^+\d]/g, ''))}">${esc(shop.phone)}</a>`,
+    shop.email && `<a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a>`,
+  ].filter(Boolean).join('') : '';
   root.innerHTML = `<header class="pub-head"><a href="#/" class="pub-brand"><img src="assets/biblion-logo.png" alt="Biblion" class="pub-logo">${t('pub.events')}</a>
     <button type="button" class="pub-lang" data-lang>${lang === 'en' ? 'বাংলা' : 'English'}</button></header>
     <main class="pub-main">${leaves}${inner}</main>
-    ${shop ? `<footer class="pub-foot"><img src="assets/biblion-logo.png" alt="">${esc(shop.address)}${contact ? `<br>${contact}` : ''}</footer>` : ''}`;
+    ${shop ? `<footer class="pub-foot"><img src="assets/biblion-logo.png" alt=""><p class="pub-foot-name">${esc(shop.name)}</p><p>${esc(shop.address)}</p><nav class="pub-reach">${reach}</nav></footer>` : ''}`;
   document.documentElement.lang = lang;
   document.body.classList.add('pub-page');
   document.body.classList.toggle('bn', lang === 'bn');
@@ -81,21 +118,38 @@ function paint(colour) {
   document.documentElement.style.setProperty('--brand-sage', shade(colour));
 }
 
-function card(e) {
-  return `<a class="pub-card" ${e.colour ? `style="--brand-sage:${esc(shade(e.colour))}"` : ''} href="#/e/${esc(e.id)}">${stub(e.date)}
+// One event as a ticket. next: the soonest, shown large with how far off it
+// is and what tapping does.
+function card(e, next = false) {
+  return `<a class="pub-card ${next ? 'pub-next' : ''}" ${e.colour ? `style="--brand-sage:${esc(shade(e.colour))}"` : ''} href="#/e/${esc(e.id)}">${stub(e.date)}
     <div class="pub-card-body">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-card-photo">` : ''}
-      <div class="pub-card-text"><div class="pub-type">${esc(e.type)}</div><h2 class="pub-title pub-card-title">${esc(e.title)}</h2>
-        <div class="pub-meta"><span class="pub-label">${esc(e.start)}</span> · ${price(e.price)}${e.venue ? ` · ${esc(e.venue)}` : ''}</div>${flag(e)}</div></div></a>`;
+      <div class="pub-card-text"><div class="pub-type">${esc(e.type)}${next && away(e.date) ? `<span class="pub-away">${away(e.date)}</span>` : ''}</div><h2 class="pub-title pub-card-title">${esc(e.title)}</h2>
+        <div class="pub-meta"><span class="pub-label">${when(e)}</span><span>${price(e.price)}</span>${e.venue ? `<span>${esc(e.venue)}</span>` : ''}</div>${flag(e)}
+        ${next && !e.sold_out ? `<span class="pub-go">${t('pub.book_place')}</span>` : ''}</div></div></a>`;
 }
 
+// The events after the next one, under the month they fall in.
+function byMonth(items) {
+  const months = new Map();
+  for (const e of items) {
+    const p = dateParts(e.date);
+    const name = t('pub.month_year', { mon: p.mon, year: digitsFor(lang, p.year) });
+    months.set(name, [...(months.get(name) || []), e]);
+  }
+  return [...months].map(([name, list]) => `<section class="pub-month"><h2 class="pub-month-name">${name}</h2><div class="pub-list">${list.map((e) => card(e)).join('')}</div></section>`).join('');
+}
+
+// The shape of a ticket while the events are fetched.
+const waiting = () => `<div class="pub-card pub-wait" role="status" aria-label="${t('pub.loading')}"><div class="pub-stub"></div><div class="pub-card-body"></div></div>`;
+
 async function listPage() {
-  frame(`<p>${t('pub.loading')}</p>`);
+  frame(waiting());
   const d = await call('public.events');
   if (!d.open) return frame(`<p>${t('pub.closed')}</p>`);
   shop = d.shop;
   paint(shop.colour);
   frame(`<section class="pub-intro"><h1 class="pub-title">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${d.intro[lang] ? esc(d.intro[lang]) : t('pub.intro')}</p></section>
-    ${d.items.length ? `<div class="pub-list">${d.items.map(card).join('')}</div>` : `<p>${t('pub.none')}</p>`}`, leaf('right:-140px; top:-40px; width:320px; transform:rotate(180deg) scaleY(-1);'));
+    ${d.items.length ? `${card(d.items[0], true)}${byMonth(d.items.slice(1))}` : `<p class="pub-empty">${t('pub.none')}</p>`}`, leaf('right:-140px; top:-40px; width:320px; transform:rotate(180deg) scaleY(-1);'));
   return photos();
 }
 
@@ -124,29 +178,32 @@ function done(e, v, r) {
     <dl><dt>${t('pub.event')}</dt><dd>${esc(e.title)}</dd><dt>${t('pub.when')}</dt><dd>${day(e.date)}, ${when(e)}</dd>
       <dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, String(Number(v.seats) || 1))}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
     <p class="pub-note">${t(STATUS[r.data.status], { amount: r.data.amount })}</p>
+    <button type="button" class="pub-tool" data-calendar>${t('pub.calendar')}</button>
     ${r.data.amount ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</section>`;
 }
 
 async function eventPage(id) {
-  frame(`<p>${t('pub.loading')}</p>`);
+  frame(waiting());
   let d;
   try {
     d = await call('public.event', { id });
   } catch (err) {
-    return frame(`<p>${t('pub.not_found')}</p><p><a href="#/">${t('pub.back')}</a></p>`);
+    return frame(`<p class="pub-empty">${t('pub.not_found')}</p><p><a class="pub-back" href="#/">${t('pub.back')}</a></p>`);
   }
   shop = d.shop;
   const e = d.event;
   paint(e.colour || shop.colour);
   const methods = e.ways || [];
   const full = e.sold_out;
-  frame(`<section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
-      <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}</div><h1 class="pub-title">${esc(e.title)}</h1></div></section>
+  frame(`<a class="pub-back" href="#/">${t('pub.back')}</a>
+    <section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
+      <div class="pub-hero-text"><div class="pub-type">${esc(e.type)}${away(e.date) ? `<span class="pub-away">${away(e.date)}</span>` : ''}</div><h1 class="pub-title">${esc(e.title)}</h1></div></section>
     <div class="pub-ticket">${stub(e.date)}<dl><dt>${t('pub.time')}</dt><dd>${when(e)}</dd>${e.venue ? `<dt>${t('pub.venue')}</dt><dd>${esc(e.venue)}</dd>` : ''}
       <dt>${t('pub.entry')}</dt><dd>${e.price ? t('pub.per_person', { amount: e.price }) : t('pub.free')}</dd>${flag(e)}</dl></div>
     ${full ? `<p class="pub-desc">${t('pub.sold_out_note')}</p>` : ''}
     ${e.description ? `<p class="pub-desc">${esc(e.description).replace(/\n/g, '<br>')}</p>` : ''}
-    <a class="pub-back" href="#/">${t('pub.back')}</a>
+    <div class="pub-tools"><button type="button" class="pub-tool" data-calendar>${t('pub.calendar')}</button><button type="button" class="pub-tool" data-share>${t('pub.share')}</button>
+      <a class="pub-tool" href="${esc(mapLink())}" target="_blank" rel="noopener noreferrer">${t('pub.map')}</a></div>
     ${full ? '' : `<form class="pub-form" novalidate>
       <h2 class="pub-title">${t('pub.book')}</h2>
       <label>${t('pub.name')}<input name="name" required maxlength="80" autocomplete="name"></label>
@@ -162,10 +219,21 @@ async function eventPage(id) {
           <label>${t('pub.payer')}<input name="payer" inputmode="tel" maxlength="20"></label></div>` : ''}
       <p class="pub-error" role="alert"></p>
       <button type="submit" class="pub-submit"><span>${t('pub.submit')}</span><span class="pub-total"></span></button>
-      ${e.price ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</form>`}`,
+      ${e.price ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</form>
+      <a class="pub-bar" href="#book" data-book><span>${e.price ? t('pub.per_person', { amount: e.price }) : t('pub.free')}</span><b>${t('pub.book_place')}</b></a>`}`,
   leaf('right:-130px; top:420px; width:260px; opacity:.85;'));
+  root.querySelector('[data-calendar]').addEventListener('click', () => calendarFile(e));
+  root.querySelector('[data-share]').addEventListener('click', (ev) => share(e, ev.currentTarget));
   const form = root.querySelector('form');
   if (form) {
+    // On a phone a bar at the foot leads to the form until the form is in view.
+    const bar = root.querySelector('[data-book]');
+    bar.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      form.elements.name.focus({ preventScroll: true });
+    });
+    new IntersectionObserver(([seen]) => bar.classList.toggle('is-away', seen.isIntersecting)).observe(form);
     const seats = () => Math.max(1, Math.round(Number(form.elements.seats.value)) || 1);
     const amount = () => e.price * seats();
     const update = () => {
@@ -179,7 +247,8 @@ async function eventPage(id) {
     form.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-step]');
       if (!b) return;
-      form.elements.seats.value = Math.max(1, seats() + Number(b.dataset.step));
+      // Never fewer than one, nor more than the places left.
+      form.elements.seats.value = Math.min(e.left === null ? Infinity : Math.max(1, e.left), Math.max(1, seats() + Number(b.dataset.step)));
       update();
     });
     update();
@@ -191,7 +260,10 @@ async function eventPage(id) {
       try {
         const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: Number(v.seats) || 1, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
         if (r.status !== 'saved') throw r.error;
+        bar.remove();
         form.outerHTML = done(e, v, r);
+        root.querySelector('.pub-done [data-calendar]').addEventListener('click', () => calendarFile(e));
+        root.querySelector('.pub-done').scrollIntoView();
       } catch (err) {
         const field = err && err.fields && Object.values(err.fields)[0];
         const msg = field && field.code === 'val.seats_left' && field.params.left === null ? 'pub.err.too_many' : (field && ERRORS[field.code]) || 'pub.err.general';
