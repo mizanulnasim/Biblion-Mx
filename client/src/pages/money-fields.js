@@ -6,7 +6,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, formView } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
-import { dateShort, money } from '../core/format.js';
+import { dateShort, money, num } from '../core/format.js';
 import { KINDS, KIND_GROUPS } from '../../../shared/money/kinds.js';
 import { UTILITIES } from '../../../shared/money/utility.js';
 import { decide } from '../../../shared/rules/approval.js';
@@ -142,7 +142,7 @@ export function fieldsFor(kind, boot, { links = false, values = {} } = {}) {
 
 // What will happen on saving: final, or waiting and why.
 export function approvalNotice(values, boot) {
-  const amount = Number(String(values.amount || '').replace(/,/g, ''));
+  const amount = num(values.amount);
   if (!values.kind || !(amount > 0)) return '';
   const category = boot.categories.find((c) => c.id === values.category_id);
   const d = decide(boot.actor, { kind: values.kind, amount, category_needs_shareholder: Boolean(category && category.needs_shareholder) }, boot.approval);

@@ -11,7 +11,7 @@ import { bindForm, errorText, fieldView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { queueItems, read, write } from '../core/api.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { decide } from '../../../shared/rules/approval.js';
@@ -20,11 +20,7 @@ import { duplicateDialog } from './money-fields.js';
 import { openEntry } from './money-entry.js';
 
 const AMOUNTS = ['net_sales', 'books_sales', 'cash', 'bkash', 'card', 'handed', 'actual_cash', 'pos_expected'];
-const num = (v) => {
-  const n = Number(String(v ?? '').replace(/,/g, ''));
-  return Number.isFinite(n) ? n : 0;
-};
-const round = (n) => Math.round(n * 100) / 100;
+const round = (n) => Math.round(n);
 
 function accountOptions(prep, test) {
   return prep.accounts.filter(test).map((a) => ({ value: a.id, label: a.name }));
@@ -150,7 +146,7 @@ function fromShift(e) {
 }
 
 // The notes and coins typed: [{value, count}] with a count.
-const countedNotes = (v) => CASH_NOTES.map((value) => ({ value, count: Math.max(0, parseInt(v[`notes.${value}`], 10) || 0) })).filter((n) => n.count);
+const countedNotes = (v) => CASH_NOTES.map((value) => ({ value, count: Math.max(0, Math.trunc(num(v[`notes.${value}`])) || 0) })).filter((n) => n.count);
 
 export const dailyPage = {
   path: '/daily',

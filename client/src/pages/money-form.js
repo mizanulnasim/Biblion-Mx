@@ -15,7 +15,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
@@ -82,7 +82,7 @@ function itemHint(l, i, boot) {
 }
 
 function linesView(lines, boot) {
-  const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0);
+  const total = lines.reduce((t, l) => t + num(l.qty) * num(l.rate), 0);
   // Every name an item goes by, to pick from as you type.
   const names = [...new Set(boot.cafe_items.flatMap((c) => [c.name, c.name_bn, ...String(c.aliases || '').split(',')].map((x) => (x || '').trim()).filter(Boolean)))];
   return html`<section class="panel items-panel"><h2 class="section-title">${t('items.title')}</h2><p class="help">${t('items.help')}</p>
@@ -169,7 +169,7 @@ export const moneyFormPage = {
       }
       const mine = ++hintSeq;
       try {
-        const amount = Number(String(values.amount || '0').replace(/,/g, '')) || 0;
+        const amount = num(values.amount);
         const { data } = await read('publisher.suggest', { id: values.party_id, amount });
         if (mine !== hintSeq || !form.isConnected) return;
         render(slot, html`<p class="approval">${t('money.publisher_hint', { owed: money(data.owed) })}
@@ -190,9 +190,9 @@ export const moneyFormPage = {
     const fillAmount = () => {
       const form = el.querySelector('form');
       if (!form || !lines.length) return;
-      const onBill = form.elements.delivery_mode && form.elements.delivery_mode.value === 'vendor' ? Number(form.elements.delivery_amount.value) || 0 : 0;
-      const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0) + onBill;
-      form.elements.amount.value = String(Math.round(total * 100) / 100);
+      const onBill = form.elements.delivery_mode && form.elements.delivery_mode.value === 'vendor' ? num(form.elements.delivery_amount.value) : 0;
+      const total = lines.reduce((t, l) => t + num(l.qty) * num(l.rate), 0) + onBill;
+      form.elements.amount.value = String(Math.round(total));
       values = current();
     };
     const lineAt = (target) => lines[Number(target.closest('.item-row').dataset.i)];
@@ -206,7 +206,7 @@ export const moneyFormPage = {
       lineAt(e.target)[e.target.dataset.k] = e.target.value;
       fillAmount();
       const sum = el.querySelector('.items-panel strong');
-      if (sum) sum.textContent = t('items.total', { amount: money(Number(el.querySelector('form').elements.amount.value) || 0) });
+      if (sum) sum.textContent = t('items.total', { amount: money(num(el.querySelector('form').elements.amount.value)) });
     });
     // A typed name: the item it is one of the names of, else a close one to offer.
     const useItem = (line, item, alias = '') => Object.assign(line, { item_id: item.id, name: item.name, alias, similar: '', unit: line.unit || item.unit });
@@ -340,7 +340,7 @@ export const moneyFormPage = {
           if ((days < -FAR_PAST_DAYS || days > FAR_AHEAD_DAYS) && !(await confirmDialog({
             title: t('dup.title'), body: t(days < 0 ? 'warn.date_past' : 'warn.date_ahead', { days: Math.abs(days) }), ok: t('dup.save_anyway'),
           }))) return { status: 'closed' };
-          const label = `${kindLabel(payload.kind)} · ${money(Number(String(payload.amount).replace(/,/g, '')))}`;
+          const label = `${kindLabel(payload.kind)} · ${money(num(payload.amount))}`;
           let body = payload;
           for (;;) {
             const reply = await write('money.save', body, { opId, label });

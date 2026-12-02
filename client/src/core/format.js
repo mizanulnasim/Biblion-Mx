@@ -3,6 +3,14 @@
 
 import { localDigits, t } from './i18n.js';
 import { groupDigits } from '../../../shared/lib/messages.js';
+import { latinDigits } from '../../../shared/lib/search.js';
+
+// A typed figure as the server reads it: Bangla digits and thousands
+// commas are fine; anything else is 0.
+export function num(value) {
+  const n = Number(latinDigits(String(value ?? '')).replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : 0;
+}
 
 const DHAKA_OFFSET_MS = 6 * 3600000;
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
@@ -72,7 +80,7 @@ function grouped(abs) {
 
 // "Tk 1,250" or "১,২৫০ টাকা"; paisa shown only when there are any.
 export function money(amount) {
-  const abs = Math.abs(Math.round(amount * 100)) / 100;
+  const abs = Math.abs(Math.round(amount));
   return t(amount < 0 ? 'money.amount_negative' : 'money.amount', { amount: grouped(abs) });
 }
 

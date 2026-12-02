@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
 
@@ -22,7 +22,6 @@ const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered', aft
 
 // The book when it has copies at more than one printed price, else null.
 const several = (book) => (book && book.prices.some((p) => p.price !== book.printed_price) ? book : null);
-const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
 const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '', printed_price: '' });
 
 // A title's forecast and stock, under its line.
@@ -188,7 +187,7 @@ export const bookSalesPage = {
             // The selling price for the copies (at the chosen printed price),
             // less the customer's discount.
             const each = line.printed_price ? (book.price * Number(line.printed_price)) / book.printed_price : book.price;
-            line.amount = String(Math.max(0, Math.round((each * (num(line.qty) || 1) - num(line.discount)) * 100) / 100));
+            line.amount = String(Math.max(0, Math.round(each * (num(line.qty) || 1) - num(line.discount))));
             form.elements[`lines.${m[1]}.amount`].value = line.amount;
             form.querySelector(`#${CSS.escape(`f-lines.${m[1]}.forecast`)}`).textContent = forecastText(book);
             // A title with copies at several prices: its price choice appears.

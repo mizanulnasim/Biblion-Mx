@@ -16,7 +16,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -24,8 +24,6 @@ import { errorMessageId } from '../../../shared/contract/errors.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 import { challanPrices } from '../../../shared/books/price.js';
 
-const num = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0;
-const round = (n) => Math.round(n * 100) / 100;
 const emptyLine = () => ({ book: '', printed_price: '', qty: '', damaged: '', unit_cost: '', discount_pct: '', damaged_action: 'return', damaged_cost: '', req_line: '', expected: null, short_action: 'expected', extra_action: 'keep' });
 
 function select(id, name, value, options, label) {
@@ -128,7 +126,9 @@ export const deliveryPage = {
       values.lines.forEach((l, i) => {
         const unit = prices[i].unit_cost;
         const damaged = num(l.damaged);
-        const good = Math.max(0, num(l.qty) - damaged);
+        // Copies beyond the requisition that go back aren't received.
+        const arrived = l.expected !== null && l.extra_action === 'return' ? Math.min(num(l.qty), l.expected) : num(l.qty);
+        const good = Math.max(0, arrived - damaged);
         const kept = l.damaged_action === 'return' ? 0 : damaged;
         copies += good + kept;
         cost += good * unit + kept * (l.damaged_action === 'keep_lower' ? num(l.damaged_cost) : unit);
@@ -140,7 +140,7 @@ export const deliveryPage = {
         const off = l.printed_price ? t(prices[i].differs ? 'books.off_differs' : 'books.off', { off: prices[i].off, usual }) : '';
         if (hint) hint.textContent = [hintFor(l), off].filter(Boolean).join(' · ');
       });
-      render(form.querySelector('.delivery-total'), html`${t('books.delivery_total', { copies, cost: money(round(cost)) })}`);
+      render(form.querySelector('.delivery-total'), html`${t('books.delivery_total', { copies, cost: money(cost) })}`);
     }
 
     function draw() {
