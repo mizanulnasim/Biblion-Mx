@@ -80,3 +80,15 @@ export function formDraft(el, path, about) {
     },
   };
 }
+
+// For a form whose fields are its whole state: what is typed in it, by
+// field name, and the same put back into a form drawn afresh.
+export const typedIn = (form) => Object.fromEntries([...form.elements].filter((x) => x.name).map((x) => [x.name, x.type === 'checkbox' ? x.checked : x.value]));
+
+export function putBack(form, typed) {
+  for (const input of form.elements) {
+    if (!(input.name in typed)) continue;
+    if (input.type === 'checkbox') input.checked = typed[input.name];
+    else input.value = typed[input.name];
+  }
+}

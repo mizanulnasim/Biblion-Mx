@@ -10,6 +10,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
+import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
@@ -119,6 +120,10 @@ export const requisitionPage = {
     let req = null;
     let boot = null;
     let lines = [];
+    // What was typed in this requisition's draft and never saved.
+    const typed = formDraft(el, '/books/req', { id: query.id });
+    let restored = null;
+    let watching = false;
 
     function collect(form) {
       const out = [];
@@ -205,7 +210,10 @@ export const requisitionPage = {
         }),
       };
       const reply = await write('books.req.save', payload);
-      if (reply.status === 'saved') markDirty(form, false);
+      if (reply.status === 'saved') {
+        markDirty(form, false);
+        await typed.clear();
+      }
       return reply;
     }
 
@@ -229,7 +237,8 @@ export const requisitionPage = {
         <div class="print-only">${req.status !== 'draft' ? reportView(req.doc) : ''}</div>`);
       const body = el.querySelector('.req-body');
       if (req.status === 'draft' && can('books.requisition')) {
-        lines = req.lines.map((l) => ({ ...l, qty: String(l.qty) }));
+        lines = restored || req.lines.map((l) => ({ ...l, qty: String(l.qty) }));
+        restored = null;
         drawDraft(body);
       } else {
         render(body, sentView(req));
@@ -239,6 +248,11 @@ export const requisitionPage = {
     async function load() {
       try {
         [req, boot] = await Promise.all([read('books.req.get', { id: query.id }).then((r) => r.data), read('books.boot').then((r) => r.data)]);
+        if (!watching) {
+          watching = true;
+          restored = await typed.load();
+          typed.watch(() => collect(el.querySelector('form')));
+        }
         draw();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
@@ -283,6 +297,9 @@ export const requisitionPage = {
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();
-    return off;
+    return () => {
+      off();
+      typed.stop();
+    };
   },
 };

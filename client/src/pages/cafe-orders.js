@@ -11,6 +11,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
+import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
@@ -188,6 +189,9 @@ export const cafeOrderPage = {
   mount(el, { query }) {
     let o = null;
     let boot = null;
+    // What was typed in this order's draft and never saved.
+    const typed = formDraft(el, '/cafe/order', { id: query.id });
+    let watching = false;
 
     function collect(form) {
       const rows = [];
@@ -210,8 +214,16 @@ export const cafeOrderPage = {
         if (line.kind === 'supply' && r.on_hand !== undefined && r.on_hand !== '') out.on_hand = r.on_hand;
         return out;
       });
-      return write('cafe.order.save', { id: o.id, version: o.version, lines, note: null });
+      const reply = await write('cafe.order.save', { id: o.id, version: o.version, lines, note: null });
+      if (reply.status === 'saved') await typed.clear();
+      return reply;
     }
+
+    // The order's lines with what is typed in them (items added by name too).
+    const typedLines = () => {
+      const rows = collect(el.querySelector('form.take-form'));
+      return o.lines.map((l, i) => ({ ...l, qty: rows[i].qty, reason: rows[i].reason || '', on_hand: rows[i].on_hand === undefined ? l.on_hand : rows[i].on_hand }));
+    };
 
     function draw() {
       const draft = o.status === 'draft' && can('cafe.order');
@@ -279,6 +291,12 @@ export const cafeOrderPage = {
           read('cafe.order.get', { id: query.id }).then((r) => r.data),
           read('money.boot').then((r) => r.data).catch(() => ({ suppliers: [], accounts: [] })),
         ]);
+        if (!watching) {
+          watching = true;
+          const kept = await typed.load();
+          if (kept && o.status === 'draft') o.lines = kept;
+          typed.watch(typedLines);
+        }
         draw();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
@@ -348,6 +366,9 @@ export const cafeOrderPage = {
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();
-    return off;
+    return () => {
+      off();
+      typed.stop();
+    };
   },
 };

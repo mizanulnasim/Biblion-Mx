@@ -278,5 +278,8 @@
   "home.news": "আপনার জন্য নতুন",
   "home.see_all": "সব দেখুন ({count})",
   "tasks.needs_photo": "ছবি লাগবে",
-  "tasks.has_checklist": "চেকলিস্ট আছে"
+  "tasks.has_checklist": "চেকলিস্ট আছে",
+  "draft.carried_on": "যেখানে থেমেছিলেন, সেখান থেকেই শুরু হলো (এই ফোনে রাখা আছে, {time})।",
+  "draft.start_again": "নতুন করে শুরু করুন",
+  "draft.kept": "এই ফোনে রাখা আছে। ফর্মটা আবার খুললেই বাকিটা করতে পারবেন।"
 }

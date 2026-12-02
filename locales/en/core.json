@@ -278,5 +278,8 @@
   "home.news": "New for you",
   "home.see_all": "See all ({count})",
   "tasks.needs_photo": "Needs a photo",
-  "tasks.has_checklist": "Has a checklist"
+  "tasks.has_checklist": "Has a checklist",
+  "draft.carried_on": "Carried on from where you left off (kept on this phone, {time}).",
+  "draft.start_again": "Start again",
+  "draft.kept": "Kept on this phone. Open the form again to carry on."
 }

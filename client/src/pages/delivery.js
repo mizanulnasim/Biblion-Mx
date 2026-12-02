@@ -13,6 +13,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, fieldView, formView, savedBack, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
+import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
@@ -69,6 +70,7 @@ export const deliveryPage = {
     // Bought with cash (from the money screen): paid in full on the spot.
     let values = { date: today(), lines: [emptyLine()], paid_in_full: query.cash === '1' };
     const opId = crypto.randomUUID();
+    const draft = formDraft(el, '/books/delivery', query);
 
     const publisher = () => boot.publishers.find((p) => p.id === values.publisher_id);
     // Each line's cost by the publisher price rule, as the server works it out.
@@ -280,6 +282,7 @@ export const deliveryPage = {
         },
         onSubmit: (payload) => write('books.delivery.save', payload, { opId }),
         onSaved: async (reply) => {
+          await draft.clear();
           // A delivery task is done with this delivery.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
           savedBack(reply.data.status === 'waiting' ? t('books.delivery_waiting') : t('books.delivery_saved', { cost: money(reply.data.total_cost) }), query.task ? '/tasks' : '/books/deliveries');
@@ -318,15 +321,17 @@ export const deliveryPage = {
           can('acc.entry') ? read('money.boot').then((r) => r.data) : null,
           read('books.reqs', { limit: 100 }).then((r) => r.data.items.filter((x) => x.status === 'sent' || x.status === 'part')),
         ]);
-        if (query.requisition) {
-          await useRequisition(query.requisition);
-          return;
-        }
-        draw();
+        // What was typed here before and never saved; else the requisition's titles.
+        const kept = await draft.load();
+        if (kept) values = kept;
+        if (query.requisition && !kept) await useRequisition(query.requisition);
+        else draw();
+        draft.watch(() => collect(el.querySelector('form')));
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
     })();
+    return draft.stop;
   },
 };
 

@@ -10,6 +10,7 @@ import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { holdDropped } from '../ui/files.js';
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
+import { formDraft } from '../offline/drafts.js';
 import { bindForm, errorText, formView, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -145,6 +146,7 @@ export const moneyFormPage = {
     // (a saved entry being changed keeps its own).
     let opId = crypto.randomUUID();
     let editing = null;
+    const draft = formDraft(el, '/money/new', query);
 
     function current() {
       const form = el.querySelector('form');
@@ -318,6 +320,7 @@ export const moneyFormPage = {
           return { status: 'closed' };
         },
         onSaved: async (reply) => {
+          await draft.clear();
           await doneEditing(editing, reply);
           if (editing) {
             toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
@@ -350,10 +353,15 @@ export const moneyFormPage = {
           values = fromEntry(data.entry);
           lines = ((data.entry.details || {}).items || []).map((l) => ({ ...blankLine(), ...l, qty: String(l.qty), rate: String(l.rate) }));
         }
+        // What was typed here before and never saved.
+        const kept = await draft.load();
+        if (kept) ({ values, lines, pairId } = kept);
         draw();
+        draft.watch(() => ({ values: current(), lines, pairId }));
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
     })();
+    return draft.stop;
   },
 };

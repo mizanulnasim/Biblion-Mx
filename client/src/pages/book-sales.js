@@ -8,6 +8,7 @@ import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, formView, savedBack, tapWrite } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
+import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
@@ -68,6 +69,7 @@ export const bookSalesPage = {
     let lines = [emptyLine()];
     let opId = crypto.randomUUID();
     let editing = null;
+    const draft = formDraft(el, '/books/sales', { date, edit: query.edit });
 
     function collect(form) {
       const out = [];
@@ -255,6 +257,7 @@ export const bookSalesPage = {
           return write('books.sales.save', payload, { opId, label: t('books.sales_label', { date: dateShort(date) }) });
         },
         onSaved: async (reply) => {
+          await draft.clear();
           await doneEditing(editing, reply);
           if (editing) {
             toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
@@ -286,10 +289,14 @@ export const bookSalesPage = {
           const titles = new Map(boot.books.map((b) => [b.id, b.title]));
           lines = editing.payload.lines.map((l) => ({ ...emptyLine(), book: titles.get(l.book_id) || '', qty: asText(l.qty), amount: asText(l.amount), discount: asText(l.discount), alias: l.alias || '', printed_price: asText(l.printed_price) }));
         }
+        // What was typed here before and never saved.
+        lines = await draft.load() || lines;
         draw();
+        draft.watch(() => collect(el.querySelector('form')));
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
     })();
+    return draft.stop;
   },
 };

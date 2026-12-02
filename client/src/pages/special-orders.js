@@ -10,6 +10,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, savedBack, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
+import { formDraft, putBack, typedIn } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
@@ -42,6 +43,7 @@ export const orderFormPage = {
     let opId = crypto.randomUUID();
     // An order saved on this phone, being changed (its own op_id).
     let editing = null;
+    const draft = formDraft(el, '/books/order', { edit: query.edit });
     function draw() {
       const p = editing ? editing.payload : null;
       const start = p ? {
@@ -77,6 +79,7 @@ export const orderFormPage = {
         },
         onSubmit: (v) => write('books.order.save', v, { opId, label: t('order.label', { name: v.customer_name }) }),
         onSaved: async (reply) => {
+          await draft.clear();
           await doneEditing(editing, reply);
           if (editing) {
             toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
@@ -95,7 +98,12 @@ export const orderFormPage = {
       editing = await savedItem(query);
       if (editing) opId = editing.op_id;
       draw();
+      // What was typed here before and never saved.
+      const kept = await draft.load();
+      if (kept) putBack(el.querySelector('form'), kept);
+      draft.watch(() => typedIn(el.querySelector('form')));
     }).catch((err) => render(el, errorBox(errorText(err), true)));
+    return draft.stop;
   },
 };
 

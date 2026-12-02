@@ -8,6 +8,7 @@ import { html, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
+import { formDraft, putBack, typedIn } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
@@ -53,6 +54,7 @@ export const cafeCountPage = {
     let sent = [];
     // A count saved on this phone, being changed (its own op_id).
     let editing = null;
+    const draft = formDraft(el, '/cafe/count', { date, edit: query.edit });
 
     async function load() {
       try {
@@ -124,6 +126,7 @@ export const cafeCountPage = {
           return reply;
         },
         onSaved: async (reply) => {
+          await draft.clear();
           await doneEditing(editing, reply);
           if (editing) {
             toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
@@ -140,6 +143,13 @@ export const cafeCountPage = {
     }
 
     render(el, html`<div aria-busy="true"></div>`);
-    load();
+    // What was typed here before and never saved goes back into the sheet.
+    load().then(async () => {
+      const kept = await draft.load();
+      const form = el.querySelector('form');
+      if (kept && form) putBack(form, kept);
+      draft.watch(() => typedIn(el.querySelector('form')));
+    });
+    return draft.stop;
   },
 };

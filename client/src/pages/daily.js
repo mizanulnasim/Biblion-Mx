@@ -9,6 +9,7 @@ import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
+import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { queueItems, read, write } from '../core/api.js';
 import { dateShort, money, num, today } from '../core/format.js';
@@ -165,6 +166,8 @@ export const dailyPage = {
     let values = null;
     // A shift saved on this phone, being changed (its own op_id).
     let editing = null;
+    const draft = formDraft(el, '/daily', { date, edit: query.edit, replaces: query.replaces });
+    let watching = false;
 
     render(el, html`
       <div class="list-bar">
@@ -264,6 +267,7 @@ export const dailyPage = {
           }
         },
         onSaved: async (reply) => {
+          await draft.clear();
           await doneEditing(editing, reply);
           if (editing) {
             toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
@@ -323,6 +327,12 @@ export const dailyPage = {
           values = { ...Object.fromEntries(Object.entries(p).filter(([k]) => typeof p[k] !== 'object').map(([k, v]) => [k, asText(v)])), dues: (p.dues || []).map((d) => ({ party_id: d.party_id || '', amount: asText(d.amount) })) };
           for (const n of p.notes || []) values[`notes.${n.value}`] = String(n.count);
         }
+        // What was typed here before and never saved (looked for once).
+        if (!watching) {
+          values = await draft.load() || values;
+          watching = true;
+          draft.watch(() => collect(body.querySelector('form')));
+        }
         draw();
       } catch (err) {
         render(body, errorBox(errorText(err), true));
@@ -333,6 +343,9 @@ export const dailyPage = {
 
     const off = on(body, 'click', { open: (e, btn) => openEntry(btn.dataset.id, load) });
     load();
-    return off;
+    return () => {
+      off();
+      draft.stop();
+    };
   },
 };
