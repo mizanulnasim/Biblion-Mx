@@ -8,7 +8,7 @@
 
 | Check | Result |
 |---|---|
-| `./install.sh` (build, hygiene check, every test) | **459 of 459 tests passed**; hygiene check passed |
+| `./install.sh` (build, hygiene check, every test) | **461 of 461 tests passed**; hygiene check passed |
 | Every screen opened in a browser, as owner, manager and staff, at phone size (light) and computer size (dark) | 440 openings: no script errors, no sideways scrolling, no page left on "Loading…", no untranslated message ids |
 | Figures before and after a year is archived, with the server cache on and off | The same, to the Taka, on the main screens (money, vendors, dues, books, café, dashboard, home, closing, drawer) |
 | Any accent colour readable in both themes | 11 colours including black, white, yellow and mid-grey: 4.5 to 1 or better |
@@ -65,6 +65,13 @@ The "before" request counts were worked out from the code; the "after" counts we
 - Pages the menu doesn't list have a way back and light their list up in the menu. Tabs survive Back and reload.
 - The shop's colour (Setup → The shop) colours customer pages, tickets, emails, posters and letterheads; an event can have its own.
 - The keyboard shortcut list left the specification (owner's choice).
+- **The customer events page was rebuilt** (owner's request):
+  - The soonest event is a large ticket with how far off it is and "Book a place"; later events sit under their month.
+  - An event's page has Add to calendar, Share and Open in Maps, and on a phone a booking bar at the foot.
+  - A few lines about the shop and its opening hours, written in Setup, show under the events.
+  - The watercolour leaves are gone. The square capitals stay (owner's choice). "Find my ticket" was built and then removed (owner's choice).
+  - Tried in a browser: a booking, the calendar file (right date and time), the booking bar, Bangla, light and dark, and the shop text saved through Setup as the owner.
+- Mobile numbers typed in Bangla digits are accepted.
 
 ## 6. Not verified here: try these on real Google
 
@@ -74,7 +81,8 @@ The "before" request counts were worked out from the code; the "after" counts we
 4. **The punch device screen** at the shop.
 5. **Email** as it arrives in Gmail, including the ticket in the event's colour.
 6. **The Gemini reading of bills** (needs the real key in Script Properties).
-7. **Bangla** on every screen by eye; the tests only prove no message is missing and placeholders match.
+7. **Customer page:** Share and Open in Maps on a real phone, and tickets with real event photos.
+8. **Bangla** on every screen by eye; the tests only prove no message is missing and placeholders match.
 
 ## 7. Known and left for later
 
@@ -92,7 +100,7 @@ The "before" request counts were worked out from the code; the "after" counts we
 
 Follow [TRY_ON_GOOGLE.md](TRY_ON_GOOGLE.md). In short:
 
-1. Run `./install.sh` and see "459 of 459 passed".
+1. Run `./install.sh` and see "461 of 461 passed".
 2. Part 1 of the guide: upload `dist/gas` to Apps Script with `clasp push`, deploy it as a web app, add the one-time `SETUP_CODE` (and, if wanted, `GEMINI_KEY`) as Script Properties, and run `initialize` once.
 3. Part 2: set the repository variable `BIBLION_API_URL` to the web app's `/exec` address; the Publish action builds, runs every check and publishes the app to GitHub Pages. Build once more with both addresses and push again.
 4. Part 3: open the app, type the setup code, make the first shareholder account and follow Getting started.
