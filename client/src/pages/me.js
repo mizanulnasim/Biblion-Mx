@@ -74,7 +74,7 @@ function passwordForm() {
 // My details: the staff number, and phone, email and address; a change
 // waits for a manager.
 function detailsView(d) {
-  return html`<section class="panel"><h2 class="section-title">${t('me.details')}</h2>
+  return html`<details class="panel fold" data-fold="details"><summary><h2 class="section-title">${t('me.details')}</h2></summary>
     ${d.number ? html`<p>${t('me.staff_number', { number: d.number })}</p>` : ''}
     ${d.waiting ? html`<p class="notice notice-warn">${t('me.details_waiting')}</p>` : ''}
     ${d.rejected ? html`<p class="notice">${t('me.details_rejected', { note: d.rejected.decide_note })}</p>` : ''}
@@ -96,7 +96,7 @@ function detailsView(d) {
       { name: 'languages', label: t('hr.languages') },
       { name: 'computer_skills', label: t('hr.computer_skills') },
     ],
-  })}</div></section>`;
+  })}</div></details>`;
 }
 
 function mountDetails(slot) {
@@ -136,14 +136,17 @@ export const mePage = {
       toast(t('me.saved'));
     };
     const draw = () => {
+      // Each part folds; what was open stays open when the page is drawn again.
+      const shown = [...el.querySelectorAll('details.fold')];
+      const open = new Set(shown.length ? shown.filter((d) => d.open).map((d) => d.dataset.fold) : ['display']);
       render(el, html`
-        <section class="panel"><h2 class="section-title">${t('me.display')}</h2><div data-slot="display">${displayForm(getState().meta.settings)}</div></section>
-        <section class="panel"><h2 class="section-title">${t('me.notify')}</h2><div data-slot="notify">${notifyForm(getState().meta.settings)}</div></section>
-        <section class="panel"><h2 class="section-title">${t('me.home')}</h2><div data-slot="home">${homeForm(getState().meta.settings)}</div></section>
+        <details class="panel fold" data-fold="display" ${open.has('display') ? 'open' : ''}><summary><h2 class="section-title">${t('me.display')}</h2></summary><div data-slot="display">${displayForm(getState().meta.settings)}</div></details>
+        <details class="panel fold" data-fold="notify" ${open.has('notify') ? 'open' : ''}><summary><h2 class="section-title">${t('me.notify')}</h2></summary><div data-slot="notify">${notifyForm(getState().meta.settings)}</div></details>
+        <details class="panel fold" data-fold="home" ${open.has('home') ? 'open' : ''}><summary><h2 class="section-title">${t('me.home')}</h2></summary><div data-slot="home">${homeForm(getState().meta.settings)}</div></details>
         ${can('self.staff') ? html`<div data-slot="details"></div>` : ''}
-        <section class="panel"><h2 class="section-title">${t('signins.title')}</h2><div data-slot="signins"></div></section>
-        <section class="panel"><h2 class="section-title">${t('me.password')}</h2>
-          ${can('me.password') ? html`<div data-slot="password">${passwordForm()}</div>` : html`<p>${t('me.password_ask')}</p>`}</section>`);
+        <details class="panel fold" data-fold="signins" ${open.has('signins') ? 'open' : ''}><summary><h2 class="section-title">${t('signins.title')}</h2></summary><div data-slot="signins"></div></details>
+        <details class="panel fold" data-fold="password" ${open.has('password') ? 'open' : ''}><summary><h2 class="section-title">${t('me.password')}</h2></summary>
+          ${can('me.password') ? html`<div data-slot="password">${passwordForm()}</div>` : html`<p>${t('me.password_ask')}</p>`}</details>`);
 
       bindForm(el.querySelector('[data-slot="display"] form'), {
         schema: ACTIONS['me.settings'].schema,

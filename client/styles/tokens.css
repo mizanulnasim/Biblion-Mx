@@ -51,13 +51,18 @@
   --brand-ground: #f4f2ed;
   --brand-lift: 0 2px 4px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%);
 
-  --radius: 10px;
-  --radius-small: 6px;
-  /* Controls (buttons, fields): one height and corner everywhere; the
-     compact height is only for actions inside a list row or card. */
+  /* One corner everywhere (chips and badges are pills, avatars circles). */
+  --radius: 8px;
+  /* Controls (buttons, fields): one height everywhere; the compact height
+     is only for actions inside a list row or card. */
   --control: 44px;
   --control-compact: 36px;
-  --radius-control: 12px;
+  /* The type scale: every size in the app is one of these. */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.15rem;
+  --fs-xl: 1.5rem;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
