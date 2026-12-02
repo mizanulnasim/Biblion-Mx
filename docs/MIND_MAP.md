@@ -1,6 +1,6 @@
 # Biblion: what exists, and what it should be
 
-2 Dec 2026. Written from the user's side, at the owner's request. Nothing here is built yet; it is the plan to agree before rebuilding the menu and screens.
+2 Dec 2026. Written from the user's side, at the owner's request. Nothing here is built yet; it is the plan to agree before rebuilding the menu and screens. Section 2 is the second version of the plan, revised after five reviewers used the app as its users and a sixth attacked the first version ([AUDIT_USERS.md](AUDIT_USERS.md)).
 
 ## 1. What exists today (a shareholder's menu)
 
@@ -39,129 +39,167 @@ Setup page     Getting started · Café lists · Repeating bills · Money lists 
 - **Names mislead.** "Bookings" means hiring the space, "Shop events" means our own events, and the café setup has a third kind of "planned events". "Statement" means three different things.
 - **Things are in odd places.** Stars (about staff) is at the top. Upload (used all day, by everyone) is under Today. Events sit inside Customers, and an event's money is nowhere on the event.
 
-## 2. What it should be
+## 2. What it should be (revised)
 
-### The rules (so it stays simple)
+### What the first version got wrong
 
-1. **One place per subject.** Everything about money is in Money; everything about staff is in People.
-2. **The menu names subjects; the page shows the actions.** No "New …" entries in the menu.
-3. **You stay where you are.** Adding or changing something opens over the list and closes back to it. Only long work (a delivery, a stock-take, payroll) gets its own page, with a clear way back.
-4. **Home is your day, by role.** Not the same page for a shareholder and a staff member.
-5. **One search finds anything.** One row of tabs per page at most. One main button per page.
-6. **Nothing is removed.** Every function that exists stays reachable; only its place changes.
+- **It traded a long menu for crowded pages.** Money with 8 tabs and People with 9 would wrap to three rows on a phone and push the list off the screen.
+- **It left things without a home**: writing a notice, "Saved on this phone", a staff member's own rota, claims and reviews, Assets, Getting started.
+- **It dropped the refresh button, the language switch and the connection light** without saying so.
+- **It gave the shareholder the manager's day.** "Today's work" (café count, daily shift) is hers, not his.
+- **It put a staff member's things behind an unlabelled circle**, and gave him a + with nothing he may do.
+- **"Opens over the page" suits only short forms.** A delivery, a sale, the daily shift and the café count are too long for a panel on a phone. What cures "paying throws you out" is returning to where you started.
+- **It forgot what the user reviews turned up**: profit and the month's dates on Home, one page for one staff member, a shareholder's own account, drafts for interrupted forms, collapsing repeated notifications.
 
-### The top bar (the same everywhere)
+### The rules
 
-```
-☰   Page title        🔍 Search everything     ＋     🔔     (me)
-```
-
-- **Search everything:** pages, settings, staff, customers, books, bills and money entries, vendors, events. Replaces "Go to" and "Find on this page".
-- **+ (quick add):** Money in, Money out, Sell a book, New task, Upload a bill or document. Each opens over the page you are on. (Replaces the separate Upload button.)
-- **Notifications** open as a panel over the page, not as a page of their own.
-- **(me):** my settings, language, my attendance, my pay, my leave, sign out.
+1. **One place per subject.** Nothing is in two subjects.
+2. **The menu names subjects; the page shows the actions.**
+3. **You come back to where you were.** After saving, you return to the page you started from, with what changed shown. Short forms open over the page; long ones are pages that return.
+4. **Nothing typed is lost.** A long form interrupted keeps what was typed until it is saved or thrown away.
+5. **Home is your day, by role.**
+6. **On a phone a page shows at most three tabs and "More".** A person sees no tab strip where only one tab is theirs.
+7. **One search for records and pages.** One main button per page.
+8. **Nothing is removed**, and every old address still opens.
 
 ### The menu
 
-A shareholder sees 10 entries, a manager 9, a staff member 6.
+| Entry | Inside (a phone shows three and "More") | Shareholder | Manager | Staff |
+|---|---|---|---|---|
+| Home | your day, by role | ✓ | ✓ | ✓ |
+| Tasks | Today · History · Repeating | ✓ | ✓ | ✓ |
+| My work | Rota · Attendance · Leave · More: Pay, Reviews, Expense claims, Notices and procedures, Resigning | if he has a staff record | ✓ | ✓ |
+| Money | Money in & out · To pay · Closing · More: Vendors & publishers, Shareholders, Match a bank statement | ✓ | Money in & out, To pay (what she may), Closing (day) | – |
+| Books | Book list · Sales · Customer orders · More: Deliveries, Orders to publishers, Stock count, Stock changes | ✓ | ✓ | Book list, with "Take a customer order" |
+| Café | Daily count · Supply orders · Items | ✓ | ✓ | Daily count |
+| Customers | Customers & cards · Emails to customers | ✓ | ✓ | – |
+| Events | Our events · Space bookings · More: Participants, Event types | ✓ | ✓ | first two |
+| Staff | Everyone · Attendance · Rota · More: Leave, Salaries & payslips, Reviews, Biblion Stars, Hiring, Leaving, Incidents & training, Assets | ✓ | ✓ (no salaries) | – |
+| Documents | To check · All documents | ✓ | ✓ | – |
+| Reports | every report, by subject | ✓ | ✓ | his two |
+| Setup | Getting started first until done, then Settings · Lists · Users · Punch devices · Backup · Activity log | ✓ | – | – |
 
-```
-Home        your day, by role (below)
-Tasks       mine · to check · given by me · repeating
-Money       [Money in] [Money out] [Pay someone] [Transfer]      balances on top
-              Entries · Waiting for approval · Bills to pay (vendors, publishers) ·
-              Staff pay · Claims · Shareholders · Month closing · Statements
-Books       [Sell] [Receive] [Order]
-              Stock · Sales · Deliveries · Customer orders · To order · Stock-take
-Café        [Count] [Buy]
-              Count · Orders · Items
-Customers   Customers & cards · Promotions
-Events      Events · Room bookings · Participants
-              inside an event: Details · Bookings · Money · Tasks · Tickets & QR
-People      Today's team · Staff · Rota · Attendance · Leave · Payroll ·
-              Reviews & Stars · Hiring · Leaving
-Reports     every report, in one list by subject
-Setup       Settings · Lists · Users · Devices · Documents · Backup · Activity log
-```
+**Menu size: shareholder 11 (12 with a staff record), manager 11, staff 7.** Today: 51, 44 and 19.
 
-Where today's entries go:
+- **To pay** is one list of what is owed to staff, vendors, publishers and claimants, with a "who" filter. Each line has Pay, which opens a small form over the page already filled in, showing what is owed. It replaces Pay, the paying half of Payroll and the pay button on Claims.
+- **Closing** holds Daily shift, Close the day and, for those allowed, Close the month.
+- **One staff member is one page** with tabs: Details · Attendance · Leave · Pay · Reviews.
+- **Shareholders** shows each shareholder's account with the business; his own is marked "You" and opens.
+- **Who is in today** is the top of Staff → Attendance and a block on Home, not a page of its own. People overview becomes the top of Staff → Everyone; former staff and detail changes are filters there.
+- **The Dashboard** leaves the menu: its four main figures are on a shareholder's Home, and the rest (the chart, cash ahead, what to order, best-selling books, checks) is one tap behind them as "All figures".
+- **Writing a notice** is a button on Notices and procedures for those allowed.
 
-| Today | Becomes |
-|---|---|
-| Dashboard, Today's team, Notices | parts of Home (Today's team also a tab in People) |
-| Type sales, New delivery, New order | buttons on Books |
-| Stock changes | inside Stock (a book's history) and Stock-take |
-| Daily shift, Day closing, Café count | steps on Home's "Today's work"; also reachable from Money and Café |
-| Pay, Payroll, Claims, Vendors & publishers, Statements, Shareholders, Month closing | tabs of Money (Payroll also a tab in People) |
-| Biblion Stars | People → Reviews & Stars; a staff member sees their own star on Home |
-| Upload a document | the top bar |
-| Recent uploads, Document library | Setup → Documents; also found by Search |
-| Former staff, Detail changes, HR records | inside People → Staff (filters and tabs) |
-| My attendance, My pay, Resigning, My settings | the (me) menu |
-| Shop events, Bookings | Events |
-| The 14 Setup pages | tabs of Setup |
+### The top bar and the phone's bottom bar
+
+- **Phone top bar:** page title on one line · Search · Refresh · Notifications · the connection light. Language, My settings and Sign out are at the foot of the menu, under the person's name.
+- **Computer top bar:** title · Search · + · Refresh · Language · Notifications · the connection light.
+- **Phone bottom bar:** Home · Tasks · **+** · the person's daily job · Menu. The daily job is Café count for staff, Daily shift for a manager, Money for a shareholder.
+- **+** offers only what the person may do: Money out, Money in, Upload a paper (straight to the camera or file chooser), Take a customer order, New task.
+- **Search** finds pages, settings and records (staff, customers, books, money entries and bills, vendors, events). Amounts are found however they are typed ("3,250" or "3250"). No keyboard shortcut.
+- **"Find on this page"** stays for long pages with no search of their own, but never takes the title's place.
+- **Notifications:** the same line arriving again replaces the earlier one, so nothing appears 14 times. They open as a panel over the page.
 
 ### Home, by role
 
-**Shareholder**, top to bottom:
+**Shareholder**
 
 ```
-1. The business now      Today's sales · Cash on hand · This month so far · What we owe
-                         (tap any figure to see what is behind it)
-2. How today is running  Who is in · Last night's closing · Warnings · Notices
-3. Waiting for you       Approvals, each with Approve / Send back, done right here
-4. Today's work          Bills to enter → Café count → Daily shift → Close the day
-                         (each line: its state and one button)
-5. Tasks                 Yours, and what is overdue in the shop
+1. The shop now          Today's sales · Cash on hand · This month so far, with its dates
+                         (11 Nov to 10 Dec) · Profit so far · What we owe, salaries included
+                         Each opens what is behind it. "All figures" opens the rest.
+2. How today is running  Who is in · last night: closed or not, drawer short or over ·
+                         today: shift entered, café counted · warnings · notices
+3. Your work today       Waiting for you, grouped by kind (money, leave, claims, event
+                         payments), each with its note and bill photo; money decided
+                         right there. Then salaries to pay, bills due, month closing.
+4. Tasks                 To check · overdue in the shop · his own, if he has any
 ```
 
-**Manager:** the same page starting at "How today is running", then Today's work, Waiting for you, Tasks.
-
-**Staff:**
+**Manager**
 
 ```
-1. [ Punch in ]  then  [ Take a break ] [ Punch out ]      today's shift beside it
-2. My tasks today        each with its one button
-3. Notices
-4. My star, my leave left
+1. [ Punch in ]          then one thin line once she is in
+2. How today is running  Who is in, late, on a break, absent · warnings · notices
+3. Today's work          Papers to check → Café count → Daily shift → Close the day
+                         each line: its state and one button
+4. Waiting for you       Attendance, rota and leave requests, claims, tasks to check;
+                         "your entries waiting for a shareholder"
+5. Tasks                 Hers today, then overdue in the shop
 ```
 
-### One job, one place: three walk-throughs
+**Staff**
 
-- **"I need to pay the electricity bill."** Money → Money out → a form opens over the page → Save → still on Money, the entry at the top of the list.
-- **"A challan arrived with books."** Tap Upload (top bar) and photograph it → it is read → "Receive these books" opens with the lines filled in → Save → back where you were.
-- **"How did the poetry evening do?"** Events → the event → Money: places sold, collected, still to check, refunded, and the entries behind them.
+```
+1. [ Punch in ]  then  [ Take a break ] [ Punch out ]     the big button is always the
+                         next sensible one; Punch out asks before the shift ends;
+                         "Yesterday has no punch out" with a Fix button
+2. My shift              today and tomorrow, and who is working with me
+3. My tasks today        each with its one button; a photo task says so
+4. Notices               to read and confirm
+5. My star · my leave left
+```
+
+Reminder cards no longer pile up on Home; they are in Notifications.
 
 ### An event's money
 
-Today a paid booking becomes an ordinary "Other income" entry with only a note naming the event; month figures lump it into other income, refunds are separate expenses, and the event's page shows one line of paid totals by payment way. Each event gets a **Money** tab: collected (by bKash, bank, cash), waiting to be checked, refunded, what was spent on the event (an expense can be marked as for an event: snacks, a speaker's fee), and what the event made or lost. Room bookings show their fee the same way. Reports gets "Events: income, cost and result".
+Today a paid booking becomes an ordinary "Other income" entry with only a note naming the event; month figures lump it into other income, refunds are separate expenses, and the event's page shows one line of paid totals by payment way.
 
-## 3. What does not change
+Each event gets a **Money** tab: collected (by bKash, bank, cash), waiting to be checked, refunded, what was spent on it, and what it made or lost. To count costs, a money entry gets one optional line, "For event". Space bookings show their fee the same way. Reports gets "Events: income, cost and result". The event's page also shows how many came.
 
-Permissions, approvals, the figures, the offline behaviour, the customer events page, and every function. The addresses of pages stay working, so links in old notifications and emails still open.
+### The customer events page
 
-## 4. Order of work
+- The shop's name in Bangla (বিবলিওন) comes from Setup; the event type shows in Bangla; an event can have a Bangla title, place and description (the English is used where none is written).
+- A paid booking gets an email at once saying the payment will be checked and when to expect the ticket.
+- The wrong field is marked, with its message beside it.
+- Cancelled says cancelled; times use the page's digits.
 
-1. The menu, the top bar (Search, Upload, me), and tabs inside each subject.
-2. Home by role; "Today's work".
-3. Forms that open over the page (money entry, sale, order, pay).
-4. Event money; Search everything.
-5. Overlapping and uneven elements, screen by screen.
-6. Bangla, rewritten to sound natural (already under way).
+### Names
 
-## 5. Compared with the second review the owner received
+One name for one thing, everywhere:
 
-It reaches the same diagnosis and almost the same structure. Taken from it into this plan: the **+ quick-add** in the top bar, **notifications as a panel**, and **an event's costs and result**, not only its income.
-
-Where it is wrong or we differ:
-
-| It says | In fact |
+| Now | Becomes |
 |---|---|
-| The menu has "32+ links" | 51 for a shareholder, 14 more on Setup |
-| Staff cannot punch in on Home | They can; the punch card is there but fifth from the top. It moves to first |
-| Every screen has "Find on this page" | Only pages with 8 or more rows and no search of their own; that coming and going is itself the problem |
-| The Bangla menu has dead links and an extra group | The dead links are only in the clickable copies (seven Bangla screens were captured); "My work" shows for anyone with a staff record |
-| Search opens with Ctrl+K | The owner chose no keyboard shortcuts (2 Dec 2026); the box is simply always in the top bar |
-| Seven groups, with Tasks inside Home and no Reports | Reports is missing from its map. This plan keeps Tasks and Reports as their own entries: both are opened many times a day |
-| Books and Café share one group | Kept apart: different people use them, and it costs only one menu entry |
-| Payroll moves into Money | Paying salaries is in Money ("Staff pay"); working out the payroll stays with People, linked both ways |
+| People | Staff (স্টাফ) |
+| Shop events / Our events | Our events (আমাদের ইভেন্ট) |
+| Bookings (hiring the space) | Space bookings |
+| An event's bookings | Registrations |
+| Pay · Payroll · Staff pay | To pay (in Money) · Salaries & payslips (in Staff) |
+| Special orders | Customer orders |
+| Requisitions | Orders to publishers |
+| Café orders | Café supply orders |
+| Stock-take | Stock count |
+| Statements | Match a bank statement |
+| "What is this?" with 15 kinds, eight "(request)" | Plain choices first (Expense, Vendor's bill, Sale, Transfer); the rest under "More kinds" |
+
+### What changes in the specification and earlier decisions
+
+The owner asked that no specification wording change without his approval. This plan would change about 30 lines; the ones that reverse his own earlier choice:
+
+| Earlier | This plan |
+|---|---|
+| "Computer menu: stays as it is" (2 Dec) | Replaced by the eleven subjects, on phones and computers |
+| "No command palette" (2 Dec) | One Search that also finds pages; no shortcut |
+| The menu is ordered by how often each is opened | Ordered by subject |
+| Dashboard is a page in the menu | Its main figures on Home; the rest behind "All figures" |
+| The language switch is on the top bar | On a phone, at the foot of the menu |
+| Home has "usual places" and the Stars card first | Home starts with the shop now (shareholder) or Punch in (manager, staff) |
+| The phone's bottom bar: Home, Dashboard/Tasks, the daily job | Home · Tasks · + · the daily job · Menu |
+| Tabs wrap onto a new line | Three tabs and "More" on a phone |
+
+### What does not change
+
+Permissions, approvals, the figures, offline working, the refresh button, the connection light, one filled button a screen, and every function. Every address keeps working, so links in old notifications and emails still open.
+
+### Order of work
+
+1. **The faults** in section 2 of the audit: they are wrong whatever the structure.
+2. **Home by role**, with the punch first and the shop's figures first.
+3. **The menu, tabs and bars.**
+4. **Coming back to where you were; To pay with its small form; drafts for long forms.**
+5. **One staff member as one page; a shareholder's own account.**
+6. **Search.**
+7. **Names**, in English and Bangla together.
+8. **An event's money; the customer page's Bangla content.**
+
+Each step is shown to the owner on screens before the next begins.
