@@ -1280,6 +1280,8 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **In a row or card** (owner's choice, 2 Dec 2026): its main action first and outlined, so the screen keeps one filled button; the others as quiet text in the order they are used, the negative one ("Can't do it", "Cancel") last. A row with more than three actions shows its first two and folds the rest under "More".
 - **Corners and spacing** (owner's choice): every box, field and button has the same 8px corner (chips and counts are pills); a button has even space around its text.
 - **Easy to tap** (owner's choice): compact buttons, links in a row, icons, tabs and filters keep their look and take a 44px tap.
+- **Fields:** everything typed into or chosen from has the same height, corner and edge; the edge is dark enough to see (3 to 1).
+- **No boxes inside boxes on a phone:** items inside a panel are parted by a line.
 - **Long settings fold:** My settings shows its parts as headings that open; Display is open to start. A task with its own screen shows that screen as its main action, with no separate Done (it is done by saving there).
 - **Where:** page actions beside the list's search; a page's form buttons left-aligned under its fields, main action first; a dialog's buttons at the right; on a phone the main action spans the width.
 - **Links are links:** going to another page is a link (a row of links at the top of a page), never a button.

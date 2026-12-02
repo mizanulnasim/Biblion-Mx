@@ -109,7 +109,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   border-radius: 50%; background: var(--accent-text); color: var(--on-fill); font-weight: 700;
 }
 .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.nav-find { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 var(--space-2); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.nav-find { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 var(--space-2); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); }
 .nav-find input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: inherit; padding: 0; }
 .nav-find input:focus { outline: none; }
 .nav-find:focus-within { border-color: var(--accent-text); }
@@ -174,7 +174,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .optional { font-weight: 400; color: var(--text-muted); }
 .field input, .field select, .search input, .pager select, .pager-jump input, .list-bar input[type="search"], .list-bar select {
   width: 100%; min-height: var(--control); padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--text); font: inherit;
 }
 .field input[type="color"] { width: 72px; padding: 2px; }
@@ -186,6 +186,9 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .dialog .form-actions { justify-content: flex-end; }
 @media (max-width: 600px) {
   .form-actions .btn-primary, .dialog-actions .btn-primary { flex: 1 1 100%; order: -1; }
+  /* No boxes inside boxes on a phone: items in a panel are parted by a line. */
+  .panel .card, .panel .check-item { padding: var(--space-3) 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .panel li:first-child > .card, .panel .card:first-child, .panel .check-item:first-child { border-top: 0; }
 }
 .auth-card .form-actions .btn { width: 100%; }
 
@@ -359,7 +362,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .amount { white-space: nowrap; font-weight: 600; }
 .filter select {
   min-height: var(--control); padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--text); font: inherit;
 }
 .balances { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -376,7 +379,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .field-check input { width: 20px; height: 20px; }
 .field textarea {
   width: 100%; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: 1px solid var(--border-control); border-radius: var(--radius);
   background: var(--surface); color: var(--text); font: inherit; resize: vertical;
 }
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -417,7 +420,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .sums dt { color: var(--text-muted); }
 .sums dd { margin: 0; text-align: right; white-space: nowrap; }
 .field-inline { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
-.field-inline input { min-height: 42px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.field-inline input { min-height: var(--control); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
 .days { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .day { display: grid; gap: var(--space-1); justify-items: start; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; white-space: nowrap; }
 .day.is-current { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
@@ -456,7 +459,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .req-row input[readonly] { background: var(--surface-2); }
 .count-input {
   width: 100%; max-width: 110px; min-height: 40px; padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit;
+  border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit;
 }
 .req-actions { justify-content: flex-start; flex-wrap: wrap; }
 @media (max-width: 760px) { .req-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .req-row .line-title { grid-column: 1 / -1; } }
@@ -494,7 +497,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 }
 .count-name { display: grid; gap: 2px; align-self: center; }
 .count-name .muted { font-size: var(--fs-sm); }
-.reason-input { width: 100%; min-height: 40px; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.reason-input { width: 100%; min-height: var(--control); padding: var(--space-1) var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
 .starter { border: 0; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-1); }
 .starter legend { font-weight: 700; margin-bottom: var(--space-2); }
 .expiry { margin-bottom: var(--space-4); }
@@ -636,7 +639,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .perm-groups { display: flex; flex-direction: column; gap: var(--space-2); }
 .perm-area summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
 .perm-area .field-inline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-1) 0; }
-.perm-area .field-inline select { min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.perm-area .field-inline select { min-height: 36px; border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
 .checks .field-check { display: flex; align-items: center; gap: var(--space-2); font-weight: normal; }
 
 /* A promotional email's words, as written. */
@@ -648,7 +651,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   .page-find { flex: 1; min-width: 0; }
   .page-find input { width: 100% !important; }
 }
-.page-find input { width: min(40vw, 16rem); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; }
+.page-find input { width: min(40vw, 16rem); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; }
 .find-hidden { display: none !important; }
 
 /* A Loyverse line on the check screen: what the file says | its title. */
