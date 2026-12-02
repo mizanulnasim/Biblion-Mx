@@ -1248,7 +1248,7 @@ export const ACTIONS = Object.freeze({
   },
   'payroll.cancel': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
   'payroll.payslip': { cache: true, schema: { id: { type: 'id', required: true } } },
-  'payroll.mine': { cache: true },
+  'payroll.mine': { cache: true, schema: { staff_id: { type: 'id' } } },
   'payroll.opening.save': {
     write: true, reauth: true, perm: 'payroll.manage', area: 'hr',
     schema: { staff_id: { type: 'id', required: true }, owed: { type: 'money', zero: true }, advance: { type: 'money', zero: true } },

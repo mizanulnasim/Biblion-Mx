@@ -175,12 +175,16 @@ function salaryDialog(row, onDone) {
   });
 }
 
+// A person's name: a link to the Pay tab of their page for those who may
+// open it. (Its own data-act: the row's payslip doesn't open with it.)
+const personName = (staff) => (can('staff.view') ? html`<a href="#/staff/one?id=${staff.id}&tab=pay" data-act="person"><strong>${staff.name}</strong></a>` : html`<strong>${staff.name}</strong>`);
+
 function monthTable(data) {
   if (!data.rows.length) return emptyState(t('pay.nobody'));
   return html`<div class="list-body"><table class="table">
     <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('hr.salary')}</th><th scope="col">${t('pay.days')}</th><th scope="col">${t('pay.unpaid_days')}</th><th scope="col">${t('pay.net')}</th><th scope="col">${t('pay.paid')}</th><th scope="col">${t('pay.to_pay')}</th></tr></thead>
     <tbody>${data.rows.map((r) => html`<tr data-act="slip" data-id="${r.staff.id}" tabindex="0">
-      <td data-label="${t('users.name')}"><span><strong>${r.staff.name}</strong> ${r.issued ? chip(t('pay.issued_chip'), 'ok') : chip(t('pay.draft'), 'muted')}
+      <td data-label="${t('users.name')}"><span>${personName(r.staff)} ${r.issued ? chip(t('pay.issued_chip'), 'ok') : chip(t('pay.draft'), 'muted')}
         ${owedChip(r.state)} ${r.overdue && !r.issued ? chip(t('pay.overdue_not_issued'), 'danger') : ''}</span></td>
       <td data-label="${t('hr.salary')}" class="num"><span>${money(r.slip.salary)}</span></td>
       <td data-label="${t('pay.days')}" class="num"><span>${t('pay.days_of', { days: r.slip.employed_days, of: r.slip.month_days })}</span></td>
@@ -195,7 +199,7 @@ function accountsTable(data) {
   return html`<div class="list-body"><table class="table">
     <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('pay.owed')}</th><th scope="col">${t('pay.advance')}</th><th scope="col">${t('pay.food_earned')}</th><th scope="col"></th></tr></thead>
     <tbody>${data.rows.map((r) => html`<tr>
-      <td data-label="${t('users.name')}"><span><strong>${r.staff.name}</strong></span></td>
+      <td data-label="${t('users.name')}"><span>${personName(r.staff)}</span></td>
       <td data-label="${t('pay.owed')}" class="num"><span>${money(r.account.owed)}</span></td>
       <td data-label="${t('pay.advance')}" class="num"><span>${money(r.account.advance)}</span></td>
       <td data-label="${t('pay.food_earned')}" class="num"><span>${money(r.account.food_earned - r.account.food_paid)}</span></td>

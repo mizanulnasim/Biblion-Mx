@@ -24,15 +24,15 @@ import { approvalItems } from './approvals.js';
 import { attendanceMonth, board } from './attendance.js';
 import { upcomingBookings } from './bookings.js';
 import { lastCheck } from './checks.js';
-import { claimsToPay } from './claims.js';
 import { isDayClosed } from './closing.js';
-import { cashOn, lastNight, owedToSuppliers, sales, staffToday } from './dashboard.js';
+import { cashOn, lastNight, sales, staffToday } from './dashboard.js';
 import { docsWaiting } from './docs.js';
 import { papersOpen } from './intake.js';
 import { balanceOf } from './leave.js';
 import { moneyWaiting } from './money.js';
 import { monthToClose, profitOverdue, withShares } from './month.js';
 import { unread } from './notifications.js';
+import { owedSum, toPay } from './pay.js';
 import { salariesToPay, salaryOverdue } from './payroll.js';
 import { reviewsWaiting } from './performance.js';
 import { planner } from './rota.js';
@@ -72,23 +72,25 @@ function punchBlock(db, mine, today) {
   };
 }
 
+// What vendors and publishers are owed is seen by everyone who sees the
+// money, as on Vendors & publishers; the other kinds by those who pay them.
+const SUPPLIERS = ['acc.vendor.pay', 'acc.publisher.pay'];
+
 // The figures a shareholder opens the app for, each from its own page's
 // function: sales and cash as on the Dashboard, the profit as on the
-// monthly report, and what is owed with its parts.
+// monthly report, and what is owed, which is To pay's list with its total
+// (owner's choice, 3 Dec 2026), in parts by kind.
 function shopBlock(ctx, today) {
   const { db } = ctx;
   const s = sales(db, today);
-  const parts = {
-    suppliers: owedToSuppliers(db),
-    salaries: ctx.can('acc.staffpay') ? salariesToPay(db).total : 0,
-    claims: ctx.can('acc.expense') ? claimsToPay(ctx).reduce((t, c) => t + c.amount, 0) : 0,
-  };
+  const owed = toPay(ctx, (perm) => SUPPLIERS.includes(perm) || ctx.can(perm));
+  const part = (...kinds) => owedSum(owed.rows.filter((r) => kinds.includes(r.who)));
   return {
     sales: { today: s.today, last_week: s.last_week },
     on_hand: cashOn(db, today).on_hand,
     month: { key: s.month.key, from: s.month.from, to: s.month.to, total: s.month.total },
     profit: withShares(db, s.month.key).profit,
-    owe: { ...parts, total: parts.suppliers + parts.salaries + parts.claims },
+    owe: { total: owed.total, suppliers: part('vendor', 'publisher'), salaries: part('salary'), food: part('food'), claims: part('claim'), shareholders: part('shareholder') },
   };
 }
 

@@ -74,18 +74,24 @@ test('a day in the last week with a punch in and no punch out is offered for a c
   assert.equal(homeOf(s, s.staff).punch.no_out, null);
 });
 
-test('the shop now: sales and cash as on the Dashboard, profit as on the monthly report, and what we owe is the sum of its parts', () => {
+test('the shop now: sales and cash as on the Dashboard, profit as on the monthly report, and what we owe is To pay\'s total, in its parts', () => {
   const s = team();
   shift(s, today(), 9000);
   shift(s, plus(-7), 7000);
   s.call(s.owner, 'money.save', { kind: 'expense', date: today(), amount: 700, account_id: s.ids.cash, category_id: s.ids.milk });
-  // Owed: a vendor's bill, an issued payslip not yet paid, and an approved claim.
+  // Owed: a vendor's bill, an issued payslip not yet paid, food allowance, an
+  // approved claim, and a shareholder's salary for a closed month.
   const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active' }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 1500, party_id: dairy, ref: 'MV-1', category_id: s.ids.milk });
   const claim = s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk', name: 'r.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data.record_id;
   s.call(s.manager, 'claims.decide', { id: claim, decision: 'accept' });
   const dash = s.call(s.owner, 'dashboard.get').data;
   const net = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month: dash.sales.month.key, unpaid_absent_days: 0 }).data.data.net;
+  const nadia = s.call(s.owner, 'setup.shareholder.save', { name: 'Nadia', status: 'active', salary: 5000 }).data.record_id;
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: nadia, percent: 100 }] });
+  s.call(s.owner, 'start.date.save', { start_date: plus(1) });
+  const closed = s.call(s.owner, 'month.view', {}).data.month;
+  assert.equal(s.call(s.owner, 'month.close', { month: closed, skip_reason: 'Reviews not needed here' }).data.status, 'saved');
   const { shop: now, pay } = homeOf(s, s.owner);
   assert.deepEqual(now.sales, { today: dash.sales.today, last_week: dash.sales.last_week });
   assert.deepEqual([now.sales.today.amount, now.sales.last_week.amount], [9000, 7000]);
@@ -96,11 +102,19 @@ test('the shop now: sales and cash as on the Dashboard, profit as on the monthly
   assert.equal(now.profit, profit.value);
   assert.notEqual(now.profit, 0);
   assert.equal(now.profit, s.call(s.owner, 'month.view', { month: now.month.key }).data.figures.profit);
+  // What we owe is To pay's own list for the same person: its total, and its lines by kind.
+  const list = s.call(s.owner, 'pay.list').data;
+  const of = (...kinds) => list.rows.filter((r) => kinds.includes(r.who)).reduce((t, r) => t + r.amount, 0);
+  assert.equal(now.owe.total, list.total);
+  assert.deepEqual(now.owe, { total: list.total, suppliers: of('vendor', 'publisher'), salaries: of('salary'), food: of('food'), claims: of('claim'), shareholders: of('shareholder') });
+  assert.equal(now.owe.total, now.owe.suppliers + now.owe.salaries + now.owe.food + now.owe.claims + now.owe.shareholders);
   // Each part is its own page's figure.
-  const toPay = s.call(s.owner, 'pay.staff').data.rows.reduce((t, r) => t + r.to_pay, 0);
-  assert.ok(net > 0);
-  assert.deepEqual(now.owe, { suppliers: dash.money.owed, salaries: toPay, claims: 340, total: dash.money.owed + toPay + 340 });
-  assert.deepEqual([now.owe.suppliers, now.owe.salaries], [1500, net]);
+  const staff = s.call(s.owner, 'pay.staff').data.rows;
+  const accounts = s.call(s.owner, 'shareholders.view').data.statements;
+  assert.ok(net > 0 && now.owe.food > 0 && now.owe.shareholders > 0);
+  assert.deepEqual([now.owe.suppliers, now.owe.salaries, now.owe.claims], [dash.money.owed, net, 340]);
+  assert.deepEqual([now.owe.salaries, now.owe.food], [staff.reduce((t, r) => t + r.to_pay, 0), staff.reduce((t, r) => t + r.food_owed, 0)]);
+  assert.equal(now.owe.shareholders, accounts.reduce((t, x) => t + x.owed_to_them, 0));
   assert.deepEqual(pay.salaries, { count: 1, total: net });
 });
 

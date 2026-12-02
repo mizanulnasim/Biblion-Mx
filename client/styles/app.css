@@ -733,14 +733,15 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .doc-stage { overflow: auto; max-height: 50vh; display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius); }
 .doc-image { max-width: 100%; transition: transform 0.15s ease; transform-origin: center; }
 
-/* One staff member's record: the photo beside the name. */
+/* One staff member's page: the photo beside the name; its own tabs, all in sight. */
+.staff-tabs { flex-wrap: wrap; overflow: visible; }
 .staff-head { grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
 /* On a phone the buttons take the width under the photo and the name. */
 @media (max-width: 600px) {
   .staff-head { grid-template-rows: auto 1fr; }
   .staff-head > div:last-child { display: contents; }
   .staff-photo { grid-row: span 2; }
-  .staff-head .form-actions { grid-column: 1 / -1; }
+  .staff-head .check-actions { grid-column: 1 / -1; }
 }
 .staff-photo { width: 120px; height: 150px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); display: grid; place-items: center; color: var(--text-muted); font-size: var(--fs-xs); text-align: center; }
 .staff-photo img { width: 100%; height: 100%; object-fit: cover; }

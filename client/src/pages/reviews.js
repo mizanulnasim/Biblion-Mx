@@ -118,11 +118,12 @@ function ackDialog(r, onDone) {
   });
 }
 
-function startDialog(staff, onDone) {
+// staffId: the person already chosen (their page's Reviews tab).
+function startDialog(staff, onDone, staffId = '') {
   const from = `${today().slice(0, 7)}-01`;
   const dialog = formDialog(t('reviews.start'), formView({
     submit: t('reviews.start'),
-    values: { from, to: today() },
+    values: { from, to: today(), staff_id: staffId },
     fields: [
       { name: 'staff_id', label: t('nav.staff'), type: 'select', required: true, placeholder: t('money.choose'), options: staff.map((s) => ({ value: s.id, label: s.name })) },
       { name: 'from', label: t('leave.from'), type: 'date', required: true },
@@ -141,9 +142,12 @@ function startDialog(staff, onDone) {
   });
 }
 
-function reviewItem(r, { manager }) {
+// named: with the person's name, a link to the Reviews tab of their page
+// for those who may open it.
+function reviewItem(r, { manager, named = manager }) {
+  const name = !named ? '' : can('staff.view') ? html`<a href="#/staff/one?id=${r.staff.id}&tab=reviews">${r.staff.name}</a> · ` : `${r.staff.name} · `;
   return html`<li class="check-item">
-    <span><strong>${manager ? `${r.staff.name} · ` : ''}${period(r)}</strong> ${chip(t(STATUS[r.status][0]), STATUS[r.status][1])}</span>
+    <span><strong>${name}${period(r)}</strong> ${chip(t(STATUS[r.status][0]), STATUS[r.status][1])}</span>
     ${r.status === 'shared' || r.status === 'acknowledged' || manager ? html`${factsView(r.facts)}${linesView(r.criteria, t('reviews.scores'))}
       ${r.summary ? html`<p>${r.summary}</p>` : ''}` : ''}
     ${!manager ? linesView(r.self, t('reviews.my_view')) : ''}
@@ -155,10 +159,39 @@ function reviewItem(r, { manager }) {
     </span></li>`;
 }
 
+// The Reviews tab of a staff member's page (staff.js): the reviews of
+// that person this viewer writes, from the same list.
+function person(el, staffId) {
+  let data = null;
+  async function load() {
+    try {
+      data = (await read('reviews.list')).data;
+      const theirs = data.theirs.filter((r) => r.staff.id === staffId);
+      render(el, html`<section class="panel">
+        ${data.staff.some((x) => x.id === staffId) ? html`<div class="list-bar"><button type="button" class="btn" data-act="start">${t('reviews.start')}</button></div>` : ''}
+        ${theirs.length ? html`<ul class="waiting-list">${theirs.map((r) => reviewItem(r, { manager: true, named: false }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>`);
+    } catch (err) {
+      render(el, errorBox(errorText(err), true));
+    }
+  }
+  const offClick = on(el, 'click', {
+    start: () => startDialog(data.staff.filter((x) => x.id === staffId), load, staffId),
+    rate: (e, btn) => rateDialog(data.theirs.find((r) => r.id === btn.dataset.id), load),
+  });
+  const offArea = onArea('hr', load);
+  render(el, html`<div aria-busy="true"></div>`);
+  load();
+  return () => {
+    offClick();
+    offArea();
+  };
+}
+
 export const reviewsPage = {
   path: '/reviews',
   title: 'nav.reviews',
   perm: 'performance.manage|self.staff',
+  person,
   mount(el) {
     let data = null;
     let offRecords = () => {};

@@ -115,6 +115,7 @@
   "pay.salary_history": "Salary",
   "val.before_joining": "That is before the person joined.",
   "val.payslip_issued": "The payslip for {month} is already issued. Cancel it first to change the salary from then.",
+  "val.payslip_first": "Issue {name}'s payslip for {month} first.",
   "pay.set.month_start": "The accounting month starts on day",
   "pay.set.month_start_help": "Payroll, payslips and month reports run from this day to the day before it next month. 1 is the calendar month.",
   "pay.set.month_start_ask": "Months already closed keep their dates. {month} will run from {from} to {to}; the months after it start on the new day.",

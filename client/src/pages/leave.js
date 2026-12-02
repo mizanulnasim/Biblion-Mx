@@ -81,7 +81,7 @@ function overviewView(o) {
       <div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('leave.left')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th><th scope="col">${t('leave.waiting_col')}</th>${can('leave.adjust') ? html`<th scope="col"></th>` : ''}</tr></thead>
         <tbody>${o.balances.map((b) => html`<tr>
-          <td data-label="${t('users.name')}"><span><button type="button" class="link-btn" data-act="history" data-id="${b.staff.id}"><strong>${b.staff.name}</strong></button></span></td>
+          <td data-label="${t('users.name')}"><span>${nameLink(b.staff.id, b.staff.name)}</span></td>
           <td data-label="${t('leave.left')}" class="num"><span>${days(b.balance)}</span></td>
           <td data-label="${t('leave.earned')}" class="num"><span>${days(b.earned)}${b.adjusted ? ` (${b.adjusted > 0 ? '+' : ''}${days(b.adjusted)})` : ''}</span></td>
           <td data-label="${t('leave.used')}" class="num"><span>${days(b.used)}</span></td>
@@ -245,30 +245,58 @@ async function calendarDialog(month) {
   draw(month).catch((err) => render(slot, errorBox(errorText(err), true)));
 }
 
-// One person's whole leave record: month by month, every application and adjustment.
+// One person's whole leave record: the balance, month by month, every
+// application and adjustment.
+function recordView(data) {
+  return html`${balanceView(data.balance)}
+    <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>
+      <th scope="col">${t('leave.adjusted')}</th><th scope="col">${t('leave.left')}</th></tr></thead>
+      <tbody>${data.months.map((m) => html`<tr><td data-label="${t('leave.month')}"><span>${monthLabel(m.month)}</span></td>
+        <td data-label="${t('leave.earned')}" class="num"><span>${days(m.earned)}</span></td><td data-label="${t('leave.used')}" class="num"><span>${days(m.used)}</span></td>
+        <td data-label="${t('leave.adjusted')}" class="num"><span>${m.adjusted ? days(m.adjusted) : ''}</span></td><td data-label="${t('leave.left')}" class="num"><span>${days(m.balance)}</span></td></tr>`)}</tbody></table></div>
+    ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
+    ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}`;
+}
+
 async function historyDialog(staffId) {
   const dialog = formDialog(t('leave.history'), html`<div class="leave-history" aria-busy="true"></div>`);
   const slot = dialog.querySelector('.leave-history');
   try {
     const { data } = await read('leave.record', { staff_id: staffId || null });
-    render(slot, html`<h3 class="kind-group">${data.staff.name}</h3>${balanceView(data.balance)}
-      <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>
-        <th scope="col">${t('leave.adjusted')}</th><th scope="col">${t('leave.left')}</th></tr></thead>
-        <tbody>${data.months.map((m) => html`<tr><td data-label="${t('leave.month')}"><span>${monthLabel(m.month)}</span></td>
-          <td data-label="${t('leave.earned')}" class="num"><span>${days(m.earned)}</span></td><td data-label="${t('leave.used')}" class="num"><span>${days(m.used)}</span></td>
-          <td data-label="${t('leave.adjusted')}" class="num"><span>${m.adjusted ? days(m.adjusted) : ''}</span></td><td data-label="${t('leave.left')}" class="num"><span>${days(m.balance)}</span></td></tr>`)}</tbody></table></div>
-      ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
-      ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}`);
+    types = data.types;
+    render(slot, html`<h3 class="kind-group">${data.staff.name}</h3>${recordView(data)}`);
     slot.removeAttribute('aria-busy');
   } catch (err) {
     render(slot, errorBox(errorText(err), true));
   }
 }
 
+// The Leave tab of a staff member's page (staff.js): the same record.
+function person(el, staffId) {
+  async function load() {
+    try {
+      const { data } = await read('leave.record', { staff_id: staffId });
+      types = data.types;
+      render(el, html`<section class="panel">${recordView(data)}${data.leaves.length ? '' : emptyState(t('leave.none'))}</section>`);
+    } catch (err) {
+      render(el, errorBox(errorText(err), true));
+    }
+  }
+  render(el, html`<div aria-busy="true"></div>`);
+  load();
+  return onArea('hr', load);
+}
+
+// A person's name: for those who may open staff pages, a link to the Leave
+// tab of theirs; else their leave record over this page.
+const nameLink = (id, name) => (can('staff.view') ? html`<a href="#/staff/one?id=${id}&tab=leave"><strong>${name}</strong></a>`
+  : html`<button type="button" class="link-btn" data-act="history" data-id="${id}"><strong>${name}</strong></button>`);
+
 export const leavePage = {
   path: '/leave',
   title: 'nav.leave',
   perm: 'leave.approve|self.staff',
+  person,
   mount(page, { query }) {
     let el = page;
     let overview = null;
@@ -320,7 +348,10 @@ export const leavePage = {
         { label: t('leave.days_col'), cell: (l) => days(l.days), kind: 'num' },
         { label: t('users.status'), cell: (l) => chip(t(STATUS[l.status][0]), STATUS[l.status][1]) },
       ],
-      onRow: (l) => historyDialog(l.staff_id),
+      onRow: (l) => {
+        if (can('staff.view')) location.hash = `#/staff/one?id=${l.staff_id}&tab=leave`;
+        else historyDialog(l.staff_id);
+      },
     }) : null;
     load();
     return () => {

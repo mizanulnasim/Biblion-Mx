@@ -1,8 +1,9 @@
 // Staff records: the basic record (with its staff number), work hours and
 // days off, and the punch PIN. Identity, emergency contacts, family and
 // salary appear only for people allowed to see them (the server never sends
-// them otherwise). And people's changes to their own contact details,
-// waiting for a decision.
+// them otherwise). People's changes to their own contact details, waiting
+// for a decision. And one staff member's page: who they are, then a tab
+// for their details, attendance, leave, pay, reviews and records.
 
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
@@ -13,11 +14,14 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
+import { pageAt } from '../core/pages.js';
+import { keepInAddress } from '../core/router.js';
 import { dateShort, money } from '../core/format.js';
 import { dataUrl, shrinkPhoto, thumbOf, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { idCardsPdf } from './staff-card.js';
 import { mountRecords } from './staff-records.js';
+import { staffLettersPage } from './letters.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { hoursText } from './attendance-common.js';
 import { decideRequest } from './decide-common.js';
@@ -122,7 +126,6 @@ function openStaff(staff, users, shifts, lists, onSaved) {
     submit: staff ? t('common.save') : t('hr.add_staff'),
     values: valuesOf(staff),
     fields: fieldsFor(staff, users, shifts, lists),
-    extra: staff ? html`<p><a href="#/staff/letters?id=${staff.id}">${t('nav.letters')}</a></p>` : '',
   }));
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['staff.save'].schema,
@@ -247,7 +250,7 @@ export const staffChangesPage = {
   },
 };
 
-// ---- One staff member's record ------------------------------------------------------
+// ---- One staff member's page: who they are, then a tab for each side of them ----------
 
 const MISSING = {
   father_name: 'hr.father', mother_name: 'hr.mother', birth_date: 'hr.birth_date', gender: 'hr.gender', address: 'hr.address', permanent_address: 'hr.permanent_address',
@@ -258,25 +261,29 @@ const DECISION = { confirm: 'hr.prob.confirm', extend: 'hr.prob.extend', not_con
 
 const row = (label, value) => (value ? html`<dt>${t(label)}</dt><dd>${value}</dd>` : '');
 
-function profileView(s, photoUrl) {
+// The top of the page: photo, name, job and status, and what can be done
+// with the record in one row (the rest folds under "More").
+function headView(s, photoUrl) {
   const edit = can('staff.edit');
   return html`<section class="panel staff-head">
       <div class="staff-photo">${photoUrl ? html`<img src="${photoUrl}" alt="${s.name}">` : html`<span>${t('hr.no_photo')}</span>`}</div>
       <div><h2 class="section-title">${s.name} ${chip(t(STATUS[s.status][0]), STATUS[s.status][1])}</h2>
         <p class="muted">${s.number || ''}${s.designation ? ` · ${s.designation}` : s.position ? ` · ${s.position}` : ''}${s.department ? ` · ${s.department}` : ''}</p>
-        <div class="form-actions">
-          ${edit ? html`<button type="button" class="btn" data-act="edit">${t('common.edit')}</button>
-            <label class="btn">${t(s.photo_id ? 'hr.change_photo' : 'hr.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>` : ''}
-          <button type="button" class="btn" data-act="card">${t('card.download')}</button>
-          <a class="btn" href="#/staff/letters?id=${s.id}">${t('nav.letters')}</a>
-          <a class="btn" href="#/staff/file?id=${s.id}">${t('hr.print_file')}</a>
+        <div class="check-actions">
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
+          ${edit ? html`<button type="button" class="btn" data-act="edit">${t('common.edit')}</button>` : ''}
+          <button type="button" class="btn" data-act="card">${t('card.download')}</button>
+          ${edit ? html`<label class="btn">${t(s.photo_id ? 'hr.change_photo' : 'hr.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>` : ''}
+          <a class="btn" href="#/staff/file?id=${s.id}">${t('hr.print_file')}</a>
         </div></div></section>
     ${s.status === 'draft' && s.missing.length ? html`<p class="notice notice-warn">${t('hr.missing', { items: s.missing.map((k) => t(MISSING[k])).join(', ') })}</p>` : ''}
-    ${s.status === 'draft' && s.docs_missing.length ? html`<p class="notice notice-warn">${t('hr.docs_missing', { items: s.docs_missing.join(', ') })}</p>` : ''}
-    ${s.probation_end ? html`<section class="panel"><h2 class="section-title">${t('hr.probation')}</h2><p>${t('hr.probation_ends', { date: dateShort(s.probation_end) })}</p>
-      ${edit ? html`<div class="form-actions">${Object.keys(DECISION).map((d) => html`<button type="button" class="btn ${d === 'confirm' ? 'btn-primary' : ''}" data-act="probation" data-decision="${d}">${t(DECISION[d])}</button>`)}</div>` : ''}</section>` : ''}
-    <section class="panel"><h2 class="section-title">${t('hr.details')}</h2><dl class="details">
+    ${s.status === 'draft' && s.docs_missing.length ? html`<p class="notice notice-warn">${t('hr.docs_missing', { items: s.docs_missing.join(', ') })}</p>` : ''}`;
+}
+
+function detailsView(s) {
+  return html`${s.probation_end ? html`<section class="panel"><h2 class="section-title">${t('hr.probation')}</h2><p>${t('hr.probation_ends', { date: dateShort(s.probation_end) })}</p>
+      ${can('staff.edit') ? html`<div class="form-actions">${Object.keys(DECISION).map((d) => html`<button type="button" class="btn ${d === 'confirm' ? 'btn-primary' : ''}" data-act="probation" data-decision="${d}">${t(DECISION[d])}</button>`)}</div>` : ''}</section>` : ''}
+    <section class="panel"><dl class="details">
       ${row('cafe.name_bn', s.name_bn)}${row('hr.father', s.father_name)}${row('hr.mother', s.mother_name)}${row('hr.gender', s.gender && t(GENDER[s.gender]))}
       ${row('hr.blood_group', s.blood_group)}${row('hr.marital', s.marital_status && t(MARITAL[s.marital_status]))}${row('hr.birth_date', s.birth_date && dateShort(s.birth_date))}
       ${row('setup.phone', s.phone)}${row('hr.phone2', s.phone2)}${row('shop.email', s.email)}${row('hr.address', s.address)}${row('hr.permanent_address', s.permanent_address)}
@@ -286,19 +293,63 @@ function profileView(s, photoUrl) {
       ${Object.keys(BACKGROUND).filter((k) => (s.background[k] || []).length).map((k) => html`<h3 class="kind-group">${t(BACKGROUND[k])}</h3>
         <ul class="moves">${s.background[k].map((r) => html`<li><span><strong>${r.what}</strong>${r.where ? ` · ${r.where}` : ''}</span><span class="muted">${[r.from, r.to].filter(Boolean).join('–')} ${r.note}</span></li>`)}</ul>`)}
       ${s.probation.length ? html`<h3 class="kind-group">${t('hr.probation')}</h3><ul class="moves">${s.probation.map((p) => html`<li><span>${t(DECISION[p.decision])}${p.months ? ` (+${p.months})` : ''} · ${p.reason}</span>
-        <span class="muted">${dateShort(p.on)} · ${p.by}</span></li>`)}</ul>` : ''}</section>
-    <section class="panel"><div class="panel-head"><h2 class="section-title">${t('hr.documents')}</h2>
-      ${edit ? html`<button type="button" class="btn btn-small" data-act="add-doc">${t('hr.add_document')}</button>` : ''}</div>
+        <span class="muted">${dateShort(p.on)} · ${p.by}</span></li>`)}</ul>` : ''}</section>`;
+}
+
+// What is kept about the person: documents on file, letters, what they
+// hold and what was recorded about them, plans and records.
+function recordsView(s) {
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('hr.documents')}</h2>
+      ${can('staff.edit') ? html`<button type="button" class="btn btn-small" data-act="add-doc">${t('hr.add_document')}</button>` : ''}</div>
       ${s.documents.length ? html`<ul class="moves">${s.documents.map((d) => html`<li><span><button type="button" class="link-btn" data-act="open-doc" data-id="${d.id}"><strong>${d.category}</strong></button>
         ${d.current ? '' : chip(t('hr.earlier_version'), 'muted')} ${d.sensitive ? chip(t('docs.sensitive'), 'warn') : ''}</span>
         <span class="muted">${d.doc_date ? dateShort(d.doc_date) : dateShort(d.created_at)}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
     : emptyState(t('hr.no_documents'))}</section>
+    <div data-role="letters"></div>
     ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><ul class="moves">
       ${s.assets.map((a) => html`<li><span><strong>${a.name}</strong>${a.serial ? ` · ${a.serial}` : ''}</span><span class="muted">${t('hr.holds')}</span></li>`)}
       ${s.incidents.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t(r.kind === 'complaint' ? 'hrr.kind.complaint' : 'hrr.kind.incident')}</span></li>`)}
       ${s.trainings.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t('hr.training')}</span></li>`)}</ul></section>` : ''}
     <div data-role="records"></div>`;
 }
+
+// Another page's part shown here: its code loads when it is first asked
+// for. run(page) draws it and returns the way to take it away.
+function lazily(el, path, run) {
+  let off = null;
+  let gone = false;
+  render(el, html`<div aria-busy="true"></div>`);
+  pageAt(path).then((page) => {
+    if (!gone) off = run(page) || null;
+  }).catch(() => {
+    if (!gone) render(el, errorBox(t('err.network'), true));
+  });
+  return () => {
+    gone = true;
+    if (off) off();
+  };
+}
+
+// The page's own tabs: [name, label, who sees it, how it is drawn]. Each
+// is the view its own page already has for one person, read with the same
+// action, so each shows only to those that view is for (the server sends
+// nothing else). A tab's figures are read when it is opened.
+const TABS = [
+  ['details', 'hr.details', 'staff.view', (box, s) => render(box, detailsView(s))],
+  ['attendance', 'nav.attendance', 'attendance.view', (box, s, query) => lazily(box, '/attendance', (page) => page.person(box, { id: s.id, month: query.month }, false))],
+  ['leave', 'nav.leave', 'leave.approve', (box, s) => lazily(box, '/leave', (page) => page.person(box, s.id))],
+  ['pay', 'tab.pay', 'payroll.view', (box, s) => lazily(box, '/me/pay', (page) => page.show(box, s.id))],
+  ['reviews', 'nav.reviews', 'performance.manage', (box, s) => lazily(box, '/reviews', (page) => page.person(box, s.id))],
+  ['records', 'hr.tab_records', 'staff.view', (box, s) => {
+    render(box, recordsView(s));
+    const offLetters = staffLettersPage.mount(box.querySelector('[data-role="letters"]'), { query: { id: s.id } });
+    const offRecords = mountRecords(box.querySelector('[data-role="records"]'), s.id);
+    return () => {
+      offLetters();
+      offRecords();
+    };
+  }],
+];
 
 function addDocument(s, categories, onDone) {
   const dialog = formDialog(t('hr.add_document'), formView({
@@ -365,7 +416,17 @@ export const staffOnePage = {
     let s = null;
     let photoUrl = '';
     let choicesOf = null;
-    let offRecords = () => {};
+    const tabs = TABS.filter((x) => can(x[2]));
+    let tab = tabs.some((x) => x[0] === query.tab) ? query.tab : 'details';
+    let offTab = () => {};
+    function showTab() {
+      offTab();
+      for (const btn of el.querySelectorAll('[data-tab]')) {
+        btn.classList.toggle('is-active', btn.dataset.tab === tab);
+        btn.setAttribute('aria-pressed', String(btn.dataset.tab === tab));
+      }
+      offTab = tabs.find((x) => x[0] === tab)[3](el.querySelector('[data-role="tab-body"]'), s, query) || (() => {});
+    }
     async function load() {
       try {
         s = (await read('staff.get', { id: query.id })).data;
@@ -373,9 +434,10 @@ export const staffOnePage = {
           const { data } = await read('files.get', { id: s.photo_id });
           photoUrl = dataUrl(data.mime, data.data);
         }
-        render(el, profileView(s, photoUrl));
-        offRecords();
-        offRecords = mountRecords(el.querySelector('[data-role="records"]'), s.id);
+        render(el, html`${headView(s, photoUrl)}
+          <nav class="tabs staff-tabs" aria-label="${s.name}">${tabs.map(([name, label]) => html`<button type="button" class="tab" data-act="tab" data-tab="${name}">${t(label)}</button>`)}</nav>
+          <div data-role="tab-body"></div>`);
+        showTab();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
@@ -421,14 +483,29 @@ export const staffOnePage = {
       probation: (e, btn) => probationStep(s, btn.dataset.decision, load),
       'add-doc': async () => addDocument(s, (await read('staff.doc_categories')).data.items, load),
       'open-doc': (e, btn) => openStoredFile(btn.dataset.id),
+      // The tab stays in the address, so Back and a reload return to it.
+      tab: (e, btn) => {
+        tab = btn.dataset.tab;
+        keepInAddress('tab', tab);
+        showTab();
+      },
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();
     return () => {
       off();
-      offRecords();
+      offTab();
       el.removeEventListener('change', onChange);
       if (photoUrl) URL.revokeObjectURL(photoUrl);
     };
   },
+};
+
+// A person's attendance by its own address: their page at that tab; for
+// someone who may not open staff pages, the month alone.
+export const staffAttendancePage = {
+  path: '/attendance/person',
+  title: 'nav.attendance',
+  perm: 'attendance.view',
+  mount: (el, { query }) => (can('staff.view') ? staffOnePage.mount(el, { query: { tab: 'attendance', ...query } }) : lazily(el, '/attendance', (page) => page.person(el, query, true))),
 };

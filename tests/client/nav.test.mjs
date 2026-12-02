@@ -64,7 +64,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'home: /',
     'tasks: /notices /tasks /tasks/repeating',
     'mywork: /me/attendance /me/pay* /procedures* /me/leaving*',
-    'money: /money /closing /claims*',
+    'money: /money /pay /closing /claims*',
     'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
@@ -74,6 +74,8 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'reports: /reports',
     'setup: /setup',
   ]);
+  // To pay is a manager's for the expense claims she pays; without entering expenses it is gone.
+  assert.equal(menuOf(person('ROL-MANAGER', true, { deny: ['acc.expense'] }))[3], 'money: /money /closing');
   assert.deepEqual(menuOf(PEOPLE.staff), [
     'home: /',
     'tasks: /notices /tasks',
@@ -147,7 +149,7 @@ test('A page that is no tab lights the tab it opens from', () => {
 test('Closing opens the daily shift for someone who enters the shift but may not close the day', () => {
   const can = person('ROL-MANAGER', true, { deny: ['closing.day'] });
   const money = subjectsFor(can).find((s) => s.id === 'money');
-  assert.deepEqual(money.tabs.map((tab) => tab.path), ['/money', '/daily', '/claims']);
+  assert.deepEqual(money.tabs.map((tab) => tab.path), ['/money', '/pay', '/daily', '/claims']);
   assert.equal(parentOf('/daily', can), null);
   assert.equal(findPages(can, 'daily shift', (id) => ({ 'nav.daily': 'Daily shift' }[id] || id)).filter((p) => p.path === '/daily').length, 1);
 });

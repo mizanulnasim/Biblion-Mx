@@ -29,15 +29,17 @@ test('a leave decision and a salary paid stay on Home until dismissed', () => {
   const from = plus(today(), 20);
   const id = s.call(s.staff, 'leave.apply', { kind: 'unpaid', from, to: from, reason: 'Exam' }).data.record_id;
   s.call(s.manager, 'leave.decide', { id, decision: 'reject', note: 'Stock-take that day' });
-  s.call(s.owner, 'money.save', { kind: 'salary_paid', date: today(), amount: 5000, account_id: s.ids.cash, party_id: s.ids.sumi, period: today().slice(0, 7) });
+  const month = s.call(s.owner, 'payroll.month', {}).data.month;
+  s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 });
+  s.call(s.owner, 'money.save', { kind: 'salary_paid', date: today(), amount: 5000, account_id: s.ids.cash, party_id: s.ids.sumi, period: month });
   const mine = messages(s, s.staff);
-  assert.deepEqual(mine.map((m) => m.text.t).sort(), ['msg.leave_declined', 'msg.salary_paid']);
+  assert.deepEqual(mine.map((m) => m.text.t).sort(), ['msg.leave_declined', 'msg.payslip_issued', 'msg.salary_paid']);
   const declined = mine.find((m) => m.text.t === 'msg.leave_declined');
   assert.deepEqual(declined.text.p, { from: { d: from }, to: { d: from }, note: 'Stock-take that day' });
   // Only the person it is for may dismiss it.
   assert.equal(s.call(s.manager, 'notify.dismiss', { id: declined.id }).data.error.code, 'NOT_FOUND');
   s.call(s.staff, 'notify.dismiss', { id: declined.id });
-  assert.deepEqual(messages(s, s.staff).map((m) => m.text.t), ['msg.salary_paid']);
+  assert.deepEqual(messages(s, s.staff).map((m) => m.text.t).sort(), ['msg.payslip_issued', 'msg.salary_paid']);
 });
 
 test('an entry cancelled by someone else tells who entered it; cancelling your own tells nobody', () => {

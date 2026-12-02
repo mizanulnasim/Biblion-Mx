@@ -101,17 +101,27 @@ test('a salary can be paid once its payslip is issued, and what is paid in part 
   assert.deepEqual(of(list(s), 'claim'), []);
 });
 
-test('an earlier month\'s unpaid salary is overdue and can be paid; this month\'s food allowance is its own line', () => {
+test('an earlier month\'s unpaid salary is overdue and waits for its payslip like any other; this month\'s food allowance is its own line', () => {
   const s = owing();
   s.call(s.owner, 'start.date.save', { start_date: plus(today(), -200) });
   setSettings(s, 'payroll', { 'payroll.overdue_days': 0, 'food.rates': [{ from: '2000-01-01', amount: 50 }] });
-  const data = list(s);
-  const late = of(data, 'salary').filter((r) => r.month === lastMonth());
-  assert.deepEqual(late.map((r) => [r.name, r.overdue, r.unissued]).sort(), [['Rafi', true, false], ['Sumi', true, false]]);
-  assert.equal(sum(of(data, 'salary')), homeOf(s, s.owner).pay.salaries.total);
+  const late = () => of(list(s), 'salary').filter((r) => r.month === lastMonth());
+  // Overdue, with no payslip: shown, with no amount, and out of the totals.
+  assert.deepEqual(late().map((r) => [r.name, r.overdue, r.unissued, r.amount]).sort(), [['Rafi', true, true, 0], ['Sumi', true, true, 0]]);
+  assert.equal(sum(of(list(s), 'salary')), 0);
+  assert.equal(homeOf(s, s.owner).pay.salaries, null);
+  // The server refuses the payment until the payslip is issued.
+  const sumi = () => late().find((r) => r.name === 'Sumi');
+  const entry = (fields) => s.call(s.owner, 'money.save', { ...sumi().pay, date: today(), account_id: s.ids.cash, ...fields }).data;
+  assert.deepEqual(entry({ amount: 1000 }).error.fields, { period: { code: 'val.payslip_first', params: { name: 'Sumi', month: lastMonth() } } });
+  const net = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month: lastMonth(), unpaid_absent_days: 0 }).data.data.net;
+  assert.deepEqual([sumi().overdue, sumi().unissued, sumi().amount], [true, false, net]);
+  assert.deepEqual([list(s).overdue, homeOf(s, s.owner).pay.salaries], [900 + net, { count: 1, total: net }]);
+  assert.equal(entry({ amount: net }).status, 'saved');
+  assert.equal(sumi(), undefined);
   const food = s.call(s.owner, 'pay.staff').data.rows;
-  assert.deepEqual(of(data, 'food').map((r) => [r.name, r.amount]).sort(), food.filter((r) => r.food_owed > 0).map((r) => [r.staff.name, r.food_owed]).sort());
-  assert.ok(of(data, 'food').length);
+  assert.deepEqual(of(list(s), 'food').map((r) => [r.name, r.amount]).sort(), food.filter((r) => r.food_owed > 0).map((r) => [r.staff.name, r.food_owed]).sort());
+  assert.ok(of(list(s), 'food').length);
 });
 
 test('a shareholder\'s unpaid salary and profit are lines from their account', () => {
@@ -136,10 +146,19 @@ test('a shareholder\'s unpaid salary and profit are lines from their account', (
 test('each person sees the kinds they may pay; nobody without one opens the list', () => {
   const s = owing();
   assert.equal(s.call(s.staff, 'pay.list').error.code, 'FORBIDDEN');
-  // A manager enters expenses: Sumi's claim is hers to pay, and nothing else.
+  // A default manager enters expenses: Sumi's approved claim is hers to pay,
+  // and nothing else is in her list or its figures, whatever else is owed.
+  setSettings(s, 'payroll', { 'food.rates': [{ from: '2000-01-01', amount: 50 }] });
+  s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month: today().slice(0, 7), unpaid_absent_days: 0 });
+  const all = list(s);
+  assert.deepEqual([...new Set(all.rows.map((r) => r.who))].sort(), ['claim', 'food', 'publisher', 'salary', 'vendor']);
   const hers = list(s, s.manager);
-  assert.deepEqual([...new Set(hers.rows.map((r) => r.who))], ['claim']);
-  assert.equal(hers.total, 340);
+  assert.deepEqual(hers.rows.map((r) => [r.who, r.name, r.amount, r.pay.kind]), [['claim', 'Sumi', 340, 'expense']]);
+  assert.deepEqual([hers.total, hers.overdue], [340, 0]);
+  assert.doesNotMatch(JSON.stringify(hers), /Milk Vita|Prothoma|Rafi|salary|food|vendor|publisher|shareholder/);
+  // A line of someone else's kind is refused her on the server too.
+  const salary = all.rows.find((r) => r.who === 'salary' && !r.unissued);
+  assert.equal(s.call(s.manager, 'money.save', { ...salary.pay, date: today(), amount: salary.amount, account_id: s.ids.cash }).data.error.code, 'FORBIDDEN');
   // Allowed to pay vendors too, she sees their bills, still not salaries.
   const manager = () => s.call(s.owner, 'users.list', {}).data.items.find((u) => u.username === 'manager');
   s.call(s.owner, 'users.save', { ...manager(), grants: [{ perm: 'acc.vendor.pay' }], denies: [] });

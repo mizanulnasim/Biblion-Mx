@@ -413,6 +413,7 @@
   "hr.prob.on_help": "Earned leave counts from this day (the end of probation, if decided late).",
   "hr.prob.not_help": "This opens a termination under Leaving.",
   "hr.details": "Details",
+  "hr.tab_records": "Records",
   "hr.confirmed_on": "Confirmed on",
   "hr.activation_note": "Activated with items missing",
   "hr.documents": "Documents",

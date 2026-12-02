@@ -12,7 +12,7 @@ import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
 import { isMonthClosed } from '../kernel/locks.js';
 import { supplierBalances } from './suppliers.js';
-import { payAccount } from './payroll.js';
+import { assertPayslipIssued, payAccount } from './payroll.js';
 import { planner } from './rota.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
@@ -453,6 +453,9 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   if (old && (old.kind === 'daily_shift') !== (entry.kind === 'daily_shift')) throw fieldError({ replaces: { code: 'val.format', params: {} } });
   const pair = input.pair_id ? changeable(ctx, input.pair_id, 'pair_id') : null;
   if (pair && entry.kind !== 'transfer') throw fieldError({ pair_id: { code: 'val.format', params: {} } });
+  // A correction of a salary already paid stays with its person and month.
+  const samePay = old && old.kind === 'salary_paid' && old.party_id === entry.party_id && old.period === entry.period;
+  if (entry.kind === 'salary_paid' && !samePay) assertPayslipIssued(db, entry.party_id, entry.period);
 
   const ignore = new Set([input.replaces, input.pair_id]);
   const others = earlier(db, entry).filter((e) => counts(e) && !ignore.has(e.id));

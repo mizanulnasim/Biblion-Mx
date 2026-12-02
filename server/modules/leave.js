@@ -237,6 +237,8 @@ function record(ctx, { staff_id: staffId }) {
     staff: { id: staff.id, name: staff.name }, balance: balanceOf(db, staff), months: months.reverse(),
     leaves: leaves.reverse().map((l) => ({ ...leaveView(l, names(db)), decided_by: users.get(l.decided_by) || '', file_id: l.file_id || '', overrides: (l.overrides || []).map((o) => ({ ...o, by: users.get(o.by) || '' })) })),
     adjustments: adjustments.map((a) => ({ date: a.date, days: a.days, reason: a.reason })),
+    // The kinds of leave, so each application is shown by its kind's name.
+    types: leaveTypes(db),
   };
 }
 

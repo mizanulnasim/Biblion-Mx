@@ -72,7 +72,7 @@ export function cashOn(db, date) {
 }
 
 // What the shop owes its vendors and publishers, in all.
-export const owedToSuppliers = (db) => r2([...supplierBalances(db).values()].reduce((a, n) => a + Math.max(0, n), 0));
+const owedToSuppliers = (db) => r2([...supplierBalances(db).values()].reduce((a, n) => a + Math.max(0, n), 0));
 
 function money(db, today, period) {
   const names = lookups(db);

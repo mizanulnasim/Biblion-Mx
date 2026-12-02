@@ -77,6 +77,27 @@ test('the pay account: payslips owed, salary paid for a month, advances recovere
   assert.equal(s.call(s.manager, 'money.save', { kind: 'salary_paid', date: today(), amount: 1, account_id: s.ids.cash, party_id: s.ids.sumi, period: month }).data.error.code, 'FORBIDDEN');
 });
 
+test('a salary is paid only once its payslip is issued, this month\'s or an overdue one', () => {
+  const s = payroll();
+  setSettings(s, 'payroll', { 'payroll.overdue_days': 0 });
+  for (const month of [lastMonth(), today().slice(0, 7)]) {
+    const refused = pay(s, { kind: 'salary_paid', amount: 5000, period: month });
+    assert.deepEqual([refused.status, refused.error.fields], ['rejected', { period: { code: 'val.payslip_first', params: { name: 'Sumi', month } } }]);
+    // Rafi's payslip isn't Sumi's.
+    s.call(s.owner, 'payroll.issue', { staff_id: s.ids.rafi, month, unpaid_absent_days: 0 });
+    assert.equal(pay(s, { kind: 'salary_paid', amount: 5000, period: month }).error.fields.period.code, 'val.payslip_first');
+    assert.equal(row(s, month, 'Sumi').paid, 0);
+    const id = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.record_id;
+    const paid = pay(s, { kind: 'salary_paid', amount: 5000, period: month });
+    assert.equal(paid.status, 'saved');
+    // The payslip cancelled: what was paid stays and can be corrected; nothing new is paid.
+    s.call(s.owner, 'payroll.cancel', { id, reason: 'Wrong days' });
+    assert.equal(pay(s, { kind: 'salary_paid', amount: 100, period: month }).error.fields.period.code, 'val.payslip_first');
+    assert.equal(pay(s, { kind: 'salary_paid', amount: 4000, period: month, replaces: paid.record_id, reason: 'Paid 4,000, not 5,000' }).status, 'saved');
+    assert.equal(row(s, month, 'Sumi').paid, 4000);
+  }
+});
+
 test('food allowance is earned by day from the rate in force', () => {
   const s = payroll();
   setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'period_days', 'food.unpaid_rule': 'every_day', 'food.rates': [{ from: '2000-01-01', amount: 100 }, { from: plus(today(), -9), amount: 150 }] });
@@ -246,13 +267,14 @@ test('overtime is paid only to people with an hourly rate, the hours chosen when
 test('pay staff: this month per person with what to pay; vendor bills: who is owed', () => {
   const s = payroll();
   const month = today().slice(0, 7);
-  pay(s, { kind: 'salary_paid', amount: 2000, period: month });
   const sumi = () => s.call(s.owner, 'pay.staff').data.rows.find((r) => r.staff.name === 'Sumi');
   assert.equal(s.call(s.owner, 'pay.staff').data.month, month);
   // A draft isn't offered for paying; issued, what is left is.
-  assert.deepEqual([sumi().paid, sumi().to_pay, sumi().state.status], [2000, 0, 'partial']);
+  assert.deepEqual([sumi().to_pay, sumi().unissued, sumi().state.status], [0, true, 'pending']);
   s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 });
-  assert.equal(sumi().to_pay, sumi().salary - 2000);
+  assert.deepEqual([sumi().to_pay, sumi().unissued], [sumi().salary, false]);
+  pay(s, { kind: 'salary_paid', amount: 2000, period: month });
+  assert.deepEqual([sumi().paid, sumi().to_pay, sumi().state.status], [2000, sumi().salary - 2000, 'partial']);
   const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 900, party_id: vendor, ref: 'B-1' });
   assert.deepEqual(s.call(s.owner, 'pay.vendors').data.items.map((v) => [v.name, v.owed]), [['Milk Vita', 900]]);

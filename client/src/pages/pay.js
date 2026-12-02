@@ -157,7 +157,7 @@ function listView(rows, queued) {
 export const payPage = {
   path: '/pay',
   title: 'nav.pay',
-  perm: 'acc.staffpay|acc.vendor.pay|acc.publisher.pay|acc.shareholders',
+  perm: 'acc.staffpay|acc.vendor.pay|acc.publisher.pay|acc.expense|acc.shareholders',
   open,
   mount(el, { query }) {
     const kinds = Object.keys(WHO).filter((who) => can(WHO[who].perm));

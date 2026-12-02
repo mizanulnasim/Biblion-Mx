@@ -1,8 +1,9 @@
 // Month closing: an accounting month's figures as v1 works them out
 // (income, costs, salaries, profit, the loss carried and each share), what
 // has to be done first, closing it (shareholders), and reopening the latest
-// closed month with a reason. And Shareholders: their shares from a date,
-// loans with their yearly interest, and each one's account.
+// closed month with a reason. And Shareholders: each one's account with
+// the business (the signed-in one's own first, with Take money out), their
+// shares from a date, and loans with their yearly interest.
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
@@ -17,7 +18,8 @@ import { dateShort, monthLabel, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
-import { kindLabel, owedChip, payHere } from './money-common.js';
+import { kindLabel, owedChip, payHere, payLink } from './money-common.js';
+import { keepInAddress } from '../core/router.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -181,40 +183,75 @@ function unlinkedView(data) {
   })}</ul></section>`;
 }
 
-// What the business owes each shareholder, item by item, with its status.
+// A shareholder's account with the business. What is owed is always said
+// in words, by who owes whom, so no figure reads as a bare negative.
 // A salary or a profit share not fully paid has Pay.
 const PAID_BY = { salary: 'owner_salary', profit: 'profit_share' };
-const ITEM = { opening: 'sh.item.opening', salary: 'sh.item.salary', interest: 'sh.item.interest', profit: 'sh.item.profit', buyout: 'sh.item.buyout' };
+const ITEM = { opening: 'sh.item.opening', salary: 'sh.item.salary', interest: 'sh.item.interest', profit: 'sh.item.profit', buyout: 'sh.item.buyout', earlier: 'sh.item.earlier' };
 
-function itemsView(rows, active) {
-  return rows.filter((r) => r.items.length).map((r) => html`<details class="panel-sub"><summary>${t('sh.items_of', { name: r.name })}</summary>
-    <ul class="waiting-list">${r.items.slice().reverse().map((x) => html`<li class="check-item"><span>${t(ITEM[x.kind])}${x.month ? ` · ${monthLabel(x.month)}` : ''} · <strong>${money(x.amount)}</strong></span>
-      ${owedChip(x.state)}
-      ${PAID_BY[x.kind] && x.state.left > 0 && active.has(r.id) ? html`<span class="check-actions"><button type="button" class="btn btn-small" data-act="pay" data-id="${r.id}" data-kind="${PAID_BY[x.kind]}" data-left="${x.state.left}">${t('suppliers.pay')}</button></span>` : ''}</li>`)}</ul></details>`);
+// amount: what the business owes them (less than 0: they owe it).
+function owesText(amount, name, you) {
+  const p = { name, amount: money(Math.abs(amount)) };
+  if (you) return amount < 0 ? t('sh.you_owe', p) : t('sh.owes_you', p);
+  return amount < 0 ? t('sh.name_owes', p) : t('sh.owes_name', p);
 }
 
-function statementsView(rows) {
+// The account's lines, newest first: each thing owed (+) and each payment
+// (−), dated, with what the business owes after it.
+function linesView(r, payable) {
+  if (!r.lines.length) return emptyState(t('sh.no_lines'));
   return html`<div class="list-body"><table class="table">
-    <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('sh.owed_to_them')}</th><th scope="col">${t('sh.owes_business')}</th><th scope="col">${t('sh.settle')}</th></tr></thead>
-    <tbody>${rows.map((r) => html`<tr>
-      <td data-label="${t('users.name')}"><span><strong>${r.name}</strong>${r.profit_overdue ? html` ${chip(t('sh.profit_overdue', { amount: money(r.profit_overdue) }), 'danger')}` : ''}<br><span class="muted">${t('sh.owed_parts', { salary: money(r.salary), profit: money(r.profit), interest: money(r.interest_earned), paid: money(r.salary_paid + r.profit_paid + r.withdrawn + r.dues_taken + r.deducted) })}${r.opening_owed || r.opening_owes ? html`<br>${t('sh.opening_parts', { owed: money(r.opening_owed), owes: money(r.opening_owes) })}` : ''}</span></span></td>
-      <td data-label="${t('sh.owed_to_them')}" class="num"><span>${money(r.owed_to_them)}</span></td>
-      <td data-label="${t('sh.owes_business')}" class="num"><span>${money(r.owes_business)}</span></td>
-      <td data-label="${t('sh.settle')}" class="num"><span><strong>${money(r.settle)}</strong></span></td>
+    <thead><tr><th scope="col">${t('money.field.date')}</th><th scope="col">${t('sh.line')}</th><th scope="col">${t('rep.col.amount')}</th><th scope="col">${t('sh.after')}</th></tr></thead>
+    <tbody>${r.lines.slice().reverse().map((x) => html`<tr>
+      <td data-label="${t('money.field.date')}" class="nowrap"><span>${x.date ? day(x.date) : '—'}</span></td>
+      <td data-label="${t('sh.line')}"><span>${ITEM[x.kind] ? t(ITEM[x.kind]) : kindLabel(x.kind)}${x.month ? ` · ${monthLabel(x.month)}` : ''} ${x.state ? owedChip(x.state) : ''}
+        ${payable && PAID_BY[x.kind] && x.state.left > 0 ? html`<button type="button" class="btn btn-small" data-act="pay" data-id="${r.id}" data-kind="${PAID_BY[x.kind]}" data-left="${x.state.left}">${t('suppliers.pay')}</button>` : ''}</span></td>
+      <td data-label="${t('rep.col.amount')}" class="num"><span>${x.amount < 0 ? '−' : '+'} ${money(Math.abs(x.amount))}</span></td>
+      <td data-label="${t('sh.after')}" class="num"><span>${x.balance < 0 ? t('sh.to_return', { amount: money(-x.balance) }) : money(x.balance)}</span></td>
     </tr>`)}</tbody></table></div>`;
+}
+
+// One account, opened under its row: the total in words, the person's own
+// two buttons, then every line.
+function accountView(r, { you, active }) {
+  return html`<div class="sh-account">
+    <p class="leave-left"><strong>${owesText(r.owed_to_them, r.name, you)}</strong></p>
+    ${r.owes_business ? html`<p>${t('sh.against', { amount: money(r.owes_business) })} · ${t('sh.after_both', { line: owesText(r.settle, r.name, you) })}</p>` : ''}
+    <p class="muted">${t('sh.owed_parts', { salary: money(r.salary), profit: money(r.profit), interest: money(r.interest_earned), paid: money(r.salary_paid + r.profit_paid + r.withdrawn + r.dues_taken + r.deducted) })}${r.opening_owed || r.opening_owes ? html`<br>${t('sh.opening_parts', { owed: money(r.opening_owed), owes: money(r.opening_owes) })}` : ''}</p>
+    ${you && active ? html`<div class="form-actions"><button type="button" class="btn" data-act="take" data-id="${r.id}">${t('sh.take_out')}</button>
+      ${can('acc.loans') ? html`<a class="btn" href="${payLink({ kind: 'loan_from_shareholder', party_id: r.id })}">${t('sh.put_in')}</a>` : ''}</div>` : ''}
+    ${linesView(r, active)}</div>`;
+}
+
+// Every shareholder, the signed-in one's own account first and marked; a
+// name opens that account under it.
+function accountsView(data, who) {
+  const active = new Set(data.shareholders.filter((s) => s.status === 'active').map((s) => s.id));
+  const rows = data.statements.slice().sort((a, b) => (b.id === data.you) - (a.id === data.you));
+  return html`<ul class="waiting-list">${rows.map((r) => html`<li class="check-item">
+    <span><button type="button" class="link-btn" data-act="who" data-id="${r.id}" aria-expanded="${r.id === who}"><strong>${r.name}</strong></button>
+      ${r.id === data.you ? chip(t('sh.you'), 'ok') : ''}${r.profit_overdue ? html` ${chip(t('sh.profit_overdue', { amount: money(r.profit_overdue) }), 'danger')}` : ''}</span>
+    ${r.id === who ? accountView(r, { you: r.id === data.you, active: active.has(r.id) }) : html`<span>${owesText(r.owed_to_them, r.name, r.id === data.you)}</span>`}
+  </li>`)}</ul>`;
 }
 
 export const shareholdersPage = {
   path: '/shareholders',
   title: 'nav.shareholders',
   perm: 'acc.shareholders',
-  mount(el) {
+  mount(el, { query }) {
     let data = null;
+    // The account open: the one in the address; else the person's own.
+    let who = query.who;
+    function draw() {
+      render(el.querySelector('[data-role="accounts"]'), accountsView(data, who));
+    }
     async function load() {
       try {
         data = (await read('shareholders.view')).data;
+        if (who === undefined) who = data.you;
         render(el, html`
-          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p>${statementsView(data.statements)}${itemsView(data.statements, new Set(data.shareholders.filter((s) => s.status === 'active').map((s) => s.id)))}</section>
+          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p><div data-role="accounts"></div></section>
           <section class="panel"><h2 class="section-title">${t('sh.shares')}</h2>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
@@ -227,11 +264,23 @@ export const shareholdersPage = {
               ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan" data-id="${l.id}">${t('common.edit')}</button>` : ''}</li>`)}</ul>` : emptyState(t('sh.no_loans'))}
             ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>
           ${data.unlinked.length ? unlinkedView(data) : ''}`);
+        draw();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {
+      // The account open stays in the address, so Back and a reload return to it.
+      who: (e, btn) => {
+        who = btn.dataset.id === who ? '' : btn.dataset.id;
+        keepInAddress('who', who);
+        draw();
+      },
+      // The owner-withdrawal kind in the small pay form, over the account.
+      take: (e, btn) => {
+        const r = data.statements.find((x) => x.id === btn.dataset.id);
+        payHere({ name: r.name, pay: { kind: 'owner_withdrawal', party_id: r.id }, amount: 0, owed: Math.max(0, r.owed_to_them) }, load);
+      },
       pay: (e, btn) => payHere({ name: data.statements.find((s) => s.id === btn.dataset.id).name, pay: { kind: btn.dataset.kind, party_id: btn.dataset.id }, amount: Number(btn.dataset.left), owed: Number(btn.dataset.left) }, load),
       shares: () => sharesDialog(data, load),
       loan: (e, btn) => loanDialog(btn.dataset.id ? data.loans.find((l) => l.id === btn.dataset.id) : null, data, load),

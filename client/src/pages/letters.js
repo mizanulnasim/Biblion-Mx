@@ -30,7 +30,7 @@ export const staffLettersPage = {
       try {
         const { data } = await read('letters.list', { staff_id: query.id });
         const kinds = Object.keys(LETTER_LABEL).filter((k) => can(LETTER_PERM[k]) && (LETTER_PERM[k] === 'staff.edit' || data.staff.left_on));
-        render(el, html`<section class="panel"><h2 class="section-title">${data.staff.name}</h2>
+        render(el, html`<section class="panel"><h2 class="section-title">${t('nav.letters')} · ${data.staff.name}</h2>
           ${kinds.length ? html`<div class="form-actions">${kinds.map((k) => html`<button type="button" class="btn" data-act="issue" data-kind="${k}">${t('letters.issue', { kind: t(LETTER_LABEL[k]) })}</button>`)}</div>` : ''}
           ${data.items.length ? html`<ul class="punches">${data.items.map((l) => html`<li class="punch">
             <a href="#/letter?id=${l.id}"><strong>${l.title}</strong></a> <span class="muted">${dateShort(l.issued_at)}</span></li>`)}</ul>` : emptyState(t('letters.none'))}

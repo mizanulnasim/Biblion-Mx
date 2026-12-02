@@ -1,14 +1,13 @@
 // A payslip as a document (letterhead, figures, what was paid in the
-// month), ready to print; and My pay: the person's own pay account and
-// payslips. Nobody sees anyone else's payslip without payroll.view.
+// month), ready to print. Nobody sees anyone else's payslip without
+// payroll.view.
 
 import { html, on, render } from '../ui/html.js';
 import { letterhead, signatures } from '../ui/letterhead.js';
-import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { errorBox, staleNotice } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
-import { onArea } from '../core/live.js';
 import { dateShort, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
@@ -35,18 +34,6 @@ export function slipLines(s) {
     <dt class="slip-total">${t('pay.line.net')}</dt><dd class="slip-total">${money(s.net)}</dd>
   </dl>
   ${s.note ? html`<p class="muted">${t('hr.note', { note: s.note })}</p>` : ''}`;
-}
-
-// Food allowance earned by week (Saturday to Friday), newest first.
-// Food allowance by week, newest first, each paid, partly paid or not, and
-// the day it is paid up to.
-function foodWeeksView(weeks, upTo) {
-  const earning = weeks.filter((w) => w.earned);
-  if (!earning.length) return '';
-  const state = (w) => (w.paid >= w.earned ? chip(t('pay.state.paid'), 'ok') : w.paid ? chip(t('pay.state.partial', { amount: money(w.earned - w.paid) }), 'warn') : chip(t('pay.state.pending'), 'muted'));
-  return html`<h3 class="subhead">${t('pay.food_weeks')}</h3>
-    ${upTo ? html`<p class="muted">${t('pay.food_paid_up_to', { date: dateShort(`${upTo}T06:00:00Z`) })}</p>` : ''}
-    <dl class="slip">${earning.slice().reverse().map((w) => html`<dt>${t('pay.period', { from: dateShort(`${w.from}T06:00:00Z`), to: dateShort(`${w.to}T06:00:00Z`) })}</dt><dd>${money(w.earned)} ${state(w)}</dd>`)}</dl>`;
 }
 
 function documentView(data) {
@@ -111,43 +98,5 @@ export const payslipPage = {
         a.click();
       },
     });
-  },
-};
-
-export const myPayPage = {
-  path: '/me/pay',
-  title: 'nav.my_pay',
-  perm: 'self.staff',
-  mount(el) {
-    async function load() {
-      try {
-        const { data, cachedAt } = await read('payroll.mine');
-        const a = data.account;
-        render(el, html`${staleNotice(cachedAt)}
-          <section class="panel">
-            <h2 class="section-title">${t('pay.my_account')}</h2>
-            ${data.overdue.map((o) => html`<p class="notice notice-warn">${t('pay.overdue_mine', { month: monthName(o.month), amount: money(o.left), date: dateShort(`${o.due_by}T06:00:00Z`) })}</p>`)}
-            <p class="leave-left"><strong>${t('pay.owed_to_you', { amount: money(a.owed) })}</strong></p>
-            ${a.advance ? html`<p>${t('pay.advance_to_return', { amount: money(a.advance) })}</p>` : ''}
-            <p class="muted">${t('pay.account_parts', { payslips: money(a.payslips), food: money(a.food_earned), salary: money(a.salary_paid), food_paid: money(a.food_paid), deductions: money(a.deductions) })}</p>
-            ${foodWeeksView(a.food_weeks, a.food_paid_up_to)}
-          </section>
-          <section class="panel"><h2 class="section-title">${t('pay.my_payslips')}</h2>
-            ${data.payslips.length ? html`<ul class="punches">${data.payslips.map((s) => html`<li class="punch">
-              <span><strong>${monthName(s.month)}</strong> · ${money(s.net)}</span>
-              <a class="btn btn-small" href="#/payslip?id=${s.id}">${t('pay.view_slip')}</a></li>`)}</ul>` : emptyState(t('pay.no_payslips'))}
-          </section>`);
-      } catch (err) {
-        render(el, errorBox(errorText(err), true));
-      }
-    }
-    const offArea = onArea('hr', load);
-    const offMoney = onArea('money', load);
-    render(el, html`<div aria-busy="true"></div>`);
-    load();
-    return () => {
-      offArea();
-      offMoney();
-    };
   },
 };

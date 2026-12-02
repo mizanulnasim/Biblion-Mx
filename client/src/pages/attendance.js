@@ -1,5 +1,5 @@
 // The attendance board: everyone's day, the checks and corrections waiting
-// for this person, and one person's month.
+// for this person; and one person's month, shown on their page.
 
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
@@ -11,6 +11,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
+import { keepInAddress } from '../core/router.js';
 import { dateShort, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { FIX_STATUS, TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
@@ -81,10 +82,55 @@ function decide(btn, onDone) {
   });
 }
 
+// One person's month, where their page shows it (staff.js: the Attendance
+// tab, or alone for someone who may not open staff pages). query: {id,
+// month}; named: with the person's name above it.
+function person(el, query, named) {
+  let month = query.month || thisMonth();
+  let data = null;
+  async function load() {
+    try {
+      data = (await read('attendance.staff', { staff_id: query.id, month })).data;
+      render(el, html`<section class="panel">
+          ${named ? html`<h2 class="section-title">${data.staff.name}</h2>` : ''}
+          <p class="muted">${hoursText(data.staff)}</p>
+          <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
+          ${monthView(data, { fixLabel: can('attendance.manage') ? t('hr.add_punch') : '' })}
+        </section>
+        ${fixesView(data.fixes, { canWithdraw: false })}`);
+    } catch (err) {
+      render(el, errorBox(errorText(err), true));
+    }
+  }
+  const offClick = on(el, 'click', {
+    fix: (e, btn) => openFix({ date: btn.dataset.date, day: data.days.find((d) => d.date === btn.dataset.date), staffId: data.staff.id, onSaved: load }),
+  });
+  const onMonth = (e) => {
+    if (e.target.dataset.role !== 'month' || !e.target.value) return;
+    month = e.target.value;
+    keepInAddress('month', month);
+    load();
+  };
+  el.addEventListener('change', onMonth);
+  const offArea = onArea('hr', load);
+  render(el, html`<div aria-busy="true"></div>`);
+  load();
+  return () => {
+    offClick();
+    offArea();
+    el.removeEventListener('change', onMonth);
+  };
+}
+
+// A person's month: the Attendance tab of their page for those who may
+// open it, else the month alone.
+const monthOf = (id, month = '') => `#${can('staff.view') ? `/staff/one?id=${id}&tab=attendance` : `/attendance/person?id=${id}`}${month ? `&month=${month}` : ''}`;
+
 export const attendancePage = {
   path: '/attendance',
   title: 'nav.attendance',
   perm: 'attendance.view',
+  person,
   mount(page, { query }) {
     let date = query.date || today();
     // Every correction, paged and searched, below the day's board.
@@ -106,7 +152,7 @@ export const attendancePage = {
         { label: t('hr.fix_reason'), cell: (f) => f.reason },
         { label: t('users.status'), cell: (f) => chip(t(FIX_STATUS[f.status][0]), FIX_STATUS[f.status][1]) },
       ],
-      onRow: (f) => { location.hash = `#/attendance/person?id=${f.staff_id}&month=${f.date.slice(0, 7)}`; },
+      onRow: (f) => { location.hash = monthOf(f.staff_id, f.date.slice(0, 7)); },
     }) : null;
     async function load() {
       try {
@@ -122,7 +168,7 @@ export const attendancePage = {
       }
     }
     const offClick = on(el, 'click', {
-      person: (e, tr) => { location.hash = `#/attendance/person?id=${tr.dataset.id}`; },
+      person: (e, tr) => { location.hash = monthOf(tr.dataset.id); },
       decide: (e, btn) => decide(btn, load),
     });
     const onDate = (e) => {
@@ -139,47 +185,6 @@ export const attendancePage = {
       offArea();
       el.removeEventListener('change', onDate);
       if (all) all.destroy();
-    };
-  },
-};
-
-export const attendancePersonPage = {
-  path: '/attendance/person',
-  title: 'nav.attendance',
-  perm: 'attendance.view',
-  mount(el, { query }) {
-    let month = query.month || thisMonth();
-    let data = null;
-    async function load() {
-      try {
-        data = (await read('attendance.staff', { staff_id: query.id, month })).data;
-        render(el, html`<section class="panel">
-            <h2 class="section-title">${data.staff.name}</h2>
-            <p class="muted">${hoursText(data.staff)}</p>
-            <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
-            ${monthView(data, { fixLabel: can('attendance.manage') ? t('hr.add_punch') : '' })}
-          </section>
-          ${fixesView(data.fixes, { canWithdraw: false })}`);
-      } catch (err) {
-        render(el, errorBox(errorText(err), true));
-      }
-    }
-    const offClick = on(el, 'click', {
-      fix: (e, btn) => openFix({ date: btn.dataset.date, day: data.days.find((d) => d.date === btn.dataset.date), staffId: data.staff.id, onSaved: load }),
-    });
-    const onMonth = (e) => {
-      if (e.target.dataset.role !== 'month' || !e.target.value) return;
-      month = e.target.value;
-      load();
-    };
-    el.addEventListener('change', onMonth);
-    const offArea = onArea('hr', load);
-    render(el, html`<div aria-busy="true"></div>`);
-    load();
-    return () => {
-      offClick();
-      offArea();
-      el.removeEventListener('change', onMonth);
     };
   },
 };

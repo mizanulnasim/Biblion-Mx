@@ -6,8 +6,9 @@
 // and absent days a shareholder chooses to cut when paying
 // (shared/hr/pay.js). Until it is issued it is a draft that follows
 // attendance and leave; once issued its figures stay as they were. A
-// month's salary not fully paid some days after the month ends is overdue,
-// issued or not (owner decision).
+// month's salary is paid only once its payslip is issued (owner's choice,
+// 3 Dec 2026). One not fully paid some days after the month ends is
+// overdue, issued or not (owner decision).
 // Advances may be repaid in instalments: the month's instalment is
 // suggested as a deduction. Food allowance is shown by week (from the
 // day set, Saturday to start), paid oldest week first, with the day it is
@@ -349,10 +350,11 @@ function overdueFor(db, staff, p) {
 }
 
 // Every month's salary overdue, person by person (for the daily email).
+// Without its payslip (`issued` false), `left` is the draft's figure.
 export function salaryOverdueList(db) {
   const p = planner(db);
   return db.all('Staff').filter((s) => s.status === 'active' || s.left_on)
-    .flatMap((s) => overdueFor(db, s, p).map((x) => ({ staff_id: s.id, name: s.name, month: x.month, left: x.left, due_by: x.due_by })));
+    .flatMap((s) => overdueFor(db, s, p).map((x) => ({ staff_id: s.id, name: s.name, month: x.month, left: x.left, due_by: x.due_by, issued: x.issued })));
 }
 
 // For Home: how many months' salaries are overdue, across everyone.
@@ -361,6 +363,16 @@ export function salaryOverdue(ctx) {
   if (!ctx.can('payroll.view')) return 0;
   const p = planner(db);
   return db.all('Staff').filter((s) => s.status === 'active' || s.left_on).reduce((n, s) => n + overdueFor(db, s, p).length, 0);
+}
+
+// A month's salary is paid only once the person's payslip for it is issued
+// (owner's choice, 3 Dec 2026). A leaver's final pay keeps the final
+// settlement's own rule: it is confirmed only once every payslip up to the
+// last day is issued, and what is then owed is paid as one amount.
+export function assertPayslipIssued(db, staffId, month) {
+  if (db.all('Payslips').some((s) => s.staff_id === staffId && s.month === month && s.status === 'issued')) return;
+  if (db.all('Separations').some((x) => x.staff_id === staffId && (x.status === 'settled' || x.status === 'completed'))) return;
+  throw fieldError('period', 'val.payslip_first', { name: db.get('Staff', staffId).name, month });
 }
 
 // A closed month's payslips are locked too (rulebook 4.4).
@@ -419,10 +431,13 @@ function payslip(ctx, { id }) {
   };
 }
 
-function mine(ctx) {
+// The person's own pay account and payslips; with payroll.view, anyone's
+// (staff_id), for the Pay tab of their page.
+function mine(ctx, { staff_id: staffId } = {}) {
   const { db } = ctx;
-  const me = staffOfUser(db, ctx.user.id);
-  if (!me) throw new AppError('NO_STAFF');
+  const me = staffId ? db.get('Staff', staffId) : staffOfUser(db, ctx.user.id);
+  if (!me) throw new AppError(staffId ? 'NOT_FOUND' : 'NO_STAFF');
+  if (me.user_id !== ctx.user.id && !ctx.can('payroll.view')) throw new AppError('FORBIDDEN');
   const slips = db.all('Payslips').filter((s) => s.staff_id === me.id && s.status === 'issued').sort((a, b) => (a.month < b.month ? 1 : -1));
   return { staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map((s) => adjusted(db, me.id, slipView(s))), overdue: overdueFor(db, me, planner(db)) };
 }
@@ -524,7 +539,8 @@ function decideSalary(ctx, { id, decision, note }) {
 // or draft, with adjustments) and food allowance earned in it, what was paid
 // in it, the salary still to pay for it with its status, the food allowance
 // owed, and what the shop owes them overall (less than 0: paid ahead).
-// unissued: the salary can't be paid yet, for want of its payslip.
+// unissued: the salary can't be paid yet, for want of its payslip, and has
+// no amount to pay until then (the payslip settles the days cut).
 function payStaff(ctx) {
   const { db } = ctx;
   const view = monthView(ctx, {});
@@ -537,22 +553,21 @@ function payStaff(ctx) {
         && e.date >= view.period_from && e.date <= view.period_to).reduce((t, e) => t + e.amount, 0);
       return {
         staff: r.staff, salary: r.slip.net, food: monthPay(db, staff, view.month, p).food, paid: paidIn,
-        // A salary is paid once its payslip is issued, or once it is overdue.
-        to_pay: r.issued || r.overdue ? r.to_pay : 0, issued: r.issued, unissued: !r.issued && !r.overdue && r.to_pay > 0, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
+        // A salary is paid once its payslip is issued.
+        to_pay: r.issued ? r.to_pay : 0, issued: r.issued, unissued: !r.issued && r.to_pay > 0, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
       };
     }),
   };
 }
 
 // Staff pay not yet paid, line by line, for To pay. Salaries: this month's
-// (payslip issued, or overdue; `unissued` ones wait for their payslip and
-// have no amount) and every earlier month's overdue. Food: the allowance
-// owed to each person working now.
+// and every earlier month's overdue; `unissued` ones wait for their payslip
+// and have no amount. Food: the allowance owed to each person working now.
 export function staffPayLines(db) {
   const now = payStaff({ db });
   return {
     salaries: [
-      ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, name: x.name, month: x.month, amount: x.left, due_by: x.due_by, overdue: true, unissued: false })),
+      ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, name: x.name, month: x.month, amount: x.issued ? x.left : 0, due_by: x.due_by, overdue: true, unissued: !x.issued })),
       ...now.rows.filter((r) => r.to_pay > 0 || r.unissued)
         .map((r) => ({ staff_id: r.staff.id, name: r.staff.name, month: now.month, amount: r.to_pay, due_by: now.due_by, overdue: r.state.status === 'overdue', unissued: r.unissued })),
     ],
@@ -560,8 +575,8 @@ export function staffPayLines(db) {
   };
 }
 
-// Salaries not yet paid: this month's as the Pay page asks for them
-// (payslip issued, or overdue), and every earlier month's overdue.
+// Salaries that can be paid now: this month's and every earlier month's
+// overdue whose payslip is issued.
 export function salariesToPay(db) {
   const lines = staffPayLines(db).salaries.filter((x) => x.amount > 0);
   return { count: new Set(lines.map((x) => x.staff_id)).size, total: Math.round(lines.reduce((t, x) => t + x.amount, 0)) };

@@ -54,20 +54,29 @@ function shareholderRows(db) {
 // Overdue first, then by the day due; lines with no day last.
 const order = (a, b) => (a.overdue !== b.overdue ? (a.overdue ? -1 : 1) : (a.due_by || '9') < (b.due_by || '9') ? -1 : (a.due_by || '9') > (b.due_by || '9') ? 1 : a.name.localeCompare(b.name));
 
+// Each kind's permission and its lines.
+const GROUPS = [
+  ['acc.staffpay', (ctx) => staffRows(ctx.db)],
+  ['acc.vendor.pay', (ctx, today) => vendorRows(ctx.db, today)],
+  ['acc.publisher.pay', (ctx, today) => publisherRows(ctx.db, today)],
+  ['acc.expense', (ctx) => claimRows(ctx)],
+  ['acc.shareholders', (ctx) => shareholderRows(ctx.db)],
+];
+
+// The total of some lines, in whole Taka.
+export const owedSum = (rows) => Math.round(rows.reduce((t, r) => t + r.amount, 0));
+
+// What is owed, of the kinds `may` allows (by default those this person
+// may pay), with its total. Home's "What we owe" is this too.
+export function toPay(ctx, may = (perm) => ctx.can(perm)) {
+  const today = dhakaDate(ctx.db.now.getTime());
+  const rows = GROUPS.filter(([perm]) => may(perm)).flatMap(([, make]) => make(ctx, today)).sort(order);
+  return { today, rows, total: owedSum(rows), overdue: owedSum(rows.filter((r) => r.overdue)) };
+}
+
 function list(ctx) {
-  const { db } = ctx;
-  const today = dhakaDate(db.now.getTime());
-  const groups = [
-    ['acc.staffpay', () => staffRows(db)],
-    ['acc.vendor.pay', () => vendorRows(db, today)],
-    ['acc.publisher.pay', () => publisherRows(db, today)],
-    ['acc.expense', () => claimRows(ctx)],
-    ['acc.shareholders', () => shareholderRows(db)],
-  ].filter(([perm]) => ctx.can(perm));
-  if (!groups.length) throw new AppError('FORBIDDEN');
-  const rows = groups.flatMap(([, make]) => make()).sort(order);
-  const sum = (some) => Math.round(some.reduce((t, r) => t + r.amount, 0));
-  return { today, rows, total: sum(rows), overdue: sum(rows.filter((r) => r.overdue)) };
+  if (!GROUPS.some(([perm]) => ctx.can(perm))) throw new AppError('FORBIDDEN');
+  return toPay(ctx);
 }
 
 export const PAY_HANDLERS = {

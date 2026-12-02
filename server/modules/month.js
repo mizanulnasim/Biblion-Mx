@@ -364,7 +364,9 @@ function shareholders(ctx) {
     unlinked: unlinkedIn(db).filter((e) => counts(e) && KINDS[e.kind].loan && !(e.details && e.details.loan_id))
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .map((e) => ({ id: e.id, date: e.date, kind: e.kind, amount: e.amount, shareholder_id: e.party_id, name: names.get(e.party_id) || '' })),
-    statements: statements(db),
+    statements: statements(db, today(db), true),
+    // The signed-in person's own account, when their sign-in names one.
+    you: ctx.user.shareholder_id || '',
   };
 }
 
@@ -413,16 +415,41 @@ function saveLoan(ctx, input) {
   return saved(row.id);
 }
 
+// A shareholder's account line by line, oldest first: each thing owed to
+// them (+) and each payment to them (−), with what the business owes them
+// after it. The lines add up to `owed`: anything they don't hold (payments
+// in closed years) is one line before the rest.
+function accountLines(items, taken, owed) {
+  const lines = [
+    ...items.map((x) => ({ date: x.date, kind: x.kind, month: x.month, amount: x.amount, state: x.state })),
+    ...taken.map((e) => ({ date: e.date, kind: e.kind, month: e.period || '', amount: -e.amount })),
+  ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const rest = r2(owed - lines.reduce((t, x) => t + x.amount, 0));
+  if (rest) lines.unshift({ date: '', kind: 'earlier', month: '', amount: rest });
+  let balance = 0;
+  return lines.map((x) => {
+    balance = r2(balance + x.amount);
+    return { ...x, balance };
+  });
+}
+
 // For Home: profit shares overdue, in all.
 export function profitOverdue(ctx) {
   if (!ctx.can('acc.shareholders')) return 0;
   return r2(statements(ctx.db).reduce((t, s) => t + s.profit_overdue, 0));
 }
 
+// The kinds of money entry that pay a shareholder what they are owed.
+const TAKEN = ['owner_salary', 'profit_share', 'owner_withdrawal', 'shareholder_deduction'];
+
 // Each shareholder's account: what the business owes them and what they owe
 // it, from their opening figures (Getting started) on, as of a date (today
-// unless given): months closed by then and entries up to it.
-export function statements(db, asOf = today(db)) {
+// unless given): months closed by then and entries up to it. withLines:
+// the account line by line too (Shareholders).
+export function statements(db, asOf = today(db), withLines = false) {
+  // Money entries that lower what a shareholder is owed. Closed years are
+  // not read row by row: theirs come as one line.
+  const taken = withLines ? db.live('Transactions').filter((e) => counts(e) && e.date <= asOf && (TAKEN.includes(e.kind) || e.kind === 'due_from_pay')) : [];
   const closed = db.all('Month_Closings').filter((c) => c.status === 'closed' && c.figures.period_to <= asOf);
   const sums = ledger(db, asOf);
   const of = (key) => sums[key] || 0;
@@ -457,7 +484,7 @@ export function statements(db, asOf = today(db)) {
     // Each thing owed to them, oldest first, with what was paid set against
     // the oldest first: paid, pending, partly paid or overdue (rulebook 6.10).
     const owedItems = [
-      ...(s.opening_owed ? [{ kind: 'opening', month: '', amount: s.opening_owed, due_by: setting(db, 'accounting.start_date') || '' }] : []),
+      ...(s.opening_owed ? [{ kind: 'opening', month: '', date: setting(db, 'accounting.start_date') || '', amount: s.opening_owed, due_by: setting(db, 'accounting.start_date') || '' }] : []),
       ...closed.sort((a, b) => (a.month < b.month ? -1 : 1)).flatMap((c) => {
         const due = addDays(c.figures.period_to, overdueDays);
         const own = (list) => (list || []).filter((x) => x.shareholder_id === s.id);
@@ -465,9 +492,9 @@ export function statements(db, asOf = today(db)) {
           { kind: 'salary', amount: c.figures.owner_salary_by ? own(c.figures.owner_salary_by).reduce((t, x) => t + x.amount, 0) : s.salary || 0 },
           { kind: 'interest', amount: own(c.figures.loans).filter((l) => l.direction === 'given').reduce((t, l) => t + l.interest, 0) },
           { kind: 'profit', amount: own(c.figures.shares).reduce((t, x) => t + x.amount, 0) },
-        ].map((x) => ({ ...x, month: c.month, amount: r2(x.amount), due_by: due }));
+        ].map((x) => ({ ...x, month: c.month, date: c.figures.period_to, amount: r2(x.amount), due_by: due }));
       }),
-      ...buyouts.map((b) => ({ kind: 'buyout', month: '', amount: b.amount, due_by: b.due_by || b.date })),
+      ...buyouts.map((b) => ({ kind: 'buyout', month: '', date: b.date, amount: b.amount, due_by: b.due_by || b.date })),
     ].filter((x) => x.amount > 0);
     let left = r2(paid('owner_salary') + paid('profit_share') + paid('owner_withdrawal') + duesTaken + deducted);
     const items = owedItems.map((x) => {
@@ -484,6 +511,7 @@ export function statements(db, asOf = today(db)) {
       withdrawn: paid('owner_withdrawal'), dues_taken: duesTaken, deducted, dues, owed_to_them: owedToThem, advance, loans_taken: loansTaken, interest_charged: interestCharged,
       owes_business: owesBusiness, loans_given: loansGiven, settle: r2(owedToThem - owesBusiness),
       opening_owed: s.opening_owed || 0, opening_owes: s.opening_owes || 0, held, profit_overdue: profitOverdue, buyout, items,
+      ...(withLines ? { lines: accountLines(items, taken.filter((e) => e.party_id === s.id || ownContacts.some((c) => c.id === e.party_id)), owedToThem) } : {}),
     };
   });
 }

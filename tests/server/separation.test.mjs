@@ -68,6 +68,11 @@ test('a resignation: asked, accepted, tasks handed over, settled, completed', ()
   const account = s.call(s.owner, 'payroll.month', { month: last.slice(0, 7) }).data.rows.find((r) => r.staff.name === 'Sumi').account;
   assert.equal(account.settlement, 800 - 8000 - 500);
   assert.equal(account.owed, figures.owed - 7700);
+  // The final pay is one amount for what is owed, by the settlement's own rule:
+  // confirmed, it is paid though the month it names has no payslip of its own.
+  const final = (staffId) => s.call(s.owner, 'money.save', { kind: 'salary_paid', date: today(), amount: 100, account_id: s.ids.cash, party_id: staffId, period: plus(today(), -150).slice(0, 7) }).data;
+  assert.equal(final(s.ids.rafi).error.fields.period.code, 'val.payslip_first');
+  assert.equal(final(s.ids.sumi).status, 'saved');
   // Clearance before the clearance certificate and the release letter; handing over ticks itself.
   assert.equal(s.call(s.manager, 'letters.issue', { staff_id: s.ids.sumi, kind: 'release' }).data.error.fields.kind.code, 'val.not_cleared');
   const tick = (step) => s.call(s.manager, 'steps.tick', { list: 'clearance', ref: id, step, done: true }).data;
