@@ -145,10 +145,9 @@ function actionView(r, queued) {
 function listView(rows, queued) {
   if (!rows.length) return emptyState(t('paynow.nothing'));
   return html`<div class="list-body"><table class="table">
-    <thead><tr><th scope="col">${t('paynow.col.who')}</th><th scope="col">${t('paynow.col.for')}</th><th scope="col">${t('paynow.col.due')}</th><th scope="col">${t('paynow.col.owed')}</th><th scope="col"></th></tr></thead>
+    <thead><tr><th scope="col">${t('paynow.col.who')}</th><th scope="col">${t('paynow.col.due')}</th><th scope="col">${t('paynow.col.owed')}</th><th scope="col"></th></tr></thead>
     <tbody>${rows.map((r) => html`<tr>
-      <td data-label="${t('paynow.col.who')}"><span><strong>${r.name}</strong><br><span class="muted">${t(WHO[r.who].label)}</span></span></td>
-      <td data-label="${t('paynow.col.for')}"><span>${forText(r)}</span></td>
+      <td data-label="${t('paynow.col.who')}"><span><strong>${r.name}</strong><br><span class="muted">${forText(r)}</span></span></td>
       <td data-label="${t('paynow.col.due')}" class="nowrap"><span>${r.due_by ? dateShort(r.due_by) : '–'}${r.overdue ? html` ${chip(t('paynow.overdue'), 'danger')}` : ''}</span></td>
       <td data-label="${t('paynow.col.owed')}" class="num nowrap"><span>${r.unissued ? '–' : money(r.amount)}</span></td>
       <td><span class="check-actions">${actionView(r, queued)}</span></td></tr>`)}</tbody></table></div>`;

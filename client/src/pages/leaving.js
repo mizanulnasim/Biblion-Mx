@@ -30,7 +30,6 @@ const KIND = {
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
 const statusChip = (s) => chip(t(STATUS[s][0]), STATUS[s][1]);
 const isShareholder = () => getState().meta.user.level === 3;
-const payLink = (fields) => `#/money/new?${new URLSearchParams(fields).toString()}`;
 
 function textDialog(title, field, label, action, payload, onDone, done) {
   const dialog = formDialog(title, formView({ submit: title, fields: [{ name: field, label, type: 'textarea', required: true }] }));
@@ -205,7 +204,6 @@ function settlementView(d, leaveDays) {
   const f = d.figures;
   const a = d.account;
   const settled = d.status === 'settled' || d.status === 'completed';
-  const lastMonth = d.last_day.slice(0, 7);
   return html`<section class="panel"><h2 class="section-title">${t('leaving.settlement')}</h2>
     ${f.missing_payslips && f.missing_payslips.length && !settled ? html`<p class="notice notice-warn"><a href="#/payroll?month=${f.missing_payslips[0]}">${t('leaving.issue_first', { months: f.missing_payslips.join(', ') })}</a></p>` : ''}
     <dl class="slip">
@@ -227,8 +225,8 @@ function settlementView(d, leaveDays) {
       ${d.status === 'accepted' && isShareholder() && f.notice_short ? html`<button type="button" class="btn" data-act="waive">${t(d.notice_waiver ? 'leaving.unwaive' : 'leaving.waive')}</button>` : ''}
       ${d.status === 'accepted' && isShareholder() ? html`<button type="button" class="btn" data-act="adjust">${t('leaving.adjust')}</button>` : ''}
       <a class="btn" href="#/leaving/statement?id=${d.id}">${t('leaving.statement')}</a>
-      ${settled && can('acc.staffpay') && a.advance > 0 ? html`<a class="btn" href="${payLink({ kind: 'staff_deduction', party_id: d.staff.id, amount: a.advance })}">${t('leaving.take_advance', { amount: money(a.advance) })}</a>` : ''}
-      ${settled && can('acc.staffpay') && a.owed > 0 && a.advance <= 0 ? html`<a class="btn btn-primary" href="${payLink({ kind: 'salary_paid', party_id: d.staff.id, amount: a.owed, period: lastMonth })}">${t('leaving.pay', { amount: money(a.owed) })}</a>` : ''}
+      ${settled && can('acc.staffpay') && a.advance > 0 ? html`<button type="button" class="btn" data-act="pay" data-kind="staff_deduction">${t('leaving.take_advance', { amount: money(a.advance) })}</button>` : ''}
+      ${settled && can('acc.staffpay') && a.owed > 0 && a.advance <= 0 ? html`<button type="button" class="btn btn-primary" data-act="pay" data-kind="salary_paid">${t('leaving.pay', { amount: money(a.owed) })}</button>` : ''}
     </div>
     ${settled ? html`<p class="muted">${t('leaving.account_now', { owed: money(a.owed), advance: money(a.advance) })}</p>` : ''}
   </section>`;
@@ -290,6 +288,11 @@ export const leavingOnePage = {
       then(reply);
     });
     const offClick = on(el, 'click', {
+      // The advance taken back from pay, or the final pay for the last month.
+      pay: (e, btn) => {
+        const back = btn.dataset.kind === 'staff_deduction';
+        payHere({ name: d.staff.name, pay: back ? { kind: 'staff_deduction', party_id: d.staff.id } : { kind: 'salary_paid', party_id: d.staff.id, period: d.last_day.slice(0, 7) }, amount: back ? d.account.advance : d.account.owed, owed: back ? 0 : d.account.owed }, load);
+      },
       accept: (e, btn) => act(btn, 'separation.accept', { id: d.id }, t('leaving.accepted')),
       withdraw: () => textDialog(t('leaving.withdraw'), 'reason', t('hr.fix_reason'), 'separation.withdraw', { id: d.id }, load, t('leaving.withdrawn')),
       complete: (e, btn) => act(btn, 'separation.complete', { id: d.id }, t('leaving.completed')),

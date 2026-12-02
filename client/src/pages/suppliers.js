@@ -144,7 +144,6 @@ export const suppliersPage = {
     render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
     function mount() {
       if (list) list.destroy();
-      const payKind = kind === 'vendor' ? 'vendor_payment' : 'publisher_payment';
       list = mountList(el.querySelector('.list-slot'), {
         key: `suppliers-${kind}`,
         action: 'suppliers.list',
@@ -164,7 +163,7 @@ export const suppliersPage = {
           { label: t('suppliers.owed'), cell: (s) => html`<span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span>`, kind: 'num nowrap' },
           {
             label: t('suppliers.actions'),
-            cell: (s) => html`<span class="check-actions"><a class="btn btn-small" href="#/money/new?kind=${payKind}&party_id=${s.id}">${t('suppliers.pay')}</a>
+            cell: (s) => html`<span class="check-actions"><button type="button" class="btn btn-small" data-act="pay" data-id="${s.id}">${t('suppliers.pay')}</button>
               ${can('setup.books') ? html`<button type="button" class="btn btn-small" data-act="edit" data-id="${s.id}">${t('books.edit')}</button>` : ''}</span>`,
             kind: 'nowrap',
           },
@@ -175,6 +174,10 @@ export const suppliersPage = {
     }
     mount();
     const off = on(el, 'click', {
+      pay: (e, btn) => {
+        const s = rows.find((x) => x.id === btn.dataset.id);
+        payHere({ name: s.name, pay: { kind: s.kind === 'vendor' ? 'vendor_payment' : 'publisher_payment', party_id: s.id }, amount: Math.max(0, s.owed), owed: Math.max(0, s.owed) }, () => list.reload());
+      },
       edit: (e, btn) => {
         const s = rows.find((x) => x.id === btn.dataset.id);
         edit(s.kind, s, categories, () => list.reload());

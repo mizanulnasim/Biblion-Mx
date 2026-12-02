@@ -14,6 +14,7 @@ let outlet = null;
 let onChange = () => {};
 const dirtyForms = new Set();
 let confirmLeave = async () => true;
+let onKept = () => {};
 
 export function markDirty(form, dirty) {
   if (dirty) dirtyForms.add(form);
@@ -24,8 +25,30 @@ export function isDirty(form) {
   return dirtyForms.has(form);
 }
 
-export function hasUnsavedChanges() {
-  return [...dirtyForms].some((form) => form.isConnected);
+// Whether a form on the page (inside `root`, when given) has unsaved changes.
+export function hasUnsavedChanges(root = document) {
+  return [...dirtyForms].some((form) => form.isConnected && root.contains(form));
+}
+
+// A page whose form keeps a draft (offline/drafts.js): its part of the
+// page, and how what is typed is kept at once. Leaving it asks nothing.
+let kept = null;
+export function keepsChanges(root, keep) {
+  kept = { root, keep };
+}
+
+// Changes that would be lost by leaving: those no draft keeps.
+const wouldLose = () => [...dirtyForms].some((form) => form.isConnected && !(kept && kept.root.contains(form)));
+
+// Leaving: asks when something would be lost; what a draft keeps is kept,
+// and the person is told. False when they stay.
+async function mayLeave() {
+  if (wouldLose() && !(await confirmLeave())) return false;
+  if (kept && hasUnsavedChanges(kept.root)) {
+    await kept.keep();
+    onKept();
+  }
+  return true;
 }
 
 function parse(hash) {
@@ -38,6 +61,7 @@ function show() {
   const page = routes.find((r) => r.path === path) || routes.find((r) => r.path === '*');
   if (current && current.cleanup) current.cleanup();
   dirtyForms.clear();
+  kept = null;
   // Each page draws into a box of its own, so a page that finishes loading
   // after the person has moved on draws into a box no longer shown.
   const box = document.createElement('div');
@@ -106,16 +130,14 @@ let asking = false;
 async function onHashChange() {
   if (location.hash === lastHash || asking) return;
   // Only forms still on the page count: a form already gone can't lose anything.
-  if (hasUnsavedChanges()) {
-    asking = true;
-    const leave = await confirmLeave();
-    asking = false;
-    if (!leave) {
-      menuTarget = '';
-      handing = false;
-      history.replaceState(null, '', lastHash || '#/');
-      return;
-    }
+  asking = true;
+  const leave = await mayLeave();
+  asking = false;
+  if (!leave) {
+    menuTarget = '';
+    handing = false;
+    history.replaceState(null, '', lastHash || '#/');
+    return;
   }
   const memory = tab.get('from') || {};
   const from = handing ? originOf(memory, lastHash) : lastHash || '#/';
@@ -129,7 +151,7 @@ async function onHashChange() {
 // The page drawn again from the server's figures now (the top bar's
 // refresh), asking first if a form has unsaved changes.
 export async function reloadPage() {
-  if (hasUnsavedChanges() && !(await confirmLeave())) return;
+  if (!(await mayLeave())) return;
   show();
 }
 
@@ -138,13 +160,14 @@ export function startRouter(options) {
   outlet = options.outlet;
   onChange = options.onChange;
   confirmLeave = options.confirmLeave;
+  onKept = options.onKept;
   window.addEventListener('hashchange', onHashChange);
   // "Try again" under a page that couldn't load.
   outlet.addEventListener('click', (event) => {
     if (event.target.closest('[data-retry]')) reloadPage();
   });
   window.addEventListener('beforeunload', (event) => {
-    if (hasUnsavedChanges()) event.preventDefault();
+    if (wouldLose()) event.preventDefault();
   });
   lastHash = location.hash;
   show();

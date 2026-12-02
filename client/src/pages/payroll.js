@@ -17,7 +17,7 @@ import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { monthName, periodText, slipLines } from './payslip.js';
-import { owedChip, payLink } from './money-common.js';
+import { owedChip, payHere } from './money-common.js';
 import { decideRequest } from './decide-common.js';
 
 
@@ -26,7 +26,7 @@ function slipDialog(row, month, onDone) {
   const issuing = !row.issued && can('payroll.manage');
   const actions = html`<div class="form-actions">
     ${row.issued ? html`<a class="btn" href="#/payslip?id=${s.id}">${t('pay.view_slip')}</a>` : ''}
-    ${row.issued && can('acc.staffpay') && row.to_pay ? html`<a class="btn btn-primary" href="${payLink({ kind: 'salary_paid', party_id: row.staff.id, amount: row.to_pay, period: month })}">${t('pay.pay_amount', { amount: money(row.to_pay) })}</a>` : ''}
+    ${row.issued && can('acc.staffpay') && row.to_pay ? html`<button type="button" class="btn btn-primary" data-role="pay">${t('pay.pay_amount', { amount: money(row.to_pay) })}</button>` : ''}
     ${row.issued && can('payroll.manage') ? html`<button type="button" class="btn" data-role="cancel">${t('pay.cancel_slip')}</button>` : ''}
   </div>`;
   const body = html`${slipLines(s)}
@@ -53,6 +53,13 @@ function slipDialog(row, month, onDone) {
         toast(t('pay.issued'));
         onDone();
       },
+    });
+  }
+  const pay = dialog.querySelector('[data-role="pay"]');
+  if (pay) {
+    pay.addEventListener('click', () => {
+      dialog.close();
+      payHere({ name: row.staff.name, pay: { kind: 'salary_paid', party_id: row.staff.id, period: month }, amount: row.to_pay, owed: row.to_pay }, onDone);
     });
   }
   const cancel = dialog.querySelector('[data-role="cancel"]');
@@ -193,9 +200,9 @@ function accountsTable(data) {
       <td data-label="${t('pay.advance')}" class="num"><span>${money(r.account.advance)}</span></td>
       <td data-label="${t('pay.food_earned')}" class="num"><span>${money(r.account.food_earned - r.account.food_paid)}</span></td>
       <td><span class="check-actions">
-        ${can('acc.staffpay') ? html`<a class="btn btn-small" href="${payLink({ kind: 'food_paid', party_id: r.staff.id })}">${t('pay.pay_food')}</a>
-          <a class="btn btn-small" href="${payLink({ kind: 'staff_advance', party_id: r.staff.id })}">${t('pay.give_advance')}</a>
-          ${r.account.instalment_due ? html`<a class="btn btn-small" href="${payLink({ kind: 'staff_deduction', party_id: r.staff.id, amount: r.account.instalment_due })}">${t('pay.deduct_instalment', { amount: money(r.account.instalment_due) })}</a>` : ''}` : ''}
+        ${can('acc.staffpay') ? html`<button type="button" class="btn btn-small" data-act="pay" data-kind="food_paid" data-id="${r.staff.id}">${t('pay.pay_food')}</button>
+          <button type="button" class="btn btn-small" data-act="pay" data-kind="staff_advance" data-id="${r.staff.id}">${t('pay.give_advance')}</button>
+          ${r.account.instalment_due ? html`<button type="button" class="btn btn-small" data-act="pay" data-kind="staff_deduction" data-id="${r.staff.id}">${t('pay.deduct_instalment', { amount: money(r.account.instalment_due) })}</button>` : ''}` : ''}
         ${can('salary.view') ? html`<button type="button" class="btn btn-small" data-act="salary" data-id="${r.staff.id}">${t('pay.salary_history')}</button>` : ''}
         ${can('payroll.manage') ? html`<button type="button" class="btn btn-small" data-act="opening" data-id="${r.staff.id}">${t('pay.opening')}</button>` : ''}
       </span></td>
@@ -224,6 +231,13 @@ export const payrollPage = {
     const byStaff = (id) => data.rows.find((r) => r.staff.id === id);
     const offClick = on(el, 'click', {
       slip: (e, tr) => slipDialog(byStaff(tr.dataset.id), month, load),
+      // Food allowance (what is owed filled in), an advance, or the month's instalment.
+      pay: (e, btn) => {
+        const r = byStaff(btn.dataset.id);
+        const kind = btn.dataset.kind;
+        const food = Math.max(0, r.account.food_earned - r.account.food_paid);
+        payHere({ name: r.staff.name, pay: { kind, party_id: r.staff.id }, amount: kind === 'food_paid' ? food : kind === 'staff_deduction' ? r.account.instalment_due : 0, owed: kind === 'food_paid' ? food : 0 }, load);
+      },
       opening: (e, btn) => openingDialog(byStaff(btn.dataset.id), load),
       salary: (e, btn) => salaryDialog(byStaff(btn.dataset.id), load),
     });

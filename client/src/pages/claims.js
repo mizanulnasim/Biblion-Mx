@@ -15,7 +15,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { payLink } from './money-common.js';
+import { payHere } from './money-common.js';
 import { decideRequest } from './decide-common.js';
 
 const STATE = {
@@ -55,8 +55,7 @@ function handleView(d) {
       <button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${c.id}" data-decision="accept">${t('hr.accept')}</button>
       <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button>`))}</ul>` : emptyState(t('claims.nothing'))}</section>
   <section class="panel"><h2 class="section-title">${t('claims.to_pay', { count: toPay.length })}</h2>
-    ${toPay.length ? html`<ul class="waiting-list">${toPay.map((c) => claimLine(c, html`<a class="btn btn-small btn-primary"
-      href="${payLink({ kind: 'expense', amount: c.amount, category_id: c.category_id, date: today(), note: t('claims.pay_note', { name: c.name }), claim_id: c.id })}">${t('pay.pay_amount', { amount: money(c.amount) })}</a>`))}</ul>` : emptyState(t('claims.nothing'))}</section>`;
+    ${toPay.length ? html`<ul class="waiting-list">${toPay.map((c) => claimLine(c, html`<button type="button" class="btn btn-small btn-primary" data-act="pay" data-id="${c.id}">${t('pay.pay_amount', { amount: money(c.amount) })}</button>`))}</ul>` : emptyState(t('claims.nothing'))}</section>`;
 }
 
 export const claimsPage = {
@@ -88,11 +87,14 @@ export const claimsPage = {
         render(slot, errorBox(errorText(err), true));
       }
     };
+    let handled = [];
     const loadHandle = async () => {
       if (!can('acc.expense')) return;
       const slot = el.querySelector('[data-slot="handle"]');
       try {
-        render(slot, handleView((await read('claims.list')).data));
+        const { data } = await read('claims.list');
+        handled = data.items;
+        render(slot, handleView(data));
       } catch (err) {
         render(slot, errorBox(errorText(err), true));
       }
@@ -106,6 +108,11 @@ export const claimsPage = {
       receipt: (e, btn) => openStoredFile(btn.dataset.file),
       withdraw: (e, btn) => tapWrite(btn, () => write('claims.withdraw', { id: btn.dataset.id }), loadMine),
       decide: (e, btn) => decideRequest('claims.decide', btn, loadHandle),
+      // Paid whole, by an expense in its category that names it.
+      pay: (e, btn) => {
+        const c = handled.find((x) => x.id === btn.dataset.id);
+        payHere({ name: c.name, pay: { kind: 'expense', category_id: c.category_id, claim_id: c.id }, amount: c.amount, owed: c.amount, whole: true, note: t('claims.pay_note', { name: c.name }) }, loadHandle);
+      },
     });
     const offArea = onArea('money', load);
     return () => {

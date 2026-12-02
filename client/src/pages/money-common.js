@@ -6,6 +6,8 @@ import { chip } from '../ui/feedback.js';
 import { t } from '../core/i18n.js';
 import { money } from '../core/format.js';
 import { write } from '../core/api.js';
+import { pageAt } from '../core/pages.js';
+import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { KINDS } from '../../../shared/money/kinds.js';
 
@@ -57,6 +59,11 @@ export const owedChip = (s) => (OWED[s.status] ? chip(t(OWED[s.status][0], { day
 // Opens the money screen filled in.
 // Empty values are left out.
 export const payLink = (fields) => `#/money/new?${new URLSearchParams(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString()}`;
+
+// To pay's small form (pay.js `open`), over the page the person is on.
+export function payHere(spec, onDone) {
+  return pageAt('/pay').then((page) => page.open(spec, onDone)).catch(() => toast(t('err.network'), 'error'));
+}
 
 // Saves a setup item; when its name is close to one that exists ("Utility"
 // and "Utilities"), asks whether to save it anyway or use the existing one.

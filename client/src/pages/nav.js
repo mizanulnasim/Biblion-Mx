@@ -32,7 +32,7 @@ const SUBJECTS = Object.freeze([
   ] },
   { id: 'money', title: 'sub.money', icon: 'money', tabs: [
     { path: '/money', title: 'nav.money', hint: 'nav.money_hint', perm: 'acc.entry' },
-    { path: '/pay', title: 'nav.pay', hint: 'nav.pay_hint', perm: 'acc.staffpay|acc.vendor.pay' },
+    { path: '/pay', title: 'nav.pay', hint: 'nav.pay_hint', perm: 'acc.staffpay|acc.vendor.pay|acc.publisher.pay|acc.shareholders' },
     // Closing holds the daily shift, the day and the month: the tab opens
     // the first of them the person may.
     { path: '/closing', title: 'nav.closing', tab: 'tab.closing', hint: 'nav.closing_hint', perm: 'closing.day',

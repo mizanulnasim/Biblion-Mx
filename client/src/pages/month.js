@@ -17,7 +17,7 @@ import { dateShort, monthLabel, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
-import { kindLabel, owedChip } from './money-common.js';
+import { kindLabel, owedChip, payHere } from './money-common.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -182,12 +182,15 @@ function unlinkedView(data) {
 }
 
 // What the business owes each shareholder, item by item, with its status.
+// A salary or a profit share not fully paid has Pay.
+const PAID_BY = { salary: 'owner_salary', profit: 'profit_share' };
 const ITEM = { opening: 'sh.item.opening', salary: 'sh.item.salary', interest: 'sh.item.interest', profit: 'sh.item.profit', buyout: 'sh.item.buyout' };
 
-function itemsView(rows) {
+function itemsView(rows, active) {
   return rows.filter((r) => r.items.length).map((r) => html`<details class="panel-sub"><summary>${t('sh.items_of', { name: r.name })}</summary>
     <ul class="waiting-list">${r.items.slice().reverse().map((x) => html`<li class="check-item"><span>${t(ITEM[x.kind])}${x.month ? ` · ${monthLabel(x.month)}` : ''} · <strong>${money(x.amount)}</strong></span>
-      ${owedChip(x.state)}</li>`)}</ul></details>`);
+      ${owedChip(x.state)}
+      ${PAID_BY[x.kind] && x.state.left > 0 && active.has(r.id) ? html`<span class="check-actions"><button type="button" class="btn btn-small" data-act="pay" data-id="${r.id}" data-kind="${PAID_BY[x.kind]}" data-left="${x.state.left}">${t('suppliers.pay')}</button></span>` : ''}</li>`)}</ul></details>`);
 }
 
 function statementsView(rows) {
@@ -211,7 +214,7 @@ export const shareholdersPage = {
       try {
         data = (await read('shareholders.view')).data;
         render(el, html`
-          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p>${statementsView(data.statements)}${itemsView(data.statements)}</section>
+          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p>${statementsView(data.statements)}${itemsView(data.statements, new Set(data.shareholders.filter((s) => s.status === 'active').map((s) => s.id)))}</section>
           <section class="panel"><h2 class="section-title">${t('sh.shares')}</h2>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
@@ -229,6 +232,7 @@ export const shareholdersPage = {
       }
     }
     const offClick = on(el, 'click', {
+      pay: (e, btn) => payHere({ name: data.statements.find((s) => s.id === btn.dataset.id).name, pay: { kind: btn.dataset.kind, party_id: btn.dataset.id }, amount: Number(btn.dataset.left), owed: Number(btn.dataset.left) }, load),
       shares: () => sharesDialog(data, load),
       loan: (e, btn) => loanDialog(btn.dataset.id ? data.loans.find((l) => l.id === btn.dataset.id) : null, data, load),
       link: (e, btn) => tapWrite(btn, () => write('shareholders.loan.link', { id: btn.dataset.id, loan_id: el.querySelector(`[data-role="loan-for"][data-id="${btn.dataset.id}"]`).value }), load),

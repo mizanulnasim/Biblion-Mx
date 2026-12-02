@@ -40,6 +40,8 @@ const WORK = {
   papers: ['home.work.papers', '/uploads'], cafe: ['home.work.cafe', '/cafe/count'], shift: ['home.work.shift', '/daily'], close: ['home.work.close', '/closing'],
 };
 // Cards shown before "more announcements": fewer above a punch card.
+// Whoever may open To pay.
+const PAYS = 'acc.staffpay|acc.vendor.pay|acc.publisher.pay|acc.shareholders';
 const CARDS = 3;
 const CARDS_WITH_PUNCH = 2;
 
@@ -95,9 +97,9 @@ function shopView(v) {
       ${stat(t('home.cash'), money(s.on_hand), '/money')}
       ${stat(t('dash.month_so_far', { month: monthLabel(s.month.key) }), money(s.month.total), monthHref, t('home.month_dates', { from: day(s.month.from), to: day(s.month.to) }))}
       ${stat(t(s.profit < 0 ? 'home.loss_so_far' : 'home.profit_so_far'), money(Math.abs(s.profit)), monthHref)}
-      ${stat(t('home.we_owe'), money(s.owe.total), can('acc.staffpay') || can('acc.vendor.pay') ? '/pay' : '/suppliers')}
+      ${stat(t('home.we_owe'), money(s.owe.total), can(PAYS) ? '/pay' : '/suppliers')}
     </ul>
-    ${s.owe.total ? html`<ul class="owe-parts">${part(t('home.owe_suppliers'), s.owe.suppliers, '/suppliers')}${part(t('home.owe_salaries'), s.owe.salaries, '/pay')}${part(t('home.owe_claims'), s.owe.claims, '/claims')}</ul>` : ''}
+    ${s.owe.total ? html`<ul class="owe-parts">${part(t('home.owe_suppliers'), s.owe.suppliers, '/suppliers')}${part(t('home.owe_salaries'), s.owe.salaries, '/pay?who=salary')}${part(t('home.owe_claims'), s.owe.claims, can(PAYS) ? '/pay?who=claim' : '/claims')}</ul>` : ''}
   </section>`;
 }
 
@@ -160,8 +162,8 @@ function waitingView(v, always) {
   const pay = v.pay || {};
   const lines = [
     w.mine ? row(t('home.mine_waiting', { count: w.mine }), '/money?state=waiting') : '',
-    pay.salaries ? row(t('home.salaries_to_pay', { count: pay.salaries.count, amount: money(pay.salaries.total) }), '/pay') : '',
-    pay.bills ? row(t('home.bills_due', { count: pay.bills.count, amount: money(pay.bills.total) }), can('acc.vendor.pay') ? '/pay' : '/suppliers') : '',
+    pay.salaries ? row(t('home.salaries_to_pay', { count: pay.salaries.count, amount: money(pay.salaries.total) }), '/pay?who=salary') : '',
+    pay.bills ? row(t('home.bills_due', { count: pay.bills.count, amount: money(pay.bills.total) }), `/pay?who=${['vendor', 'publisher'].filter((who) => can(`acc.${who}.pay`)).join(',')}`) : '',
     pay.month ? row(t('home.month_to_close', { month: monthLabel(pay.month) }), '/closing/month') : '',
   ].filter(Boolean);
   if (!always && !count && !lines.length) return '';

@@ -92,6 +92,7 @@ async function startSession({ token, meta }) {
       shell.setPage(page, path);
     },
     confirmLeave: () => confirmDialog({ title: t('guard.title'), body: t('guard.body'), ok: t('guard.leave'), tone: 'danger' }),
+    onKept: () => toast(t('draft.kept'), 'info', { next: true }),
   });
   startLive();
 }
