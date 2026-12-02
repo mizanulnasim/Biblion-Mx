@@ -1,9 +1,10 @@
 // Background work while someone is signed in:
 //   - sends entries saved on this phone when the connection comes back, when
 //     the tab becomes visible, and every 60 s while online;
-//   - polls the server's change number per area every 30 s and tells the
-//     pages of an area that changed, so only those redraw; after a change
-//     it fetches the unread notification count for the bell.
+//   - polls the server's change number per area every 30 s (every 2 minutes
+//     once nothing has changed for 5) and tells the pages of an area that
+//     changed, so only those redraw; after a change it fetches the unread
+//     notification count for the bell.
 // A page is told only once the person is idle (no dialog open, no field in
 // use, no unsaved changes), so a redraw never wipes what they are typing.
 
@@ -15,11 +16,17 @@ import { toast } from '../ui/toast.js';
 
 const SEND_EVERY_MS = 60000;
 const POLL_EVERY_MS = 30000;
+// Quiet for this many polls: slower, until something changes or the person
+// comes back to the app.
+const QUIET_POLLS = 10;
+const POLL_QUIET_MS = 120000;
 const IDLE_CHECK_MS = 1000;
 
 const watchers = new Map();
 let versions = null;
 let timers = [];
+let pollTimer = 0;
+let quiet = 0;
 
 // Callbacks held back until the person is idle; each then runs once.
 const held = new Set();
@@ -65,21 +72,26 @@ async function send() {
 }
 
 async function poll() {
-  if (document.hidden) return;
-  try {
-    const { data } = await read('sync.version');
-    const changed = !versions || Object.keys(data.areas).some((area) => data.areas[area] !== versions[area]);
-    if (versions) for (const area of Object.keys(data.areas)) if (data.areas[area] !== versions[area]) notify(area);
-    versions = data.areas;
-    if (changed) setState({ unread: (await read('notify.count')).data.unread });
-  } catch (err) {
-    // Offline or signed out: the next poll tries again.
+  clearTimeout(pollTimer);
+  if (!document.hidden) {
+    try {
+      const { data } = await read('sync.version');
+      const changed = !versions || Object.keys(data.areas).some((area) => data.areas[area] !== versions[area]);
+      if (versions) for (const area of Object.keys(data.areas)) if (data.areas[area] !== versions[area]) notify(area);
+      versions = data.areas;
+      quiet = changed ? 0 : quiet + 1;
+      if (changed) setState({ unread: (await read('notify.count')).data.unread });
+    } catch (err) {
+      // Offline or signed out: the next poll tries again.
+    }
   }
+  if (timers.length) pollTimer = setTimeout(poll, quiet >= QUIET_POLLS ? POLL_QUIET_MS : POLL_EVERY_MS);
 }
 
 const onOnline = () => send();
 const onVisible = () => {
   if (!document.hidden) {
+    quiet = 0;
     send();
     poll();
   }
@@ -87,10 +99,14 @@ const onVisible = () => {
 
 export function startLive() {
   versions = null;
-  onApiEvent('areaChanged', (area) => notify(area));
+  onApiEvent('areaChanged', (area) => {
+    quiet = 0;
+    notify(area);
+  });
   window.addEventListener('online', onOnline);
   document.addEventListener('visibilitychange', onVisible);
-  timers = [setInterval(send, SEND_EVERY_MS), setInterval(poll, POLL_EVERY_MS)];
+  timers = [setInterval(send, SEND_EVERY_MS)];
+  quiet = 0;
   send();
   poll();
 }
@@ -100,5 +116,6 @@ export function stopLive() {
   document.removeEventListener('visibilitychange', onVisible);
   for (const id of timers) clearInterval(id);
   timers = [];
+  clearTimeout(pollTimer);
   held.clear();
 }

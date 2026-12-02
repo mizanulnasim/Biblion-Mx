@@ -1,7 +1,7 @@
 // A change number per area (core, money, books, café, hr…). Clients poll
 // these and redraw only the pages of an area that moved.
 
-import { getProp, setProp } from '../platform.js';
+import { allProps, getProp, setProp } from '../platform.js';
 
 const AREAS = Object.freeze(['core', 'money', 'books', 'intake', 'cafe', 'hr']);
 
@@ -11,7 +11,9 @@ export function bumpArea(area) {
 }
 
 export function areaVersions() {
+  // One read for them all: every open screen asks this twice a minute.
+  const props = allProps();
   const out = {};
-  for (const area of AREAS) out[area] = Number(getProp(`AREA_${area}`) || 0);
+  for (const area of AREAS) out[area] = Number(props[`AREA_${area}`] || 0);
   return out;
 }

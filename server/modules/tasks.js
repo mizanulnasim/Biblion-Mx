@@ -217,8 +217,9 @@ export function remindTasks(db) {
     const doers = people.filter((p) => isFor(db, t, p)).map((p) => p.user);
     const when = { date: { d: t.due_date }, time: t.due_time };
     const say = (user, kind, id) => {
-      notify(db, user.id, { area: 'tasks', key: `task_${kind}:${t.id}`, text: { t: id, p: { title: t.title, ...when } }, link: '/tasks' });
-      sent++;
+      // Only a reminder newly made counts: a job that made nothing tells no
+      // screen to look again.
+      if (notify(db, user.id, { area: 'tasks', key: `task_${kind}:${t.id}`, text: { t: id, p: { title: t.title, ...when } }, link: '/tasks' })) sent++;
     };
     if (now > due) {
       for (const user of doers) say(user, 'late', 'msg.task_late');

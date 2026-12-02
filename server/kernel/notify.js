@@ -13,10 +13,11 @@ import { text } from './i18n.js';
 const ALWAYS = ['high', 'urgent'];
 
 export function notify(db, userId, { area, key = '', text: message, link = '', priority = 'normal' }) {
-  if (key && db.all('Notifications').some((n) => n.user_id === userId && n.key === key && !n.done)) return;
+  if (key && db.all('Notifications').some((n) => n.user_id === userId && n.key === key && !n.done)) return false;
   const user = db.get('Users', userId);
-  if (!ALWAYS.includes(priority) && user && setting(db, 'notify.muted', user).includes(area)) return;
+  if (!ALWAYS.includes(priority) && user && setting(db, 'notify.muted', user).includes(area)) return false;
   db.insert('Notifications', { user_id: userId, area, priority, key, text: message, link, read_at: '', done: null, hidden: false, emailed_at: '' });
+  return true;
 }
 
 // An event for one person, in a part of the app.
