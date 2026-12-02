@@ -30,48 +30,55 @@ function docItem(d) {
   </li>`;
 }
 
+// One of the two lists: announcements (with Tasks) or the person's job
+// description and procedures (with My work). `manage`: who may write
+// them, the kind to open for writing, and that link's words.
+function mountDocs(el, which, [perm, kind, label]) {
+  async function load() {
+    try {
+      const { data, cachedAt } = await read('docs.mine');
+      render(el, html`${staleNotice(cachedAt)}
+        ${can(perm) ? html`<nav class="links"><a href="#/notices/manage?kind=${kind}">${t(label)}</a></nav>` : ''}
+        ${data[which].length ? html`<ul class="waiting-list">${data[which].map(docItem)}</ul>` : emptyState(t(which === 'announcements' ? 'notices.none' : 'notices.no_procedures'))}`);
+    } catch (err) {
+      render(el, errorBox(errorText(err), true));
+    }
+  }
+  // Opening an unread notice marks it read.
+  const onToggle = (e) => {
+    const box = e.target;
+    if (box.tagName !== 'DETAILS' || !box.open || !box.dataset.unread) return;
+    delete box.dataset.unread;
+    write('docs.mark', { id: box.dataset.id, ack: false }).catch(() => {});
+  };
+  el.addEventListener('toggle', onToggle, true);
+  const offClick = on(el, 'click', {
+    ack: (e, btn) => tapWrite(btn, () => write('docs.mark', { id: btn.dataset.id, ack: true }), () => {
+      toast(t('notices.acked_toast'));
+      load();
+    }),
+  });
+  const offArea = onArea('hr', load);
+  render(el, html`<div aria-busy="true"></div>`);
+  load();
+  return () => {
+    el.removeEventListener('toggle', onToggle, true);
+    offClick();
+    offArea();
+  };
+}
+
 export const noticesPage = {
   path: '/notices',
   title: 'nav.notices',
-  mount(el) {
-    async function load() {
-      try {
-        const { data, cachedAt } = await read('docs.mine');
-        render(el, html`${staleNotice(cachedAt)}
-          ${can('announcements.manage') || can('responsibilities.manage') ? html`<nav class="links">
-            ${can('announcements.manage') ? html`<a href="#/notices/manage?kind=announcement">${t('notices.manage_announcements')}</a>` : ''}
-            ${can('responsibilities.manage') ? html`<a href="#/notices/manage?kind=procedures">${t('notices.manage_procedures')}</a>` : ''}</nav>` : ''}
-          <section class="panel"><h2 class="section-title">${t('notices.announcements')}</h2>
-            ${data.announcements.length ? html`<ul class="waiting-list">${data.announcements.map(docItem)}</ul>` : emptyState(t('notices.none'))}</section>
-          <section class="panel"><h2 class="section-title">${t('notices.procedures')}</h2>
-            ${data.procedures.length ? html`<ul class="waiting-list">${data.procedures.map(docItem)}</ul>` : emptyState(t('notices.no_procedures'))}</section>`);
-      } catch (err) {
-        render(el, errorBox(errorText(err), true));
-      }
-    }
-    // Opening an unread notice marks it read.
-    const onToggle = (e) => {
-      const box = e.target;
-      if (box.tagName !== 'DETAILS' || !box.open || !box.dataset.unread) return;
-      delete box.dataset.unread;
-      write('docs.mark', { id: box.dataset.id, ack: false }).catch(() => {});
-    };
-    el.addEventListener('toggle', onToggle, true);
-    const offClick = on(el, 'click', {
-      ack: (e, btn) => tapWrite(btn, () => write('docs.mark', { id: btn.dataset.id, ack: true }), () => {
-        toast(t('notices.acked_toast'));
-        load();
-      }),
-    });
-    const offArea = onArea('hr', load);
-    render(el, html`<div aria-busy="true"></div>`);
-    load();
-    return () => {
-      el.removeEventListener('toggle', onToggle, true);
-      offClick();
-      offArea();
-    };
-  },
+  mount: (el) => mountDocs(el, 'announcements', ['announcements.manage', 'announcement', 'notices.manage_announcements']),
+};
+
+export const proceduresPage = {
+  path: '/procedures',
+  title: 'nav.procedures',
+  perm: 'self.staff',
+  mount: (el) => mountDocs(el, 'procedures', ['responsibilities.manage', 'procedures', 'notices.manage_procedures']),
 };
 
 function editDoc(doc, kinds, staff, onDone) {

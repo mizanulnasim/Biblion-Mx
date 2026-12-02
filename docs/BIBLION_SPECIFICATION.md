@@ -1242,8 +1242,8 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 | Subject | Tabs, in order (those after the bar are under "More" on a phone) |
 |---|---|
 | Home | |
-| Tasks | Today · Repeating |
-| My work | Rota · Attendance · Leave \| Pay · Reviews · Expense claims · Notices and procedures · Biblion Stars · Resigning |
+| Tasks | Announcements · Tasks · Repeating (the subject opens on Tasks) |
+| My work | Rota · Attendance · Leave \| Pay · Reviews · Expense claims · My job & procedures · Biblion Stars · Resigning |
 | Money | Money in & out · To pay · Closing \| Vendors & publishers · Shareholders · Match a bank statement · Expense claims |
 | Books | Book list · Sales · Customer orders \| Deliveries · Orders to publishers · Stock count · Stock changes |
 | Café | Daily count · Supply orders · Items |
@@ -1255,7 +1255,7 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 | Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, payroll, books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages. |
 
 - **Who sees what:** a person sees a subject when one of its tabs is theirs. The subject opens the first tab they may open. Nobody is shown a link to a page they may not open.
-- **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Notices and procedures are under My work for everyone, so a shareholder with no staff record sees My work with that one page.
+- **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Announcements are with Tasks for everyone; My work shows only to someone with a staff record.
 - **Closing** is the day's closing. Links at its top open the Daily shift and, for those allowed, Month closing. For someone who enters the shift but may not close the day, the tab opens the Daily shift.
 - **Pages off the menu** keep their addresses and open from their tab's page: Today's team from Staff → Attendance; Former employees and Contact detail changes from Staff → Everyone; Record a delivery from Deliveries; Take a customer order from the Book list, Customer orders and the + menu; Upload a document from To check and the + menu.
 - **"Go to…"** at the top of the menu finds any page the person may open by its name or what it is for: subjects' tabs, Setup's pages and the pages off the menu (type "leave" or "ছুটি"). Enter opens the first one found.
@@ -1270,6 +1270,8 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - **Each tab is a link.** The tab of the page shown is marked, and stays marked on the pages opened from it (an entry, a form, one person's file).
 - **On a computer** every tab shows, on a second row if they must.
 - **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" carries its name.
+- **How tabs look** (owner's request): plain words in the square capitals on one line, the open tab underlined in the accent; no boxes or pills.
+- **Announcements are with Tasks** (owner's request): first on the Tasks strip, and shown at the top of Home. A person's job description and procedures are their own, under My work.
 - A page's own tabs (for example a task's history) stay inside the page.
 - A page's links to pages that are not tabs are a row of links at its top, never buttons.
 

@@ -48,8 +48,7 @@ const menuOf = (can) => subjectsFor(can).map((s) => `${s.id}: ${s.tabs.map((tab)
 test('The menu each built-in role sees (a * marks a tab under "More" on a phone)', () => {
   assert.deepEqual(menuOf(PEOPLE.shareholder), [
     'home: /',
-    'tasks: /tasks /tasks/repeating',
-    'mywork: /notices*',
+    'tasks: /notices /tasks /tasks/repeating',
     'money: /money /pay /closing /suppliers* /shareholders* /statements* /claims*',
     'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
@@ -60,11 +59,11 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'reports: /reports',
     'setup: /setup',
   ]);
-  assert.deepEqual(menuOf(PEOPLE['shareholder with a staff record'])[2], 'mywork: /me/attendance /me/pay* /notices* /me/leaving*');
+  assert.deepEqual(menuOf(PEOPLE['shareholder with a staff record'])[2], 'mywork: /me/attendance /me/pay* /procedures* /me/leaving*');
   assert.deepEqual(menuOf(PEOPLE.manager), [
     'home: /',
-    'tasks: /tasks /tasks/repeating',
-    'mywork: /me/attendance /me/pay* /notices* /me/leaving*',
+    'tasks: /notices /tasks /tasks/repeating',
+    'mywork: /me/attendance /me/pay* /procedures* /me/leaving*',
     'money: /money /closing /claims*',
     'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
@@ -77,8 +76,8 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
   ]);
   assert.deepEqual(menuOf(PEOPLE.staff), [
     'home: /',
-    'tasks: /tasks',
-    'mywork: /rota /me/attendance /leave /me/pay* /reviews* /claims* /notices* /stars* /me/leaving*',
+    'tasks: /notices /tasks',
+    'mywork: /rota /me/attendance /leave /me/pay* /reviews* /claims* /procedures* /stars* /me/leaving*',
     'books: /books /books/deliveries* /books/reqs* /books/moves*',
     'cafe: /cafe/count',
     'events: /shop-events /events',
@@ -90,7 +89,8 @@ test('Nobody is shown a tab, link or + entry for a page they may not open, and n
   for (const [name, can] of Object.entries(PEOPLE)) {
     const subjects = subjectsFor(can);
     const tabs = subjects.flatMap((s) => s.tabs);
-    for (const s of subjects) assert.equal(s.path, s.tabs[0].path, `${name}: ${s.id} opens its first tab`);
+    // Tasks opens on the tasks, though announcements come first on its strip.
+    for (const s of subjects) assert.equal(s.path, s.id === 'tasks' && mayOpen(can, '/tasks') ? '/tasks' : s.tabs[0].path, `${name}: ${s.id} opens on its tab`);
     for (const tab of tabs) assert.ok(mayOpen(can, tab.path), `${name}: tab ${tab.path}`);
     assert.equal(new Set(tabs.map((tab) => tab.path)).size, tabs.length, `${name}: a page in two subjects`);
     for (const tab of tabs) for (const link of linksUnder(tab.path, can)) assert.ok(mayOpen(can, link.path), `${name}: link ${link.path}`);

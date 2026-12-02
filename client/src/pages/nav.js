@@ -13,8 +13,10 @@ const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|u
 
 const SUBJECTS = Object.freeze([
   { id: 'home', title: 'nav.home', icon: 'home', tabs: [{ path: '/', title: 'nav.home' }] },
-  { id: 'tasks', title: 'nav.tasks', icon: 'check', tabs: [
-    { path: '/tasks', title: 'nav.tasks', tab: 'tab.today', hint: 'nav.tasks_hint', perm: 'tasks.view_all|self.staff' },
+  // Tasks opens on the tasks; announcements come first on its strip.
+  { id: 'tasks', title: 'nav.tasks', icon: 'check', open: '/tasks', tabs: [
+    { path: '/notices', title: 'nav.notices', hint: 'nav.notices_hint' },
+    { path: '/tasks', title: 'nav.tasks', hint: 'nav.tasks_hint', perm: 'tasks.view_all|self.staff' },
     { path: '/tasks/repeating', title: 'nav.tasks_repeating', tab: 'tab.repeating', hint: 'nav.tasks_repeating_hint', perm: 'tasks.manage' },
   ] },
   { id: 'mywork', title: 'sub.mywork', icon: 'clock', tabs: [
@@ -24,7 +26,7 @@ const SUBJECTS = Object.freeze([
     { path: '/me/pay', title: 'nav.my_pay', tab: 'tab.pay', hint: 'nav.my_pay_hint', perm: 'self.staff', more: true },
     { path: '/reviews', title: 'nav.reviews', hint: 'nav.reviews_hint', perm: 'self.staff', unless: 'performance.manage', more: true },
     { path: '/claims', title: 'nav.claims', hint: 'nav.claims_hint', perm: 'self.staff', unless: 'acc.expense', more: true },
-    { path: '/notices', title: 'nav.notices', hint: 'nav.notices_hint', more: true },
+    { path: '/procedures', title: 'nav.procedures', hint: 'nav.procedures_hint', perm: 'self.staff', more: true },
     { path: '/stars', title: 'nav.stars', hint: 'nav.stars_hint', unless: 'staff.view', more: true },
     { path: '/me/leaving', title: 'nav.my_leaving', hint: 'nav.my_leaving_hint', perm: 'self.staff', more: true },
   ] },
@@ -136,7 +138,8 @@ function tabFor(tab, icon, can) {
 export function subjectsFor(can) {
   return SUBJECTS.map((s) => {
     const tabs = s.tabs.map((tab) => tabFor(tab, s.icon, can)).filter(Boolean);
-    return { id: s.id, title: s.title, icon: s.icon, path: tabs.length ? tabs[0].path : '', tabs };
+    const first = tabs.find((tab) => tab.path === s.open) || tabs[0];
+    return { id: s.id, title: s.title, icon: s.icon, path: first ? first.path : '', tabs };
   }).filter((s) => s.tabs.length);
 }
 
