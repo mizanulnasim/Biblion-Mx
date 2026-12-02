@@ -6,6 +6,7 @@
 // their payments (verify bKash or bank, take payment at the counter,
 // cancel with a refund), totals by how people paid.
 
+import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -227,6 +228,7 @@ export const shopEventsPage = {
       const btn = e.target.closest('[data-tab]');
       if (!btn) return;
       tab = btn.dataset.tab;
+      keepInAddress('tab', tab);
       render(el.querySelector('.tab-slot'), bar());
       mount();
     };

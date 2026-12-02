@@ -2,6 +2,7 @@
 // opens the statement; "Pay" opens the money screen with the kind chosen.
 // Adding and editing are for people who set up books (shareholders).
 
+import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
@@ -134,10 +135,10 @@ export const suppliersPage = {
   path: '/suppliers',
   title: 'nav.suppliers',
   perm: 'acc.view_all',
-  mount(el) {
+  mount(el, { query }) {
     let rows = [];
     let categories = [];
-    let kind = 'publisher';
+    let kind = query.kind === 'vendor' ? 'vendor' : 'publisher';
     let list = null;
     const bar = () => html`<nav class="tabs">${['publisher', 'vendor'].map((k) => html`<button type="button" class="tab ${k === kind ? 'is-active' : ''}" data-kind-tab="${k}" aria-pressed="${k === kind}">${t(k === 'vendor' ? 'suppliers.vendors' : 'suppliers.publishers')}</button>`)}</nav>`;
     render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
@@ -183,6 +184,7 @@ export const suppliersPage = {
       const btn = e.target.closest('[data-kind-tab]');
       if (!btn) return;
       kind = btn.dataset.kindTab;
+      keepInAddress('kind', kind);
       render(el.querySelector('.tab-slot'), bar());
       mount();
     };

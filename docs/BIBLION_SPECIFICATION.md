@@ -294,7 +294,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 **Reminders:** a reminder before the due time (each person's hours), and an alert to the doer and the giver when it becomes overdue.
 
 **Doing and checking**
-- The person can press **Start**: the task shows "In progress" with who and when, and a shared task can't then be started by someone else. Starting is optional.
+- The person can press **Start**: the task shows "In progress" with who and when, and a shared task can't then be started by someone else. Starting is optional. A task done on its own screen has no Start button: opening that screen from the task starts it (owner's request, 2 Dec 2026).
 - The person presses **Done** (after the checklist and evidence the task asks for), or "Can't do it" with a reason, and can comment. Start, Done and comments work offline.
 - **Whether a task needs checking** is set on each task and repeating task ("Needs checking"); new ones start with it on (`tasks.check_default`, on). A task without it is complete when marked done.
 - Every completed task that needs checking waits to be checked, one at a time, by someone more senior than the person who did it, never by themselves. The checker must have the "check tasks" permission, have given the task, or supervise it. The giver (or supervisor) is asked first; Home shows it to everyone who may check it.
@@ -1252,7 +1252,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 
 ### 20.3 States every page and list has
 - **Loading:** the current content stays while reloading. Only the newest request may draw, so a slow earlier reply can't overwrite a newer one.
-- **Empty:** a short sentence saying why the list is empty and what to do next.
+- **Empty:** a short sentence saying why the list is empty and what to do next. A list emptied by a search or a filter offers "Show everything".
 - **Error:** a toast for actions; errors from saving a dialog in the dialog's footer; field errors beside the fields; when a form fails, the message stays and the busy state ends.
 - **Offline:** section 18.
 - **State chip** on every entry: Checked, To check, Waiting for a shareholder (with the reason), Cancelled, Replaced.
@@ -1260,7 +1260,10 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **Dialogs** stack. Escape closes only the top one.
 - **Unsaved changes:** leaving a form with unsaved changes asks first.
 - **Tooltips** explain fields, figures, chips and buttons wherever they help, in both languages.
-- **Keyboard shortcuts** on a computer: N (new entry), / (search), G then H (Home), and a list on "?".
+- **Loading:** a page that hasn't drawn yet says it is loading. A page that couldn't load says why and offers "Try again".
+- **The way back:** a page the menu doesn't list (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list up in the menu; a page with no list of its own shows "Back".
+- **Tabs are remembered:** the tab shown is kept in the address, so Back and a reload return to it.
+- **No keyboard shortcuts** (owner's choice, 2 Dec 2026).
 
 ### 20.4 Long lists
 - **The page bar:** "Page X of Y · N entries", First / Previous / a box to jump to a page / Next / Last, and 25, 50 or 100 a page: 25 to start on a phone, 50 on a computer; the choice is remembered on the device. The bar appears only when a list is longer than one page.
@@ -1274,7 +1277,10 @@ Each person sees only the sections and pages they may use. A page's links to rel
 ### 20.4b Buttons and actions (owner's rule)
 - **Three weights:** one filled green button per screen for its main action; others outlined; quiet text for the rest. Red text for removing or cancelling; a filled red button only inside a confirmation.
 - **Two heights:** regular (the same height and corners as fields); compact only inside a list row or card.
-- **In a row or card:** its main action first and filled, the others as quiet text in the order they are used, the negative one ("Can't do it", "Cancel") last. A task with its own screen shows that screen as its main action, with no separate Done (it is done by saving there).
+- **In a row or card** (owner's choice, 2 Dec 2026): its main action first and outlined, so the screen keeps one filled button; the others as quiet text in the order they are used, the negative one ("Can't do it", "Cancel") last. A row with more than three actions shows its first two and folds the rest under "More".
+- **Corners and spacing** (owner's choice): every box, field and button has the same 8px corner (chips and counts are pills); a button has even space around its text.
+- **Easy to tap** (owner's choice): compact buttons, links in a row, icons, tabs and filters keep their look and take a 44px tap.
+- **Long settings fold:** My settings shows its parts as headings that open; Display is open to start. A task with its own screen shows that screen as its main action, with no separate Done (it is done by saving there).
 - **Where:** page actions beside the list's search; a page's form buttons left-aligned under its fields, main action first; a dialog's buttons at the right; on a phone the main action spans the width.
 - **Links are links:** going to another page is a link (a row of links at the top of a page), never a button.
 - **Titles:** page and section titles in Biblion's square capitals.
@@ -1288,7 +1294,8 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - Tabs and segment buttons wrap onto a new line. The recruitment pipeline wraps into rows, and the roster shrinks on phones.
 
 ### 20.6 Look
-- **Themes:** light, dark, or follow the device, plus an accent colour. Both are kept per person and follow them to any device.
+- **Themes:** light, dark, or follow the device, plus an accent colour. Both are kept per person and follow them to any device. Whatever colour is picked, text, lines and filled buttons use a shade of it that reads clearly on the theme (4.5 to 1 or better): darkened on light, lightened on dark, only as far as needed.
+- **Type:** every text size is one of five steps; figures line up in columns everywhere.
 - **Biblion's colour is dark green `#0F3D34`**, the starting accent, the top bar and the splash screen.
 - **One set of colours** (design tokens) for both themes, with no hard-coded colours anywhere else.
 - **Brand:** the only logo is the hand-and-book drawing with the word "Biblion", used on letterheads; app icons show the drawing only, black on white, with padding for Android's round crop.

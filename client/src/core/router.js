@@ -60,6 +60,14 @@ function show() {
 }
 
 let lastHash = location.hash;
+
+// Keeps a choice (the tab shown) in the address without drawing the page
+// again, so Back and a reload return to it.
+export function keepInAddress(key, value) {
+  const { path, query } = parse(location.hash);
+  lastHash = `#${path}?${new URLSearchParams({ ...query, [key]: value })}`;
+  history.replaceState(null, '', lastHash);
+}
 // While the person is asked whether to leave, further address changes (the
 // Back button) wait; the answer then applies to the latest address.
 let asking = false;

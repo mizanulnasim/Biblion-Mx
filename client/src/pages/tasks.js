@@ -3,6 +3,7 @@
 // person or a role), and the repeating tasks. Doing a task works offline:
 // it is kept on the phone and sent when online.
 
+import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
@@ -86,9 +87,9 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       <ul>${task.comments.map((c) => html`<li><strong>${c.name}</strong> <span class="muted">${dateShortTime(c.at)}</span><br>${c.text}</li>`)}</ul></details>` : ''}
     <span class="check-actions">
       ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
-      ${screen ? html`<a class="btn btn-small btn-primary" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
+      ${screen ? html`<a class="btn btn-small btn-primary" data-act="open" data-id="${task.id}" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
       ${mine && open && !screen && sent !== 'tasks.complete' ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
-      ${mine && open && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
+      ${mine && open && !screen && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
       ${mine || can('tasks.view_all') ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
       ${manage && open && link && !task.override_reason ? html`<button type="button" class="btn btn-small" data-act="allow" data-id="${task.id}">${t('tasks.allow')}</button>` : ''}
       ${manage && open ? html`<button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>` : ''}
@@ -226,6 +227,11 @@ export function taskActions(findTask, onDone) {
   return {
     view: (e, btn) => openTask(findTask(btn.dataset.id), { onDone }),
     check: (e, btn) => openTask(findTask(btn.dataset.id), { check: true, onDone }),
+    // A task with its own screen starts when that screen is opened from it.
+    open: (e, btn) => {
+      const task = findTask(btn.dataset.id);
+      if (!task.started_at && !unsent.has(task.id)) tapWrite(btn, () => write('tasks.start', { id: task.id }, { label: task.title }));
+    },
     start: (e, btn) => {
       const task = findTask(btn.dataset.id);
       tapWrite(btn, () => write('tasks.start', { id: task.id }, { label: task.title }), (reply) => {
@@ -393,7 +399,7 @@ export const tasksPage = {
     let mine = null;
     let all = null;
     // Earlier tasks, paged and searched: done, given by me, and teams'.
-    let which = 'done';
+    let which = HISTORY[query.which] ? query.which : 'done';
     let history = null;
     const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
     render(page, html`<div class="tasks-main"></div>
@@ -423,6 +429,7 @@ export const tasksPage = {
       const btn = e.target.closest('[data-which]');
       if (!btn) return;
       which = btn.dataset.which;
+      keepInAddress('which', which);
       render(page.querySelector('.tab-slot'), bar());
       mountHistory();
     };

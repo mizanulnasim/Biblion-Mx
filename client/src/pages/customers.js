@@ -4,6 +4,7 @@
 // the membership card (add, renew, cancel), free drinks (record, cancel),
 // the card history, and what they ordered and booked.
 
+import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
@@ -107,6 +108,7 @@ export const customersPage = {
     const off = on(el.querySelector('.tab-slot'), 'click', {
       tab: (e, btn) => {
         tab = btn.dataset.tab;
+        keepInAddress('tab', tab);
         render(el.querySelector('.tab-slot'), bar());
         mount();
       },

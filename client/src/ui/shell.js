@@ -27,6 +27,16 @@ function connection(state) {
     </a>`;
 }
 
+// A page that isn't in the menu belongs to the menu page it opens from:
+// its list (/customer under /customers) or the page above it (/money/new
+// under /money). Null for a menu page, and for one with no such page.
+function parentOf(path) {
+  const items = menuFor(can, getState().meta.user.level).flatMap((g) => g.items);
+  if (items.some((i) => i.path === path)) return null;
+  return items.find((i) => i.path === `${path}s`)
+    || items.filter((i) => i.path !== '/' && path.startsWith(`${i.path}/`)).sort((a, b) => b.path.length - a.path.length)[0] || null;
+}
+
 function navView(path, state) {
   const user = state.meta.user;
   const role = roleById(user.role_id);
@@ -154,12 +164,14 @@ export function mountShell(root, { onSignOut }) {
     const state = getState();
     const typed = nav.querySelector('.nav-find-input');
     const keep = typed ? typed.value : '';
-    render(nav, navView(path, state));
+    // A page opened from a menu page lights that one up.
+    const at = (parentOf(path) || { path }).path;
+    render(nav, navView(at, state));
     if (keep) {
       nav.querySelector('.nav-find-input').value = keep;
       findInMenu(nav, keep);
     }
-    render(bottom, bottomView(path, state.meta.user.level));
+    render(bottom, bottomView(at, state.meta.user.level));
     render(conn, connection(state));
     bell.textContent = state.unread ? String(state.unread) : '';
   };
@@ -227,6 +239,20 @@ export function mountShell(root, { onSignOut }) {
       document.title = `${t(page.title)} · Biblion`;
       finder.reset();
       draw();
+      // The way back from a page the menu doesn't list (an installed app
+      // has no Back button of its own).
+      const parent = parentOf(nextPath);
+      if (parent || !menuFor(can, getState().meta.user.level).some((g) => g.items.some((i) => i.path === nextPath))) {
+        const back = document.createElement(parent ? 'a' : 'button');
+        back.className = 'back-link';
+        if (parent) back.href = `#${parent.path}`;
+        else {
+          back.type = 'button';
+          back.addEventListener('click', () => history.back());
+        }
+        back.textContent = `‹ ${parent ? t('shell.back_to', { page: t(parent.title) }) : t('shell.back')}`;
+        root.querySelector('.outlet').prepend(back);
+      }
     },
     destroy() {
       finder.destroy();

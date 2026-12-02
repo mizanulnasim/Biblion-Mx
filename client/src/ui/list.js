@@ -102,7 +102,11 @@ export function mountList(el, options) {
         if (options.onData) options.onData(data);
         render(notice, staleNotice(cachedAt));
         if (!data.total) {
-          render(body, emptyState(query.q ? options.emptySearch : options.empty));
+          // Narrowed by a search or a filter, the way out is one tap.
+          const narrowed = query.q || filters.some((f) => query[f.name]);
+          render(body, narrowed
+            ? emptyState(options.emptySearch, html`<button type="button" class="btn" data-act="show-all">${t('list.show_all')}</button>`)
+            : emptyState(options.empty));
           render(pager, '');
           return;
         }
@@ -146,6 +150,14 @@ export function mountList(el, options) {
   const offClick = on(el, 'click', {
     page: (e, btn) => {
       query.offset = (Number(btn.dataset.to) - 1) * query.limit;
+      reload();
+    },
+    'show-all': () => {
+      query.q = '';
+      query.offset = 0;
+      for (const f of filters) delete query[f.name];
+      el.querySelector('[data-role="search"]').value = '';
+      for (const select of el.querySelectorAll('[data-role="filter"]')) select.value = '';
       reload();
     },
     row: (e, tr) => options.onRow && options.onRow(rows.find((r) => r.id === tr.dataset.id)),

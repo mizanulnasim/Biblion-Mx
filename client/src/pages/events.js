@@ -4,6 +4,7 @@
 // with the rest of the fee, or cancel it with any refund. Two bookings at
 // the same time are flagged.
 
+import { keepInAddress } from '../core/router.js';
 import { html, render } from '../ui/html.js';
 import { chip } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -144,6 +145,7 @@ export const eventsPage = {
       const btn = e.target.closest('[data-when]');
       if (!btn) return;
       when = btn.dataset.when;
+      keepInAddress('when', when);
       render(el.querySelector('.tab-slot'), bar());
       mount();
     };

@@ -5,6 +5,7 @@
 // shareholder may change the words, then approves (their own goes out at
 // once). Its page shows how far sending has got.
 
+import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -167,6 +168,7 @@ export const promotionsPage = {
       const btn = e.target.closest('[data-tab]');
       if (!btn) return;
       tab = btn.dataset.tab;
+      keepInAddress('tab', tab);
       render(el.querySelector('.tab-slot'), bar());
       mount();
     };

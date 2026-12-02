@@ -11,8 +11,9 @@ export function chip(label, tone) {
   return html`<span class="chip chip-${tone}">${label}</span>`;
 }
 
-export function emptyState(text) {
-  return html`<p class="empty">${text}</p>`;
+// `action` is what to do next (a button), when there is something to do.
+export function emptyState(text, action = '') {
+  return html`<div class="empty"><p>${text}</p>${action}</div>`;
 }
 
 // `retry` adds "Try again", which draws the page afresh (see the router).
