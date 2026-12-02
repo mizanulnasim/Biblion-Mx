@@ -17,7 +17,7 @@ import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
 import { matchStatement } from '../../shared/money/statement.js';
-import { addBatches, learnItemName } from './cafe.js';
+import { addBatches, learnItemName, recountItems } from './cafe.js';
 import { matchItem } from '../../shared/cafe/match.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -545,10 +545,11 @@ export function prepareEntry(ctx, input) {
 function save(ctx, input) {
   const entry = prepareEntry(ctx, input);
   const reply = record(ctx, entry, input);
-  // Café items bought come in as stock batches (not on a correction: its
-  // batches came in with the first).
+  // Café items bought come in as stock batches. A correction brings its
+  // own: those of the entry it replaces no longer count.
   if (reply.status !== 'saved') return reply;
-  if (entry.details && entry.details.items && !input.replaces) addBatches(ctx.db, entry.details.items, entry.date, reply.record_id);
+  if (input.replaces) recountItems(ctx.db, ((ctx.db.get('Transactions', input.replaces) || {}).details || {}).items || []);
+  if (entry.details && entry.details.items) addBatches(ctx.db, entry.details.items, entry.date, reply.record_id);
   if (entry.delivery) keepDelivery(ctx, entry, reply.record_id);
   return reply;
 }
@@ -583,6 +584,8 @@ function cancel(ctx, input) {
   db.setReason(input.reason);
   db.update('Transactions', entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
   followDelivery(ctx, entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
+  // Its café stock no longer counts.
+  recountItems(db, (entry.details || {}).items || []);
   // Cancelled by someone else: whoever entered it is told why.
   tell(ctx, entry.entered_by, 'accounts', 'msg.entry_cancelled', { kind: { k: entry.kind }, amount: { m: entry.amount }, reason: input.reason }, '/money');
   return saved(entry.id);

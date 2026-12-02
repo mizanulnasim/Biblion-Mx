@@ -7,7 +7,7 @@ import { tasksDue } from './tasks.js';
 import { isMonthClosed } from '../kernel/locks.js';
 import { setting } from '../kernel/settings.js';
 import { tell } from '../kernel/notify.js';
-import { cashEffect } from '../../shared/money/kinds.js';
+import { cashEffect, shortOverNow } from '../../shared/money/kinds.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { checkReady, checklist, defineChecklist, missing } from '../kernel/steps.js';
 
@@ -37,7 +37,9 @@ defineChecklist('day', {
   steps(db, date) {
     const shift = shiftOf(db, date);
     const waiting = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.date === date).length;
-    const shortOver = shift ? shift.details.short_over : 0;
+    // As the entries stand now: one dated this day after the shift counts.
+    const drawer = shift && db.get('Money_Accounts', shift.account_id);
+    const shortOver = drawer ? shortOverNow(shift, db.all('Transactions'), drawer) : 0;
     const counted = db.all('Cafe_Counts').some((c) => c.date === date);
     const cafeStock = db.all('Cafe_Items').some((i) => i.status === 'active' && i.kind === 'stock');
     const tasks = tasksDue(db, date);

@@ -9,7 +9,7 @@ import { matchItem, sameName } from '../../shared/cafe/match.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
-import { forecastSummary, refreshForecast } from './cafe-forecast.js';
+import { forecastSummary, liveBatches, refreshForecast } from './cafe-forecast.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -127,7 +127,7 @@ function addStarter(ctx, { keys }) {
 // ---- Counts ----------------------------------------------------------------------
 
 function receivedBetween(db, itemId, after, upTo) {
-  return db.all('Cafe_Batches').filter((b) => b.item_id === itemId && (!after || b.received_date > after) && b.received_date <= upTo)
+  return liveBatches(db).filter((b) => b.item_id === itemId && (!after || b.received_date > after) && b.received_date <= upTo)
     .reduce((s, b) => s + b.qty, 0);
 }
 
@@ -150,6 +150,9 @@ export function addBatches(db, lines, date, entryId, orderId = '') {
     recount(db, item.id);
   }
 }
+
+// After a purchase is cancelled: its items' counts follow.
+export const recountItems = (db, lines) => new Set(lines.filter((l) => l.item_id).map((l) => l.item_id)).forEach((id) => recount(db, id));
 
 function recount(db, itemId) {
   const rows = db.all('Cafe_Counts').filter((c) => c.item_id === itemId).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -231,7 +234,7 @@ function expiry(ctx) {
   const out = [];
   for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active')) {
     let taken = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).reduce((s, c) => s + c.used + c.wasted + c.expired, 0);
-    const batches = db.all('Cafe_Batches').filter((b) => b.item_id === item.id).sort((a, b) => (a.received_date < b.received_date ? -1 : 1));
+    const batches = liveBatches(db).filter((b) => b.item_id === item.id).sort((a, b) => (a.received_date < b.received_date ? -1 : 1));
     for (const b of batches) {
       const fromThis = Math.min(b.qty, taken);
       taken -= fromThis;

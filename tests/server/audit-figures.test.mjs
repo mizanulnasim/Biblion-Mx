@@ -186,3 +186,26 @@ test('M9: count corrections net at cost, and the month and the books report agre
   assert.equal(s.call(s.owner, 'month.view', { month }).data.figures.book_cost, 600);
   assert.equal(s.call(s.owner, 'reports.get', { report: 'books_monthly', month }).data.model.blocks[1].rows.find((r) => r.label.t === 'rep.cost_lost').value, 600);
 });
+
+test('M6: a cancelled purchase\'s café stock no longer counts as received or used', () => {
+  const s = base();
+  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Bakery' }).data.record_id;
+  const item = s.call(s.owner, 'cafe.item.save', { name: 'Brownie', kind: 'stock', unit: 'pc', status: 'active' }).data.record_id;
+  s.call(s.owner, 'cafe.count.save', { date: plus(today(), -3), lines: [{ item_id: item, counted: 0 }] });
+  const buy = s.call(s.owner, 'money.save', { kind: 'vendor_purchase_paid', date: plus(today(), -2), amount: 1000, account_id: s.ids.cash, party_id: vendor, items: [{ item_id: item, qty: 10, rate: 100 }] }).data.record_id;
+  s.call(s.owner, 'cafe.count.save', { date: plus(today(), -1), lines: [{ item_id: item, counted: 0 }] });
+  const line = () => s.call(s.owner, 'cafe.count.get', { date: plus(today(), -1) }).data.lines[0];
+  assert.deepEqual([line().received, line().used], [10, 10]);
+  assert.equal(s.call(s.owner, 'money.cancel', { id: buy, reason: 'Entered by mistake' }).data.status, 'saved');
+  assert.deepEqual([line().received, line().used], [0, 0]);
+});
+
+test('M7: a drawer entry dated on a day after its shift shows in the day\'s cash step and the data check', () => {
+  const s = base();
+  const day = plus(today(), -1);
+  assert.equal(s.call(s.owner, 'shift.save', { date: day, net_sales: 5000, cash: 5000, actual_cash: 6000 }).data.status, 'saved');
+  const cash = () => s.call(s.owner, 'closing.day', { date: day }).data.steps.find((x) => x.id === 'cash');
+  assert.equal(cash().state, 'done');
+  s.call(s.owner, 'money.save', { kind: 'expense', date: day, amount: 500, account_id: s.ids.cash, category_id: s.ids.milk });
+  assert.deepEqual([cash().state, cash().params], ['warn', { amount: 500, short: false }]);
+});

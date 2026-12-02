@@ -59,6 +59,7 @@
   "chk.clean": "Nothing found.",
   "chk.broken_link": "Entry {id} names a {field} that no longer exists.",
   "chk.shift_split": "The shift on {date}: cash, bKash, card and dues don't add up to its sales.",
+  "chk.shift_stale": "The shift on {date} says short/over {kept}, but with entries made since it is {now}. Open the shift, check the cash counted and save it again.",
   "chk.delivery_total": "Delivery {id}: its lines don't add up to its total.",
   "chk.no_shift": "No shift entered for {count, plural, one {{first}} other {# days, {first} to {last}}}.",
   "chk.duplicate": "Entries {id} and {other} may be the same.",

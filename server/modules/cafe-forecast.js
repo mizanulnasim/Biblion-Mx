@@ -6,6 +6,13 @@ import { useRate, weekdayFactors, weightedUse } from '../../shared/cafe/forecast
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 
+// The stock batches that count: those of a purchase since cancelled or
+// corrected do not (the correcting entry brings its own).
+export function liveBatches(db) {
+  const entries = new Map(db.all('Transactions').map((e) => [e.id, e.status]));
+  return db.all('Cafe_Batches').filter((b) => !b.entry_id || entries.get(b.entry_id) === 'active');
+}
+
 const USE_WINDOW = 28;
 const DAY_MS = 86400000;
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
@@ -21,7 +28,7 @@ function computeForecast(db, item, today) {
   if (item.kind === 'supply') {
     const dates = history.map((c) => c.date).sort();
     if (dates.length >= 2 && daysBetween(dates[0], dates[dates.length - 1]) >= 14 && w.covered) return { ...w, factors: Array(7).fill(1), source: 'checks' };
-    const bought = db.all('Cafe_Batches').filter((b) => b.item_id === item.id && b.received_date > addDays(today, -90));
+    const bought = liveBatches(db).filter((b) => b.item_id === item.id && b.received_date > addDays(today, -90));
     if (!bought.length) return null;
     const since = bought.map((b) => b.received_date).sort()[0];
     const qty = bought.reduce((s, b) => s + b.qty, 0);

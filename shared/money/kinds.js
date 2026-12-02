@@ -84,6 +84,17 @@ export function kindAccess(permissions, kindId) {
 //     so after the shift the drawer holds exactly what was counted
 //   bKash and card accounts: their sales
 //   the account the cash was handed to: the amount handed
+// A daily shift's short/over as the entries stand now. The one kept on
+// the shift was right when it was saved; a drawer entry dated on or before
+// its day and entered later makes them differ (rulebook 7.1), which the
+// day's checklist and the data check show.
+export function shortOverNow(shift, entries, drawer) {
+  const before = entries.filter((e) => e.status === 'active' && e.date <= shift.date && !(e.kind === 'daily_shift' && e.date === shift.date))
+    .reduce((sum, e) => sum + cashEffect(e, drawer.id), drawer.opening || 0);
+  const d = shift.details;
+  return Math.round((d.actual_cash - (before + d.cash - d.handed)) * 100) / 100;
+}
+
 export function cashEffect(entry, accountId) {
   const cash = KINDS[entry.kind].cash;
   if (cash === 'shift') {

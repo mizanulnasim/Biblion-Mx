@@ -13,7 +13,7 @@
 
 import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { KINDS, cashEffect } from '../../shared/money/kinds.js';
+import { KINDS, cashEffect, shortOverNow } from '../../shared/money/kinds.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
@@ -44,6 +44,10 @@ export function dataCheck(db, from, to) {
       const d = e.details;
       const parts = round(d.cash + d.bkash + d.card + d.dues.reduce((t, x) => t + x.amount, 0));
       if (parts !== e.amount) out.push(item('chk.shift_split', { date: { d: e.date } }, `/daily?date=${e.date}`));
+      // A drawer entry dated on or before the day came in after the shift.
+      const drawer = db.get('Money_Accounts', e.account_id);
+      const now = drawer ? shortOverNow(e, db.all('Transactions'), drawer) : d.short_over;
+      if (now !== d.short_over) out.push(item('chk.shift_stale', { date: { d: e.date }, kept: { m: d.short_over }, now: { m: now } }, `/daily?date=${e.date}`));
     }
   }
   for (const v of db.all('Deliveries').filter((x) => x.date >= from && x.date <= to && x.status !== 'waiting' && x.status !== 'rejected')) {
