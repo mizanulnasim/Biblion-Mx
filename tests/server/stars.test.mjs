@@ -50,3 +50,14 @@ test('a month ended is kept as it stood; a shareholder decides its winner\'s rew
   assert.equal(s.call(s.owner, 'money.get', { id: r.data.entry_id }).data.entry.kind, 'salary_adjustment');
   assert.equal(s.call(s.owner, 'stars.decide', { month: month.month, decision: 'recognition' }).data.error.code, 'CONFLICT');
 });
+
+test('the board still opens once someone has finished a task this month', () => {
+  const s = shop();
+  const ids = team(s);
+  const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const id = s.call(s.manager, 'tasks.create', { title: 'Dust the shelves', staff_id: ids.Rahim, due_date: today }).data.record_id;
+  assert.equal(s.call(s.staff, 'tasks.complete', { id }).data.status, 'saved');
+  const board = s.call(s.staff, 'stars.board', {});
+  assert.equal(board.ok, true, JSON.stringify(board.error));
+  assert.equal(board.data.board.some((r) => r.name === 'Rahim'), true);
+});

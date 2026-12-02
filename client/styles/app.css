@@ -590,22 +590,22 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .messages { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
 .message { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
-/* Reports: as wide as their tables; a wide table scrolls on screen. */
+/* Reports: figures and dates stay on one line; words wrap, so a table keeps to its sheet. */
 .report { max-width: 1100px; }
 .report > p { margin: 0 0 var(--space-3); }
 .report-table { margin: var(--space-3) 0; container-type: inline-size; }
 .report-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.report-grid th, .report-grid td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.report-grid th, .report-grid td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); }
 .report-grid th { font-size: var(--fs-sm); color: var(--text-muted); font-weight: 600; }
-.report-grid .num { text-align: right; }
+.report-grid .num { text-align: right; white-space: nowrap; }
 .report-grid tfoot td { font-weight: 700; border-top: 1px solid var(--text); }
 /* No sideways scrolling: on a narrow screen each row is a card, each value labelled. */
 @container (max-width: 640px) {
   .report-grid, .report-grid tbody, .report-grid tfoot, .report-grid tr, .report-grid td { display: block; width: 100%; }
   .report-grid thead { display: none; }
   .report-grid tr { margin-bottom: var(--space-2); padding: var(--space-1) 0; border: 1px solid var(--border); border-radius: var(--radius); }
-  .report-grid td { display: grid; grid-template-columns: minmax(96px, 45%) 1fr; gap: var(--space-2); border: 0; white-space: normal; }
-  .report-grid td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--fs-sm); }
+  .report-grid td { display: grid; grid-template-columns: minmax(96px, 45%) 1fr; gap: var(--space-2); border: 0; }
+  .report-grid td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--fs-sm); white-space: normal; }
   .report-grid .num { text-align: left; }
   .report-grid tfoot td { border-top: 0; }
 }
@@ -622,7 +622,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   .doc::after { display: none; }
   @page { size: A4; margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
   .print-page { break-before: page; }
-  .report-grid th, .report-grid td { white-space: normal; }
+  .report-grid .num { white-space: normal; }
 }
 
 /* Letters */

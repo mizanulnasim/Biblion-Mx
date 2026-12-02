@@ -130,6 +130,8 @@ export const cafeCountPage = {
             location.hash = '#/saved';
             return;
           }
+          // Opened from a task: saving the count is what does the task.
+          if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
           toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('cafe.count_done'));
           opId = crypto.randomUUID();
           load();
