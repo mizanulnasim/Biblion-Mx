@@ -35,6 +35,9 @@ export async function loadLang(next) {
   const [core, ...pages] = await Promise.all([fetchJson(files[next]), ...[...pageFiles].map((f) => fetchJson(f[next]))]);
   messages = Object.assign(core, ...pages);
   lang = next;
+  // The service worker keeps the pages and this language's messages for
+  // offline use (client/sw.js).
+  if (navigator.serviceWorker) navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ lang: next }));
   document.documentElement.lang = next;
   document.body.classList.toggle('bn', next === 'bn');
 }

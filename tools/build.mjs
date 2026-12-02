@@ -156,7 +156,9 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
       return `assets/${f}`;
     });
 
-    const id = hash(hashed.join('|') + assets.join('|') + read('client/sw.js') + read('client/index.html') + read('client/events.html') + JSON.stringify(pubStrings));
+    // The files' contents too, so a changed font or logo makes a new build.
+    const assetHashes = assets.map((a) => hash(fs.readFileSync(path.join(web, a))));
+    const id = hash(hashed.join('|') + assets.join('|') + assetHashes.join('|') + read('client/sw.js') + read('client/index.html') + read('client/events.html') + JSON.stringify(pubStrings));
     const buildInfo = { id, locales, routes };
     fs.writeFileSync(path.join(web, 'index.html'), read('client/index.html')
       .replace('{{THEME_COLOR}}', BRAND_ACCENT)
@@ -171,8 +173,14 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     fs.writeFileSync(path.join(web, 'config.js'), `window.BIBLION_CONFIG = ${JSON.stringify({ API_URL: apiUrl })};\n`);
     fs.writeFileSync(path.join(web, 'manifest.webmanifest'), manifest());
 
-    const shell = ['', 'index.html', 'events.html', 'config.js', 'manifest.webmanifest', ...hashed, ...assets];
-    fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, hashed })};\n${read('client/sw.js')}`);
+    // What the service worker keeps (client/sw.js): the page and what it
+    // needs to start, at install; the pages and one language's messages
+    // after; the customer pages' own files and the large install icons, never.
+    const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest'];
+    const START_ASSETS = ['assets/barlow-regular.woff2', 'assets/barlow-semibold.woff2', 'assets/squada-one.woff2', 'assets/biblion-logo.png', 'assets/icon-192.png'];
+    const start = [...shell, js, css, ...Object.values(locales), ...START_ASSETS];
+    const kept = [...hashed.filter((f) => !f.startsWith('public.')), ...assets.filter((a) => !/icon-(maskable-)?512|apple-touch|leaves/.test(a))];
+    fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, start, kept })};\n${read('client/sw.js')}`);
 
     // The messages, for the emails the server writes (server/kernel/i18n.js).
     const serverLocales = Object.fromEntries(LANGS.map((lang) => [lang, loadLocale(lang)]));

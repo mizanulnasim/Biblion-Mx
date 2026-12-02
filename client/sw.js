@@ -1,5 +1,12 @@
-// Service worker. The build puts `self.BUILD = {id, shell}` above this file.
-//   - Hashed files (scripts, styles, locales, icons): cache first.
+// Service worker. The build puts `self.BUILD = {id, shell, start, kept}`
+// above this file.
+//   - At install: only what the app needs to start (the page, its script
+//     and styles, both languages' main messages, fonts, the logo).
+//   - After the app has started: every page's code and the messages of the
+//     language in use, one by one, so everything then works offline. A
+//     file that fails is fetched when it is next asked for.
+//   - Kept files (hashed scripts, styles, messages; fonts and images):
+//     cache first, and kept when first fetched.
 //   - The page itself: network first; if the network takes longer than
 //     2.5 s, the cached copy is used.
 //   - API calls are never cached here (the app keeps its own copies).
@@ -11,7 +18,7 @@ const CACHE = `biblion-${BUILD.id}`;
 const NETWORK_WAIT_MS = 2500;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(BUILD.shell)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(BUILD.start)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -21,6 +28,35 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim()),
   );
 });
+
+// The rest, for offline use: page code, and messages in this language only.
+async function keepRest(lang) {
+  const cache = await caches.open(CACHE);
+  const other = lang === 'bn' ? 'en' : 'bn';
+  for (const file of BUILD.kept.filter((f) => !f.startsWith(`locales/${other}`))) {
+    if (await cache.match(file)) continue;
+    try {
+      const res = await fetch(file);
+      if (res.ok) await cache.put(file, res);
+    } catch (err) {
+      // No connection now: this file is kept when it is next fetched.
+      return;
+    }
+  }
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.lang) event.waitUntil(keepRest(event.data.lang));
+});
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
@@ -61,8 +97,8 @@ self.addEventListener('fetch', (event) => {
   }
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname.slice(self.registration.scope.length - self.location.origin.length);
-  if (BUILD.hashed.includes(path)) {
-    event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+  if (BUILD.kept.includes(path) || BUILD.start.includes(path) && !BUILD.shell.includes(path)) {
+    event.respondWith(cacheFirst(event.request));
     return;
   }
   if (BUILD.shell.includes(path) || path === '' || event.request.mode === 'navigate') {
