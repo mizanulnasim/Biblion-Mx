@@ -1,5 +1,5 @@
 {
-  "nav.books": "বই",
+  "nav.books": "বইয়ের তালিকা",
   "nav.books_hint": "ক্যাটালগ, স্টক, ডেলিভারি আর হাতে এন্ট্রি করা বিক্রি",
   "nav.suppliers": "ভেন্ডর ও প্রকাশক",
   "nav.suppliers_hint": "তাদের শর্ত, দোকানের দেনা, আর স্টেটমেন্ট",
@@ -82,7 +82,6 @@
   "books.move.found": "গণনায় সংশোধন (বেশি)",
   "books.move.returned": "প্রকাশককে ফেরত",
   "books.new_delivery": "ডেলিভারি এন্ট্রি করুন",
-  "books.type_sales": "বই বিক্রি লিখুন",
   "books.delivery_title": "ডেলিভারি",
   "books.challan": "চালান নম্বর",
   "books.lines": "ডেলিভারিতে আসা বই",

@@ -1,10 +1,10 @@
 {
-  "nav.requisitions": "Requisitions",
+  "nav.requisitions": "Orders to publishers",
   "nav.requisitions_hint": "Book orders to publishers: drafts, sent, and what's still expected",
-  "nav.orders": "Special orders",
+  "nav.orders": "Customer orders",
   "nav.orders_hint": "Customers' orders: what's arrived, telling them, collected",
   "nav.order_hint": "A customer wants a book the shop doesn't have",
-  "nav.stocktake": "Stock-take",
+  "nav.stocktake": "Stock count",
   "nav.stocktake_hint": "Count every book and correct the stock",
   "books.move.count": "Stock-take",
   "val.draft_exists": "There's already a draft for this publisher ({number}). Open that one.",

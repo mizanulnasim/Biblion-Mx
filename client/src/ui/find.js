@@ -1,6 +1,8 @@
-// "Find on this page": a box in the top bar for pages with 8 or more rows
-// outside any paged list (those have a search of their own). What is typed hides the rows that don't have
-// every word of it; rows drawn later (a page redrawn) are filtered too.
+// "Find on this page": a box for pages with 8 or more rows outside any paged
+// list (those have a search of their own); the frame puts it beside the
+// title on a computer and first in the page on a phone. What is typed hides
+// the rows that don't have every word of it; rows drawn later (a page
+// redrawn) are filtered too.
 
 const ROWS = 'table tbody tr, ul.moves > li, .waiting-list > li, ul.punches > li, ul.balances > li, ol.star-board > li, .count-row';
 // Shown from this many rows.

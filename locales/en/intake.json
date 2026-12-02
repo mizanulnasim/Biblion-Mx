@@ -213,7 +213,7 @@
   "intake.checked_lines_help": "Needed when a title or ISBN read isn't the chosen title's, or a price is off the usual commission. Whoever approves the delivery sees these too.",
   "set.intake.contact_email": "Contact email for web look-ups",
   "set.intake.contact_email.help": "Sent with each look-up, as Open Library asks, so they can reach the shop. Leave empty to send none.",
-  "nav.documents": "Documents",
+  "nav.documents": "All documents",
   "nav.documents_hint": "Every file: search, view, print, email",
   "docs.search": "Party, number, amount or any word on the scan",
   "docs.none": "No documents yet.",

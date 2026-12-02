@@ -388,6 +388,8 @@ export const tasksPage = {
     // Earlier tasks, paged and searched: done, given by me, and teams'.
     let which = HISTORY[query.which] ? query.which : 'done';
     let history = null;
+    // Opened from the + menu: the give-a-task form opens once the lists are here.
+    let giving = query.give === '1' && can('tasks.create');
     const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
     render(page, html`<div class="tasks-main"></div>
       <section class="panel"><h2 class="section-title">${t('tasks.history')}</h2><div class="tab-slot">${bar()}</div><div class="history-slot"></div></section>`);
@@ -438,10 +440,14 @@ export const tasksPage = {
           ${all ? html`<div class="list-bar">
               <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
               ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}
-              ${can('tasks.manage') ? html`<nav class="links"><a href="#/tasks/repeating">${t('nav.tasks_repeating')}</a></nav>` : ''}
             </div>
             ${section(t('tasks.everyone', { date: shortDate(date) }), all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
+        if (giving && all) {
+          giving = false;
+          keepInAddress('give', '');
+          giveTask(all, load);
+        }
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }

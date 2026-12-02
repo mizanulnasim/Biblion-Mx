@@ -81,7 +81,6 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .page-title { font: 1.45rem/1.15 var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
-.menu-btn { display: none; }
 .conn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none;
   min-width: var(--control); min-height: var(--control);
@@ -103,7 +102,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .nav-logo, .auth-logo { filter: var(--logo-filter); }
 .nav-logo { width: 56px; height: auto; }
 .nav-close { display: none; }
-.nav-user { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.nav-user { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0 var(--space-2); }
 .avatar {
   display: grid; place-items: center; width: 36px; height: 36px; flex: none;
   border-radius: 50%; background: var(--accent-text); color: var(--on-fill); font-weight: 700;
@@ -121,20 +120,57 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .nav-link:hover { background: var(--surface-2); }
 .nav-link.is-current { background: var(--surface-2); color: var(--accent-text); font-weight: 600; }
 .nav-link .badge { margin-left: auto; }
-.nav-signout { margin-top: auto; color: var(--text-muted); }
-.back-link { display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: var(--space-2); border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-@media print { .back-link { display: none; } }
+.nav-foot { margin-top: auto; border-top: 1px solid var(--border); background: var(--surface); }
+/* The person's own things stay in reach under a long menu. */
+@media (min-height: 600px) { .nav-foot { position: sticky; bottom: 0; } }
+.nav-own { display: flex; gap: 2px; }
+.nav-own .nav-link { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-1); font-size: var(--fs-xs); text-align: center; }
+.nav-lang { display: none; }
+/* Above a page (ui/shell.js): its subject's tabs, links to the pages under it, the way back. */
+.page-top { display: grid; gap: var(--space-2); justify-items: start; margin-bottom: var(--space-3); }
+.page-top > .links { margin: 0; }
+.subject-tabs { justify-self: stretch; display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius); background: var(--surface-2); }
+.tab-link {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); padding: var(--space-1) var(--space-3);
+  border: 0; border-radius: var(--radius); background: none; color: var(--text-muted);
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+}
+.tab-link.is-current { background: var(--surface); color: var(--accent-text); box-shadow: var(--shadow); }
+/* Small menus: +, and a subject's "More" on a phone. */
+.pop { position: relative; }
+.pop-menu {
+  display: none; position: absolute; z-index: 12; top: 100%; right: 0; width: max-content; max-width: min(20rem, calc(100vw - var(--space-5)));
+  padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+}
+.pop.is-open > .pop-menu { display: grid; gap: 2px; }
+:where(.pop-menu) a { display: flex; align-items: center; min-height: var(--control); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--text); text-decoration: none; }
+.pop-menu a:hover { background: var(--surface-2); }
+@media (min-width: 861px) {
+  .tab-more, .tab-more > .pop-menu { display: contents; }
+  .tab-more > button { display: none; }
+}
+.back-link { display: inline-flex; align-items: center; min-height: var(--control); border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+@media print { .page-top, .outlet > .page-find { display: none; } }
 .scrim { display: none; }
 .outlet { grid-area: main; padding: var(--space-5); max-width: 1100px; width: 100%; outline: none; }
 .bottombar { display: none; }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; padding-bottom: 68px; }
-  .menu-btn { display: inline-grid; }
   .conn-label { display: none; }
   .topbar { padding: var(--space-2); gap: 0; }
-  /* A long title takes two lines at most, in a smaller size, and is never crushed. */
-  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-sm), 4.1vw, var(--fs-lg)); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  /* The title keeps one line, in a smaller size; the language switch and + are in the menu and the bottom bar. */
+  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-sm), 4.1vw, var(--fs-lg)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lang-btn, .topbar .add { display: none; }
+  .nav-lang { display: flex; }
+  .outlet > .page-find { display: block; margin-bottom: var(--space-3); }
+  .subject-tabs { flex-wrap: nowrap; }
+  /* A tab's words go onto a second line before any word is broken; "More" gives way first. */
+  .subject-tabs > .tab-link { flex: 1 1 auto; min-width: min-content; }
+  .tab-link { padding-inline: var(--space-2); }
+  .tab-more { flex: 1 1 auto; min-width: 0; display: flex; }
+  .tab-more > button { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .pop-menu .tab-link { justify-content: flex-start; padding-inline: var(--space-3); text-align: left; }
   .outlet { padding: var(--space-4) var(--space-3); }
   .sidenav {
     position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(300px, 86vw);
@@ -155,6 +191,9 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
     font: inherit; font-size: var(--fs-xs); text-decoration: none; text-align: center; cursor: pointer;
   }
   .bottom-link.is-current { color: var(--accent-text); font-weight: 600; }
+  .bottombar .pop { flex: 1; display: flex; position: static; }
+  .bottombar .pop-menu { position: fixed; inset: auto auto calc(68px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); }
+  .bottombar .pop .icon { box-sizing: content-box; padding: 2px; border: 2px solid; border-radius: 50%; color: var(--accent-text); }
 }
 
 /* ---- Sign-in and setup ---- */
@@ -320,6 +359,8 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 @media (max-width: 600px) {
   .list-bar > :not(.chip) { flex: 1 1 100%; }
   .list-bar > :is(.filter, .field-inline, .btn:not(.btn-primary)) { flex-basis: calc(50% - var(--space-3)); }
+  /* A long label takes a second line; it never pushes the page wider. */
+  .list-bar > .btn { white-space: normal; }
 }
 .list-body { container-type: inline-size; }
 .table {
@@ -516,7 +557,6 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
   .count-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .count-name { grid-column: 1 / -1; }
 }
-.nav-group { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-3); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
 
 /* Attendance */
 .btn-large { min-height: 56px; padding: var(--space-3) var(--space-5); font-size: var(--fs-lg); }
@@ -658,17 +698,10 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 /* A promotional email's words, as written. */
 .prm-preview { white-space: pre-wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 
-/* Find on this page (ui/find.js). On a phone it takes the title's place. */
-/* Beside the title it gives way first, so the title is never crushed. */
+/* Find on this page (ui/find.js): beside the title, giving way first so
+   the title is never crushed; on a phone the first thing in the page. */
 .page-find { flex: 0 9999 16rem; min-width: 0; }
 .page-find input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
-@media (max-width: 560px) {
-  .topbar:has(.page-find:not([hidden])) .page-title { display: none; }
-  .page-find { flex: 1; }
-  /* Room for the whole prompt in the narrow box. */
-  .page-find input { padding-inline: var(--space-2); }
-  .page-find ::placeholder { font-size: var(--fs-xs); }
-}
 .find-hidden { display: none !important; }
 
 /* A Loyverse line on the check screen: what the file says | its title. */

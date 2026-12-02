@@ -214,15 +214,8 @@ export const booksPage = {
   perm: 'books.view',
   mount(el, { query }) {
     let publishers = [];
-    // Related pages, most used first; the day's jobs (sales, deliveries)
-    // are in the menu.
-    render(el, html`<nav class="links" aria-label="${t('nav.books')}">
-        ${can('books.orders') ? html`<a href="#/books/orders">${t('nav.orders')}</a>` : ''}
-        <a href="#/books/deliveries">${t('nav.deliveries')}</a>
-        <a href="#/books/reqs">${t('nav.requisitions')}</a>
-        <a href="#/books/moves">${t('nav.stock_moves')}</a>
-        ${can('books.adjust') ? html`<a href="#/books/stocktake">${t('nav.stocktake')}</a>` : ''}
-      </nav><div class="book-list"></div>`);
+    // The other book pages are the subject's tabs; taking an order is not one.
+    render(el, html`${can('books.order') ? html`<nav class="links"><a href="#/books/order">${t('order.new_title')}</a></nav>` : ''}<div class="book-list"></div>`);
     const listEl = el.querySelector('.book-list');
     let list = null;
     (async () => {

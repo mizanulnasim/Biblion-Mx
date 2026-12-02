@@ -1,7 +1,7 @@
 {
-  "nav.books": "Books",
+  "nav.books": "Book list",
   "nav.books_hint": "The catalogue, stock, deliveries and typed sales",
-  "nav.suppliers": "Vendors and publishers",
+  "nav.suppliers": "Vendors & publishers",
   "nav.suppliers_hint": "Their terms, what the shop owes, and statements",
   "nav.deliveries": "Deliveries",
   "money.group.vendors": "Vendors",
@@ -82,7 +82,6 @@
   "books.move.found": "Count correction (more)",
   "books.move.returned": "Returned to publisher",
   "books.new_delivery": "Record a delivery",
-  "books.type_sales": "Type book sales",
   "books.delivery_title": "Delivery",
   "books.challan": "Challan number",
   "books.lines": "Titles delivered",

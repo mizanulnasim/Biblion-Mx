@@ -17,7 +17,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { can, device, getState, subscribe } from '../core/state.js';
 import { dateShort, partOfDay } from '../core/format.js';
-import { menuFor, usualPlaces } from './nav.js';
+import { subjectsFor, usualPlaces } from './nav.js';
 import { punchCard, startPunch } from './attendance-common.js';
 import { loadUnsent, taskActions, taskItem } from './tasks.js';
 import { notificationItem } from './notify-common.js';
@@ -132,13 +132,10 @@ function view(state, home, att, tasks) {
         ${icon('phone')}
         <span>${state.attention ? t('home.saved_attention', { count: state.attention }) : t('home.saved_waiting', { count: state.queued })}</span>
       </a>` : ''}
-    ${shows('shortcuts') ? menuFor(can, state.meta.user.level).map((g) => {
-      const mine = g.items.filter((item) => item.path !== '/');
-      return mine.length ? html`${g.label ? html`<h3 class="section-title">${t(g.label)}</h3>` : ''}
-        <ul class="tiles">${mine.map((item) => html`
+    ${shows('shortcuts') ? subjectsFor(can).filter((s) => s.id !== 'home').map((s) => html`<h3 class="section-title">${t(s.title)}</h3>
+        <ul class="tiles">${s.tabs.map((item) => html`
           <li><a class="tile" href="#${item.path}">${icon(item.icon)}<span class="tile-title">${t(item.title)}</span><span class="tile-text">${t(item.hint)}</span></a></li>`)}
-        </ul>` : '';
-    }) : ''}`;
+        </ul>`) : ''}`;
 }
 
 export const homePage = {

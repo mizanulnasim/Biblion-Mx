@@ -1,7 +1,7 @@
 {
   "nav.cafe_count": "Café count",
   "nav.cafe_count_hint": "The daily closing count, waste and expiry",
-  "nav.cafe_orders": "Café orders",
+  "nav.cafe_orders": "Café supply orders",
   "nav.cafe_orders_hint": "What to buy, suggested from use; bills as they come",
   "nav.cafe_items": "Café items",
   "nav.cafe_items_hint": "Stock and supplies, and how they're ordered",

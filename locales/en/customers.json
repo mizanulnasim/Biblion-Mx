@@ -173,7 +173,7 @@
   "sev.pay_methods": "Customers can pay by: {methods}.",
   "sev.bank_missing": "Bank transfer shows once the bank account is filled in under Setup → Event pages and payments.",
   "sev.bkash_missing": "bKash shows once the merchant number is filled in there.",
-  "nav.promotions": "Promotional emails",
+  "nav.promotions": "Emails to customers",
   "nav.promotions_hint": "Emails to customers: events, offers, news",
   "nav.promotion": "Promotional email",
   "prm.intro": "Write to customers about an event, an offer or news. A shareholder approves before it goes out. Each customer can unsubscribe with the link at the bottom of every email.",

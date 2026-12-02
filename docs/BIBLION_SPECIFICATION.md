@@ -48,7 +48,7 @@ This is the app's rulebook. It lists everything the app does and every rule it f
 These rules come from the owners and apply to everything:
 
 - **Free only.** Google Apps Script, Google Sheets, Google Drive, GitHub (code and GitHub Pages), and an optional free Gemini key. Nothing paid.
-- **English and Bangla everywhere**, with a switch on the top bar.
+- **English and Bangla everywhere**, with a switch on a computer's top bar and, on a phone, at the foot of the menu (owner's choice, 2 Dec 2026).
 - **Permissions are enforced on the server**, not only by hiding menus or buttons.
 - **No dummy data** in the real database. The first setup creates only real setup data (section 28).
 - **Customer data is for managers and shareholders only.**
@@ -223,6 +223,7 @@ Home is the first page after sign-in. It is personal and depends on the person's
 Each person can hide Home sections they don't need, and choose their colour and reminders, in My settings.
 
 ### 5.2 Dashboard (owners and managers)
+- **Not in the menu** (owner's choice, 2 Dec 2026): the page keeps its address (`#/dashboard`) and is found by name in "Go to…" and Search. Home will open it as "All figures".
 - **What needs doing now**, most urgent first, each with who it waits on:
   - approvals and flags;
   - missing daily shifts and days not closed;
@@ -241,7 +242,7 @@ Each person can hide Home sections they don't need, and choose their colour and 
 - The figures are the same as the reports, worked out by the same calculations. Money figures need the Accounts reports permission.
 
 ### 5.3 Today's team
-Shows who is working, late, on a break, on leave or absent, today's checklists, and the tasks waiting to be checked.
+Shows who is working, late, on a break, on leave or absent, today's checklists, and the tasks waiting to be checked. It is not in the menu (owner's choice, 2 Dec 2026): it opens from a link at the top of Staff → Attendance, and is found by name.
 
 ### 5.4 Notifications
 - **One notification system** for the whole app. Each notification has a priority, a part of the app, read or unread, and a key that stops duplicates. A bell on the top bar shows the unread count.
@@ -1235,23 +1236,49 @@ Files shared or dropped into the app wait on the phone until the upload page pic
 
 ## 20. Screens and how they behave
 
-### 20.1 Menu (by the working day)
-- **Top:** a "Go to…" box (type "leave" or "ছুটি" to jump to a page) · Home · Tasks · Notices · Today's team · Dashboard · Reports · Biblion Stars (owner's order, by how often each is opened).
-- **My work:** my attendance · rota · leave · pay · reviews · resigning. Staff see My work first.
-- **Today**, in the order the evening goes: Upload a document · Café count · Daily shift · Day closing (it checks the others).
-- **Books:** Type book sales · Record a delivery · Book catalogue · Customer order · Special orders · Requisitions · Stock changes · Stock-take.
-- **Café:** Café orders · Café items.
-- **Customers & events:** Customers & cards · Our events · Space bookings · Promotions.
-- **Money:** Money in & out · Expense claims · Pay staff and vendors · Vendors and publishers · Statements · Shareholders · Month closing.
-- **People:** People overview · Staff · Attendance · Rota · Leave · Payroll · Reviews · Recruitment · Leaving · Former employees · Staff changes · HR records.
-- **Papers:** Uploads · Documents.
+### 20.1 Menu (by subject) (owner's choice, 2 Dec 2026)
+The menu names subjects. A subject's pages are its tabs. The menu is the same on a phone and a computer.
+
+| Subject | Tabs, in order (those after the bar are under "More" on a phone) |
+|---|---|
+| Home | |
+| Tasks | Today · Repeating |
+| My work | Rota · Attendance · Leave \| Pay · Reviews · Expense claims · Notices and procedures · Biblion Stars · Resigning |
+| Money | Money in & out · To pay · Closing \| Vendors & publishers · Shareholders · Match a bank statement · Expense claims |
+| Books | Book list · Sales · Customer orders \| Deliveries · Orders to publishers · Stock count · Stock changes |
+| Café | Daily count · Supply orders · Items |
+| Customers | Customers & cards · Emails to customers |
+| Events | Our events · Space bookings |
+| Staff | Everyone · Attendance · Rota \| Leave · Salaries & payslips · Reviews · Biblion Stars · Hiring · Leaving · Incidents, training & assets · Overview |
+| Documents | To check · All documents |
+| Reports | |
+| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, payroll, books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages. |
+
+- **Who sees what:** a person sees a subject when one of its tabs is theirs. The subject opens the first tab they may open. Nobody is shown a link to a page they may not open.
+- **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Notices and procedures are under My work for everyone, so a shareholder with no staff record sees My work with that one page.
+- **Closing** is the day's closing. Links at its top open the Daily shift and, for those allowed, Month closing. For someone who enters the shift but may not close the day, the tab opens the Daily shift.
+- **Pages off the menu** keep their addresses and open from their tab's page: Today's team from Staff → Attendance; Former employees and Contact detail changes from Staff → Everyone; Record a delivery from Deliveries; Take a customer order from the Book list, Customer orders and the + menu; Upload a document from To check and the + menu.
+- **"Go to…"** at the top of the menu finds any page the person may open by its name or what it is for: subjects' tabs, Setup's pages and the pages off the menu (type "leave" or "ছুটি"). Enter opens the first one found.
+- **The foot of the menu:** the person's name and role, then My settings, the language switch (on a phone) and Sign out.
 - "Saved on this phone" opens from the connection light on the top bar.
-- **Setup:** one item, opening a page of all settings grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, payroll, books, café, reading documents, letters, the activity log, backup).
+- Every old address still opens.
 
-Each person sees only the sections and pages they may use. A page's links to related pages are a row of links at its top, never buttons. Actions live in the pages that use them: the Loyverse upload in Book sales, Daily shift and Café closing count; book approvals in Home → Waiting for you; staff documents on the staff profile and in Documents; reports on one Reports page. Page titles match the menu labels.
+Actions live in the pages that use them: the Loyverse upload in Book sales, Daily shift and Café closing count; book approvals in Home → Waiting for you; staff documents on the staff profile and in Documents; reports on one Reports page.
 
-### 20.2 Phone
-- **A bottom bar by role:** staff: Home, Tasks, Schedule, Count; managers and owners: Home, Dashboard, Tasks, and their first daily job.
+### 20.1b Tabs (owner's choice, 2 Dec 2026)
+- **A subject's tabs** show in a strip above the page, on every page of the subject, for a person with two or more of them. A person with one tab there sees no strip.
+- **Each tab is a link.** The tab of the page shown is marked, and stays marked on the pages opened from it (an entry, a form, one person's file).
+- **On a computer** every tab shows, on a second row if they must.
+- **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" carries its name.
+- A page's own tabs (for example a task's history) stay inside the page.
+- A page's links to pages that are not tabs are a row of links at its top, never buttons.
+
+### 20.2 Top bar and bottom bar (owner's choice, 2 Dec 2026)
+- **A phone's top bar:** the page title on one line · Search · Refresh · Notifications · the connection light.
+- **A computer's top bar:** the page title · Search · + · Refresh · Language · Notifications · the connection light. The menu is always open at the side.
+- **A phone's bottom bar:** Home · Tasks · + · the person's daily job · Menu. The daily job is the Café count for staff (the Rota without it), the Daily shift for a manager and Money for a shareholder. Someone who may not open theirs gets the first they may of Daily shift, Café count, Money, Rota, Reports. Tasks is left out for someone without tasks.
+- **+** offers only what the person may do: Money out, Money in, Upload a paper, Take a customer order, New task. Someone who may do none of them has no +. It closes by choosing, by Escape and by a tap outside.
+- **Search** opens a page with one box. For now it finds pages, tabs and Setup pages by name and by what they are for. Records are found from each list's own search.
 
 ### 20.3 States every page and list has
 - **Loading:** the current content stays while reloading. Only the newest request may draw, so a slow earlier reply can't overwrite a newer one.
@@ -1264,7 +1291,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **Unsaved changes:** leaving a form with unsaved changes asks first.
 - **Tooltips** explain fields, figures, chips and buttons wherever they help, in both languages.
 - **Loading:** a page that hasn't drawn yet says it is loading. A page that couldn't load says why and offers "Try again".
-- **The way back:** a page the menu doesn't list (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list up in the menu; a page with no list of its own shows "Back".
+- **The way back:** a page that is not a tab (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list's tab and its subject in the menu; a page with no list of its own shows "Back".
 - **Tabs are remembered:** the tab shown is kept in the address, so Back and a reload return to it.
 - **No keyboard shortcuts** (owner's choice, 2 Dec 2026).
 
@@ -1275,7 +1302,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **Back** returns to the same page, rows per page and search.
 - **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, requisitions, stock changes, book stock; café orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
 - **Not paged:** short or fixed lists, fill-in screens and reports. Notifications keep "Load more".
-- **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box in the top bar that hides the rows without what is typed. On a phone it takes the page title's place.
+- **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box that hides the rows without what is typed. On a computer it is in the top bar beside the title. On a phone it is the first thing in the page, full width, and the title keeps its place (owner's choice, 2 Dec 2026).
 
 ### 20.4b Buttons and actions (owner's rule)
 - **Three weights:** one filled green button per screen for its main action; others outlined; quiet text for the rest. Red text for removing or cancelling; a filled red button only inside a confirmation.
@@ -1289,7 +1316,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 - **Where:** page actions beside the list's search; a page's form buttons left-aligned under its fields, main action first; a dialog's buttons at the right; on a phone the main action spans the width.
 - **Links are links:** going to another page is a link (a row of links at the top of a page), never a button.
 - **Titles:** page and section titles in Biblion's square capitals.
-- **The top bar's icons** (refresh, language, upload, notifications) are one size and weight, and answer a tap the same way.
+- **The top bar's icons** (search, +, refresh, language, notifications) are one size and weight, and answer a tap the same way.
 - **Refresh** (owner's request): a button on the top bar draws the page again with the server's figures as they are now, asking first if a form has unsaved changes.
 - **Rows are told apart** (owner's request): a faint line between the rows of every plain list and table, and between repeated lines of a form; boxed items (cards, waiting items, notifications) keep their own edge.
 
@@ -1329,7 +1356,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 
 ## 21. Languages
 
-- **English and Bangla** on every screen, message, document, email and server reply. The switch is on the top bar (and in My settings).
+- **English and Bangla** on every screen, message, document, email and server reply. The switch is on a computer's top bar, at the foot of the menu on a phone, and in My settings (owner's choice, 2 Dec 2026).
 - **The language is personal:** kept for the person, and remembered on the device. Emails go in the person's language.
 - **Fonts:** Bangla switches the page language and the fonts.
 - **Digits:** Latin digits for all calculations, entries and stored values; **Bangla digits** in text shown in Bangla (১,২৫০ টাকা). String values (names, codes, ids) are never changed.

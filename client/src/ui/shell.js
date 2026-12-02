@@ -1,7 +1,8 @@
-// The frame around every page: top bar (with the language switch), menu
-// (side bar on wide screens, a drawer on phones) with its "Go to…" box, the
-// bottom bar on phones, and the connection dot with the number of entries
-// saved on this phone.
+// The frame around every page: top bar (search, +, refresh, language,
+// notifications and the connection dot with the number of entries saved on
+// this phone), the menu of subjects (side bar on wide screens, a drawer on
+// phones) with its "Go to…" box, a subject's tabs above the page, and the
+// bottom bar on phones.
 
 import { pageFind } from './find.js';
 import { reloadPage } from '../core/router.js';
@@ -13,7 +14,7 @@ import { can, device, getState, subscribe } from '../core/state.js';
 import { write } from '../core/api.js';
 import { toast } from './toast.js';
 import { roleById } from '../../../shared/schema/permissions.js';
-import { bottomFor, menuFor } from '../pages/nav.js';
+import { addFor, bottomFor, findPages, linksUnder, parentOf, subjectsFor } from '../pages/nav.js';
 
 function connection(state) {
   const label = state.online
@@ -27,43 +28,72 @@ function connection(state) {
     </a>`;
 }
 
-// A page that isn't in the menu belongs to the menu page it opens from:
-// its list (/customer under /customers) or the page above it (/money/new
-// under /money). Null for a menu page, and for one with no such page.
-function parentOf(path) {
-  const items = menuFor(can, getState().meta.user.level).flatMap((g) => g.items);
-  if (items.some((i) => i.path === path)) return null;
-  return items.find((i) => i.path === `${path}s`)
-    || items.filter((i) => i.path !== '/' && path.startsWith(`${i.path}/`)).sort((a, b) => b.path.length - a.path.length)[0] || null;
+// A small menu (+, a subject's "More"): a button and what it opens.
+function popView(cls, button, items) {
+  return html`<div class="pop ${cls}">${button}<div class="pop-menu">${items}</div></div>`;
 }
+
+// What this person may add, from any page; nothing for someone with none.
+function addView(cls, labelCls) {
+  const items = addFor(can);
+  return items.length ? popView('add', html`<button type="button" class="${cls}" data-pop aria-expanded="false" title="${t('shell.add')}">${icon('plus')}<span class="${labelCls}">${t('shell.add')}</span></button>`,
+    items.map((item) => html`<a href="#${item.href}">${t(item.title)}</a>`)) : '';
+}
+
+const current = (on) => (on ? html`aria-current="page"` : '');
 
 function navView(path, state) {
   const user = state.meta.user;
   const role = roleById(user.role_id);
+  const other = getLang() === 'en' ? 'bn' : 'en';
+  const subject = (s) => {
+    const lit = s.tabs.some((tab) => tab.path === path);
+    return html`<li><a href="#${s.path}" class="nav-link ${lit ? 'is-current' : ''}" ${current(lit)}>${icon(s.icon)}<span>${t(s.title)}</span></a></li>`;
+  };
   return html`
     <div class="nav-head">
       <img class="nav-logo" src="assets/biblion-logo.png" alt="Biblion">
       <button class="icon-btn nav-close" data-act="close-menu" aria-label="${t('shell.close_menu')}">${icon('close')}</button>
     </div>
-    <div class="nav-user">
-      <span class="avatar" aria-hidden="true">${user.display_name.slice(0, 1).toUpperCase()}</span>
-      <span><strong>${user.display_name}</strong><br><span class="muted">${role ? t(role.name) : ''}</span></span>
-    </div>
     <div class="nav-find">${icon('search')}<input type="search" class="nav-find-input" placeholder="${t('shell.go_to')}" aria-label="${t('shell.go_to')}" autocomplete="off"></div>
-    ${menuFor(can, user.level).map((g) => html`<div class="nav-section">${g.label ? html`<p class="nav-group">${t(g.label)}</p>` : ''}<ul class="nav-list">
-        ${g.items.map((item) => html`
-        <li data-title="${t(item.title).toLowerCase()}" data-words="${`${t(item.title)} ${item.hint ? t(item.hint) : ''} ${item.path.replace(/[/-]/g, ' ')}`.toLowerCase()}"><a href="#${item.path}" class="nav-link ${item.path === path ? 'is-current' : ''}" ${item.path === path ? html`aria-current="page"` : ''}>
-          ${icon(item.icon)}<span>${t(item.title)}</span>
-          ${item.path === '/saved' && state.queued ? html`<span class="badge">${state.queued}</span>` : ''}
-        </a></li>`)}
-      </ul></div>`)}
-    <button class="nav-link nav-signout" data-act="sign-out">${icon('signout')}<span>${t('shell.sign_out')}</span></button>`;
+    <ul class="nav-list nav-subjects">${subjectsFor(can).map(subject)}</ul>
+    <ul class="nav-list nav-found" hidden></ul>
+    <div class="nav-foot">
+      <div class="nav-user">
+        <span class="avatar" aria-hidden="true">${user.display_name.slice(0, 1).toUpperCase()}</span>
+        <span><strong>${user.display_name}</strong><br><span class="muted">${role ? t(role.name) : ''}</span></span>
+      </div>
+      <div class="nav-own">
+        <a href="#/me" class="nav-link ${path === '/me' ? 'is-current' : ''}" ${current(path === '/me')}>${icon('settings')}<span>${t('nav.me')}</span></a>
+        <button class="nav-link nav-lang" data-act="lang" lang="${other}" title="${t('shell.lang_switch')}">${icon('globe')}<span>${other === 'bn' ? 'বাংলা' : 'English'}</span></button>
+        <button class="nav-link" data-act="sign-out">${icon('signout')}<span>${t('shell.sign_out')}</span></button>
+      </div>
+    </div>`;
+}
+
+// The pages "Go to…" found, as menu links.
+function foundView(typed) {
+  return findPages(can, typed, t).map((p) => html`<li><a href="#${p.path}" class="nav-link">${icon(p.icon)}<span>${t(p.title)}</span></a></li>`);
 }
 
 function bottomView(path, level) {
-  return html`${bottomFor(can, level).map((item) => html`
-    <a href="#${item.path}" class="bottom-link ${item.path === path ? 'is-current' : ''}" ${item.path === path ? html`aria-current="page"` : ''}>${icon(item.icon)}<span>${t(item.title)}</span></a>`)}
+  const { tasks, job } = bottomFor(can, level);
+  const link = (to, glyph, title) => html`<a href="#${to}" class="bottom-link ${to === path ? 'is-current' : ''}" ${current(to === path)}>${icon(glyph)}<span>${t(title)}</span></a>`;
+  return html`${link('/', 'home', 'nav.home')}${tasks ? link('/tasks', 'check', 'nav.tasks') : ''}${addView('bottom-link', '')}${job ? link(job.path, job.icon, job.title) : ''}
     <button class="bottom-link" data-act="open-menu">${icon('menu')}<span>${t('shell.menu')}</span></button>`;
+}
+
+// A subject's tabs, for someone with two or more of them. On a phone the
+// first three that aren't `more` show; the rest open under "More", which
+// carries the name of the tab shown when that is one of them.
+const PHONE_TABS = 3;
+function tabsView(subject, path) {
+  const first = subject.tabs.filter((tab) => !tab.more).slice(0, PHONE_TABS);
+  const rest = subject.tabs.filter((tab) => !first.includes(tab));
+  const here = rest.find((tab) => tab.path === path);
+  const link = (tab) => html`<a href="#${tab.path}" class="tab-link ${tab.path === path ? 'is-current' : ''}" ${current(tab.path === path)}>${t(tab.tab || tab.title)}</a>`;
+  return html`<nav class="subject-tabs" aria-label="${t(subject.title)}">${first.map(link)}
+    ${rest.length ? popView('tab-more', html`<button type="button" class="tab-link more-btn ${here ? 'is-current' : ''}" data-pop aria-expanded="false">${t(here ? here.tab || here.title : 'common.more')}</button>`, rest.map(link)) : ''}</nav>`;
 }
 
 // Files dragged over the app show "Drop to upload"; dropped anywhere, they
@@ -110,11 +140,23 @@ function dropAnywhere(app) {
   };
 }
 
-// Shows only the menu items whose words contain every typed word.
+// What is typed in "Go to…" swaps the subjects for the pages found.
 function findInMenu(nav, typed) {
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  for (const li of nav.querySelectorAll('li[data-words]')) li.hidden = !words.every((w) => li.dataset.words.includes(w));
-  for (const section of nav.querySelectorAll('.nav-section')) section.hidden = !section.querySelector('li[data-words]:not([hidden])');
+  const found = nav.querySelector('.nav-found');
+  render(found, foundView(typed));
+  found.hidden = !typed.trim();
+  nav.querySelector('.nav-subjects').hidden = !found.hidden;
+}
+
+// The open small menu shuts; with `focus`, its button is focused again.
+function closePop(focus) {
+  const open = document.querySelector('.pop.is-open');
+  if (!open) return false;
+  const btn = open.querySelector('[data-pop]');
+  open.classList.remove('is-open');
+  btn.setAttribute('aria-expanded', 'false');
+  if (focus) btn.focus();
+  return true;
 }
 
 // The app starts again in the other language, kept with the person.
@@ -137,12 +179,12 @@ export function mountShell(root, { onSignOut }) {
   render(root, html`
     <div class="app">
       <header class="topbar">
-        <button class="icon-btn menu-btn" data-act="open-menu" aria-label="${t('shell.menu')}">${icon('menu')}</button>
         <h1 class="page-title"></h1>
         <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
+        <a class="icon-btn" href="#/search" aria-label="${t('nav.search')}" title="${t('nav.search')}">${icon('search')}</a>
+        ${addView('icon-btn', 'visually-hidden')}
         <button class="icon-btn" data-act="refresh" aria-label="${t('shell.refresh')}" title="${t('shell.refresh')}">${icon('refresh')}</button>
         <button class="icon-btn lang-btn" data-act="lang" lang="${getLang() === 'en' ? 'bn' : 'en'}" title="${t('shell.lang_switch')}">${getLang() === 'en' ? 'বাংলা' : 'EN'}</button>
-        ${can('intake.upload') ? html`<a class="icon-btn" href="#/upload" aria-label="${t('nav.upload')}" title="${t('nav.upload')}">${icon('upload')}</a>` : ''}
         <a class="icon-btn bell" href="#/notifications" aria-label="${t('nav.notifications')}" title="${t('nav.notifications')}">${icon('bell')}<span class="bell-count"></span></a>
         <div class="conn-slot"></div>
       </header>
@@ -154,24 +196,30 @@ export function mountShell(root, { onSignOut }) {
   const app = root.querySelector('.app');
   const nav = root.querySelector('.sidenav');
   const bottom = root.querySelector('.bottombar');
+  const outlet = root.querySelector('.outlet');
   const title = root.querySelector('.page-title');
   const conn = root.querySelector('.conn-slot');
   const bell = root.querySelector('.bell-count');
+  const findBox = root.querySelector('.page-find');
   let path = '/';
-  const finder = pageFind(root.querySelector('.outlet'), root.querySelector('.page-find'));
+  const finder = pageFind(outlet, findBox);
+  // Drawn again only when it changed, so an open menu or what is typed
+  // stays; focus on a small menu's button is kept through a new drawing.
+  const drawn = new Map();
+  const paint = (el, view) => {
+    if (drawn.get(el) === view.text) return;
+    const held = el.contains(document.activeElement) && document.activeElement.matches('[data-pop]');
+    drawn.set(el, view.text);
+    render(el, view);
+    if (held) el.querySelector('[data-pop]').focus();
+  };
 
   const draw = () => {
     const state = getState();
-    const typed = nav.querySelector('.nav-find-input');
-    const keep = typed ? typed.value : '';
-    // A page opened from a menu page lights that one up.
-    const at = (parentOf(path) || { path }).path;
-    render(nav, navView(at, state));
-    if (keep) {
-      nav.querySelector('.nav-find-input').value = keep;
-      findInMenu(nav, keep);
-    }
-    render(bottom, bottomView(at, state.meta.user.level));
+    // A page opened from a tab's page lights that tab and its subject.
+    const at = (parentOf(path, can) || { path }).path;
+    paint(nav, navView(at, state));
+    paint(bottom, bottomView(at, state.meta.user.level));
     render(conn, connection(state));
     bell.textContent = state.unread ? String(state.unread) : '';
   };
@@ -184,14 +232,38 @@ export function mountShell(root, { onSignOut }) {
     app.classList.toggle('menu-open', open);
     nav.inert = narrow.matches && !open;
     if (open) nav.querySelector('.nav-close').focus();
-    else if (inside) app.querySelector('.menu-btn').focus();
+    else if (inside) bottom.querySelector('[data-act="open-menu"]').focus();
   };
-  const onNarrow = () => setMenu(false);
+  // "Find on this page" sits beside the title on a computer; on a phone it
+  // is the first thing in the page, so the title keeps its place.
+  const placeFind = () => {
+    if (narrow.matches) outlet.prepend(findBox);
+    else title.after(findBox);
+  };
+  const onNarrow = () => {
+    closePop(false);
+    setMenu(false);
+    placeFind();
+  };
   narrow.addEventListener('change', onNarrow);
   const onKey = (e) => {
-    if (e.key === 'Escape' && app.classList.contains('menu-open') && !document.querySelector('dialog[open]')) setMenu(false);
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]') || closePop(true)) return;
+    if (app.classList.contains('menu-open')) setMenu(false);
   };
   document.addEventListener('keydown', onKey);
+  // A small menu opens from its button, and shuts by choosing from it, by
+  // a tap anywhere else, or by Escape.
+  const onPop = (e) => {
+    const btn = e.target.closest('[data-pop]');
+    const pop = btn && btn.parentElement;
+    const opens = pop && !pop.classList.contains('is-open');
+    closePop(Boolean(e.target.closest('.pop-menu')));
+    if (!opens) return;
+    pop.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    pop.querySelector('.pop-menu a').focus();
+  };
+  document.addEventListener('click', onPop);
   nav.inert = narrow.matches;
   const unsubscribe = subscribe(draw);
   const offDrop = can('intake.upload') ? dropAnywhere(app) : () => {};
@@ -199,6 +271,7 @@ export function mountShell(root, { onSignOut }) {
     'open-menu': () => setMenu(true),
     'close-menu': () => setMenu(false),
     'sign-out': () => onSignOut(),
+    back: () => history.back(),
     lang: (e, btn) => switchLanguage(btn),
     refresh: (e, btn) => {
       // One turn of the icon, so the tap shows like the links beside it.
@@ -210,25 +283,24 @@ export function mountShell(root, { onSignOut }) {
   nav.addEventListener('input', (e) => {
     if (e.target.matches('.nav-find-input')) findInMenu(nav, e.target.value);
   });
-  // Enter opens the first item found by its name, else by its words.
+  // Enter opens the first page found.
   nav.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !e.target.matches('.nav-find-input')) return;
-    const found = [...nav.querySelectorAll('li[data-words]:not([hidden])')];
-    const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const named = found.find((li) => words.every((w) => li.dataset.title.includes(w))) || found[0];
-    const first = named && named.querySelector('a');
-    if (!first) return;
-    e.target.value = '';
+    const first = nav.querySelector('.nav-found a');
+    // Enter is used up here: focus moves to the Menu button, which it must not press.
+    e.preventDefault();
+    if (first) first.click();
+  });
+  // Choosing a page shuts the drawer and empties "Go to…".
+  nav.addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    nav.querySelector('.nav-find-input').value = '';
     findInMenu(nav, '');
     setMenu(false);
-    location.hash = first.getAttribute('href');
-  });
-  nav.addEventListener('click', (e) => {
-    if (e.target.closest('a')) setMenu(false);
   });
 
   return {
-    outlet: root.querySelector('.outlet'),
+    outlet,
     setPage(page, nextPath) {
       path = nextPath;
       // Counted for the usual places on Home.
@@ -239,25 +311,26 @@ export function mountShell(root, { onSignOut }) {
       document.title = `${t(page.title)} · Biblion`;
       finder.reset();
       draw();
-      // The way back from a page the menu doesn't list (an installed app
-      // has no Back button of its own).
-      const parent = parentOf(nextPath);
-      if (parent || !menuFor(can, getState().meta.user.level).some((g) => g.items.some((i) => i.path === nextPath))) {
-        const back = document.createElement(parent ? 'a' : 'button');
-        back.className = 'back-link';
-        if (parent) back.href = `#${parent.path}`;
-        else {
-          back.type = 'button';
-          back.addEventListener('click', () => history.back());
-        }
-        back.textContent = `‹ ${parent ? t('shell.back_to', { page: t(parent.title) }) : t('shell.back')}`;
-        root.querySelector('.outlet').prepend(back);
-      }
+      const parent = parentOf(nextPath, can);
+      const at = parent ? parent.path : nextPath;
+      const subject = subjectsFor(can).find((s) => s.tabs.some((tab) => tab.path === at));
+      const top = document.createElement('div');
+      top.className = 'page-top';
+      // The way back from a page that is no tab (an installed app has no
+      // Back button of its own); pages opened from this tab's page.
+      const links = linksUnder(nextPath, can);
+      render(top, html`${subject && subject.tabs.length > 1 ? tabsView(subject, at) : ''}
+        ${links.length ? html`<nav class="links">${links.map((item) => html`<a href="#${item.path}">${t(item.title)}</a>`)}</nav>` : ''}
+        ${parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back_to', { page: t(parent.title) })}</a>`
+    : subject ? '' : html`<button type="button" class="back-link" data-act="back">‹ ${t('shell.back')}</button>`}`);
+      if (top.children.length) outlet.prepend(top);
+      placeFind();
     },
     destroy() {
       finder.destroy();
       narrow.removeEventListener('change', onNarrow);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onPop);
       unsubscribe();
       offClick();
       offDrop();
