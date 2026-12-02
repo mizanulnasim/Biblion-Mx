@@ -23,7 +23,8 @@ import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
-import { KINDS, cashEffect, dueEffect, loanEffect, payEffect } from '../../shared/money/kinds.js';
+import { KINDS, loanEffect } from '../../shared/money/kinds.js';
+import { ledger } from '../kernel/ledger.js';
 import { owedStatus } from '../../shared/money/owed.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { setting, monthStarts } from '../kernel/settings.js';
@@ -50,19 +51,33 @@ const previous = (db, key) => periodKey(addDays(period(db, key).from, -1), start
 // loan open when records start has what was owed on it then, on the start
 // date; no money moves for it (the accounts' opening balances already
 // stand after it).
-function loanEntries(db, loan) {
-  const opening = loan.opening ? [{ date: setting(db, 'accounting.start_date') || loan.opened, amount: loan.opening }] : [];
-  return [...opening, ...db.all('Transactions').filter((e) => counts(e) && e.details && e.details.loan_id === loan.id)
-    .map((e) => ({ date: e.date, amount: loan.direction === 'taken' ? loanEffect(e) : -loanEffect(e) }))]
-    .sort((a, b) => (a.date < b.date ? -1 : 1));
+// The entries that may hold loan entries naming no loan: the live ones,
+// unless a closed year has some too.
+const unlinkedPair = (e) => (e.status === 'active' && KINDS[e.kind].loan && !(e.details && e.details.loan_id) ? [['n', 1]] : []);
+function unlinkedIn(db) {
+  const old = db.carried('Transactions', 'loan_unlinked', unlinkedPair);
+  return old && !old.n ? db.live('Transactions') : db.all('Transactions');
 }
+
+const loanOpening = (db, loan) => (loan.opening ? [{ date: setting(db, 'accounting.start_date') || loan.opened, amount: loan.opening }] : []);
+const loanSign = (loan, amount) => (loan.direction === 'taken' ? amount : -amount);
+
+// A loan's entries from a date on (its opening figure among them).
+function loanEntries(db, loan, from) {
+  return [...loanOpening(db, loan), ...db.since('Transactions', from).filter((e) => counts(e) && e.details && e.details.loan_id === loan.id)
+    .map((e) => ({ date: e.date, amount: loanSign(loan, loanEffect(e)) }))]
+    .filter((e) => e.date >= from).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+// What was owed on a loan at the end of a date, from the running totals.
+const loanOwed = (db, loan, asOf) => loanOpening(db, loan).filter((e) => e.date <= asOf).reduce((t, e) => t + e.amount, 0) + loanSign(loan, ledger(db, asOf)[`ln|${loan.id}`] || 0);
 
 // Interest on a loan for the days from `from` to `to`: each day's closing
 // balance × the yearly rate ÷ 365.
 function loanInterest(db, loan, from, to) {
   if (!loan.rate) return 0;
-  const entries = loanEntries(db, loan);
-  let balance = entries.filter((e) => e.date < from).reduce((t, e) => t + e.amount, 0);
+  const entries = loanEntries(db, loan, from);
+  let balance = loanOwed(db, loan, addDays(from, -1));
   let interest = 0;
   for (const d of datesBetween(from, to)) {
     for (const e of entries) if (e.date === d) balance += e.amount;
@@ -71,14 +86,14 @@ function loanInterest(db, loan, from, to) {
   return r2(interest);
 }
 
-const loanBalance = (db, loan, asOf) => r2(loanEntries(db, loan).filter((e) => e.date <= asOf).reduce((t, e) => t + e.amount, 0));
+const loanBalance = (db, loan, asOf) => r2(loanOwed(db, loan, asOf));
 
 // Each loan over a period: what was owed before it, lent and repaid in it,
 // owed at its end, and its interest.
 export function loanRegister(db, from, to) {
   const names = new Map(db.all('Shareholders').map((s) => [s.id, s.name]));
   return db.all('Loans').sort((a, b) => (a.number < b.number ? -1 : 1)).map((l) => {
-    const inP = loanEntries(db, l).filter((e) => e.date >= from && e.date <= to);
+    const inP = loanEntries(db, l, from).filter((e) => e.date <= to);
     return {
       number: l.number, name: names.get(l.shareholder_id) || '', direction: l.direction, rate: l.rate || 0, opened: l.opened,
       before: loanBalance(db, l, addDays(from, -1)), lent: r2(inP.filter((e) => e.amount > 0).reduce((t, e) => t + e.amount, 0)),
@@ -158,7 +173,7 @@ function monthFigures(db, month) {
   // Books: copies sold and written off, at their cost.
   const costs = bookCosts(db);
   // An advance paid to a publisher and written off is book cost too.
-  const bookCost = r2(bookCostOf(db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to), costs) + sum(['publisher_writeoff']));
+  const bookCost = r2(bookCostOf(db.since('Stock_Movements', per.from).filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to), costs) + sum(['publisher_writeoff']));
   const p = planner(db);
   const pay = salaried(db).map((s) => monthPay(db, s, month, p));
   const staffSalaries = r2(pay.reduce((t, x) => t + x.net, 0));
@@ -339,7 +354,7 @@ function shareholders(ctx) {
     })),
     // Loan entries that name no loan: no interest is worked out on them
     // until someone names their loan.
-    unlinked: db.all('Transactions').filter((e) => counts(e) && KINDS[e.kind].loan && !(e.details && e.details.loan_id))
+    unlinked: unlinkedIn(db).filter((e) => counts(e) && KINDS[e.kind].loan && !(e.details && e.details.loan_id))
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .map((e) => ({ id: e.id, date: e.date, kind: e.kind, amount: e.amount, shareholder_id: e.party_id, name: names.get(e.party_id) || '' })),
     statements: statements(db),
@@ -402,18 +417,18 @@ export function profitOverdue(ctx) {
 // unless given): months closed by then and entries up to it.
 export function statements(db, asOf = today(db)) {
   const closed = db.all('Month_Closings').filter((c) => c.status === 'closed' && c.figures.period_to <= asOf);
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.date <= asOf);
+  const sums = ledger(db, asOf);
+  const of = (key) => sums[key] || 0;
   const overdueDays = setting(db, 'payroll.overdue_days');
   return db.all('Shareholders').map((s) => {
-    const mine = entries.filter((e) => e.party_id === s.id);
-    const paid = (kind) => r2(mine.filter((e) => e.kind === kind).reduce((t, e) => t + e.amount, 0));
+    const paid = (kind) => r2(of(`k|${s.id}|${kind}`));
     // Months closed before salaries went by days kept no per-person figure.
     const salary = r2(closed.reduce((t, c) => t + (c.figures.owner_salary_by ? (c.figures.owner_salary_by.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount : s.salary || 0), 0));
     const profit = r2(closed.reduce((t, c) => t + (c.figures.shares.find((x) => x.shareholder_id === s.id) || { amount: 0 }).amount, 0));
     const loanInt = (dir) => r2(closed.reduce((t, c) => t + c.figures.loans.filter((l) => l.shareholder_id === s.id && l.direction === dir).reduce((u, l) => u + l.interest, 0), 0));
     const interestEarned = loanInt('given');
     const interestCharged = loanInt('taken');
-    const advance = r2(mine.reduce((t, e) => t + payEffect(e).advance, 0));
+    const advance = r2(of(`pa|${s.id}`));
     const loansTaken = r2(db.all('Loans').filter((l) => l.shareholder_id === s.id && l.direction === 'taken').reduce((t, l) => t + loanBalance(db, l, asOf), 0));
     const loansGiven = r2(db.all('Loans').filter((l) => l.shareholder_id === s.id && l.direction === 'given').reduce((t, l) => t + loanBalance(db, l, asOf), 0));
     // Profit shares are due the payroll overdue days after their month
@@ -423,12 +438,11 @@ export function statements(db, asOf = today(db)) {
     const profitOverdue = r2(Math.max(0, dueShares - paid('profit_share')));
     // Their own dues taken back from what the shop owes them.
     const ownContacts = db.all('Due_Contacts').filter((c) => c.shareholder_id === s.id);
-    const contacts = new Set(ownContacts.map((c) => c.id));
     // What they still owe on due (rulebook 8.1: "his dues and advances").
-    const dues = r2(ownContacts.reduce((t, c) => t + entries.reduce((u, e) => u + dueEffect(e, c.id), c.opening_due || 0), 0));
+    const dues = r2(ownContacts.reduce((t, c) => t + (c.opening_due || 0) + of(`d|${c.id}`), 0));
     // An advance taken back from their pay lowers what they are owed too.
     const deducted = paid('shareholder_deduction');
-    const duesTaken = r2(entries.filter((e) => e.kind === 'due_from_pay' && contacts.has(e.party_id)).reduce((t, e) => t + e.amount, 0));
+    const duesTaken = r2(ownContacts.reduce((t, c) => t + of(`k|${c.id}|due_from_pay`), 0));
     // Buyouts the business owes them (a change of shares), paid as withdrawals.
     const buyouts = db.all('Buyouts').filter((b) => b.shareholder_id === s.id && b.status === 'active' && b.date <= asOf);
     const buyout = r2(buyouts.reduce((t, b) => t + b.amount, 0));
@@ -456,7 +470,7 @@ export function statements(db, asOf = today(db)) {
     });
     // The shop's money they hold now, in accounts held by them.
     const held = r2(db.all('Money_Accounts').filter((a) => a.kind === 'owner' && a.shareholder_id === s.id)
-      .reduce((t, a) => t + entries.reduce((u, e) => u + cashEffect(e, a.id), a.opening || 0), 0));
+      .reduce((t, a) => t + (a.opening || 0) + of(`c|${a.id}`), 0));
     const owesBusiness = r2((s.opening_owes || 0) + held + advance + loansTaken + interestCharged + dues);
     return {
       id: s.id, name: s.name, salary, profit, interest_earned: interestEarned, salary_paid: paid('owner_salary'), profit_paid: paid('profit_share'),

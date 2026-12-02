@@ -36,7 +36,7 @@ function figures(db, today) {
   const top = [...sold].sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([id, qty]) => ({ title: (db.get('Books', id) || {}).title || '', qty }));
   const items = new Map(db.all('Cafe_Items').map((i) => [i.id, i]));
   const waste = new Map();
-  for (const c of db.all('Cafe_Counts').filter((x) => x.date >= from && x.date <= to && (x.wasted || x.expired))) waste.set(c.item_id, (waste.get(c.item_id) || 0) + (c.wasted || 0) + (c.expired || 0));
+  for (const c of db.since('Cafe_Counts', from).filter((x) => x.date >= from && x.date <= to && (x.wasted || x.expired))) waste.set(c.item_id, (waste.get(c.item_id) || 0) + (c.wasted || 0) + (c.expired || 0));
   const month = periodKey(today, monthStarts(db));
   return {
     from, to, sales, books, cafe: r2(sales - books), days: shifts.length,

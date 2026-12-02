@@ -44,3 +44,22 @@ export function recentSales(db, today, keep = () => true) {
   }
   return out;
 }
+
+// Café counts, without reading closed years: each item's latest count
+// before a day (all days, when not given) as {date, counted}; how much of
+// each was used, wasted or expired in all; and how many counts each has,
+// with its first and last day.
+const earlier = (a, b) => (a < b ? a : b);
+const later = (a, b) => (a > b ? a : b);
+const dayBefore = (date) => new Date(Date.parse(`${date}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+export function lastCounts(db, before) {
+  const kept = db.totals('Cafe_Counts', 'last_count', (c) => [[c.item_id, `${c.date}|${c.counted}`]], before ? dayBefore(before) : undefined, later);
+  return new Map(Object.entries(kept).map(([item, text]) => [item, { date: text.slice(0, 10), counted: Number(text.slice(11)) }]));
+}
+export const countTaken = (db) => db.totals('Cafe_Counts', 'taken', (c) => [[c.item_id, c.used + c.wasted + c.expired]]);
+const countDay = (c) => [[c.item_id, c.date]];
+export const countSpan = (db) => ({
+  n: db.totals('Cafe_Counts', 'count_n', (c) => [[c.item_id, 1]]),
+  first: db.totals('Cafe_Counts', 'first_count', countDay, undefined, earlier),
+  last: db.totals('Cafe_Counts', 'last_count_day', countDay, undefined, later),
+});

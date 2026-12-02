@@ -7,7 +7,7 @@ import { KINDS, cashEffect, kindAccess, payEffect } from '../../shared/money/kin
 import { ledger } from '../kernel/ledger.js';
 import { decide } from '../../shared/rules/approval.js';
 import { entryMarks, findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
-import { page } from '../kernel/paging.js';
+import { page, recentPage } from '../kernel/paging.js';
 import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
 import { isMonthClosed } from '../kernel/locks.js';
@@ -43,6 +43,11 @@ export function lookups(db) {
   for (const user of db.all('Users')) map.set(user.id, user);
   return map;
 }
+
+// A purchase's delivery arrangement, with when it was entered in front so
+// the latest of a vendor's is kept.
+const usualDelivery = (e) => (e.status === 'active' && e.details && e.details.delivery
+  ? [[e.party_id, `${e.created_at}|${JSON.stringify({ mode: e.details.delivery.mode, service_id: e.details.delivery.service_id, paid: e.details.delivery.paid })}`]] : []);
 
 function balances(db) {
   const sums = ledger(db);
@@ -162,8 +167,8 @@ function boot(ctx) {
       id: s.id, kind: s.kind, name: s.name, pays_on: s.pays_on, owed: ctx.can('acc.view_all') ? owed.get(s.id) || 0 : null, delivery_service: Boolean(s.delivery_service),
     })),
     // Each vendor's usual delivery arrangement: their last purchase's.
-    delivery_usual: Object.fromEntries(db.all('Transactions').filter((e) => e.status === 'active' && e.details && e.details.delivery)
-      .sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).map((e) => [e.party_id, { mode: e.details.delivery.mode, service_id: e.details.delivery.service_id, paid: e.details.delivery.paid }])),
+    delivery_usual: Object.fromEntries(Object.entries(db.totals('Transactions', 'delivery_usual', usualDelivery, undefined, (a, b) => (a > b ? a : b)))
+      .map(([party, kept]) => [party, JSON.parse(kept.slice(kept.indexOf('|') + 1))])),
   };
 }
 
@@ -186,17 +191,10 @@ function list(ctx, query) {
   const names = lookups(db);
   const textOf = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' ');
   const keyOf = (e) => `${e.date}|${e.created_at}`;
-  // The first pages of the whole list, unsearched and unfiltered: from the
-  // live rows alone when the page ends after the closed years' last day
-  // (every closed year's entry is older and comes later); the total adds
-  // the closed years' count.
-  const closed = db.closedYears('Transactions');
-  if (closed && closed.count && ctx.can('acc.view_all') && ctx.level >= 2 && !query.q && !query.kind && !query.state) {
-    const recent = page(db.live('Transactions').map((e) => ({ ...view(e, names), _row: e._row })), query, textOf, keyOf);
-    const end = recent.items[recent.items.length - 1];
-    if ((query.offset || 0) < recent.total && recent.items.length === recent.limit && end.date > closed.cut) {
-      return { ...recent, total: recent.total + closed.count, items: recent.items.map(({ _row, ...e }) => e) };
-    }
+  // The whole list's first pages needn't read closed years (kernel/paging.js).
+  if (ctx.can('acc.view_all') && ctx.level >= 2 && !query.kind && !query.state) {
+    const recent = recentPage(db, 'Transactions', query, (e) => ({ ...view(e, names), _row: e._row }), keyOf, (e) => e.date);
+    if (recent) return { ...recent, items: recent.items.map(({ _row, ...e }) => e) };
   }
   const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
   // Without acc.view_all, a person sees only what they entered; staff only

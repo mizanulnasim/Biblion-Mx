@@ -10,6 +10,7 @@ import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { forecastSummary, liveBatches, refreshForecast } from './cafe-forecast.js';
+import { countTaken, lastCounts } from '../kernel/ledger.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -155,9 +156,12 @@ export function addBatches(db, lines, date, entryId, orderId = '') {
 export const recountItems = (db, lines) => new Set(lines.filter((l) => l.item_id).map((l) => l.item_id)).forEach((id) => recount(db, id));
 
 function recount(db, itemId) {
-  const rows = db.all('Cafe_Counts').filter((c) => c.item_id === itemId).sort((a, b) => (a.date < b.date ? -1 : 1));
+  // The counts still live (a closed year's can't change); the first one
+  // follows the latest count before it, wherever that is kept.
+  const rows = db.live('Cafe_Counts').filter((c) => c.item_id === itemId).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const before = rows.length ? lastCounts(db, rows[0].date).get(itemId) : null;
   rows.forEach((c, i) => {
-    const prev = rows[i - 1];
+    const prev = rows[i - 1] || before;
     const received = round(receivedBetween(db, itemId, prev ? prev.date : '', c.date));
     const used = round(usedBetween(prev ? prev.counted : 0, received, c.wasted, c.expired, c.counted));
     const span = prev ? days(prev.date, c.date) : 0;
@@ -169,13 +173,13 @@ function recount(db, itemId) {
 
 // What is on hand now: the latest count, plus what came in after it.
 export function onHand(db, itemId) {
-  const last = db.all('Cafe_Counts').filter((c) => c.item_id === itemId).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const last = lastCounts(db).get(itemId);
   return round((last ? last.counted : 0) + receivedBetween(db, itemId, last ? last.date : '', '9999-12-31'));
 }
 
 // Upserts one count (or supply check) and recomputes the item's history.
 export function putCount(db, userId, date, line) {
-  const existing = db.all('Cafe_Counts').find((c) => c.item_id === line.item_id && c.date === date);
+  const existing = db.since('Cafe_Counts', date).find((c) => c.item_id === line.item_id && c.date === date);
   const fields = {
     counted: line.counted, wasted: line.wasted || 0, waste_reason: line.waste_reason || '', expired: line.expired || 0, counted_by: userId,
   };
@@ -186,12 +190,12 @@ export function putCount(db, userId, date, line) {
 
 function countSheet(ctx, { date }) {
   const { db } = ctx;
-  const counts = db.all('Cafe_Counts');
+  const counts = db.since('Cafe_Counts', date);
+  const earlier = lastCounts(db, date);
   // Stock items counted at the daily closing, in their set order.
   const lines = db.all('Cafe_Items').filter((i) => i.status === 'active' && i.kind === 'stock' && !i.not_daily).sort(byPlace).map((item) => {
-    const mine = counts.filter((c) => c.item_id === item.id);
-    const prev = mine.filter((c) => c.date < date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const today = mine.find((c) => c.date === date);
+    const prev = earlier.get(item.id);
+    const today = counts.find((c) => c.item_id === item.id && c.date === date);
     const received = round(receivedBetween(db, item.id, prev ? prev.date : '', date));
     // Counts are blind (rulebook 11): what should be there, and the
     // forecast that would show it, only once this day's count is in.
@@ -232,8 +236,9 @@ function expiry(ctx) {
   const today = dhakaDate(db.now);
   const warn = setting(db, 'cafe.expiry_warn_days');
   const out = [];
+  const allTaken = countTaken(db);
   for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active')) {
-    let taken = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).reduce((s, c) => s + c.used + c.wasted + c.expired, 0);
+    let taken = allTaken[item.id] || 0;
     // The oldest expiry is used first (rulebook 11.2); none: last.
     const order = (b) => `${b.expiry_date || '9999'} ${b.received_date}`;
     const batches = liveBatches(db).filter((b) => b.item_id === item.id).sort((a, b) => (order(a) < order(b) ? -1 : 1));

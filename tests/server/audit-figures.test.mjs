@@ -290,6 +290,12 @@ test('Speed job: every figure is the same before and after a year is archived, w
   s.call(s.owner, 'books.return', { date: '2025-06-15', book_id: padma, qty: 1, amount: 360, refund: 'cash', account_id: s.ids.cash, reason: 'Changed mind' });
   s.call(s.owner, 'books.adjust', { book_id: meghna, date: '2025-10-09', kind: 'returned', qty: 2, reason: 'Back to the publisher' });
   s.call(s.owner, 'books.sales.save', { date: '2026-01-12', lines: [{ book_id: padma, qty: 2, amount: 720 }] });
+  // The café: counts and a purchase in the closed year, a count after it.
+  const brownie = id(s.call(s.owner, 'cafe.item.save', { name: 'Brownie', kind: 'stock', unit: 'pc', status: 'active', shelf_life_days: 5 }));
+  s.call(s.owner, 'cafe.count.save', { date: '2025-12-20', lines: [{ item_id: brownie, counted: 4 }] });
+  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_paid', date: '2025-12-22', amount: 1000, account_id: s.ids.cash, party_id: vendor, items: [{ item_id: brownie, qty: 10, rate: 100 }] });
+  s.call(s.owner, 'cafe.count.save', { date: '2025-12-28', lines: [{ item_id: brownie, counted: 6, wasted: 1, waste_reason: 'Dropped' }] });
+  s.call(s.owner, 'cafe.count.save', { date: '2026-01-05', lines: [{ item_id: brownie, counted: 2 }] });
   save({ kind: 'income', date: '2026-01-10', amount: 4321 });
   // A manager's entry still waiting stays live, and stays on the approval list.
   s.call(s.manager, 'money.save', { kind: 'expense', date: '2025-08-01', amount: 5000, account_id: s.ids.cash, category_id: s.ids.rent });
@@ -305,6 +311,8 @@ test('Speed job: every figure is the same before and after a year is archived, w
     books: s.call(s.owner, 'books.list', {}).data.items.map((b) => [b.title, b.on_hand, b.cost, b.forecast, b.prices]),
     draft: s.call(s.owner, 'books.boot').data,
     stock: s.call(s.owner, 'reports.get', { report: 'stock_value', date: '2026-02-15' }).data,
+    cafe: [s.call(s.owner, 'cafe.count.get', { date: '2026-01-05' }).data, s.call(s.owner, 'cafe.count.get', { date: '2026-02-14' }).data, s.call(s.owner, 'cafe.expiry').data],
+    boot: s.call(s.owner, 'money.boot').data,
     dashboard: s.call(s.owner, 'dashboard.get').data,
     home: s.call(s.owner, 'home.get').data,
     day: s.call(s.owner, 'closing.day', { date: '2026-02-14' }).data.steps,
@@ -318,4 +326,27 @@ test('Speed job: every figure is the same before and after a year is archived, w
   assert.equal(figures(), before);
   s.state.props.CACHE_OFF = '1';
   assert.equal(figures(), before);
+  delete s.state.props.CACHE_OFF;
+  // A count saved after the archive follows the closed year's last count.
+  assert.equal(s.call(s.owner, 'cafe.count.save', { date: '2026-02-14', lines: [{ item_id: brownie, counted: 1 }] }).data.status, 'saved');
+  const line = s.call(s.owner, 'cafe.count.get', { date: '2026-02-14' }).data.lines[0];
+  assert.deepEqual([line.before, line.used], [2, 1]);
+});
+
+test('Speed job: a long list\'s first page is the same from live rows as from everything', () => {
+  const s = shop();
+  s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  s.state.now = Date.parse('2026-02-15T12:00:00+06:00');
+  const add = (date, amount) => s.call(s.owner, 'money.save', { kind: 'income', date, amount, account_id: s.ids.cash });
+  for (let m = 1; m <= 12; m++) add(`2025-${String(m).padStart(2, '0')}-03`, 100 + m);
+  for (let d = 1; d <= 30; d++) add(`2026-01-${String(d).padStart(2, '0')}`, 500 + d);
+  for (let m = 1; m <= 12; m++) s.call(s.owner, 'month.close', { month: `2025-${String(m).padStart(2, '0')}`, skip_reason: 'Test' });
+  const pages = () => JSON.stringify([0, 25].map((offset) => s.call(s.owner, 'money.list', { offset, limit: 25 }).data).map((p) => [p.total, p.offset, p.items.map((e) => [e.date, e.amount])]));
+  const before = pages();
+  assert.equal(s.server.job().year_archive, 1);
+  // The first page comes from live rows, the second needs the closed year: both as before.
+  assert.equal(pages(), before);
+  assert.equal(JSON.parse(before)[0][0], 42);
 });

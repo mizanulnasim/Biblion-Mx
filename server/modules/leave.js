@@ -25,7 +25,7 @@ import { tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { leaveType, leaveTypes } from './leave-types.js';
 import { alreadyDecided } from '../kernel/decided.js';
-import { page } from '../kernel/paging.js';
+import { page, recentPage } from '../kernel/paging.js';
 import { placeStored, storeFile } from './files.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
@@ -284,6 +284,8 @@ function list(ctx, query) {
   const { db } = ctx;
   const n = names(db);
   const kinds = new Map(leaveTypes(db).map((k) => [k.id, `${k.name} ${k.name_bn || ''}`]));
+  const recent = query.status ? null : recentPage(db, 'Leaves', query, (l) => l, (l) => l.from, (l) => l.from);
+  if (recent) return { ...recent, items: recent.items.map((l) => leaveView(l, n)) };
   const rows = db.all('Leaves').filter((l) => !query.status || l.status === query.status);
   const result = page(rows, query, (l) => `${n.get(l.staff_id) || ''} ${kinds.get(l.kind) || l.kind} ${l.from} ${l.to} ${l.status} ${l.reason}`, (l) => l.from);
   return { ...result, items: result.items.map((l) => leaveView(l, n)) };

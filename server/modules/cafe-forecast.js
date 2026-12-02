@@ -5,6 +5,7 @@
 import { useRate, weekdayFactors, weightedUse } from '../../shared/cafe/forecast.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
+import { countSpan } from '../kernel/ledger.js';
 
 // The stock batches that count: those of a purchase since cancelled or
 // corrected do not (the correcting entry brings its own).
@@ -23,11 +24,13 @@ const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.pa
 // least). Supplies: the checks typed on orders once two are 14 days apart,
 // else what was bought over the last 90 days.
 function computeForecast(db, item, today) {
-  const history = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days, counted: c.counted }));
+  // Only the window's counts are weighed; of older ones, how many there
+  // are and their first and last day (kernel/ledger.js).
+  const history = db.since('Cafe_Counts', addDays(today, -USE_WINDOW)).filter((c) => c.item_id === item.id).map((c) => ({ date: c.date, used: c.used, days: c.days, counted: c.counted }));
   const w = weightedUse(history, today, USE_WINDOW);
   if (item.kind === 'supply') {
-    const dates = history.map((c) => c.date).sort();
-    if (dates.length >= 2 && daysBetween(dates[0], dates[dates.length - 1]) >= 14 && w.covered) return { ...w, factors: Array(7).fill(1), source: 'checks' };
+    const span = countSpan(db);
+    if ((span.n[item.id] || 0) >= 2 && daysBetween(span.first[item.id], span.last[item.id]) >= 14 && w.covered) return { ...w, factors: Array(7).fill(1), source: 'checks' };
     const bought = liveBatches(db).filter((b) => b.item_id === item.id && b.received_date > addDays(today, -90));
     if (!bought.length) return null;
     const since = bought.map((b) => b.received_date).sort()[0];

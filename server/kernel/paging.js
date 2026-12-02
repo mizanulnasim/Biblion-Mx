@@ -19,3 +19,17 @@ export function page(rows, query, textOf, keyOf = (r) => r.created_at, ascending
   const start = offset - (offset % limit);
   return { items: found.slice(start, start + limit), total: found.length, offset: start, limit };
 }
+
+// The first pages of a whole list (unsearched, unfiltered) of a table whose
+// closed years are archived, from its live rows alone: right when the page
+// is full and ends after the closed years' last day, since every closed
+// year's row is older and comes later. The total adds the closed years'
+// count. Null when the page needs them: the caller then reads everything.
+export function recentPage(db, table, query, toItem, keyOf, dateOf) {
+  const closed = db.closedYears(table);
+  if (!closed || !closed.count || query.q) return null;
+  const recent = page(db.live(table).map(toItem), query, () => '', keyOf);
+  const end = recent.items[recent.items.length - 1];
+  if ((query.offset || 0) >= recent.total || recent.items.length < recent.limit || dateOf(end) <= closed.cut) return null;
+  return { ...recent, total: recent.total + closed.count };
+}

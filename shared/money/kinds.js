@@ -159,7 +159,9 @@ const PAY = {
 // A money entry's part in the running totals: each account's cash
 // ("c|id"), each person's due ("d|id"), a shareholder's loans ("l|id"), and
 // a person's pay account ("po|id" owed, "pa|id" advance), and what a
-// supplier is owed ("s|id"). Only entries that count (active) have any.
+// supplier is owed ("s|id"), a loan's balance ("ln|loan") and what each
+// party got of each kind ("k|party|kind"). Only entries that count
+// (active) have any.
 export function ledgerPairs(entry) {
   if (entry.status !== 'active') return [];
   const d = entry.details || {};
@@ -169,8 +171,10 @@ export function ledgerPairs(entry) {
   for (const id of contacts) if (id) out.push([`d|${id}`, dueEffect(entry, id)]);
   if (entry.party_id) {
     const pay = payEffect(entry);
-    out.push([`l|${entry.party_id}`, loanEffect(entry)], [`po|${entry.party_id}`, pay.owed], [`pa|${entry.party_id}`, pay.advance], [`s|${entry.party_id}`, payableEffect(entry)]);
+    out.push([`l|${entry.party_id}`, loanEffect(entry)], [`po|${entry.party_id}`, pay.owed], [`pa|${entry.party_id}`, pay.advance], [`s|${entry.party_id}`, payableEffect(entry)],
+      [`k|${entry.party_id}|${entry.kind}`, entry.amount]);
   }
+  if (d.loan_id) out.push([`ln|${d.loan_id}`, loanEffect(entry)]);
   return out;
 }
 

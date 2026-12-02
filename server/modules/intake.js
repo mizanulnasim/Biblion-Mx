@@ -178,7 +178,7 @@ function prepareReceipts(db, doc, columns) {
   }));
   // Café: what Loyverse sold beside what the counts say was used, those days.
   const items = db.all('Cafe_Items').filter((i) => i.status === 'active');
-  const counts = db.all('Cafe_Counts').filter((c) => c.date >= read.from && c.date <= read.to);
+  const counts = db.since('Cafe_Counts', read.from).filter((c) => c.date >= read.from && c.date <= read.to);
   const compare = [];
   for (const c of cafe.values()) {
     const item = items.find((i) => [i.loyverse_name, i.name, i.name_bn, ...String(i.aliases || '').split(',')].some((n) => n && norm(n) === norm(c.name)));
