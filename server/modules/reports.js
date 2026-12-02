@@ -29,7 +29,10 @@ import { bookCostOf, bookCosts, publisherDue, supplierLines, vendorBills } from 
 import { planner } from './rota.js';
 import { HR_BUILD, hrChoices } from './hr-reports.js';
 
-const r2 = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const r2 = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 const counts = (e) => e.status === 'active';
 const t = (id, p = {}) => ({ t: id, p });
 const n = (count) => ({ n: count });
@@ -477,7 +480,7 @@ function vendorPurchases(db, { from, to }) {
       items.set(key, { ...x, qty: x.qty + l.qty, cost: r2(x.cost + l.qty * l.rate), last: l.rate });
     }
   }
-  const itemRows = [...items.values()].map((x) => [s(x.vendor), s(x.name), n(r2(x.qty)), s(x.unit), x.qty > 0 ? r2(x.cost / x.qty) : '', x.first, x.last, x.first ? r2(((x.last - x.first) / x.first) * 100) : ''])
+  const itemRows = [...items.values()].map((x) => [s(x.vendor), s(x.name), n(dec2(x.qty)), s(x.unit), x.qty > 0 ? dec2(x.cost / x.qty) : '', x.first, x.last, x.first ? dec2(((x.last - x.first) / x.first) * 100) : ''])
     .sort((a, b) => (a[0].s + a[1].s < b[0].s + b[1].s ? -1 : 1));
   const services = new Map();
   for (const e of deliveryBills) {
@@ -607,7 +610,7 @@ function utilities(db, { from, to }) {
     if (e.date < from || e.date > to) continue;
     rows.push({
       kind: u.kind,
-      cells: [t(UTILITIES[u.kind].label), { mo: u.month }, u.units === null ? '' : n(u.units), e.amount, u.units ? r2(e.amount / u.units) : '', prev ? r2(((e.amount - prev) / prev) * 100) : ''],
+      cells: [t(UTILITIES[u.kind].label), { mo: u.month }, u.units === null ? '' : n(u.units), e.amount, u.units ? dec2(e.amount / u.units) : '', prev ? dec2(((e.amount - prev) / prev) * 100) : ''],
     });
   }
   rows.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
@@ -741,7 +744,7 @@ function bookSelling(db, range) {
     const all = sales.get(b.id) || [];
     const copies = all.filter((x) => x.date >= from).reduce((acc, x) => acc + x.qty, 0);
     const weekly = forecast(all, to);
-    return [s(b.title), s(pubs.get(b.publisher_id) || ''), n(copies), r2((copies / days) * 30), weekly === null ? '' : r2(weekly), n(onHand.get(b.id) || 0)];
+    return [s(b.title), s(pubs.get(b.publisher_id) || ''), n(copies), dec2((copies / days) * 30), weekly === null ? '' : dec2(weekly), n(onHand.get(b.id) || 0)];
   }).filter((r) => r[2].n).sort((a, b) => b[2].n - a[2].n);
   return {
     title: 'rep.title.book_selling',

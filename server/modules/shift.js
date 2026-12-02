@@ -14,7 +14,8 @@ import { isDayClosed } from './closing.js';
 import { actorOf, lookups, record, view } from './money.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
 
 function drawerOf(db) {
   return db.all('Money_Accounts').find((a) => a.kind === 'drawer' && a.status === 'active') || null;

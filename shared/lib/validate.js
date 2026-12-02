@@ -81,7 +81,10 @@ function checkOne(spec, raw) {
       const value = Number(text);
       if (value < 0 || (value === 0 && !spec.zero)) return { error: { code: 'val.amount_positive' } };
       if (value > MAX_AMOUNT) return { error: { code: 'val.max', params: { max: MAX_AMOUNT } } };
-      return { value };
+      // Money is kept in whole Taka (owner's choice); a quantity or a price
+      // for one unit (`exact`) keeps its decimals, and its line total is
+      // rounded.
+      return { value: spec.exact ? value : Math.round(value) };
     }
     // A time of day, "HH:MM" (24 hours).
     case 'time': {

@@ -22,7 +22,8 @@ import { notify } from '../kernel/notify.js';
 
 const DAYS_BACK = 60;
 const DAY_MS = 86400000;
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
 const counts = (e) => e.status === 'active';
 const item = (code, params = {}, link = '') => ({ code, params, link });
 

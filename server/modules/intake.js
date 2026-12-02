@@ -30,7 +30,10 @@ import { text } from '../kernel/i18n.js';
 import { askGemini } from '../kernel/gemini.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 const required = (name) => fieldError({ [name]: { code: 'val.required', params: {} } });
 // Uploads left unconfirmed this long are set aside by the hourly job.
 const SET_ASIDE_DAYS = 30;
@@ -178,7 +181,7 @@ function prepareReceipts(db, doc, columns) {
     const item = items.find((i) => [i.loyverse_name, i.name, i.name_bn, ...String(i.aliases || '').split(',')].some((n) => n && norm(n) === norm(c.name)));
     if (!item) continue;
     const mine = counts.filter((x) => x.item_id === item.id);
-    const used = round(mine.reduce((s, x) => s + (x.used || 0), 0));
+    const used = dec2(mine.reduce((s, x) => s + (x.used || 0), 0));
     // A gap: more than 2 apart and more than a fifth of the larger.
     const gap = mine.length > 0 && Math.abs(c.sold - used) > Math.max(2, Math.max(c.sold, used) * 0.2);
     compare.push({ item_id: item.id, name: item.name, sold: c.sold, used, counted: mine.length > 0, gap });
@@ -216,7 +219,7 @@ function prepareList(db, doc, def) {
   if (def.target === 'book_sale') {
     const found = extract(doc.text, 'book_delivery', []);
     const gross = found.items.reduce((sum, i) => sum + i.price * i.qty, 0);
-    const pct = found.discount && gross ? round((found.discount / gross) * 100) : 0;
+    const pct = found.discount && gross ? dec2((found.discount / gross) * 100) : 0;
     const to = /(?:bill to|customer|to|নাম)\s*[:：-]\s*([^\n]{2,60})/i.exec(doc.text);
     const lines = found.items.map((i) => {
       const book = matchBook(books, i.name);

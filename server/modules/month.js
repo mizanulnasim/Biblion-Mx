@@ -34,7 +34,10 @@ import { dataCheck } from './checks.js';
 import { planner } from './rota.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
-const r2 = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const r2 = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 const today = (db) => dhakaDate(db.now.getTime());
 const counts = (e) => e.status === 'active';
 const startDay = (db) => monthStarts(db);
@@ -206,9 +209,17 @@ export function withShares(db, month) {
   const lossAfter = r2(Math.max(0, before - f.profit));
   const shares = sharesOver(db, f.period_from, f.period_to);
   const names = new Map(db.all('Shareholders').map((s) => [s.id, s.name]));
+  // Each share in whole Taka; the last takes the remainder, so they add up
+  // to the profit shared.
+  let left = shareable;
+  const list = Object.entries(shares);
   return {
     ...f, loss_before: before, shareable, loss_after: lossAfter,
-    shares: Object.entries(shares).map(([id, percent]) => ({ shareholder_id: id, name: names.get(id) || '', percent, amount: r2((shareable * percent) / 100) })),
+    shares: list.map(([id, percent], i) => {
+      const amount = i === list.length - 1 ? left : r2((shareable * percent) / 100);
+      left -= amount;
+      return { shareholder_id: id, name: names.get(id) || '', percent, amount };
+    }),
   };
 }
 
@@ -352,7 +363,7 @@ export function saveShares(ctx, input) {
   const ids = input.shares.map((s) => s.shareholder_id);
   if (new Set(ids).size !== ids.length) throw fieldError('shares', 'val.taken');
   for (const id of ids) if (!db.get('Shareholders', id)) throw fieldError('shares', 'val.not_found');
-  const total = r2(input.shares.reduce((t, s) => t + s.percent, 0));
+  const total = dec2(input.shares.reduce((t, s) => t + s.percent, 0));
   if (total !== 100) throw fieldError('shares', 'val.shares_total', { total });
   // A change can't reach back into a closed month.
   const closedTo = db.all('Month_Closings').filter((c) => c.status === 'closed').reduce((m, c) => (c.figures.period_to > m ? c.figures.period_to : m), '');

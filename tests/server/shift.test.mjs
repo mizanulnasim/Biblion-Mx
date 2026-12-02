@@ -39,11 +39,12 @@ test('a balanced shift by a manager is final, and moves every account', () => {
 
 test('any short or over, however small, waits for a shareholder; the drawer then holds what was counted', () => {
   const { call, manager, owner, ids } = withAccounts();
-  const r = call(manager, 'shift.save', shiftOf(ids, { actual_cash: 1999.5 })).data.data;
+  // The smallest there is: one Taka (money is kept in whole Taka).
+  const r = call(manager, 'shift.save', shiftOf(ids, { actual_cash: 1999 })).data.data;
   assert.equal(r.approval, 'waiting');
-  assert.deepEqual(r.reasons, [{ code: 'approve.why.short', params: { amount: 0.5 } }]);
+  assert.deepEqual(r.reasons, [{ code: 'approve.why.short', params: { amount: 1 } }]);
   const boot = call(owner, 'money.boot').data;
-  assert.equal(boot.accounts.find((a) => a.id === ids.cash).balance, 1999.5);
+  assert.equal(boot.accounts.find((a) => a.id === ids.cash).balance, 1999);
 });
 
 test('Loyverse\'s expected cash is kept beside the app\'s; only the app\'s figure decides', () => {

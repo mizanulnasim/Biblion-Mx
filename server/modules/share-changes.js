@@ -17,7 +17,10 @@ import { saveShares, statements } from './month.js';
 import { isMonthClosed } from '../kernel/locks.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
-const r2 = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const r2 = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 const NEW = 'new';
 
 function owner(ctx) {
@@ -48,7 +51,7 @@ function propose(ctx, input) {
   if (joining ? !input.new_name : !db.get('Shareholders', input.shareholder_id)) throw fieldError(joining ? 'new_name' : 'shareholder_id', 'val.required');
   if (isMonthClosed(db, input.date)) throw fieldError('date', 'val.month_closed', { date: input.date });
   for (const x of input.shares) if (x.shareholder_id === NEW ? !joining : !db.get('Shareholders', x.shareholder_id)) throw fieldError('shares', 'val.not_found');
-  const total = r2(input.shares.reduce((t, x) => t + x.percent, 0));
+  const total = dec2(input.shares.reduce((t, x) => t + x.percent, 0));
   if (total !== 100) throw fieldError('shares', 'val.shares_total', { total });
   if (input.kind === 'leave' && input.shares.some((x) => x.shareholder_id === input.shareholder_id && x.percent > 0)) throw fieldError('shares', 'val.leaver_keeps');
   if (input.kind === 'leave' && input.buyout_how !== 'private' && !input.buyout_amount) throw fieldError('buyout_amount', 'val.required');

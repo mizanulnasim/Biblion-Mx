@@ -20,11 +20,14 @@ import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { setting } from '../kernel/settings.js';
 
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 const fieldError = (field, code) => new AppError('VALIDATION', {}, { [field]: { code, params: {} } });
 
 export function supplierCostRule(publisher) {
-  return (printed) => round(printed * (1 - (publisher ? publisher.commission || 0 : 0) / 100));
+  return (printed) => dec2(printed * (1 - (publisher ? publisher.commission || 0 : 0) / 100));
 }
 
 // The cost of books in a list of stock movements (rulebook 6.11): copies
@@ -48,7 +51,7 @@ export function bookCosts(db) {
   const costs = new Map();
   for (const b of db.all('Books')) {
     const s = sums.get(b.id);
-    costs.set(b.id, s && s.qty ? round(s.cost / s.qty) : supplierCostRule(suppliers.get(b.publisher_id))(b.printed_price));
+    costs.set(b.id, s && s.qty ? dec2(s.cost / s.qty) : supplierCostRule(suppliers.get(b.publisher_id))(b.printed_price));
   }
   return costs;
 }

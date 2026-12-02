@@ -29,7 +29,10 @@ import { alreadyDecided } from '../kernel/decided.js';
 import { matchItem } from '../../shared/cafe/match.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 
 // {qty, why} for an item bought for `cover` (a choice) with `stock` on hand;
 // an item bought whole (a cake) is suggested in wholes, enough for the
@@ -74,7 +77,7 @@ function keepDeliveryShare(db, vendorId, lines) {
     const f = forecastOf(db, item, today);
     if (!f) continue;
     const room = item.shelf_life_days ? (f.daily * item.shelf_life_days - l.on_hand) / (item.pieces_per > 1 ? item.pieces_per : 1) : Infinity;
-    const qty = Math.min(round(Math.ceil(l.qty * factor)), Math.max(l.qty, Math.floor(room)));
+    const qty = Math.min(dec2(Math.ceil(l.qty * factor)), Math.max(l.qty, Math.floor(room)));
     if (qty > l.qty) {
       Object.assign(l, { qty, suggested: qty });
       l.why = [...(l.why || []), { t: 'cafe.why.delivery', p: { share: Math.round(share * 100), charge: Math.round(charge) } }];
@@ -244,7 +247,7 @@ function receive(ctx, input) {
   }, input);
   if (reply.status !== 'saved') return reply;
   addBatches(db, items, input.date, reply.record_id, o.id);
-  const lines = o.lines.map((x) => ({ ...x, bought: round((x.bought || 0) + input.lines.filter((l) => l.item_id === x.item_id).reduce((s, l) => s + l.qty, 0)) }));
+  const lines = o.lines.map((x) => ({ ...x, bought: dec2((x.bought || 0) + input.lines.filter((l) => l.item_id === x.item_id).reduce((s, l) => s + l.qty, 0)) }));
   const done = lines.every((x) => x.bought >= x.qty);
   db.update('Cafe_Orders', o, { lines, status: done ? 'bought' : 'part', entry_ids: [...o.entry_ids, reply.record_id] });
   return saved(o.id, { entry_id: reply.record_id, approval: reply.data.approval, amount });

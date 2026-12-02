@@ -19,7 +19,10 @@ const LAST = 'WEEKLY_DIGEST_DAY';
 const SATURDAY = 6;
 const FROM_HOUR = 9;
 const TOP = 5;
-const r2 = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const r2 = (n) => Math.round(n);
+// Quantities, rates for one unit and percentages keep two decimals.
+const dec2 = (n) => Math.round(n * 100) / 100;
 
 // The week's figures: the seven days to Friday.
 function figures(db, today) {
@@ -41,7 +44,7 @@ function figures(db, today) {
     on_hand: r2(balancesOn(db, to).reduce((a, b) => a + b.balance, 0)),
     owed: r2([...supplierBalances(db).values()].reduce((a, n) => a + Math.max(0, n), 0)),
     top,
-    waste: [...waste].map(([id, qty]) => ({ name: (items.get(id) || {}).name || '', unit: (items.get(id) || {}).unit || '', qty: r2(qty) })),
+    waste: [...waste].map(([id, qty]) => ({ name: (items.get(id) || {}).name || '', unit: (items.get(id) || {}).unit || '', qty: dec2(qty) })),
   };
 }
 

@@ -209,3 +209,28 @@ test('M7: a drawer entry dated on a day after its shift shows in the day\'s cash
   s.call(s.owner, 'money.save', { kind: 'expense', date: day, amount: 500, account_id: s.ids.cash, category_id: s.ids.milk });
   assert.deepEqual([cash().state, cash().params], ['warn', { amount: 500, short: false }]);
 });
+
+test('Whole Taka: an amount is rounded when entered; shares add up to the profit; a challan with "Less" totals its bill', () => {
+  const s = base();
+  const add = (name) => s.call(s.owner, 'setup.shareholder.save', { name, status: 'active', salary: 0 }).data.record_id;
+  const [a, b] = [add('A'), add('B')];
+  const month = lastMonth();
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 33.33 }, { shareholder_id: a, percent: 33.33 }, { shareholder_id: b, percent: 33.34 }] });
+  const income = s.call(s.owner, 'money.save', { kind: 'income', date: `${month}-05`, amount: 100000.5, account_id: s.ids.cash }).data.record_id;
+  assert.equal(s.call(s.owner, 'money.get', { id: income }).data.entry.amount, 100001);
+  const total = (f) => f.shares.reduce((t, x) => t + x.amount, 0);
+  let f = s.call(s.owner, 'month.view', { month }).data.figures;
+  assert.ok(f.shares.every((x) => Number.isInteger(x.amount)));
+  assert.equal(total(f), f.shareable);
+  // A change of shares mid-month: split by days, still adding up.
+  s.call(s.owner, 'shareholders.shares.save', { from: `${month}-08`, shares: [{ shareholder_id: s.ids.karim, percent: 50 }, { shareholder_id: a, percent: 25 }, { shareholder_id: b, percent: 25 }] });
+  f = s.call(s.owner, 'month.view', { month }).data.figures;
+  assert.equal(total(f), f.shareable);
+  // 30 copies at Tk 100 with Less 1,000: the bill is Tk 2,000.
+  const id = (r) => r.data.record_id;
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'delivery' }));
+  const book = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: pub, printed_price: 100, status: 'active' }));
+  const delivery = s.call(s.owner, 'books.delivery.save', { date: `${month}-02`, publisher_id: pub, challan: 'C1', less: 1000, accept_prices: true, lines: [{ book_id: book, printed_price: 100, qty: 30 }] }).data;
+  assert.equal(delivery.status, 'saved');
+  assert.equal(s.call(s.owner, 'suppliers.list', {}).data.items.find((x) => x.id === pub).owed, 2000);
+});

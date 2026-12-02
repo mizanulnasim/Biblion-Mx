@@ -354,7 +354,7 @@ export const ACTIONS = Object.freeze({
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
-      items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, alias: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
+      items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, alias: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', exact: true, zero: true, required: true }, expiry: { type: 'date' } } },
       // A purchase's delivery charge: on the vendor's bill, a delivery
       // service's own linked bill (paid now from an account, or owed), or none.
       delivery_mode: { type: 'enum', values: ['vendor', 'service', 'none'] }, delivery_amount: { type: 'money', zero: true },
@@ -509,8 +509,8 @@ export const ACTIONS = Object.freeze({
           damaged: { type: 'int', min: 0, max: 10000 },
           // Damaged copies: sent back, or kept at full or a lower cost.
           damaged_action: { type: 'enum', values: ['return', 'keep', 'keep_lower'] },
-          damaged_cost: { type: 'money', zero: true },
-          unit_cost: { type: 'money', zero: true },
+          damaged_cost: { type: 'money', exact: true, zero: true },
+          unit_cost: { type: 'money', exact: true, zero: true },
           // Its own % off the printed price (when no price per copy is given).
           discount_pct: { type: 'number', min: 0, max: 100 },
           // Against a requisition: its line, and what happens to copies short or extra.
@@ -669,7 +669,7 @@ export const ACTIONS = Object.freeze({
       challan: { type: 'text', max: 60 },
       lines: {
         type: 'list', max: 300,
-        of: { book_id: { type: 'id' }, title: { type: 'text', max: 200 }, printed_price: { type: 'money', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, unit_cost: { type: 'money', zero: true }, read: { type: 'text', max: 200 }, isbn: { type: 'text', max: 20 } },
+        of: { book_id: { type: 'id' }, title: { type: 'text', max: 200 }, printed_price: { type: 'money', required: true }, qty: { type: 'int', required: true, min: 1, max: 10000 }, unit_cost: { type: 'money', exact: true, zero: true }, read: { type: 'text', max: 200 }, isbn: { type: 'text', max: 20 } },
       },
       // Prices off the usual rule, and titles or ISBNs not as read, checked.
       accept_prices: { type: 'bool' }, accept_checks: { type: 'bool' },
@@ -900,10 +900,10 @@ export const ACTIONS = Object.freeze({
         type: 'list', max: 200,
         of: {
           item_id: { type: 'id', required: true },
-          counted: { type: 'money', zero: true, required: true },
-          wasted: { type: 'money', zero: true },
+          counted: { type: 'money', exact: true, zero: true, required: true },
+          wasted: { type: 'money', exact: true, zero: true },
           waste_reason: { type: 'text', max: 100 },
-          expired: { type: 'money', zero: true },
+          expired: { type: 'money', exact: true, zero: true },
         },
       },
     },
@@ -918,7 +918,7 @@ export const ACTIONS = Object.freeze({
       id: { type: 'id', required: true },
       version: { type: 'int', required: true, min: 1 },
       // A line is an item, or a name typed for one not in the list (with its unit).
-      lines: { type: 'list', max: 200, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, unit: { type: 'text', max: 20 }, on_hand: { type: 'money', zero: true }, qty: { type: 'money', zero: true, required: true }, reason: { type: 'text', max: 200 } } },
+      lines: { type: 'list', max: 200, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, unit: { type: 'text', max: 20 }, on_hand: { type: 'money', exact: true, zero: true }, qty: { type: 'money', exact: true, zero: true, required: true }, reason: { type: 'text', max: 200 } } },
       note: { type: 'text', max: 300 },
     },
   },
@@ -933,7 +933,7 @@ export const ACTIONS = Object.freeze({
       bill_no: { type: 'text', max: 60 },
       paid: { type: 'enum', required: true, values: ['now', 'later'] },
       account_id: { type: 'id' },
-      lines: { type: 'list', max: 200, of: { item_id: { type: 'id', required: true }, qty: { type: 'money', required: true }, cost: { type: 'money', zero: true, required: true }, expiry: { type: 'date' } } },
+      lines: { type: 'list', max: 200, of: { item_id: { type: 'id', required: true }, qty: { type: 'money', exact: true, required: true }, cost: { type: 'money', exact: true, zero: true, required: true }, expiry: { type: 'date' } } },
       reason: { type: 'text', max: 500 },
     },
   },

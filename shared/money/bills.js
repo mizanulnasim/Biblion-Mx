@@ -7,7 +7,8 @@
 import { billKey } from '../rules/duplicates.js';
 import { dueDate } from './terms.js';
 
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
 
 // bills: [{id, date, amount, ref}] oldest first; payments: [{amount, ref}].
 export function allocate(vendor, bills, payments, today) {

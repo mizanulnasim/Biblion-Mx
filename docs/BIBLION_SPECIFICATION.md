@@ -1430,6 +1430,7 @@ A restore from a downloaded file is also possible.
   - **Setup data that is history:** money accounts (exactly one drawer), the areas of expense categories and vendors, and "always needs a shareholder".
   - **Uploads:** each keeps its prepared entries until confirmed.
   - **Logs:** sign-ins, the request record, notifications, backup runs, the activity log.
+- **Whole Taka only** (owner's choice, 2 Dec 2026): every amount of money is rounded to whole Taka when it is entered and when it is worked out. A quantity and a price for one unit (a book's cost per copy, a rate per litre) keep their decimals; the line's total is rounded. A total that is split (the profit among shareholders) gives the last part the remainder, so the parts add up.
 - **Nothing divides by zero:** a rate, average, share or forecast with nothing to divide by shows no figure ("–"), never an error or an endless number.
 - **Big records** (a full stock-take) are stored one row per title and price, so they never pass the 50,000-character cell limit.
 - **Speed on Google Sheets:** each table is read once per request; tables are cached for up to 10 minutes between requests (switchable), and a change never reads from the cache. Figures for closed months are frozen, so they aren't recalculated from all records. Closed years move to archive sheets.

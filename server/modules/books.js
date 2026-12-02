@@ -17,7 +17,8 @@ import { challanPrices } from '../../shared/books/price.js';
 import { LEAD_DAYS, forecast, sellRate } from '../../shared/books/forecast.js';
 import { effectivePermissions, roleById } from '../../shared/schema/permissions.js';
 
-const round = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const round = (n) => Math.round(n);
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 // found: a count correction (more); fewer: a count correction (fewer).
 const SIGN = { damaged: -1, lost: -1, found: 1, fewer: -1, returned: -1 };

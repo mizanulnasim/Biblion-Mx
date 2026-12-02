@@ -22,7 +22,8 @@ import { tasksDue, tasksToCheck } from './tasks.js';
 import { toOrder } from './to-order.js';
 import { isDayClosed } from './closing.js';
 
-const r2 = (n) => Math.round(n * 100) / 100;
+// Money, in whole Taka (owner's choice).
+const r2 = (n) => Math.round(n);
 const AHEAD_DAYS = 14;
 const WEEKDAY_DAYS = 28;
 const TOP = 5;
