@@ -66,6 +66,7 @@
   "mail.promo_unsubscribe": "To stop these emails: {link}",
   "val.cant_register": "This registration can't be taken.",
   "val.no_recipients": "Nobody in this list has an email to send to.",
+  "val.too_many_recipients": "This list has {count} people; one email can go to {max} at most. Choose a smaller list, or send it in two parts.",
   "val.email_taken": "This email is already {name}'s. If it's another person, tick \"A different person\".",
   "msg.plan_added": "An improvement plan was added for you: {title}.",
   "msg.recognition_added": "You were recognised: {title}.",

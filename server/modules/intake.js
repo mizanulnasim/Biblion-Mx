@@ -31,6 +31,7 @@ import { askGemini } from '../kernel/gemini.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 // Money, in whole Taka (owner's choice).
+const CELL_TEXT = 45000;
 const round = (n) => Math.round(n);
 // Quantities, rates for one unit and percentages keep two decimals.
 const dec2 = (n) => Math.round(n * 100) / 100;
@@ -62,7 +63,9 @@ function upload(ctx, { name, mime, data, thumb }) {
     // A file Drive can't read is still kept; the person fills the entries in.
   }
   const doc = db.insert('Intake_Docs', {
-    file_id: file.id, status: 'needs_kind', kind: '', guess: LOYVERSE_GUESS[loyverseKind(text)] || guessKind(text), text, proposal: null, ai_used: false,
+    // A sheet cell holds 50,000 characters: a longer reading is cut (the
+    // file itself is kept whole).
+    file_id: file.id, status: 'needs_kind', kind: '', guess: LOYVERSE_GUESS[loyverseKind(text)] || guessKind(text), text: text.slice(0, CELL_TEXT), proposal: null, ai_used: false,
     result: null, discard_reason: '', confirmed_by: '', confirmed_at: '', uploaded_by: ctx.user.id,
   });
   return saved(doc.id, { guess: doc.guess });

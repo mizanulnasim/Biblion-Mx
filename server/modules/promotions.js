@@ -28,6 +28,8 @@ const OPEN = new Set(['draft', 'waiting']);
 
 // ---- Who gets it --------------------------------------------------------------
 
+const MAX_RECIPIENTS = 2000;
+
 function inAudience(db, a) {
   const on = today(db);
   const cards = db.all('Member_Cards').filter((c) => c.status === 'active');
@@ -161,6 +163,8 @@ function start(ctx, p, site) {
   const { db } = ctx;
   const queue = recipients(db, p.audience).map((c) => c.id);
   if (!queue.length) throw fieldError({ audience: { code: 'val.no_recipients', params: {} } });
+  // The list is kept in one sheet cell, which holds about this many.
+  if (queue.length > MAX_RECIPIENTS) throw fieldError({ audience: { code: 'val.too_many_recipients', params: { count: queue.length, max: MAX_RECIPIENTS } } });
   const row = db.update('Promotions', p, { status: 'sending', queue, sent: 0, site: siteOf(site), approved_by: ctx.user.id, approved_at: db.nowIso, sent_back_reason: '' });
   sendSome(db, row, PER_RUN.approve);
   return saved(row.id);

@@ -103,7 +103,12 @@ function edit(p, onSaved) {
       form.addEventListener('change', (e) => {
         if (['audience', 'event_id', 'type_id'].includes(e.target.name)) refresh();
       });
-      form.querySelector('#prm-find').addEventListener('input', (e) => find(e.target.value).catch((err) => toast(errorText(err), 'error')));
+      // Asked once typing pauses, not on every key.
+      let typing = 0;
+      form.querySelector('#prm-find').addEventListener('input', (e) => {
+        clearTimeout(typing);
+        typing = setTimeout(() => find(e.target.value).catch((err) => toast(errorText(err), 'error')), 300);
+      });
       form.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-act="pick"], [data-act="unpick"]');
         if (!btn) return;

@@ -136,3 +136,15 @@ test('a sheet grows past its first 1000 rows and 26 columns', () => {
   assert.equal(rowsOf('Ops'), before + 1100);
   assert.equal(openDb(new Date()).get('Staff', db.all('Staff')[0].id).name, 'Made Up');
 });
+
+test('a read that made a row never overwrites one another request added meanwhile', () => {
+  const reader = openDb(new Date());
+  reader.insert('Settings', { key: 'race.reader', value: 1 });
+  // Another request writes to the same table before the reader's row goes out.
+  const writer = openDb(new Date());
+  writer.insert('Settings', { key: 'race.writer', value: 2 });
+  writer.flush();
+  reader.flushAfterRead();
+  const keys = openDb(new Date()).all('Settings').map((r) => r.key);
+  assert.ok(keys.includes('race.reader') && keys.includes('race.writer'));
+});

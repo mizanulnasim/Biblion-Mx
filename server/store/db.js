@@ -108,6 +108,8 @@ export function openDb(now, { cache = false } = {}) {
   // row. nextRow: the next empty row of each table. dirty: tables whose
   // version changes at the flush. flushed: "table:row" already on the sheet.
   const pending = {};
+  // The rows this request added, by table.
+  const added = {};
   const nextRow = {};
   const dirty = new Set();
   const flushed = new Set();
@@ -334,6 +336,22 @@ export function openDb(now, { cache = false } = {}) {
     }
   }
 
+  // For a read that made rows (a notification brought up to date, a list
+  // opened and logged) without holding the lock: called once it holds it.
+  // A row another request has added since takes the place this one chose,
+  // so its new rows move down past the sheet's last row before going out.
+  function flushAfterRead() {
+    for (const table of Object.keys(pending)) {
+      const mine = (added[table] || []).filter((n) => pending[table].has(n));
+      if (!mine.length) continue;
+      const shift = open(table).sheet.getLastRow() + 1 - Math.min(...mine);
+      if (shift <= 0) continue;
+      const moved = new Map([...pending[table]].map(([n, row]) => [mine.includes(n) ? n + shift : n, row]));
+      pending[table] = moved;
+    }
+    flush();
+  }
+
   // Everything waiting goes to the sheets, and changed tables get new
   // versions (one property write).
   function flush() {
@@ -387,6 +405,7 @@ export function openDb(now, { cache = false } = {}) {
       nextRow[table] = Math.max(open(table).sheet.getLastRow(), 1) + 1;
     }
     const rowNumber = nextRow[table]++;
+    (added[table] ||= []).push(rowNumber);
     writeRow(table, rowNumber, row);
     if (journal) journal.push({ table, rowNumber, before: null });
     touched(table);
@@ -525,6 +544,8 @@ export function openDb(now, { cache = false } = {}) {
       context = { ...context, reason };
     },
     flush,
+    flushAfterRead,
+    hasWaiting: () => Object.values(pending).some((rows) => rows.size),
     all,
     get,
     findOne,

@@ -88,7 +88,9 @@ function dispatch(req) {
 
   if (!def.write) {
     const data = handler(ctx, value);
-    db.flush();
+    // A read that made rows writes them holding the lock, like any write,
+    // so two requests never choose the same row.
+    if (db.hasWaiting() && !withLock(() => db.flushAfterRead())) return fail('BUSY');
     return { ok: true, data };
   }
   const locked = withLock(() => runWrite(def, req, ctx, handler, value));
