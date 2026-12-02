@@ -54,6 +54,12 @@ export const SETTINGS = Object.freeze({
   'shop.email': { area: 'shop', kind: 'email', start: 'biblion.bacc@gmail.com', label: 'shop.email' },
   // The shop's colour on customer pages, tickets, emails, posters and
   // letterheads; an event can have its own.
+  // About the shop and its opening hours, in each language, for the
+  // customer pages; shown there only when written.
+  'shop.about': { area: 'shop', kind: 'long', max: 600, start: '', label: 'shop.about', help: 'shop.about_help' },
+  'shop.about_bn': { area: 'shop', kind: 'long', max: 600, start: '', label: 'shop.about_bn', help: 'shop.about_help' },
+  'shop.hours': { area: 'shop', kind: 'long', max: 300, start: '', label: 'shop.hours', help: 'shop.hours_help' },
+  'shop.hours_bn': { area: 'shop', kind: 'long', max: 300, start: '', label: 'shop.hours_bn', help: 'shop.hours_help' },
   'shop.colour': { area: 'shop', kind: 'color', start: SHOP_COLOUR, label: 'shop.colour', help: 'shop.colour_help' },
   // The days the shop is open (0 Sunday … 6 Saturday): repeating tasks set
   // to "weekdays" fall on these.

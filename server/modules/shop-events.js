@@ -485,7 +485,8 @@ function payment(db) {
 }
 
 // The shop's public contact details, for the pages' foot.
-const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email'), colour: setting(db, 'shop.colour') });
+const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email'), colour: setting(db, 'shop.colour'), tagline: setting(db, 'shop.tagline'),
+  about: { en: setting(db, 'shop.about'), bn: setting(db, 'shop.about_bn') }, hours: { en: setting(db, 'shop.hours'), bn: setting(db, 'shop.hours_bn') } });
 
 function publicEvents(ctx) {
   const { db } = ctx;
@@ -529,6 +530,21 @@ function publicRegister(ctx, input) {
   return saved(row.id, { code: row.code, status: row.status, amount: row.amount });
 }
 
+// A customer's own booking again, by the mobile number and the reference
+// they were given: both must match, and nothing says which one didn't.
+function publicTicket(ctx, { phone, code }) {
+  const { db } = ctx;
+  const mobile = mobileOf(phone);
+  const wanted = code.replace(/\s/g, '').toUpperCase();
+  const r = mobile && setting(db, 'events.public') ? db.all('Event_Registrations').find((x) => x.code === wanted && x.phone === mobile) : null;
+  const e = r ? db.get('Shop_Events', r.event_id) : null;
+  if (!e) throw new AppError('NOT_FOUND');
+  return {
+    code: r.code, seats: r.seats, amount: r.amount, status: r.status, method: r.method, shop: shopContact(db),
+    event: { id: e.id, title: e.title, date: e.date, start: e.start, end: e.end, venue: e.venue, colour: e.colour || '', cancelled: e.status === 'cancelled' },
+  };
+}
+
 export const SHOP_EVENT_HANDLERS = {
   'event_types.list': types,
   'event_types.save': saveType,
@@ -546,4 +562,5 @@ export const SHOP_EVENT_HANDLERS = {
   'public.event': publicEvent,
   'public.photo': publicPhoto,
   'public.register': publicRegister,
+  'public.ticket': publicTicket,
 };

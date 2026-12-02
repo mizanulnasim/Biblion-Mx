@@ -15,8 +15,6 @@ body.bn { font-family: var(--font-bn); }
 .pub-main { max-width: 760px; margin: 0 auto; padding: 0 var(--space-4) var(--space-4); position: relative; overflow: hidden; }
 .pub-label { font-family: var(--font-label); }
 .pub-title { font-family: var(--font-label); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1; }
-.pub-leaves { position: absolute; pointer-events: none; z-index: 0; }
-.pub-main > :not(.pub-leaves) { position: relative; z-index: 1; }
 .pub-intro h1 { font-size: 2.8rem; margin: var(--space-2) 0; }
 .pub-intro p { margin: 0 0 var(--space-2); color: var(--brand-muted); }
 .pub-list { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: var(--space-4); }
@@ -127,3 +125,15 @@ body.bn { font-family: var(--font-bn); }
   .pub-intro h1 { font-size: 2.3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .pub-bar { transition: none; } }
+.pub-nav { display: flex; align-items: center; gap: var(--space-2); }
+.pub-mine { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); color: var(--brand-ink); font: 1rem var(--font-label); text-transform: uppercase; letter-spacing: 0.04em; text-underline-offset: 4px; }
+.pub-lead { margin: 0; color: var(--brand-muted); }
+.pub-found .pub-ticket { margin-top: var(--space-4); }
+.pub-found:empty { display: none; }
+/* About the shop, under the events. */
+.pub-about { margin-top: var(--space-6); padding: var(--space-5); border-radius: var(--radius); background: var(--pub-wash); line-height: 1.55; }
+.pub-about h2 { font-size: 2rem; margin: 0; }
+.pub-about h3 { margin: var(--space-4) 0 0; font-size: 1.1rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; }
+.pub-about p { margin: var(--space-1) 0 0; }
+.pub-tagline { color: var(--brand-muted); }
+.pub-done .pub-tool { margin-top: var(--space-3); }
