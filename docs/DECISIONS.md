@@ -524,3 +524,18 @@ After the Phase 1 audit (`docs/AUDIT_PHASE1.md`), asked one by one. Where a choi
 10. **Whole Taka only:** every amount is rounded to whole Taka when entered and when worked out; a total that is split gives the remainder to the last part.
 11. **Month start day:** a change takes effect from the day after the last closed month; the one in-between month is shorter or longer, and the screen says which before confirming.
 12. **Speed as records grow:** running balances and reading older entries only when asked for, built and tested before going live, with a check that every figure matches the old way on the same data.
+
+## Redesign by subject: the owner's choices (2 Dec 2026, evening)
+
+After using the app the owner found it clumsy: a menu too long to find anything in, jumps from page to page, the same thing in several places. Five reviewers then used the app as its users and the plan was revised against what they found (`docs/AUDIT_USERS.md`, `docs/MIND_MAP.md`). The owner approved the revised plan with these eight choices, each of which replaces an earlier one where they differ.
+
+1. **The menu** is replaced, on phones and computers, by eleven subjects with tabs inside (Home, Tasks, My work, Money, Books, Café, Customers, Events, Staff, Documents, Reports, Setup). This replaces "Computer menu: stays as it is" of the same morning and the rule that the menu is ordered by how often each entry is opened.
+2. **Search:** one Search in the top bar finds pages and settings as well as records, with no keyboard shortcut. This replaces "no command palette". "Find on this page" stays for long pages and never hides the title.
+3. **The Dashboard** leaves the menu. Its main figures open a shareholder's Home; the rest is one tap behind them as "All figures".
+4. **The language switch** moves, on a phone, to the foot of the menu beside My settings and Sign out. It stays in a computer's top bar. Refresh and the connection light stay.
+5. **A staff member's own things** (rota, attendance, leave, pay, reviews, expense claims, notices, resigning) are one menu entry, "My work".
+6. **Uploaded papers** have their own entry, "Documents" (To check · All documents). Uploading is the + button, from any page.
+7. **Names:** Staff (স্টাফ) for People; Space bookings for hiring the room and Registrations for seats at an event; To pay for what is owed to staff, vendors and publishers, and Salaries & payslips for working salaries out; Customer orders, Orders to publishers and Café supply orders for the three kinds of order; Stock count; Match a bank statement.
+8. **An event's costs:** a money entry gets one optional line, "For event", so an event shows what it collected, what was spent on it and what it made or lost.
+
+Also the owner's, the same day: in Bangla the shop is বিবলিওন and an event is ইভেন্ট; Bangla text has no English mixed in (names and technical words are written in Bangla script); a task done on its own screen has no Start button; the customer page keeps the square capitals, has no leaves behind it and no "Find my ticket".
