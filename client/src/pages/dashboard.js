@@ -6,7 +6,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
-import { errorText, whileBusy } from '../ui/form.js';
+import { errorText, tapWrite } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
@@ -111,9 +111,7 @@ export const dashboardPage = {
     const offMoney = onArea('money', load);
     const offHr = onArea('hr', load);
     const offClick = on(el, 'click', {
-      check: (e, btn) => whileBusy(btn, t('chk.running'), async () => {
-        if ((await write('checks.run', {})).status === 'saved') load();
-      }),
+      check: (e, btn) => tapWrite(btn, () => write('checks.run', {}), load, t('chk.running')),
     });
     return () => {
       offMoney();

@@ -9,6 +9,7 @@ import { markDirty } from '../core/router.js';
 import { validate } from '../../../shared/lib/validate.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { ApiError } from '../core/api.js';
+import { toast } from './toast.js';
 
 const optionView = (o, value) => html`<option value="${o.value}" ${String(o.value) === String(value ?? '') ? 'selected' : ''} ${o.disabled ? 'disabled' : ''}>${o.label}</option>`;
 
@@ -98,7 +99,7 @@ export function errorText(err) {
 
 // Turns a button off with a busy label while `work` runs, then back on.
 export async function whileBusy(button, busyLabel, work) {
-  const label = button.textContent;
+  const label = [...button.childNodes];
   button.disabled = true;
   button.textContent = busyLabel;
   try {
@@ -106,9 +107,30 @@ export async function whileBusy(button, busyLabel, work) {
   } finally {
     if (button.isConnected) {
       button.disabled = false;
-      button.textContent = label;
+      button.replaceChildren(...label);
     }
   }
+}
+
+// A write behind one tap. The button is busy meanwhile, so a second tap
+// sends nothing; a refusal or a failure is shown, never lost.
+// send() resolves to the write's reply (or nothing, when it showed the
+// outcome itself). onSaved(reply) runs after a saved reply, or one kept on
+// this phone ('queued').
+export function tapWrite(button, send, onSaved, busyLabel = t('common.saving')) {
+  return whileBusy(button, busyLabel, async () => {
+    try {
+      const reply = await send();
+      if (!reply) return;
+      // What is wrong with the entry, when the server names it.
+      const field = reply.status === 'rejected' && Object.values(reply.error.fields || {})[0];
+      if (field) toast(t(field.code, field.params), 'error');
+      else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+      else if (onSaved && (reply.status === 'saved' || reply.status === 'queued')) await onSaved(reply);
+    } catch (err) {
+      toast(errorText(err), 'error');
+    }
+  });
 }
 
 // schema: the action's payload rules; only fields present in the form are

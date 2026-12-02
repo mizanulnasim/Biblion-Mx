@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -300,27 +300,15 @@ export const rotaPage = {
       },
       ask: () => pickChange(week, null, load),
       shift: (e, btn) => editShift(btn.dataset.id ? week.shifts.find((s) => s.id === btn.dataset.id) : null, load),
-      answer: async (e, btn) => {
-        const reply = await write('rota.answer', { id: btn.dataset.id, answer: btn.dataset.answer });
-        if (reply.status === 'saved') {
-          toast(t(btn.dataset.answer === 'accept' ? 'rota.agreed' : 'rota.disagreed'));
-          load();
-        }
-      },
-      decide: (e, btn) => decideRequest('rota.decide', btn, load),
-      outside: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-        await write('rota.outside.decide', { id: btn.dataset.id, decision: btn.dataset.decision });
+      answer: (e, btn) => tapWrite(btn, () => write('rota.answer', { id: btn.dataset.id, answer: btn.dataset.answer }), () => {
+        toast(t(btn.dataset.answer === 'accept' ? 'rota.agreed' : 'rota.disagreed'));
         load();
       }),
+      decide: (e, btn) => decideRequest('rota.decide', btn, load),
+      outside: (e, btn) => tapWrite(btn, () => write('rota.outside.decide', { id: btn.dataset.id, decision: btn.dataset.decision }), load),
       unadd: () => addUnavailable(load),
-      unremove: async (e, btn) => {
-        const reply = await write('rota.unavailable.remove', { id: btn.dataset.id });
-        if (reply.status === 'saved') load();
-      },
-      withdraw: async (e, btn) => {
-        const reply = await write('rota.withdraw', { id: btn.dataset.id });
-        if (reply.status === 'saved') load();
-      },
+      unremove: (e, btn) => tapWrite(btn, () => write('rota.unavailable.remove', { id: btn.dataset.id }), load),
+      withdraw: (e, btn) => tapWrite(btn, () => write('rota.withdraw', { id: btn.dataset.id }), load),
     });
     const offArea = onArea('hr', load);
     render(el, html`<div aria-busy="true"></div>`);

@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { whileBusy } from '../ui/form.js';
+import { tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -90,9 +90,7 @@ export function openTask(task, { check = false, onDone }) {
   const off = on(dialog, 'click', {
     'open-file': (e, btn) => openStoredFile(btn.dataset.file),
     verify: (e, btn) => decideRequest('tasks.verify', btn, refresh),
-    'guide-remove': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-      const reply = await write('tasks.guide.remove', { id: current.id, file_id: btn.dataset.file });
-      if (reply.status !== 'saved') return;
+    'guide-remove': (e, btn) => tapWrite(btn, () => write('tasks.guide.remove', { id: current.id, file_id: btn.dataset.file }), () => {
       current = { ...current, guide: current.guide.filter((id) => id !== btn.dataset.file) };
       draw();
     }),

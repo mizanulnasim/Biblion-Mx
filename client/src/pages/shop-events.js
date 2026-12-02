@@ -9,7 +9,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -199,7 +199,7 @@ export const shopEventsPage = {
       list = mountList(slot, {
         key: `shop-events-${tab}`, action: 'shop_events.list', area: 'core', fixed: { when: tab }, searchLabel: t('sev.search'),
         empty: t(tab === 'upcoming' ? 'sev.none_upcoming' : 'ev.none_earlier'), emptySearch: t('list.no_match'),
-        tools: html`<a class="btn" href="${publicLink()}" target="_blank" rel="noopener">${t('sev.public_page')}</a>
+        tools: html`<a class="btn" href="${publicLink()}" target="_blank" rel="noopener noreferrer">${t('sev.public_page')}</a>
           <button type="button" class="btn" data-act="tool" data-tool="qr">${t('qr.button')}</button>
           ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('sev.add')}</button>` : ''}`,
         columns: [
@@ -317,7 +317,7 @@ function eventView(e) {
       ${e.description ? html`<p>${e.description}</p>` : ''}
       ${e.pay_methods ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${e.price ? t('sev.pay_methods', { methods: e.pay_methods.map((m) => t(METHOD[m])).join(', ') }) : ''}
         ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
-      ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener">${t('sev.public_link')}</a>
+      ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener noreferrer">${t('sev.public_link')}</a>
         <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button>
         <button type="button" class="btn btn-small" data-act="qr">${t('qr.button')}</button></p>` : ''}
       ${manage && open ? html`<div class="form-actions">
@@ -365,11 +365,6 @@ export const shopEventPage = {
       }
     }
     const reg = (btn) => e.registrations.find((r) => r.id === btn.dataset.id);
-    const setStatus = async (status, reason = null) => {
-      const reply = await write('shop_events.status', { id: e.id, status, reason });
-      if (reply.status === 'saved') toast(t('setup.saved'));
-      load();
-    };
     const onChange = async (ev) => {
       if (ev.target.dataset.role !== 'photo' || !ev.target.files[0]) return;
       try {
@@ -384,7 +379,10 @@ export const shopEventPage = {
     el.addEventListener('change', onChange);
     const off = on(el, 'click', {
       edit: () => read('event_types.list').then(({ data }) => editEvent(e, data.items, load)),
-      status: (ev, btn) => whileBusy(btn, t('common.saving'), () => setStatus(btn.dataset.status)),
+      status: (ev, btn) => tapWrite(btn, () => write('shop_events.status', { id: e.id, status: btn.dataset.status, reason: null }), () => {
+        toast(t('setup.saved'));
+        load();
+      }),
       'cancel-event': () => {
         const dialog = formDialog(t('sev.cancel_event'), formView({ submit: t('sev.cancel_event'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true, help: t('sev.cancel_help') }] }));
         bindForm(dialog.querySelector('form.form'), {

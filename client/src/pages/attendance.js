@@ -5,7 +5,7 @@ import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -13,7 +13,6 @@ import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { FIX_STATUS, TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
 
 function boardView(board) {
@@ -57,14 +56,13 @@ function checksView(checks) {
 }
 
 // Accepting is one tap; rejecting asks for a note the person will see.
-async function decide(btn, onDone) {
+function decide(btn, onDone) {
   const payload = { kind: btn.dataset.kind, id: btn.dataset.id, decision: btn.dataset.decision };
   if (payload.decision === 'accept') {
-    const reply = await write('attendance.decide', payload);
-    if (reply.status === 'saved') {
+    tapWrite(btn, () => write('attendance.decide', payload), () => {
       toast(t('hr.accepted'));
       onDone();
-    } else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+    });
     return;
   }
   const dialog = formDialog(t('hr.reject'), formView({

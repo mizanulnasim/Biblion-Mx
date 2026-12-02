@@ -5,7 +5,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { errorText } from '../ui/form.js';
+import { errorText, tapWrite } from '../ui/form.js';
 import { reportView, workbook } from '../ui/report.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -93,11 +93,10 @@ export const reportsPage = {
     el.addEventListener('change', onChange);
     const off = on(el, 'click', {
       // Printing is noted, so a report-printing task can be done with it.
-      print: async () => {
+      print: (e, btn) => {
         window.print();
         const ref = Object.values(data.input).join(' – ');
-        const reply = await write('reports.printed', { report, ref });
-        if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
+        tapWrite(btn, () => write('reports.printed', { report, ref }), (reply) => query.task && write('tasks.record', { id: query.task, record_id: reply.record_id }));
       },
       excel: () => {
         const bytes = xlsx(workbook(data.model));

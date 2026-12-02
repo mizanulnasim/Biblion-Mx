@@ -10,7 +10,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -185,7 +185,7 @@ export const stocktakePage = {
     }
 
     const off = on(el, 'click', {
-      save: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+      save: (e, btn) => tapWrite(btn, async () => {
         if (await save()) {
           toast(t('take.saved'));
           await load();
@@ -199,7 +199,7 @@ export const stocktakePage = {
         const title = t('take.send');
         const ok = await confirmDialog({ title, body: t('take.send_body'), ok: title });
         if (!ok) return;
-        await whileBusy(btn, t('common.saving'), async () => {
+        await tapWrite(btn, async () => {
           if (!(await save())) return;
           const reply = await write('books.stocktake.apply', { id: data.take.id });
           if (reply.status === 'saved') {
@@ -212,12 +212,9 @@ export const stocktakePage = {
           }
         });
       },
-      approve: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-        const reply = await write('books.opening.decide', { id: data.take.id, decision: 'approve' });
-        if (reply.status === 'saved') {
-          toast(t('take.approved', reply.data));
-          await load();
-        }
+      approve: (e, btn) => tapWrite(btn, () => write('books.opening.decide', { id: data.take.id, decision: 'approve' }), (reply) => {
+        toast(t('take.approved', reply.data));
+        return load();
       }),
       send_back: () => {
         const dialog = formDialog(t('take.send_back'), formView({ submit: t('take.send_back'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true }] }));

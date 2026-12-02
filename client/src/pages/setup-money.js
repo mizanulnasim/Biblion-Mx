@@ -5,13 +5,12 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox, latestOnly } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { ACCOUNT_KINDS, saveUnlessSimilar } from './money-common.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
@@ -116,18 +115,13 @@ function openRecord(section, record, data, onSaved) {
   const dialog = formDialog(record ? record.name : t(section.add), formView({ fields: section.fields(data), values, submit: t('common.save'), extra: remove }));
   // A shareholder deletes a record nothing refers to.
   const off = on(dialog, 'click', {
-    remove: async () => {
+    remove: async (e, btn) => {
       if (!await confirmDialog({ title: t('lists.delete_title'), body: t('lists.delete_body', { name: record.name }), ok: t('lists.delete'), tone: 'danger' })) return;
-      try {
-        const reply = await write('setup.item.remove', { table: TABLES[section.key], id: record.id, version: record.version });
-        if (reply.status === 'saved') {
-          dialog.close();
-          toast(t('lists.deleted'));
-          onSaved();
-        } else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
-      } catch (err) {
-        toast(errorText(err), 'error');
-      }
+      tapWrite(btn, () => write('setup.item.remove', { table: TABLES[section.key], id: record.id, version: record.version }), () => {
+        dialog.close();
+        toast(t('lists.deleted'));
+        onSaved();
+      });
     },
   });
   dialog.addEventListener('close', off, { once: true });

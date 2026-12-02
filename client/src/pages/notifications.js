@@ -4,8 +4,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
-import { errorText } from '../ui/form.js';
-import { toast } from '../ui/toast.js';
+import { errorText, tapWrite } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
@@ -70,15 +69,10 @@ export const notificationsPage = {
       }
     }
     const refreshCount = () => read('notify.count').then((r) => setState({ unread: r.data.unread })).catch(() => {});
-    const act = async (action, payload) => {
-      try {
-        await write(action, payload);
-        await load();
-        refreshCount();
-      } catch (err) {
-        toast(errorText(err), 'error');
-      }
-    };
+    const act = (btn, id) => tapWrite(btn, () => write(btn.dataset.act === 'dismiss' ? 'notify.dismiss' : 'notify.read', { id }), async () => {
+      await load();
+      refreshCount();
+    });
 
     let timer = null;
     const onInput = (e) => {
@@ -100,9 +94,9 @@ export const notificationsPage = {
     el.addEventListener('change', onChange);
     const offClick = on(el, 'click', {
       seen: (e, a) => write('notify.read', { id: a.dataset.id }).then(refreshCount).catch(() => {}),
-      read: (e, btn) => act('notify.read', { id: btn.dataset.id }),
-      dismiss: (e, btn) => act('notify.dismiss', { id: btn.dataset.id }),
-      all: () => act('notify.read', { id: null }),
+      read: (e, btn) => act(btn, btn.dataset.id),
+      dismiss: (e, btn) => act(btn, btn.dataset.id),
+      all: (e, btn) => act(btn, null),
       more: () => load(true),
     });
     const offArea = onArea('core', () => load());

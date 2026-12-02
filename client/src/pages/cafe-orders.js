@@ -8,7 +8,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -225,7 +225,7 @@ export const cafeOrderPage = {
             ${['approved', 'part', 'bought'].includes(o.status) ? html`<button type="button" class="btn" data-act="print">${t('pay.print')}</button>
               <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
               <button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
-              <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(asText(o))}">${t('req.whatsapp')}</a>` : ''}
+              <a class="btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(asText(o))}">${t('req.whatsapp')}</a>` : ''}
             ${(o.status === 'approved' || o.status === 'part') && can('cafe.receive') ? html`<button type="button" class="btn btn-primary" data-act="receive">${t('cafe.enter_bill')}</button>` : ''}
             ${o.status === 'waiting' && can('cafe.approve') && o.entered_by_id !== getState().meta.user.id ? html`<button type="button" class="btn btn-primary" data-act="approve">${t('money.approve')}</button>` : ''}
             ${!['bought', 'closed'].includes(o.status) && can('cafe.order') ? html`<button type="button" class="btn btn-danger-quiet" data-act="close">${t('cafe.close_order')}</button>` : ''}
@@ -303,7 +303,7 @@ export const cafeOrderPage = {
         draw();
         markDirty(el.querySelector('form.take-form'), true);
       },
-      submit: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+      submit: (e, btn) => tapWrite(btn, async () => {
         const form = el.querySelector('form.take-form');
         const saved = await saveDraft(form);
         if (saved.status !== 'saved') {
@@ -326,11 +326,7 @@ export const cafeOrderPage = {
           showError(reply);
         }
       }),
-      approve: async () => {
-        const reply = await write('cafe.order.approve', { id: o.id });
-        if (reply.status === 'saved') load();
-        else showError(reply);
-      },
+      approve: (e, btn) => tapWrite(btn, () => write('cafe.order.approve', { id: o.id }), load),
       copy: async () => {
         await navigator.clipboard.writeText(asText(o));
         toast(t('req.copied'));

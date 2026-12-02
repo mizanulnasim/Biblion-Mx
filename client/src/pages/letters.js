@@ -5,14 +5,13 @@
 import { html, on, render } from '../ui/html.js';
 import { letterhead } from '../ui/letterhead.js';
 import { emptyState, errorBox, staleNotice } from '../ui/feedback.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { PLACEHOLDERS } from '../../../shared/hr/letters.js';
 
 export const LETTER_LABEL = Object.freeze({
@@ -41,13 +40,10 @@ export const staffLettersPage = {
       }
     }
     const offClick = on(el, 'click', {
-      issue: async (e, btn) => {
-        const reply = await write('letters.issue', { staff_id: query.id, kind: btn.dataset.kind });
-        if (reply.status === 'saved') {
-          toast(t('letters.issued'));
-          location.hash = `#/letter?id=${reply.record_id}`;
-        } else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
-      },
+      issue: (e, btn) => tapWrite(btn, () => write('letters.issue', { staff_id: query.id, kind: btn.dataset.kind }), (reply) => {
+        toast(t('letters.issued'));
+        location.hash = `#/letter?id=${reply.record_id}`;
+      }),
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();

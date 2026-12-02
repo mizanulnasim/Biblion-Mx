@@ -8,7 +8,7 @@
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, fieldView, formView } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, tapWrite } from '../ui/form.js';
 import { dataUrl } from '../ui/files.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -210,7 +210,7 @@ export const uploadDocPage = {
           values.lines.splice(Number(btn.dataset.i), 1);
           deliveryForm(slot);
         },
-        'attach-challan': (e, btn) => attach(btn.dataset.id),
+        'attach-challan': (e, btn) => tapWrite(btn, () => attach(btn.dataset.id)),
       });
       bindForm(form, {
         schema: {},
@@ -375,18 +375,12 @@ export const uploadDocPage = {
     }
 
     const off = on(el, 'click', {
-      kind: async (e, btn) => {
-        const reply = await write('intake.kind', { id: doc.id, kind: btn.dataset.kind });
-        if (reply.status === 'saved') load();
-      },
+      kind: (e, btn) => tapWrite(btn, () => write('intake.kind', { id: doc.id, kind: btn.dataset.kind }), load),
       'change-kind': () => {
         doc = { ...doc, status: 'needs_kind' };
         draw();
       },
-      'bring-back': async () => {
-        const reply = await write('intake.bring_back', { id: doc.id });
-        if (reply.status === 'saved') load();
-      },
+      'bring-back': (e, btn) => tapWrite(btn, () => write('intake.bring_back', { id: doc.id }), load),
       'open-entry': (e, btn) => openEntry(btn.dataset.id, load),
       discard: () => {
         const dialog = formDialog(t('intake.discard'), formView({ submit: t('intake.discard'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true }] }));

@@ -5,7 +5,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -76,13 +76,10 @@ function checklist(starter, items, onSaved) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const keys = [...form.querySelectorAll('input:checked:not(:disabled)')].map((i) => ({ key: i.name }));
-    whileBusy(form.querySelector('[type="submit"]'), t('common.saving'), async () => {
-      const reply = await write('cafe.starter.add', { keys });
-      if (reply.status === 'saved') {
-        dialog.close();
-        toast(t('cafe.added', { count: reply.data.added }));
-        onSaved();
-      }
+    tapWrite(form.querySelector('[type="submit"]'), () => write('cafe.starter.add', { keys }), (reply) => {
+      dialog.close();
+      toast(t('cafe.added', { count: reply.data.added }));
+      onSaved();
     });
   });
 }

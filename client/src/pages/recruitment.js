@@ -6,7 +6,7 @@ import { html, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -291,8 +291,7 @@ export const recruitmentPage = {
     const onTick = async (e) => {
       const box = e.target;
       if (!box.dataset.ob) return;
-      box.disabled = true;
-      await write('steps.tick', { list: 'onboarding', ref: box.dataset.ob, step: box.dataset.step, done: box.checked });
+      await tapWrite(box, () => write('steps.tick', { list: 'onboarding', ref: box.dataset.ob, step: box.dataset.step, done: box.checked }));
       loadOnboarding();
     };
     el.addEventListener('change', onTick);

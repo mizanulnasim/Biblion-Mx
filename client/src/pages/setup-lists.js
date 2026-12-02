@@ -6,12 +6,11 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { getLang, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { LISTS, listFields } from '../../../shared/lists/lists.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
@@ -96,16 +95,9 @@ function openRecord(key, record, data, onSaved) {
     onSaved: () => done(t('setup.saved')),
   });
   const off = on(dialog, 'click', {
-    remove: async () => {
+    remove: async (e, btn) => {
       const sure = await confirmDialog({ title: t('lists.delete_title'), body: t('lists.delete_body', { name: nameOf(record) }), ok: t('lists.delete'), tone: 'danger' });
-      if (!sure) return;
-      try {
-        const reply = await write(`list.${key}.remove`, { id: record.id, version: record.version });
-        if (reply.status === 'saved') done(t('lists.deleted'));
-        else toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
-      } catch (err) {
-        toast(errorText(err), 'error');
-      }
+      if (sure) tapWrite(btn, () => write(`list.${key}.remove`, { id: record.id, version: record.version }), () => done(t('lists.deleted')));
     },
   });
   dialog.addEventListener('close', off, { once: true });

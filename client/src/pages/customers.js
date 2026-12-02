@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -219,14 +219,15 @@ export const customerPage = {
           },
         });
       }),
-      renew: async () => {
+      renew: async (e, btn) => {
         if (!(await confirmDialog({ title: t('cust.renew'), body: t('cust.renew_body'), ok: t('cust.renew') }))) return;
-        const reply = await write('members.renew', { id: c.member.id });
-        if (reply.status === 'saved') toast(t('cust.renewed', { date: dateShort(reply.data.expires_on) }));
-        load();
+        tapWrite(btn, () => write('members.renew', { id: c.member.id }), (reply) => {
+          toast(t('cust.renewed', { date: dateShort(reply.data.expires_on) }));
+          load();
+        });
       },
       'cancel-card': () => withReason(t('cust.cancel_card'), 'members.cancel', c.member.id, load),
-      free: () => free(),
+      free: (e, btn) => whileBusy(btn, t('common.saving'), () => free()),
       'cancel-free': (e, btn) => withReason(t('cust.cancel_free'), 'loyalty.cancel', btn.dataset.id, load),
     });
     render(el, html`<div aria-busy="true"></div>`);

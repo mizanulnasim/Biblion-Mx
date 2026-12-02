@@ -6,7 +6,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -14,7 +14,6 @@ import { can, getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 import { LETTER_LABEL } from './letters.js';
 
 const STATUS = {
@@ -285,22 +284,15 @@ export const leavingOnePage = {
           ${d.letters.length ? html`<ul class="punches">${d.letters.map((l) => html`<li class="punch"><a href="#/letter?id=${l.id}">${t(LETTER_LABEL[l.kind])}</a></li>`)}</ul>` : ''}
         </section>`);
     }
-    const act = async (action, payload, done) => {
-      const reply = await write(action, payload);
-      if (reply.status === 'saved') {
-        toast(done);
-        load();
-      } else if (reply.status === 'rejected') {
-        const field = reply.error.fields ? Object.values(reply.error.fields)[0] : null;
-        toast(field ? t(field.code, field.params) : t(errorMessageId(reply.error.code), reply.error.params), 'error');
-      }
-      return reply;
-    };
+    const act = (btn, action, payload, done, then = load) => tapWrite(btn, () => write(action, payload), (reply) => {
+      toast(done);
+      then(reply);
+    });
     const offClick = on(el, 'click', {
-      accept: () => act('separation.accept', { id: d.id }, t('leaving.accepted')),
+      accept: (e, btn) => act(btn, 'separation.accept', { id: d.id }, t('leaving.accepted')),
       withdraw: () => textDialog(t('leaving.withdraw'), 'reason', t('hr.fix_reason'), 'separation.withdraw', { id: d.id }, load, t('leaving.withdrawn')),
-      complete: () => act('separation.complete', { id: d.id }, t('leaving.completed')),
-      handover: () => {
+      complete: (e, btn) => act(btn, 'separation.complete', { id: d.id }, t('leaving.completed')),
+      handover: (e, btn) => {
         const items = [...el.querySelectorAll('[data-hand]')].filter((sel) => sel.value).map((sel) => {
           const [to, target] = sel.value.split(':');
           const [kind, ref] = sel.dataset.hand.split(':');
@@ -309,21 +301,20 @@ export const leavingOnePage = {
             reason: to === 'cancel' ? el.querySelector(`[data-reason="${sel.dataset.hand}"]`).value || null : null,
           };
         });
-        if (items.length) act('separation.handover', { id: d.id, items }, t('leaving.handed_over'));
+        if (items.length) act(btn, 'separation.handover', { id: d.id, items }, t('leaving.handed_over'));
       },
-      confirm: () => (d.figures.encash === 'ask' && d.figures.unused_leave > 0
+      confirm: (e, btn) => (d.figures.encash === 'ask' && d.figures.unused_leave > 0
         ? textDialog(t('leaving.confirm'), 'leave_reason', t('leaving.leave_reason', { days: leaveDays ?? d.figures.unused_leave }), 'separation.confirm', { id: d.id, leave_days: leaveDays }, load, t('leaving.confirmed'))
-        : act('separation.confirm', { id: d.id, leave_days: leaveDays }, t('leaving.confirmed'))),
-      waive: () => (d.notice_waiver ? act('separation.waive', { id: d.id, undo: true }, t('setup.saved'))
+        : act(btn, 'separation.confirm', { id: d.id, leave_days: leaveDays }, t('leaving.confirmed'))),
+      waive: (e, btn) => (d.notice_waiver ? act(btn, 'separation.waive', { id: d.id, undo: true }, t('setup.saved'))
         : textDialog(t('leaving.waive'), 'reason', t('hr.fix_reason'), 'separation.waive', { id: d.id }, load, t('setup.saved'))),
       adjust: () => adjustDialog(d, load),
       'exit-interview': () => exitDialog(d, load),
-      'clear-tick': (e, box) => act('steps.tick', { list: 'clearance', ref: d.id, step: box.dataset.step, done: box.checked }, t('setup.saved')),
+      'clear-tick': (e, box) => act(box, 'steps.tick', { list: 'clearance', ref: d.id, step: box.dataset.step, done: box.checked }, t('setup.saved')),
       reopen: () => textDialog(t('leaving.reopen'), 'reason', t('hr.fix_reason'), 'separation.reopen', { id: d.id }, load, t('leaving.reopened')),
-      letter: async (e, btn) => {
-        const reply = await act('letters.issue', { staff_id: d.staff.id, kind: btn.dataset.kind }, t('letters.issued'));
-        if (reply.status === 'saved') location.hash = `#/letter?id=${reply.record_id}`;
-      },
+      letter: (e, btn) => act(btn, 'letters.issue', { staff_id: d.staff.id, kind: btn.dataset.kind }, t('letters.issued'), (reply) => {
+        location.hash = `#/letter?id=${reply.record_id}`;
+      }),
     });
     const onDays = (e) => {
       if (e.target.dataset.role !== 'leave-days') return;
