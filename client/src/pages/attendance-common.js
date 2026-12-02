@@ -235,10 +235,10 @@ export function punchCard(todayData, { unsent = [], thin = false, extra = () => 
   // A punch out still on this phone: the server's line doesn't know it yet.
   const since = !last ? '' : last.type !== 'out' ? t(last.type === 'break' ? 'hr.break_since' : 'hr.in_since', { time: at }) : unsent.includes(last) ? `${t(TYPE.out)} ${at}` : '';
   const button = (type, cls) => html`<button type="button" class="btn ${cls}" data-act="punch" data-type="${type}" ${next.includes(type) ? '' : 'disabled'} ${type === 'out' && end && beforeEnd ? html`data-end="${end}"` : ''}>${t(PUNCH_BUTTON[type])}</button>`;
-  // Punch in, the break (taking one or coming back) and Punch out are
-  // always there, in that order; the next one is filled and the ones
-  // that can't be done yet are greyed.
-  const all = ['in', last && last.type === 'break' ? 'back' : 'break', 'out'];
+  // Two buttons that switch: Punch in becomes Punch out once in, and Take
+  // a break becomes Back from break while on one. The next one is filled;
+  // the break is greyed until the person is in.
+  const all = [next.includes('in') ? 'in' : 'out', last && last.type === 'break' ? 'back' : 'break'];
   const slim = thin && main !== 'in' && main !== 'back';
   return html`<section class="panel punch-card ${slim ? 'punch-thin' : ''}">
     <div class="punch-state">
