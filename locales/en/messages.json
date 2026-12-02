@@ -72,6 +72,7 @@
   "msg.recognition_added": "You were recognised: {title}.",
   "mail.show_ticket": "Show this ticket at the door.",
   "mail.ticket_subject": "Your ticket: {title}, {date}",
+  "val.txn_short": "A transaction ID has at least {min} letters and digits. Check it.",
   "val.txn_used": "This transaction ID is already used for another registration.",
   "val.refund_max": "At most {max} can be paid back.",
   "mail.cancel_subject": "Cancelled: {title}",

@@ -75,6 +75,7 @@
   "order.empty": "এখানে কোনো অর্ডার নেই।",
   "order.all": "সব অর্ডার",
   "order.number": "অর্ডার",
+  "order.filter.active": "এখনো নেওয়া হয়নি",
   "order.filter.open": "বইয়ের অপেক্ষায়",
   "order.filter.arrived": "বই এসেছে",
   "order.filter.done": "নিয়ে গেছেন বা বাতিল",

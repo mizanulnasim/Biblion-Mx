@@ -25,6 +25,8 @@ test('the checklist adds common items once; staff count but don\'t set up', () =
   assert.equal(s.call(s.owner, 'cafe.starter.add', { keys: [{ key: 'milk' }, { key: 'eggs' }] }).data.data.added, 1);
   const items = s.call(s.staff, 'cafe.count.get', { date: day(0) }).data.lines.map((l) => [l.name, l.name_bn]);
   assert.deepEqual(items, [['Eggs', 'ডিম'], ['Milk', 'দুধ']]);
+  // Nothing counted: the refusal speaks of café items, not book titles.
+  assert.equal(count(s, s.staff, day(0), []).error.fields.lines.code, 'val.no_count');
   assert.equal(s.call(s.staff, 'cafe.item.save', { name: 'X', kind: 'stock', unit: 'kg', status: 'active' }).error.code, 'FORBIDDEN');
 });
 

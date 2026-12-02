@@ -309,6 +309,9 @@ export const leavePage = {
       searchLabel: t('leave.search'),
       empty: t('leave.none'),
       emptySearch: t('list.no_match'),
+      onData: (data) => {
+        types = data.types;
+      },
       filters: [{ name: 'status', label: t('leave.any_state'), options: Object.keys(STATUS).map((k) => ({ value: k, label: t(STATUS[k][0]) })) }],
       columns: [
         { label: t('leave.when'), cell: (l) => span(l), kind: 'nowrap' },

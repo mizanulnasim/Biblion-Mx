@@ -43,6 +43,8 @@
   "cafe.count_done": "Count saved.",
   "cafe.count_label": "Café count, {date}",
   "cafe.no_stock_items": "No café stock items yet.",
+  "val.no_items": "Add at least one item.",
+  "val.no_count": "Count at least one item.",
   "cafe.add_item": "Add item",
   "cafe.checklist": "Common items",
   "cafe.checklist_help": "Tick the items the café uses. Items already added are ticked.",

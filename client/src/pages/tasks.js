@@ -19,7 +19,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { TASK_LINKS, TASK_ROLES } from '../../../shared/tasks/tasks.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
-import { openTask } from './task-view.js';
+import { ROLE_ANYONE, openTask, shortDate, whenText, whoText } from './task-view.js';
 
 const STATUS = {
   open: null,
@@ -29,24 +29,11 @@ const STATUS = {
   skipped: ['tasks.status.skipped', 'muted'],
 };
 const HISTORY = { done: 'tasks.history.done', given: 'tasks.history.given', team: 'tasks.history.team' };
-// "Anyone who is a …", for a task given to a role.
-const ROLE_ANYONE = { owner: 'tasks.anyone_owner', manager: 'tasks.anyone_manager', staff: 'tasks.anyone_staff' };
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
-const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
 const isOwner = () => getState().meta.user.level >= 3;
 // People with their own tasks: staff (by their record) and owners.
 const hasOwn = () => can('self.staff') || isOwner();
 
-function whenText(task) {
-  const day = task.due_date === today() ? t('tasks.today') : shortDate(task.due_date);
-  return task.due_time ? t('tasks.due_at', { day, time: task.due_time }) : day;
-}
-
-const whoText = (task) => {
-  if (task.staff_name) return task.staff_name;
-  if (task.role) return t(ROLE_ANYONE[task.role]);
-  return t('tasks.anyone_in', { group: task.position || task.team });
-};
 const PRIORITY = { low: ['tasks.priority.low', 'muted'], normal: null, high: ['tasks.priority.high', 'warn'], urgent: ['tasks.priority.urgent', 'danger'] };
 
 // Tasks marked done or started on this phone, not sent yet: id → action.

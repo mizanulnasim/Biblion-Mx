@@ -601,7 +601,7 @@ export const ACTIONS = Object.freeze({
       note: { type: 'text', max: 300 },
     },
   },
-  'books.orders': { perm: 'books.orders', schema: { ...PAGED, status: { type: 'enum', values: ['open', 'arrived', 'done'] } } },
+  'books.orders': { perm: 'books.orders', schema: { ...PAGED, status: { type: 'enum', values: ['active', 'open', 'arrived', 'done'] } } },
   'books.order.act': {
     write: true, perm: 'books.orders', area: 'books',
     schema: { id: { type: 'id', required: true }, act: { type: 'enum', required: true, values: ['told', 'collected', 'cancel'] }, reason: { type: 'text', max: 300 } },

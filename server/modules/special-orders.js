@@ -13,6 +13,7 @@ import { dhakaDate } from './requisitions.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const FILTERS = {
+  active: (o) => o.status !== 'collected' && o.status !== 'cancelled',
   open: (o) => o.status === 'open' || o.status === 'requested',
   arrived: (o) => o.status === 'arrived' || o.status === 'told',
   done: (o) => o.status === 'collected' || o.status === 'cancelled',

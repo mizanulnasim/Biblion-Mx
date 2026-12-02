@@ -7,6 +7,8 @@
   "home.tasks_to_check": "{count, plural, other {#টি কাজ}} আপনার যাচাইয়ের অপেক্ষায়",
   "closing.step.tasks_done": "দিনের সব কাজ হয়ে গেছে।",
   "closing.step.tasks_warn": "এই দিনের {count, plural, other {#টি কাজ}} এখনো বাকি।",
+  "tasks.status.open": "করতে হবে",
+  "tasks.needs": "শেষ করতে যা লাগবে",
   "tasks.status.to_check": "যাচাইয়ের অপেক্ষায়",
   "tasks.status.done": "হয়ে গেছে",
   "tasks.status.not_done": "হয়নি",

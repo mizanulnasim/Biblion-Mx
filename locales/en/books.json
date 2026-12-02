@@ -164,7 +164,7 @@
   "books.low": "Low stock",
   "books.slow": "Slow sellers",
   "books.low_chip": "Low",
-  "books.discount": "Discount",
+  "books.discount": "Discount (Tk or %)",
   "books.no_stock": "Sold with no copies recorded in stock:",
   "books.no_stock_line": "“{title}”: {count, plural, one {# copy} other {# copies}} short",
   "books.add_opening": "Add as opening stock",

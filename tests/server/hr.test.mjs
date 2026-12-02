@@ -79,7 +79,10 @@ test('in, out, then in again moments later is a new punch, not a double tap', ()
   punch(s, s.staff, { type: 'out', device_ts: ago(0.5) });
   const again = punch(s, s.staff, {});
   assert.equal(again.data.duplicate, false);
-  assert.deepEqual(s.call(s.staff, 'attendance.today').data.next, ['out', 'break']);
+  const now = s.call(s.staff, 'attendance.today').data;
+  assert.deepEqual(now.next, ['out', 'break']);
+  // In again: the card has no "out" time until the next out.
+  assert.equal(now.day.last_out, null);
 });
 
 // Today's hours for Sumi run to 23:59, so a day still open isn't overdue
@@ -204,7 +207,7 @@ test('a correction waits for a manager, then becomes a punch that replaces the w
 test('a shop device signs punches with the person\'s PIN; wrong PINs lock the PIN for a while', () => {
   const s = hr();
   // Off by default: a shareholder turns it on first.
-  assert.equal(s.call(s.manager, 'attendance.device.register', { name: 'Counter tablet' }).data.error.code, 'DEVICE');
+  assert.equal(s.call(s.manager, 'attendance.device.register', { name: 'Counter tablet' }).data.error.code, 'DEVICE_OFF');
   setSettings(s, 'attendance', { 'attendance.device_enabled': true });
   const reg = s.call(s.manager, 'attendance.device.register', { name: 'Counter tablet' }).data;
   const { device_id: deviceId, secret } = reg.data;

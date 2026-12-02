@@ -67,6 +67,19 @@ test('S1: a duplicate asks for a reason; answered with the same op_id it saves o
   assert.equal(call(owner, 'money.list', { q: '2026-11-22' }).data.total, 1);
 });
 
+test('the daily report counts expenses paid from the drawer before the day\'s shift is entered', () => {
+  const { call, manager, owner, ids } = shop();
+  call(manager, 'money.save', expense(ids, { amount: 650 }));
+  const rows = call(owner, 'reports.get', { report: 'daily', date: '2026-11-20' }).data.model.blocks.flatMap((b) => b.rows || []);
+  assert.equal(rows.find((r) => r.label && r.label.t === 'rep.expenses_drawer').value, 650);
+});
+
+test('searching money for an amount typed with a thousands comma or in Bangla digits finds it', () => {
+  const { call, manager, owner, ids } = shop();
+  call(manager, 'money.save', expense(ids, { amount: 3250 }));
+  for (const q of ['3250', '3,250', '৩,২৫০']) assert.deepEqual(call(owner, 'money.list', { q }).data.items.map((e) => e.amount), [3250], q);
+});
+
 test('an expense and income of the same amount become one transfer, cancelling the other half', () => {
   const { call, owner, ids } = shop();
   const income = call(owner, 'money.save', { kind: 'income', date: '2026-11-20', amount: 500, account_id: ids.bkash }).data.record_id;

@@ -3,6 +3,7 @@
 //   - shorter words match whole words only
 //   - an ISO date (2026-11-21) counts as one word
 //   - Bangla digits are read as Latin digits
+//   - a comma between digits is a thousands separator: "3,250" is 3250
 //   - Bangla vowel signs are part of a word, never a separator
 
 const BN_ZERO = 0x09e6;
@@ -12,7 +13,7 @@ export function latinDigits(text) {
 }
 
 function normalise(text) {
-  return latinDigits(text).toLowerCase();
+  return latinDigits(text).replace(/(\d),(?=\d)/g, '$1').toLowerCase();
 }
 
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/g;

@@ -40,7 +40,7 @@
   "dash.sold": "{count} sold · {amount}",
   "dash.made_final": "Made final by managers today",
   "dash.no_shifts": "No shifts in the last four weeks yet.",
-  "dash.books_month": "Books this month",
+  "dash.books_month": "Books this month, from the daily shifts",
   "dash.cafe_month": "Café this month",
   "dash.to_order": "To order today",
   "dash.nothing_to_order": "Nothing needs ordering today."

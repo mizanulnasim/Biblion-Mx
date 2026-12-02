@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, shop } from './shop.mjs';
+import { setSettings, settingsOf, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -58,6 +58,8 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(code(reg({ phone: '01811000001', email: null })).fields.email.code, 'val.required');
   assert.equal(code(reg({ phone: '01811000000', seats: 2 })).fields.seats.code, 'val.seats_left');
   assert.equal(code(reg({ phone: '01811000000', website: 'spam' })).code, 'BAD_REQUEST');
+  // A transaction ID has at least six letters and digits.
+  for (const txn_id of ['x', 'AB-12', '-- -- --']) assert.equal(code(reg({ phone: '01811000002', seats: 1, txn_id })).fields.txn_id.code, 'val.txn_short', txn_id);
   // A manager verifies against the bKash statement: the money comes in.
   assert.equal(taskOf().status, 'open');
   const paid = s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash }).data;
@@ -130,7 +132,12 @@ test('the public pages show events and how to pay, and nothing about customers, 
   assert.deepEqual(s.call(null, 'public.events', {}).data.intro, { en: 'Films every Friday.', bn: 'প্রতি শুক্রবার সিনেমা।' });
   // A draft or unlisted event isn't there at all.
   const hidden = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'event_types.list').data.items[0].id, title: 'Staff party', date: shift(today, 9), start: '18:00', end: '20:00', capacity: 20, listed: false, publish: true }).data.record_id;
-  assert.equal(s.call(null, 'public.event', { id: hidden }).error.code, 'NOT_FOUND');
+  // Its page says no more than a wrong link's does.
+  const none = s.call(null, 'public.event', { id: hidden }).data;
+  assert.deepEqual([none.event, none.cancelled], [null, false]);
+  assert.deepEqual(s.call(null, 'public.event', { id: 'SEV-NOSUCH' }).data, none);
+  // The page offers no more places in one booking than the shop allows.
+  assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.max_seats, settingsOf(s, 'events')['events.max_seats']);
   assert.equal(s.call(null, 'public.photo', { id: hidden }).error.code, 'NOT_FOUND');
   // Staff-only actions need a sign-in.
   assert.equal(s.call(null, 'shop_events.get', { id: ev }).error.code, 'AUTH_REQUIRED');
@@ -174,7 +181,7 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   const s = shop();
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   const ev = screening(s, { capacity: 10 }).record_id;
-  const r = s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', email: 'nadia@example.com', method: 'bkash', txn_id: 'R1', seats: 2 }).data;
+  const r = s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', email: 'nadia@example.com', method: 'bkash', txn_id: 'R1X2Y3', seats: 2 }).data;
   // Every ticket says so.
   s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash });
   const ticket = s.state.mails.find((m) => m.to === 'nadia@example.com');
@@ -187,6 +194,9 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   assert.equal(cash.status, 'saved');
   s.state.mails.length = 0;
   assert.equal(s.call(s.manager, 'shop_events.status', { id: ev, status: 'cancelled', reason: 'Projector broke' }).data.status, 'saved');
+  // Its page now says it was cancelled, with the shop's foot.
+  const gone = s.call(null, 'public.event', { id: ev }).data;
+  assert.deepEqual([gone.event, gone.cancelled, typeof gone.shop.name], [null, true, 'string']);
   const regs = s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations;
   assert.deepEqual(regs.map((x) => x.status), ['refund_due', 'refund_due']);
   const mails = s.state.mails.map((m) => [m.to, /cancelled/.test(m.body), /send your Tk 400 back by bKash/.test(m.body)]);

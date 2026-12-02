@@ -216,7 +216,7 @@ function saveCount(ctx, { date, lines }) {
   const { db } = ctx;
   assertMonthOpen(db, date, 'date');
   const fields = {};
-  if (!lines.length) fields.lines = { code: 'val.no_lines', params: {} };
+  if (!lines.length) fields.lines = { code: 'val.no_count', params: {} };
   lines.forEach((l, i) => {
     const item = db.get('Cafe_Items', l.item_id);
     if (!item) fields[`lines.${i}.item_id`] = { code: 'val.not_found', params: {} };

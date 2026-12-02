@@ -22,6 +22,14 @@ test('a phone clock that is wrong is corrected, and a punch is never in the futu
   assert.equal(punchMoment(9000, null, 5000).at, 5000);
 });
 
+test('in again after an out: no leaving time while the person is in', () => {
+  const p = (type, hhmm) => ({ type, at: at('2026-11-24', hhmm), status: 'ok' });
+  const back = day('2026-11-24', [p('in', '13:31'), p('out', '13:36'), p('in', '13:40')], at('2026-11-24', '13:45'));
+  assert.deepEqual([back.state, back.last_out, back.worked_min], ['in', null, 5]);
+  const left = day('2026-11-24', [p('in', '13:31'), p('out', '13:36'), p('in', '13:40'), p('out', '18:00')], at('2026-11-24', '18:05'));
+  assert.deepEqual([left.state, left.last_out], ['out', at('2026-11-24', '18:00')]);
+});
+
 test('late beyond the grace counts from the start; early leaving; worked time', () => {
   const s = day('2026-11-24', [{ type: 'in', at: at('2026-11-24', '10:12'), status: 'ok' }, { type: 'out', at: at('2026-11-24', '17:30'), status: 'ok' }], at('2026-11-25', '09:00'));
   assert.equal(s.state, 'out');

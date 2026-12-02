@@ -93,13 +93,15 @@ function daily(db, { date }) {
         ['month.drawer', x.short_over], ['rep.handed_to', name(x.handed_to) || '—'], ['rep.handed', x.handed], ['rep.drawer_closing', closing, true]]),
     );
   }
+  // The drawer is the shop's cash drawer whether or not the day's shift is entered yet.
+  const drawers = new Set(db.all('Money_Accounts').filter((a) => a.kind === 'drawer').map((a) => a.id));
   const out = (kinds, f = () => true) => sum(others.filter((e) => kinds.includes(e.kind) && f(e)), (e) => e.amount);
   blocks.push(
     section('rep.day_entries'),
     table([['rep.col.kind'], ['rep.col.detail'], ['rep.col.account'], ['rep.col.amount', 'money'], ['rep.col.note']],
       others.map((e) => [t(KINDS[e.kind].label), e.approval === 'waiting' ? t('rep.starred', { text: detailOf(e, names) }) : detailOf(e, names), name(e.account_id), e.amount, e.note || ''])),
     ...(others.some((e) => e.approval === 'waiting') ? [note(t('rep.star_note'))] : []),
-    kv([['rep.expenses_today', out(['expense']), true], ['rep.expenses_drawer', out(['expense'], (e) => shift && e.account_id === shift.account_id)],
+    kv([['rep.expenses_today', out(['expense']), true], ['rep.expenses_drawer', out(['expense'], (e) => drawers.has(e.account_id))],
       ['rep.publishers_paid', r2(out(['publisher_payment']) - out(['publisher_refund']))], ['rep.vendors_paid', out(['vendor_payment'])]]),
     ...balanceBlocks(db, date),
     sign('rep.sign_prepared', 'rep.sign_cash_received'),

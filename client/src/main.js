@@ -8,7 +8,7 @@ import { startLive, stopLive } from './core/live.js';
 import { applyLook, applyShop } from './core/look.js';
 import { mountShell } from './ui/shell.js';
 import { confirmDialog, passwordDialog } from './ui/dialog.js';
-import { toast } from './ui/toast.js';
+import { clearToasts, toast } from './ui/toast.js';
 import { showFirstPassword, showSetup, showSignIn } from './pages/signin.js';
 import { mountKiosk } from './pages/kiosk.js';
 import { pageRoutes } from './core/pages.js';
@@ -87,7 +87,10 @@ async function startSession({ token, meta }) {
     // Pages a person has no permission for are not routes for them at all.
     routes: pageRoutes(can, pageFailed).concat(notFound),
     outlet: shell.outlet,
-    onChange: (page, path) => shell.setPage(page, path),
+    onChange: (page, path) => {
+      clearToasts();
+      shell.setPage(page, path);
+    },
     confirmLeave: () => confirmDialog({ title: t('guard.title'), body: t('guard.body'), ok: t('guard.leave'), tone: 'danger' }),
   });
   startLive();

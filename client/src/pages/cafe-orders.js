@@ -241,7 +241,7 @@ export const cafeOrderPage = {
             <div class="field"><label for="f-add-name">${t('cafe.add_by_name')}</label><input id="f-add-name" data-role="add-name" autocomplete="off" placeholder="${t('cafe.item')}"></div>
             <div class="field"><label for="f-add-unit">${t('cafe.unit')}</label><input id="f-add-unit" data-role="add-unit"></div>
             <div class="field"><label for="f-add-qty">${t('cafe.order_qty')}</label><input id="f-add-qty" data-role="add-qty" inputmode="decimal"></div>
-            <button type="button" class="btn btn-small" data-act="add-name">${t('books.add_line')}</button>
+            <button type="button" class="btn btn-small" data-act="add-name">${t('cafe.add_item')}</button>
           </div>
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn">${t('req.save_draft')}</button><button type="button" class="btn btn-primary" data-act="submit">${t('cafe.submit')}</button></div>

@@ -100,9 +100,13 @@ test('special orders arrive with the delivery and are followed up; staff take or
   // The staff member who took it is told, to call the customer.
   assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.order_arrived' && n.text.p.customer === 'Mitu'));
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'told' }).data.status, 'saved');
+  // The list opens on every order not yet collected: a new one and one that has arrived.
+  s.call(s.staff, 'books.order.save', { customer_name: 'Rana', phone: '01811000000', book_id: s.ids.book, qty: 1 });
+  assert.deepEqual(s.call(s.manager, 'books.orders', { status: 'active' }).data.items.map((o) => o.status).sort(), ['open', 'told']);
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'cancel' }).data.error.fields.reason.code, 'val.required');
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'collected' }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'books.orders', { status: 'done' }).data.total, 1);
+  assert.deepEqual(s.call(s.manager, 'books.orders', { status: 'active' }).data.items.map((o) => o.customer_name), ['Rana']);
 });
 
 test('closing a requisition sends its waiting special orders back for the next one', () => {

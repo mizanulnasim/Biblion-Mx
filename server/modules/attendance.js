@@ -326,12 +326,10 @@ function withdrawFix(ctx, { id }) {
 // ---- Shop punch devices -----------------------------------------------------
 
 // The shop's punch device works only when a shareholder has turned it on.
-function devicesOn(db) {
-  if (!setting(db, 'attendance.device_enabled')) throw new AppError('DEVICE');
-}
+const devicesOn = (db) => setting(db, 'attendance.device_enabled');
 
 function register(ctx, { name }) {
-  devicesOn(ctx.db);
+  if (!devicesOn(ctx.db)) throw new AppError('DEVICE_OFF');
   const secret = newToken();
   const row = ctx.db.insert('Punch_Devices', { name, secret, status: 'active' });
   // The only time the secret leaves the server. This reply is never stored.
@@ -353,10 +351,9 @@ function saveDevice(ctx, input) {
 }
 
 function activeDevice(db, id) {
-  devicesOn(db);
   const dev = db.get('Punch_Devices', id);
   // No key (a restored backup leaves them out): the device is set up again.
-  if (!dev || dev.status !== 'active' || !dev.secret) throw new AppError('DEVICE');
+  if (!devicesOn(db) || !dev || dev.status !== 'active' || !dev.secret) throw new AppError('DEVICE');
   return dev;
 }
 

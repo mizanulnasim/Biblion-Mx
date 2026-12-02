@@ -7,6 +7,8 @@
   "home.tasks_to_check": "{count, plural, one {# task waits} other {# tasks wait}} for your check",
   "closing.step.tasks_done": "All of the day's tasks are done.",
   "closing.step.tasks_warn": "{count, plural, one {# task} other {# tasks}} from this day {count, plural, one {is} other {are}} still open.",
+  "tasks.status.open": "To do",
+  "tasks.needs": "To finish it",
   "tasks.status.to_check": "Waits for a check",
   "tasks.status.done": "Done",
   "tasks.status.not_done": "Not done",

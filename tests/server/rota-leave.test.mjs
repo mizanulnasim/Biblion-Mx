@@ -89,6 +89,11 @@ test('choosing a shift: within the days ahead, always confirmed by a manager; sh
 test('a swap needs the colleague, then someone who may decide for both', () => {
   const s = team();
   const d = nextWeekday(3, 2);
+  // Both work the same hours: the refusal says so, at the colleague.
+  const same = s.call(s.staff, 'rota.request', { kind: 'swap', date: d, partner_id: s.ids.rafi }).data.error.fields.partner_id;
+  assert.deepEqual([same.code, same.params.name], ['val.swap_same', 'Rafi']);
+  // A day neither works (both are off on Fridays).
+  assert.equal(s.call(s.staff, 'rota.request', { kind: 'swap', date: nextWeekday(5, 2), partner_id: s.ids.rafi }).data.error.fields.date.code, 'val.swap_no_work');
   s.call(s.owner, 'rota.set', { staff_id: s.ids.rafi, date: d, value: s.ids.morning });
   const asked = s.call(s.staff, 'rota.request', { kind: 'swap', date: d, partner_id: s.ids.rafi, reason: 'Doctor in the afternoon' }).data;
   assert.equal(s.call(s.manager, 'rota.week', { from: d }).data.requests[0].status, 'partner');

@@ -28,6 +28,8 @@ test('every leave application, paged, searched and filtered by state', () => {
   assert.equal(all.total, 2);
   // Newest first by date.
   assert.equal(all.items[0].reason, 'Exam');
+  // The kinds of leave come with the rows, so the list names each row's kind.
+  assert.equal(all.types.find((k) => k.id === all.items[0].kind).built_in, true);
   assert.deepEqual(s.call(s.manager, 'leave.list', { ...P, q: 'wedding' }).data.items.map((l) => l.staff_name), ['Sumi']);
   assert.equal(s.call(s.manager, 'leave.list', { ...P, status: 'approved' }).data.total, 0);
 });

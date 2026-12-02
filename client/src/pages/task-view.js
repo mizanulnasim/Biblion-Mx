@@ -1,4 +1,5 @@
-// One task in full: what to do (with its pictures), who it is for, the
+// One task in full: its facts (who does it, when it is due, its state and
+// what finishing it needs), what to do (with its pictures), the
 // checklist answers, the photos sent for each slot, the note, comments and
 // who started, did and checked it. The checker decides here, having seen
 // everything; someone who manages tasks adds or removes the pictures
@@ -12,13 +13,54 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShortTime } from '../core/format.js';
+import { dateShort, dateShortTime, today } from '../core/format.js';
 import { dataUrl, shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
+import { TASK_LINKS } from '../../../shared/tasks/tasks.js';
 import { decideRequest } from './decide-common.js';
 
 const GUIDES = 3;
+const STATE = { open: 'tasks.status.open', to_check: 'tasks.status.to_check', done: 'tasks.status.done', not_done: 'tasks.status.not_done', skipped: 'tasks.status.skipped' };
+// "Anyone who is a …", for a task given to a role.
+export const ROLE_ANYONE = { owner: 'tasks.anyone_owner', manager: 'tasks.anyone_manager', staff: 'tasks.anyone_staff' };
+export const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
+
+export function whenText(task) {
+  const day = task.due_date === today() ? t('tasks.today') : shortDate(task.due_date);
+  return task.due_time ? t('tasks.due_at', { day, time: task.due_time }) : day;
+}
+
+export const whoText = (task) => {
+  if (task.staff_name) return task.staff_name;
+  if (task.role) return t(ROLE_ANYONE[task.role]);
+  return t('tasks.anyone_in', { group: task.position || task.team });
+};
+
+// What finishing the task takes: its screen's record, photos, a note, the
+// checklist and a manager's check.
+function needsOf(task) {
+  const link = task.link && !task.override_reason ? TASK_LINKS[task.link] : null;
+  return [
+    link ? t('tasks.needs_record', { what: t(link.label) }) : '',
+    task.evidence.before ? t('tasks.evidence_before') : '',
+    task.evidence.after ? t('tasks.evidence_after') : '',
+    task.evidence.note ? t('tasks.evidence_note') : '',
+    ...task.checklist.map((c) => c.label),
+    task.needs_check ? t('tasks.needs_check') : '',
+  ].filter(Boolean);
+}
+
+function factsView(task) {
+  const needs = needsOf(task);
+  const state = task.status === 'open' && task.started_at ? t('tasks.in_progress', { name: task.started_by }) : t(STATE[task.status]);
+  return html`<dl class="details">
+    <dt>${t('tasks.who')}</dt><dd>${whoText(task)}</dd>
+    <dt>${t('tasks.due_date')}</dt><dd>${whenText(task)}</dd>
+    <dt>${t('money.field.state')}</dt><dd>${state}</dd>
+    ${needs.length ? html`<dt>${t('tasks.needs')}</dt><dd>${needs.join(' · ')}</dd>` : ''}
+  </dl>`;
+}
 const SLOT_LABEL = { before: 'tasks.photo_before', after: 'tasks.photo_after', receipt: 'tasks.receipt' };
 
 // A small picture of a stored photo, loaded when shown; tapping opens it.
@@ -56,6 +98,7 @@ function view(task, { check, manage }) {
     task.checked_by ? t('tasks.checked_by', { name: task.checked_by }) : '',
   ].filter(Boolean);
   return html`<div class="task-view">
+    ${factsView(task)}
     ${task.details ? html`<p>${task.details}</p>` : ''}
     ${task.guide.length || (manage && open) ? html`<div class="photo-slot"><span class="muted">${t('tasks.guide')}</span>
       <div class="thumbs">${task.guide.map((id) => html`<span class="guide">${thumb(id)}${manage && open ? html`<button type="button" class="btn btn-small" data-act="guide-remove" data-file="${id}">${t('tasks.remove')}</button>` : ''}</span>`)}</div>

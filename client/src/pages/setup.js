@@ -158,10 +158,16 @@ function linksView() {
 }
 
 // Shows only the sections, settings and links whose words contain every
-// typed word.
+// typed word, in any order. A typed word also finds the shorter word it
+// grows from ("opening" finds "open").
+const STEM_MIN = 4;
 function search(el, text) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (node) => words.every((w) => node.textContent.toLowerCase().includes(w));
+  const hit = (node) => {
+    const body = node.textContent.toLowerCase();
+    const stems = body.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    return words.every((w) => body.includes(w) || stems.some((s) => s.length >= STEM_MIN && w.startsWith(s)));
+  };
   let any = false;
   for (const section of el.querySelectorAll('[data-area]')) {
     const title = section.querySelector('.section-title');

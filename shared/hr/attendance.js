@@ -130,6 +130,8 @@ export function daySummary({ date, plan, punches, nowMs, rules }) {
     if (late > 0) out.late_min = late + rules.late_grace;
   }
   if (openAt !== null) {
+    // In again after an "out": that "out" was not the day's leaving.
+    out.last_out = null;
     const overdue = end === null ? past : (past || nowMin > end + rules.incomplete_after);
     out.state = overdue ? 'incomplete' : breakAt !== null ? 'break' : 'in';
     return out;

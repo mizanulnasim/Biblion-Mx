@@ -75,6 +75,7 @@
   "order.empty": "No orders here.",
   "order.all": "All orders",
   "order.number": "Order",
+  "order.filter.active": "Not collected yet",
   "order.filter.open": "Waiting for the book",
   "order.filter.arrived": "Book arrived",
   "order.filter.done": "Collected or cancelled",

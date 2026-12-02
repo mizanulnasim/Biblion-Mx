@@ -41,6 +41,8 @@ const plain = { to_account_id: '', category_id: '', party_id: '', direction: '',
 const ACTIVE = new Set(['pending', 'pay_at_shop', 'paid', 'free']);
 // Customers see how many places are left only from this many (staff always).
 const SHOW_LEFT_FROM = 10;
+// A transaction ID has at least this many letters and digits.
+const TXN_MIN = 6;
 // Public registrations allowed in an hour, all events together (spam guard).
 const PUBLIC_PER_HOUR = 60;
 
@@ -277,7 +279,8 @@ function register(ctx, e, input, source) {
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
   // A transaction ID pays for one registration only.
   const txn = String(input.txn_id || '').trim().toUpperCase();
-  if (txn && db.all('Event_Registrations').some((r) => r.txn_id && r.txn_id.toUpperCase() === txn && r.status !== 'cancelled' && r.status !== 'expired')) {
+  if (txn && txn.replace(/[^\p{L}\p{N}]/gu, '').length < TXN_MIN) fields.txn_id = { code: 'val.txn_short', params: { min: TXN_MIN } };
+  else if (txn && db.all('Event_Registrations').some((r) => r.txn_id && r.txn_id.toUpperCase() === txn && r.status !== 'cancelled' && r.status !== 'expired')) {
     fields.txn_id = { code: 'val.txn_used', params: {} };
   }
   if (source === 'public' && !input.email) fields.email = { code: 'val.required', params: {} };
@@ -494,10 +497,17 @@ function publicEvents(ctx) {
   return { open: true, shop: shopContact(db), intro: { en: setting(db, 'events.intro'), bn: setting(db, 'events.intro_bn') }, items: listed(db).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1)).map((e) => publicView(db, e)) };
 }
 
+// One event's page. An event that isn't shown still gets the shop's foot,
+// and one Biblion cancelled after listing it says so; a draft, an unlisted
+// or an unknown event says nothing about itself.
 function publicEvent(ctx, { id }) {
   const { db } = ctx;
-  const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
-  if (!e) throw new AppError('NOT_FOUND');
+  if (!setting(db, 'events.public')) throw new AppError('NOT_FOUND');
+  const e = listed(db).find((x) => x.id === id);
+  if (!e) {
+    const gone = db.get('Shop_Events', id);
+    return { event: null, cancelled: Boolean(gone && gone.status === 'cancelled' && gone.listed), shop: shopContact(db) };
+  }
   return { event: { ...publicView(db, e), ways: waysFor(db, e) }, pay: payment(db), shop: shopContact(db) };
 }
 

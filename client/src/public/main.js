@@ -4,6 +4,7 @@
 // app. Text comes from the build (pub.* messages, English and Bangla).
 
 import { digitsFor, formatMessage } from '../../../shared/lib/messages.js';
+import { latinDigits } from '../../../shared/lib/search.js';
 import { shades } from '../../../shared/lib/colour.js';
 
 const STRINGS = window.BIBLION_PUBLIC || { en: {}, bn: {} };
@@ -19,14 +20,14 @@ const STATUS = { pending: 'pub.status.pending', free: 'pub.status.free' };
 // The server's reasons a registration can't be taken, in the customer's words.
 const ERRORS = {
   'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.cant_register': 'pub.err.cant_register',
-  'val.event_closed': 'pub.err.closed', 'val.max': 'pub.err.max', 'val.email': 'pub.err.email', 'val.txn_used': 'pub.err.txn_used',
+  'val.event_closed': 'pub.err.closed', 'val.max': 'pub.err.max', 'val.email': 'pub.err.email', 'val.txn_used': 'pub.err.txn_used', 'val.txn_short': 'pub.err.txn_short',
 };
 const dateParts = (date) => {
   const d = new Date(`${date}T00:00:00Z`);
   return { wd: t(WEEKDAYS[d.getUTCDay()]), day: d.getUTCDate(), mon: t(MONTHS[d.getUTCMonth()]), year: d.getUTCFullYear() };
 };
 const day = (date) => t('pub.date', dateParts(date));
-const when = (e) => `${esc(e.start)}–${esc(e.end)}`;
+const when = (e) => digitsFor(lang, `${esc(e.start)}–${esc(e.end)}`);
 const price = (n) => (n ? t('pub.price', { amount: n }) : t('pub.free'));
 // Sold out, or how many places are left once only a few are.
 const flag = (e) => (e.sold_out ? `<div class="pub-flag out">${t('pub.full')}</div>` : e.left !== null ? `<div class="pub-flag">${t('pub.left', { count: e.left })}</div>` : '');
@@ -91,6 +92,8 @@ function frame(inner) {
     <main class="pub-main">${inner}</main>
     ${shop ? `<footer class="pub-foot"><img src="assets/biblion-logo.png" alt=""><p class="pub-foot-name">${esc(shop.name)}</p><p>${esc(shop.address)}</p><nav class="pub-reach">${reach}</nav></footer>` : ''}`;
   document.documentElement.lang = lang;
+  document.title = t('pub.page_title');
+  document.querySelector('meta[name="description"]').content = t('pub.page_desc');
   document.body.classList.add('pub-page');
   document.body.classList.toggle('bn', lang === 'bn');
 }
@@ -185,7 +188,7 @@ function done(e, v, r) {
   return `<section class="pub-done" aria-live="polite"><h2 class="pub-title">${t('pub.thanks')}</h2><p>${t('pub.show_ref')}</p>
     <div class="pub-ref"><small>${t('pub.reference')}</small><b>${esc(r.data.code)}</b></div>
     <dl><dt>${t('pub.event')}</dt><dd>${esc(e.title)}</dd><dt>${t('pub.when')}</dt><dd>${day(e.date)}, ${when(e)}</dd>
-      <dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, String(Number(v.seats) || 1))}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
+      <dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, v.seats)}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
     <p class="pub-note">${t(STATUS[r.data.status], { amount: r.data.amount })}</p>
     <button type="button" class="pub-tool" data-calendar>${t('pub.calendar')}</button>
     ${r.data.amount ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</section>`;
@@ -193,14 +196,16 @@ function done(e, v, r) {
 
 async function eventPage(id) {
   frame(waiting());
+  const gone = (message) => frame(`<p class="pub-empty">${t(message)}</p><p><a class="pub-back" href="#/">${t('pub.back')}</a></p>`);
   let d;
   try {
     d = await call('public.event', { id });
   } catch (err) {
-    return frame(`<p class="pub-empty">${t('pub.not_found')}</p><p><a class="pub-back" href="#/">${t('pub.back')}</a></p>`);
+    return gone('pub.not_found');
   }
   shop = d.shop;
   const e = d.event;
+  if (!e) return gone(d.cancelled ? 'pub.cancelled' : 'pub.not_found');
   paint(e.colour || shop.colour);
   const methods = e.ways || [];
   const full = e.sold_out;
@@ -243,7 +248,9 @@ async function eventPage(id) {
       form.elements.name.focus({ preventScroll: true });
     });
     new IntersectionObserver(([seen]) => bar.classList.toggle('is-away', seen.isIntersecting), { rootMargin: '0px 0px -40% 0px' }).observe(form);
-    const seats = () => Math.max(1, Math.round(Number(form.elements.seats.value)) || 1);
+    // Never fewer than one, nor more than one booking may take or the places left.
+    const most = Math.min(d.pay.max_seats, e.left === null ? Infinity : Math.max(1, e.left));
+    const seats = () => Math.min(most, Math.max(1, Math.round(Number(latinDigits(form.elements.seats.value))) || 1));
     const amount = () => e.price * seats();
     const update = () => {
       root.querySelector('.pub-total').textContent = e.price ? t('pub.price', { amount: amount() }) : '';
@@ -252,22 +259,25 @@ async function eventPage(id) {
       root.querySelector('.pub-steps-box').innerHTML = steps(m, d.pay, amount());
     };
     form.addEventListener('input', update);
-    form.addEventListener('change', update);
+    form.addEventListener('change', (ev) => {
+      // What was typed (0, nothing, too many) becomes a number that can be booked.
+      if (ev.target === form.elements.seats) form.elements.seats.value = seats();
+      update();
+    });
     form.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-step]');
       if (!b) return;
-      // Never fewer than one, nor more than the places left.
-      form.elements.seats.value = Math.min(e.left === null ? Infinity : Math.max(1, e.left), Math.max(1, seats() + Number(b.dataset.step)));
+      form.elements.seats.value = Math.min(most, Math.max(1, seats() + Number(b.dataset.step)));
       update();
     });
     update();
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const v = Object.fromEntries(new FormData(form));
+      const v = { ...Object.fromEntries(new FormData(form)), seats: seats() };
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
-        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: Number(v.seats) || 1, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
+        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: v.seats, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
         if (r.status !== 'saved') throw r.error;
         bar.remove();
         form.outerHTML = done(e, v, r);

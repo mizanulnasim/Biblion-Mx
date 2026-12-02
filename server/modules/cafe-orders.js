@@ -116,7 +116,7 @@ export function listOrder(ctx, lines, note) {
     return item ? { item_id: item.id, name: item.name, unit: l.unit || item.unit, kind: item.kind, on_hand: onHand(db, item.id), suggested: null, qty: l.qty, reason: '', bought: 0 }
       : { item_id: '', name: l.name.trim(), unit: l.unit || '', kind: 'supply', on_hand: 0, suggested: null, qty: l.qty, reason: '', bought: 0 };
   });
-  if (!kept.length) throw fieldError({ lines: { code: 'val.no_lines', params: {} } });
+  if (!kept.length) throw fieldError({ lines: { code: 'val.no_items', params: {} } });
   const row = db.insert('Cafe_Orders', {
     number: nextNumber(db.all('Cafe_Orders'), 'CO'), date: dhakaDate(db.now), vendor_id: '', cover: 'item', status: 'draft',
     lines: kept, note: note || '', entry_ids: [], approved_by: '', approved_at: '', closed_reason: '', entered_by: ctx.user.id,
@@ -171,7 +171,7 @@ function submit(ctx, { id }) {
   const { db } = ctx;
   const o = openOrder(db, id, ['draft']);
   const lines = o.lines.filter((l) => l.qty > 0);
-  if (!lines.length) throw fieldError({ lines: { code: 'val.no_lines', params: {} } });
+  if (!lines.length) throw fieldError({ lines: { code: 'val.no_items', params: {} } });
   const final = ctx.level >= 3 || setting(db, 'approve.cafe_order') !== 'shareholder';
   db.update('Cafe_Orders', o, {
     lines: final ? withItems(db, lines, o.vendor_id) : lines, status: final ? 'approved' : 'waiting',
@@ -229,7 +229,7 @@ function receive(ctx, input) {
   if (!vendor || vendor.kind !== 'vendor') fields.vendor_id = { code: 'val.not_found', params: {} };
   if (input.paid === 'now' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
   if (input.paid === 'now') checkAccounts(ctx, input, ['account_id']);
-  if (!input.lines.length) fields.lines = { code: 'val.no_lines', params: {} };
+  if (!input.lines.length) fields.lines = { code: 'val.no_items', params: {} };
   input.lines.forEach((l, i) => {
     if (!o.lines.some((x) => x.item_id === l.item_id)) fields[`lines.${i}.item_id`] = { code: 'val.not_found', params: {} };
   });

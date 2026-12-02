@@ -437,7 +437,7 @@ export const deliveriesPage = {
       searchLabel: t('books.search_deliveries'),
       empty: t('books.no_deliveries'),
       emptySearch: t('list.no_match'),
-      tools: html`<a class="btn btn-primary" href="#/books/delivery">${t('books.new_delivery')}</a>`,
+      tools: can('books.receive') ? html`<a class="btn btn-primary" href="#/books/delivery">${t('books.new_delivery')}</a>` : '',
       columns: [
         { label: t('money.field.date'), cell: (d) => dateShort(d.date), kind: 'nowrap' },
         { label: t('books.publisher'), cell: (d) => d.publisher },

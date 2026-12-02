@@ -297,8 +297,11 @@ function ask(ctx, input) {
     if (!partner || partner.status !== 'active' || partner.id === me.id) throw fieldError('partner_id', 'val.required');
     const mine = p.plan(me, input.date);
     const theirs = p.plan(partner, input.date);
-    if (mine.kind === 'leave' || theirs.kind === 'leave' || (mine.kind !== 'work' && theirs.kind !== 'work')) throw new AppError('NO_DAYS');
-    if (mine.kind === theirs.kind && mine.start === theirs.start && mine.end === theirs.end) throw new AppError('NO_DAYS');
+    // Why there is nothing to swap, said at the field it is about.
+    if (mine.kind === 'leave') throw fieldError('date', 'val.swap_my_leave');
+    if (theirs.kind === 'leave') throw fieldError('partner_id', 'val.swap_their_leave', { name: partner.name });
+    if (mine.kind !== 'work' && theirs.kind !== 'work') throw fieldError('date', 'val.swap_no_work', { name: partner.name });
+    if (mine.kind === theirs.kind && mine.start === theirs.start && mine.end === theirs.end) throw fieldError('partner_id', 'val.swap_same', { name: partner.name });
     const row = db.insert('Rota_Requests', { ...base, partner_id: partner.id, status: 'partner' });
     return saved(row.id, { final: false });
   }

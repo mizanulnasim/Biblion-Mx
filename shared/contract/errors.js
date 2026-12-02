@@ -33,6 +33,7 @@ const ERRORS = Object.freeze({
   PIN_WRONG: 'err.pin_wrong',
   PIN_LOCKED: 'err.pin_locked',
   DEVICE: 'err.device',
+  DEVICE_OFF: 'err.device_off',
   LEAVE_BALANCE: 'err.leave_balance',
   OVERLAP: 'err.overlap',
   NOTICE: 'err.notice',

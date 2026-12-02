@@ -279,16 +279,18 @@ function overview(ctx) {
 }
 
 // Every leave application, a page at a time, newest first; searched by
-// person, kind, dates, state and reason (rulebook 20.4).
+// person, kind, dates, state and reason (rulebook 20.4). The kinds of leave
+// come with it, so each row can be shown by its kind's name.
 function list(ctx, query) {
   const { db } = ctx;
   const n = names(db);
-  const kinds = new Map(leaveTypes(db).map((k) => [k.id, `${k.name} ${k.name_bn || ''}`]));
+  const types = leaveTypes(db);
+  const kinds = new Map(types.map((k) => [k.id, `${k.name} ${k.name_bn || ''}`]));
   const recent = query.status ? null : recentPage(db, 'Leaves', query, (l) => l, (l) => l.from, (l) => l.from);
-  if (recent) return { ...recent, items: recent.items.map((l) => leaveView(l, n)) };
+  if (recent) return { ...recent, items: recent.items.map((l) => leaveView(l, n)), types };
   const rows = db.all('Leaves').filter((l) => !query.status || l.status === query.status);
   const result = page(rows, query, (l) => `${n.get(l.staff_id) || ''} ${kinds.get(l.kind) || l.kind} ${l.from} ${l.to} ${l.status} ${l.reason}`, (l) => l.from);
-  return { ...result, items: result.items.map((l) => leaveView(l, n)) };
+  return { ...result, items: result.items.map((l) => leaveView(l, n)), types };
 }
 
 export function leaveWaiting(ctx) {

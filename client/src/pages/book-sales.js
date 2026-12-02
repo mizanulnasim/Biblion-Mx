@@ -13,6 +13,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
+import { latinDigits } from '../../../shared/lib/search.js';
 import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
 
 const forecastText = (book) => (book ? lineForecast(book.forecast) : '');
@@ -22,6 +23,14 @@ const LATE = { settled: 'books.late.settled', ordered: 'books.late.ordered', aft
 
 // The book when it has copies at more than one printed price, else null.
 const several = (book) => (book && book.prices.some((p) => p.price !== book.printed_price) ? book : null);
+// A discount typed as "10%" is that share of the line's price; anything else
+// is the amount as typed (the server says so at the field when it isn't one).
+function discountOf(typed, price) {
+  const pct = /^(\d+(?:\.\d+)?)\s*%$/.exec(latinDigits(String(typed)).trim());
+  return pct && Number(pct[1]) <= 100 ? String(Math.round((price * Number(pct[1])) / 100)) : typed;
+}
+// What the copies on a line sell for before its discount.
+const linePrice = (line, book) => (line.printed_price ? (book.price * Number(line.printed_price)) / book.printed_price : book.price) * (num(line.qty) || 1);
 const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '', printed_price: '' });
 
 // A title's forecast and stock, under its line.
@@ -37,7 +46,7 @@ function lineRow(l, i, book) {
     <div class="field"><label for="${id('qty')}">${t('books.copies')}</label>
       <input id="${id('qty')}" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}" aria-describedby="${id('qty')}-err"><p class="field-error" id="${id('qty')}-err"></p></div>
     <div class="field"><label for="${id('discount')}">${t('books.discount')}</label>
-      <input id="${id('discount')}" name="lines.${i}.discount" inputmode="decimal" value="${l.discount}"></div>
+      <input id="${id('discount')}" name="lines.${i}.discount" value="${l.discount}" aria-describedby="${id('discount')}-err"><p class="field-error" id="${id('discount')}-err"></p></div>
     <div class="field"><label for="${id('amount')}">${t('books.amount')}</label>
       <input id="${id('amount')}" name="lines.${i}.amount" inputmode="decimal" value="${l.amount}" aria-describedby="${id('amount')}-err"><p class="field-error" id="${id('amount')}-err"></p></div>
     ${prices.length > 1 ? html`<div class="field"><label for="${id('printed_price')}">${t('books.printed_price')}</label>
@@ -186,8 +195,8 @@ export const bookSalesPage = {
           if (book) {
             // The selling price for the copies (at the chosen printed price),
             // less the customer's discount.
-            const each = line.printed_price ? (book.price * Number(line.printed_price)) / book.printed_price : book.price;
-            line.amount = String(Math.max(0, Math.round(each * (num(line.qty) || 1) - num(line.discount))));
+            const price = linePrice(line, book);
+            line.amount = String(Math.max(0, Math.round(price - num(discountOf(line.discount, price)))));
             form.elements[`lines.${m[1]}.amount`].value = line.amount;
             form.querySelector(`#${CSS.escape(`f-lines.${m[1]}.forecast`)}`).textContent = forecastText(book);
             // A title with copies at several prices: its price choice appears.
@@ -228,10 +237,13 @@ export const bookSalesPage = {
             date,
             reason: form.elements.reason ? form.elements.reason.value || null : null,
             unknown: unknown ? unknown.book : '',
-            lines: typed.filter((l) => l !== unknown).map((l) => ({
-              book_id: findBook(l.book, boot.books, boot.publishers).id, qty: l.qty, amount: l.amount, discount: l.discount || null, alias: l.alias || null,
-              printed_price: l.printed_price ? Number(l.printed_price) : null,
-            })),
+            lines: typed.filter((l) => l !== unknown).map((l) => {
+              const book = findBook(l.book, boot.books, boot.publishers);
+              return {
+                book_id: book.id, qty: l.qty, amount: l.amount, discount: discountOf(l.discount, linePrice(l, book)) || null, alias: l.alias || null,
+                printed_price: l.printed_price ? Number(l.printed_price) : null,
+              };
+            }),
           };
         },
         onSubmit: async ({ unknown, ...payload }) => {

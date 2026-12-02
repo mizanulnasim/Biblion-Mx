@@ -22,6 +22,12 @@ import { openEntry } from './money-entry.js';
 const AMOUNTS = ['net_sales', 'books_sales', 'cash', 'bkash', 'card', 'handed', 'actual_cash', 'pos_expected'];
 const round = (n) => Math.round(n);
 
+// The drawer section's heading: a drawer still called "Cash drawer" isn't named twice.
+function drawerTitle(name) {
+  const plain = t('rep.drawer');
+  return name.trim().toLowerCase() === plain.toLowerCase() ? plain : t('shift.drawer', { name });
+}
+
 function accountOptions(prep, test) {
   return prep.accounts.filter(test).map((a) => ({ value: a.id, label: a.name }));
 }
@@ -59,9 +65,9 @@ function formHtml(prep, v) {
       <button type="button" class="btn btn-small" data-act="add-due">${t('shift.add_due')}</button>
       <p class="split-line" aria-live="polite"></p>
     </fieldset>
-    <fieldset class="panel"><legend class="section-title">${t('shift.drawer', { name: prep.drawer.name })}</legend>
+    <fieldset class="panel"><legend class="section-title">${drawerTitle(prep.drawer.name)}</legend>
       <div class="pair">${money_('handed', t('shift.handed'), { help: t('shift.handed_help') })}
-        ${f({ name: 'handed_to', label: t('shift.handed_to'), type: 'select', placeholder: t('money.choose'), options: accountOptions(prep, (a) => a.kind !== 'drawer') })}</div>
+        ${f({ name: 'handed_to', label: t('shift.handed_to'), type: 'select', placeholder: t('money.choose'), options: [...accountOptions(prep, (a) => a.kind === 'owner'), ...accountOptions(prep, (a) => a.kind !== 'owner' && a.kind !== 'drawer')] })}</div>
       <details class="notes-count" ${CASH_NOTES.some((n) => v[`notes.${n}`]) ? 'open' : ''}><summary>${t('shift.by_notes')}</summary>
         <div class="notes-grid">${CASH_NOTES.map((n) => html`<label class="field-inline">${t('shift.note_of', { value: n })}
           <input name="notes.${n}" inputmode="numeric" value="${v[`notes.${n}`] || ''}" autocomplete="off"></label>`)}</div></details>

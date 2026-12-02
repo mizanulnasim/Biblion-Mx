@@ -179,6 +179,7 @@ export const uploadDocPage = {
           ${l.read && l.read !== l.book ? html`<p class="help line-read">${t('intake.read_as', { read: l.read })}${l.isbn ? ` · ISBN ${l.isbn}` : ''}</p>` : ''}
         </div>`)}</div>
         <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
+        <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
         <div class="pair">
           ${f({ name: 'paid', label: t('books.paid'), inputmode: 'decimal' })}
           ${f({ name: 'paid_account_id', label: t('money.field.from_account'), type: 'select', placeholder: t('money.choose'), options: boot.accounts.map((a) => ({ value: a.id, label: a.name })) })}
@@ -205,6 +206,14 @@ export const uploadDocPage = {
       };
       form.addEventListener('input', () => markDirty(form, true));
       on(form, 'click', {
+        'add-line': () => {
+          values = collect();
+          values.lines.push({ book: '', printed_price: '', qty: '', unit_cost: '', read: '', isbn: '' });
+          deliveryForm(slot);
+          markDirty(slot.querySelector('form'), true);
+          const inputs = slot.querySelectorAll('.line-title input');
+          inputs[inputs.length - 1].focus();
+        },
         'remove-line': (e, btn) => {
           values = collect();
           values.lines.splice(Number(btn.dataset.i), 1);

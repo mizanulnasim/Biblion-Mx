@@ -40,7 +40,7 @@
   "dash.sold": "{count}টি বিক্রি · {amount}",
   "dash.made_final": "আজ ম্যানেজাররা যা চূড়ান্ত করেছেন",
   "dash.no_shifts": "গত চার সপ্তাহে এখনো কোনো শিফট লেখা হয়নি।",
-  "dash.books_month": "এ মাসে বই",
+  "dash.books_month": "এ মাসে বই, দৈনিক শিফটের হিসাবে",
   "dash.cafe_month": "এ মাসে ক্যাফে",
   "dash.to_order": "আজ যা অর্ডার করতে হবে",
   "dash.nothing_to_order": "আজ কিছু অর্ডার করার দরকার নেই।"
