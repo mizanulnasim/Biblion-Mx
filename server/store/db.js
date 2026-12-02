@@ -77,7 +77,8 @@ export function newId(prefix) {
 // How long a table stays in the script cache, and the largest table kept
 // there (in characters; bigger ones are always read from the sheet).
 const CACHE_SECONDS = 600;
-const CACHE_CHUNK = 90000;
+// A cache value may be 100 KB; Bangla text takes three bytes a character.
+const CACHE_CHUNK = 30000;
 const CACHE_MAX = 900000;
 // Rows a full sheet grows by at a time.
 const GROW_ROWS = 500;
@@ -124,11 +125,12 @@ export function openDb(now, { cache = false } = {}) {
 
   function cached(table) {
     const key = `T:${table}:${props[versionKey(table)] || '0'}`;
-    const head = cacheGetAll([key])[key];
-    if (!head) return null;
-    const meta = JSON.parse(head);
+    // Most tables fit one chunk: it is asked for with the head, in one call.
+    const first = cacheGetAll([key, `${key}:0`]);
+    if (!first[key]) return null;
+    const meta = JSON.parse(first[key]);
     const keys = Array.from({ length: meta.chunks }, (_, i) => `${key}:${i}`);
-    const parts = cacheGetAll(keys);
+    const parts = meta.chunks > 1 ? { ...first, ...cacheGetAll(keys.slice(1)) } : first;
     if (keys.some((k) => !(k in parts))) return null;
     return { header: meta.header, values: JSON.parse(keys.map((k) => parts[k]).join('')) };
   }
@@ -141,7 +143,13 @@ export function openDb(now, { cache = false } = {}) {
     let chunks = 0;
     for (let i = 0; i < text.length || chunks === 0; i += CACHE_CHUNK) out[`${key}:${chunks++}`] = text.slice(i, i + CACHE_CHUNK);
     out[key] = JSON.stringify({ header, chunks });
-    cachePutAll(out, CACHE_SECONDS);
+    // The cache only saves time: a table it won't take is read from the
+    // sheet next time, as before.
+    try {
+      cachePutAll(out, CACHE_SECONDS);
+    } catch (err) {
+      bypass.add(table);
+    }
   }
 
   function spreadsheet(group) {

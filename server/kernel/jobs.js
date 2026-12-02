@@ -4,7 +4,7 @@
 // Property, so running it twice in an hour does nothing twice.
 
 import { isInitialized, openDb } from '../store/db.js';
-import { withLock } from '../platform.js';
+import { getProp, setProp, withLock } from '../platform.js';
 import { alertOwners } from './notify.js';
 import { bumpArea } from './areas.js';
 import { useCustomRoles } from '../../shared/schema/permissions.js';
@@ -56,18 +56,34 @@ const JOBS = [
   { id: 'promotions', area: 'core', run: sendPromotions },
 ];
 
+// Apps Script stops a run at six minutes: no job starts after this long,
+// and the next hour's run takes up where this one stopped.
+const BUDGET_MS = 4.5 * 60000;
+const NEXT_JOB = 'JOBS_NEXT';
+
+// Each job holds the lock only for itself, so a person's save waits for
+// one job at most, not the whole run; a job that can't get the lock is
+// left for the next hour (each remembers its own period).
 export function runJobs() {
   if (!isInitialized()) return {};
-  const done = withLock(() => {
-    const results = {};
-    const open = (id) => {
-      const db = openDb(new Date());
-      useCustomRoles(db.all('Roles'));
-      db.setActor({ id: 'SYSTEM', display_name: 'Biblion' });
-      db.setContext({ action: `job.${id}`, op_id: '' });
-      return db;
-    };
-    for (const job of JOBS) {
+  const started = Date.now();
+  const results = {};
+  const open = (id) => {
+    const db = openDb(new Date(), { cache: true });
+    useCustomRoles(db.all('Roles'));
+    db.setActor({ id: 'SYSTEM', display_name: 'Biblion' });
+    db.setContext({ action: `job.${id}`, op_id: '' });
+    return db;
+  };
+  const first = Math.max(0, JOBS.findIndex((j) => j.id === getProp(NEXT_JOB)));
+  const order = [...JOBS.slice(first), ...JOBS.slice(0, first)];
+  let stoppedAt = '';
+  for (const job of order) {
+    if (Date.now() - started > BUDGET_MS) {
+      stoppedAt = job.id;
+      break;
+    }
+    const ran = withLock(() => {
       // A job that fails changes nothing, and shareholders are alerted once
       // a day; the other jobs still run.
       try {
@@ -81,8 +97,9 @@ export function runJobs() {
         db.flush();
         results[job.id] = 'failed';
       }
-    }
-    return results;
-  });
-  return done ? done.value : {};
+    });
+    if (!ran) results[job.id] = 'busy';
+  }
+  if (stoppedAt || getProp(NEXT_JOB)) setProp(NEXT_JOB, stoppedAt);
+  return results;
 }

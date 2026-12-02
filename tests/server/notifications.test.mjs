@@ -192,3 +192,18 @@ test('Home parts hidden and the punch buttons are kept with the person', () => {
   const meta = s.call(s.staff, 'me.settings', { 'home.hidden': ['shortcuts', 'tasks'], 'attendance.home_controls': false }).data.data;
   assert.deepEqual([meta.settings['home.hidden'], meta.settings['attendance.home_controls'], meta.settings.lang], [['tasks', 'shortcuts'], false, 'en']);
 });
+
+test('the day\'s email limit spent: the hourly run still finishes, and the emails wait', () => {
+  const s = team();
+  s.call(s.manager, 'money.save', { kind: 'expense', date: today(), amount: 5000, account_id: s.ids.cash, category_id: s.ids.milk });
+  s.call(s.owner, 'me.notify', { email: 'owner@example.com', enabled: true });
+  s.state.quota = 0;
+  const before = s.state.mails.length;
+  const results = s.server.job();
+  assert.equal(s.state.mails.length, before);
+  assert.ok(!Object.values(results).includes('failed'));
+  // The next day they go.
+  s.state.quota = 100;
+  s.server.job();
+  assert.equal(s.state.mails.filter((m) => /notification/.test(m.subject)).length, 1);
+});
