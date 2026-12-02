@@ -220,7 +220,8 @@ function chooseTomorrow({ date, shifts }) {
 // returned. unsent: punches saved on this phone and not sent yet
 // [{type, at}], which count as made. The big button is the next sensible
 // punch: in; then a break while the shift runs and none was taken, else
-// out; on a break, back. thin: one line with small buttons once in and not
+// out; on a break, back. After a punch out the day is done, so punching
+// in again is an ordinary button, not the big one. thin: one line with small buttons once in and not
 // on a break (a manager). extra(slim): lines under the buttons.
 export function punchCard(todayData, { unsent = [], thin = false, extra = () => '' } = {}) {
   const { day } = todayData;
@@ -241,7 +242,7 @@ export function punchCard(todayData, { unsent = [], thin = false, extra = () => 
       ${since ? html`<strong>${since}</strong>` : html`${stateChip(day.state)} <span class="muted">${dayFacts(day) || planText(day.plan)}</span>`}
       ${unsent.length ? chip(t('hr.punch_unsent'), 'warn') : ''}
     </div>
-    <div class="form-actions">${slim ? [main, ...others].map((type) => button(type, 'btn-small')) : html`${button(main, 'btn-primary btn-large')}${others.map((type) => button(type, ''))}`}</div>
+    <div class="form-actions">${slim ? [main, ...others].map((type) => button(type, 'btn-small')) : html`${button(main, last && last.type === 'out' ? '' : 'btn-primary btn-large')}${others.map((type) => button(type, ''))}`}</div>
     ${extra(slim)}
   </section>`;
 }
