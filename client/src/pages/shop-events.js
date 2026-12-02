@@ -15,7 +15,7 @@ import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { can } from '../core/state.js';
+import { can, getState } from '../core/state.js';
 import { dateShort, dateShortTime, money } from '../core/format.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';

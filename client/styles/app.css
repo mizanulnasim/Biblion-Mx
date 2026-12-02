@@ -187,7 +187,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .dialog .form-actions { justify-content: flex-end; }
 @media (max-width: 600px) {
   /* The main action spans the width; the others share the lines under it. */
-  .form-actions .btn { flex: 1 1 auto; }
+  .form-actions .btn:not(.btn-small) { flex: 1 1 auto; }
   .form-actions .btn-primary, .dialog-actions .btn-primary { flex: 1 1 100%; order: -1; }
   /* No boxes inside boxes on a phone: items in a panel are parted by a line. */
   .panel .card, .panel .check-item, .panel .table tr { margin: 0; padding: var(--space-3) 0; border-width: 1px 0 0; border-radius: 0; background: none; }
@@ -333,8 +333,8 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .table tr[data-act="row"]:hover { background: var(--surface-2); }
 .table .nowrap, .table .num { white-space: nowrap; }
 .table td[data-label]:empty::after, .table td[data-label] > span:empty::after { content: "—"; color: var(--text-muted); }
-/* A row's actions stay on one line in a table and wrap in a card. */
-td .check-actions { width: max-content; max-width: 100%; }
+/* With room, a row's actions stay on one line in a table. */
+@container (min-width: 800px) { td .check-actions { width: max-content; } }
 /* A table too wide for its space becomes one card per row, each value labelled. */
 @container (max-width: 640px) {
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
@@ -555,6 +555,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 @container (min-width: 641px) {
   .rota :is(th, td) { height: 1px; padding-inline: var(--space-1); font-size: clamp(var(--fs-xs), 1.55cqi, var(--fs-sm)); }
   .rota td > span { display: block; height: 100%; }
+  .rota .rota-day { padding-inline: var(--space-1); }
 }
 .rota-cell.muted { color: var(--text-muted); }
 .rota-day { width: 100%; height: 100%; min-height: var(--control); padding: var(--space-1) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -664,7 +665,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   .page-find { flex: 1; min-width: 0; }
   /* Room for the whole prompt in the narrow box. */
   .page-find input { width: 100%; padding-inline: var(--space-2); }
-  .page-find ::placeholder { font-size: var(--fs-sm); }
+  .page-find ::placeholder { font-size: var(--fs-xs); }
 }
 .find-hidden { display: none !important; }
 
