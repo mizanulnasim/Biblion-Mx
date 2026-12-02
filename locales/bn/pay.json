@@ -74,7 +74,7 @@
   "pay.line.cut": "বিনা বেতনের দিন: {days} × বেতন ÷ {divisor}",
   "pay.line.net": "নিট বেতন",
   "pay.payslip": "পে-স্লিপ",
-  "pay.print": "প্রিন্ট করুন বা PDF হিসেবে সেভ করুন",
+  "pay.print": "প্রিন্ট করুন বা পিডিএফ হিসেবে সেভ করুন",
   "pay.joined": "যোগ দিয়েছেন {date}",
   "pay.slip_cancelled": "এই পে-স্লিপ বাতিল করা হয়েছে: {reason}",
   "pay.this_month": "এই মাসে যা যা দেওয়া হয়েছে",
