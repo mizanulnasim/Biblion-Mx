@@ -6,7 +6,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { errorText } from '../ui/form.js';
+import { errorText, tapWrite } from '../ui/form.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
 import { dateShortTime, money, monthLabel } from '../core/format.js';
@@ -19,7 +19,7 @@ import { can, device, getState, subscribe } from '../core/state.js';
 import { dateShort, partOfDay } from '../core/format.js';
 import { menuFor, usualPlaces } from './nav.js';
 import { punchCard, startPunch } from './attendance-common.js';
-import { taskActions, taskItem } from './tasks.js';
+import { loadUnsent, taskActions, taskItem } from './tasks.js';
 import { notificationItem } from './notify-common.js';
 
 const GREETINGS = { morning: 'home.greeting_morning', afternoon: 'home.greeting_afternoon', evening: 'home.greeting_evening' };
@@ -152,6 +152,7 @@ export const homePage = {
     const loadTasks = async () => {
       if (!can('self.staff')) return;
       try {
+        await loadUnsent();
         tasks = (await read('tasks.mine')).data;
       } catch (err) {
         tasks = { error: errorText(err) };
@@ -194,11 +195,7 @@ export const homePage = {
       open: (e, btn) => openEntry(btn.dataset.id, load),
       // Opening a notification marks it read; the link does the rest.
       seen: (e, a) => write('notify.read', { id: a.dataset.id }).catch(() => {}),
-      dismiss: async (e, btn) => {
-        btn.disabled = true;
-        await write('notify.dismiss', { id: btn.dataset.id });
-        loadAttendance();
-      },
+      dismiss: (e, btn) => tapWrite(btn, () => write('notify.dismiss', { id: btn.dataset.id }), loadAttendance),
       punch: (e, btn) => startPunch(btn, loadAttendance),
       'hide-places': () => {
         device.set('placesHidden', true);

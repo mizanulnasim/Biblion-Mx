@@ -5,14 +5,14 @@
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, fieldView, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, tapWrite } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, today } from '../core/format.js';
-import { markDirty } from '../core/router.js';
+import { isDirty, markDirty } from '../core/router.js';
 import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
 
 const forecastText = (book) => (book ? lineForecast(book.forecast) : '');
@@ -132,6 +132,11 @@ export const bookSalesPage = {
     }
 
     function draw() {
+      // Drawn again mid-entry (a line removed, a price choice), the form is
+      // still one with unsaved changes.
+      const old = el.querySelector('form');
+      const wasDirty = Boolean(old && isDirty(old));
+      if (old) markDirty(old, false);
       render(el, html`
         <div class="no-stock"></div>
         ${bookList(boot.books, boot.publishers)}
@@ -148,9 +153,24 @@ export const bookSalesPage = {
         </form>
         <section class="panel"><h2 class="section-title">${t('books.typed_on', { date: dateShort(date) })}</h2><div class="day-sales" aria-busy="true"></div></section>`);
       el.querySelector('[data-role="date"]').addEventListener('change', (e) => {
-        if (e.target.value) location.hash = `#/books/sales?date=${e.target.value}`;
+        if (!e.target.value) return;
+        location.hash = `#/books/sales?date=${e.target.value}`;
+        // Asked about unsaved changes, the person may stay: the field then
+        // still names the day this page saves for.
+        e.target.value = date;
       });
       const form = el.querySelector('form');
+      if (wasDirty) markDirty(form, true);
+      // Enter in a title picks a suggestion; it must not save the whole form.
+      let titleEnterAt = 0;
+      form.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && /^lines\.\d+\.book$/.test(e.target.name || '')) titleEnterAt = Date.now();
+      });
+      form.addEventListener('submit', (e) => {
+        if (Date.now() - titleEnterAt > 300) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      });
       const total = () => render(form.querySelector('.sales-total'), t('books.sales_total', { total: money(lines.reduce((s, l) => s + num(l.amount), 0)) }));
       total();
       form.addEventListener('input', () => {
@@ -181,10 +201,8 @@ export const bookSalesPage = {
         total();
       });
       on(el.querySelector('.no-stock'), 'click', {
-        'add-opening': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-          const reply = await write('books.sales.opening', { book_id: btn.dataset.id, qty: Number(btn.dataset.qty), date });
-          if (reply.status === 'saved') btn.closest('li').replaceChildren(document.createTextNode(t('books.opening_added')));
-        }),
+        'add-opening': (e, btn) => tapWrite(btn, () => write('books.sales.opening', { book_id: btn.dataset.id, qty: Number(btn.dataset.qty), date }),
+          () => btn.closest('li').replaceChildren(document.createTextNode(t('books.opening_added')))),
       });
       on(form, 'click', {
         'add-line': () => {

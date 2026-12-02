@@ -10,7 +10,7 @@ import { errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
-import { read, write } from '../core/api.js';
+import { queueItems, read, write } from '../core/api.js';
 import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -172,8 +172,17 @@ export const dailyPage = {
       <div class="shift-body" aria-busy="true"></div>`);
     const body = el.querySelector('.shift-body');
     el.querySelector('[data-role="date"]').addEventListener('change', (e) => {
-      if (e.target.value) location.hash = `#/daily?date=${e.target.value}`;
+      if (!e.target.value) return;
+      location.hash = `#/daily?date=${e.target.value}`;
+      // Asked about unsaved changes, the person may stay: the field then
+      // still names the day this page saves for.
+      e.target.value = date;
     });
+
+    // The day's shift is on this phone, not sent yet: said so, rather than
+    // a blank form that invites typing it again.
+    const showOnPhone = () => render(body, html`<section class="panel"><p class="notice">${t('shift.on_phone')}</p>
+      <div class="form-actions"><a class="btn" href="#/saved">${t('nav.saved')}</a></div></section>`);
 
     function collect(form) {
       const v = { ...values, dues: [] };
@@ -263,8 +272,12 @@ export const dailyPage = {
           if (query.from_doc && reply.status === 'saved') await write('intake.attach', { id: query.from_doc, record_id: reply.record_id });
           // Opened from a task: the shift is the task's record.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
-          if (reply.status === 'queued') toast(t('money.saved_on_phone'));
-          else toast(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'));
+          if (reply.status === 'queued') {
+            toast(t('money.saved_on_phone'));
+            showOnPhone();
+            return;
+          }
+          toast(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'));
           load();
         },
       });
@@ -295,6 +308,10 @@ export const dailyPage = {
     async function load() {
       body.setAttribute('aria-busy', 'true');
       try {
+        if (!query.edit && (await queueItems()).some((i) => i.action === 'shift.save' && i.payload.date === date)) {
+          showOnPhone();
+          return;
+        }
         prep = (await read('shift.prepare', { date })).data;
         values = query.replaces && prep.existing && prep.existing.id === query.replaces && !values ? fromShift(prep.existing) : null;
         editing = editing || await savedItem(query);

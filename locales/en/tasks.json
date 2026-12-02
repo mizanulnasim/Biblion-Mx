@@ -29,6 +29,7 @@
   "tasks.sent_for_check": "Done. It waits for a manager's check.",
   "tasks.marked_not_done": "Saved. A manager sees why.",
   "tasks.queued": "No connection. Saved on this phone; it is sent when you're online.",
+  "tasks.waiting_send": "Waiting to send",
   "tasks.move": "Move",
   "tasks.cancel": "Cancel task",
   "tasks.cancelled": "Task cancelled.",
