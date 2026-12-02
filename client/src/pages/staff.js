@@ -271,10 +271,10 @@ function headView(s, photoUrl) {
         <p class="muted">${s.number || ''}${s.designation ? ` · ${s.designation}` : s.position ? ` · ${s.position}` : ''}${s.department ? ` · ${s.department}` : ''}</p>
         <div class="check-actions">
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
-          ${edit ? html`<button type="button" class="btn" data-act="edit">${t('common.edit')}</button>` : ''}
-          <button type="button" class="btn" data-act="card">${t('card.download')}</button>
-          ${edit ? html`<label class="btn">${t(s.photo_id ? 'hr.change_photo' : 'hr.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>` : ''}
-          <a class="btn" href="#/staff/file?id=${s.id}">${t('hr.print_file')}</a>
+          ${edit ? html`<button type="button" class="btn btn-small" data-act="edit">${t('common.edit')}</button>` : ''}
+          <button type="button" class="btn btn-small" data-act="card">${t('card.download')}</button>
+          ${edit ? html`<label class="btn btn-small">${t(s.photo_id ? 'hr.change_photo' : 'hr.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>` : ''}
+          <a class="btn btn-small" href="#/staff/file?id=${s.id}">${t('hr.print_file')}</a>
         </div></div></section>
     ${s.status === 'draft' && s.missing.length ? html`<p class="notice notice-warn">${t('hr.missing', { items: s.missing.map((k) => t(MISSING[k])).join(', ') })}</p>` : ''}
     ${s.status === 'draft' && s.docs_missing.length ? html`<p class="notice notice-warn">${t('hr.docs_missing', { items: s.docs_missing.join(', ') })}</p>` : ''}`;

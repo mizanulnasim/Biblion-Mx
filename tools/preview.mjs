@@ -50,6 +50,10 @@ function seed(server, state) {
   }
   // Sample setup so the money screen can be tried at once (preview only).
   const holders = ['Preview Owner', 'Second Shareholder'].map((name) => call(server, 'setup.shareholder.save', { name, status: 'active' }, token).data.record_id);
+  // The owner's sign-in is the first shareholder's, so Shareholders shows
+  // that account as their own.
+  const me = call(server, 'users.list', {}, token).data.items.find((u) => u.username === owner.username);
+  call(server, 'users.save', { ...me, grants: [], denies: [], accounts: [], shareholder_id: holders[0] }, token);
   const accounts = [['Cash drawer', 'drawer', 5000], ['bKash', 'bkash', 2000], ['City Bank', 'bank', 50000]];
   for (const [name, kind, opening] of accounts) call(server, 'setup.account.save', { name, kind, opening, status: 'active' }, token);
   call(server, 'setup.account.save', { name: 'Held by Preview Owner', kind: 'owner', opening: 0, shareholder_id: holders[0], status: 'active' }, token);
