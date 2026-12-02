@@ -121,8 +121,8 @@ export const cafeItemsPage = {
     }
     function draw() {
       render(el, html`${can('cafe.setup') ? html`<div class="list-bar">
-          <button type="button" class="btn btn-primary" data-act="add">${t('cafe.add_item')}</button>
-          <button type="button" class="btn" data-act="checklist">${t('cafe.checklist')}</button></div>` : ''}
+          <button type="button" class="btn" data-act="checklist">${t('cafe.checklist')}</button>
+          <button type="button" class="btn btn-primary" data-act="add">${t('cafe.add_item')}</button></div>` : ''}
         ${unlistedView()}${section('stock')}${section('supply')}`);
     }
     // Names typed on bills that are no item: make one, or link to one.

@@ -164,7 +164,7 @@ export const suppliersPage = {
           { label: t('suppliers.owed'), cell: (s) => html`<span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span>`, kind: 'num nowrap' },
           {
             label: t('suppliers.actions'),
-            cell: (s) => html`<span class="nowrap"><a class="btn btn-small" href="#/money/new?kind=${payKind}&party_id=${s.id}">${t('suppliers.pay')}</a>
+            cell: (s) => html`<span class="check-actions"><a class="btn btn-small" href="#/money/new?kind=${payKind}&party_id=${s.id}">${t('suppliers.pay')}</a>
               ${can('setup.books') ? html`<button type="button" class="btn btn-small" data-act="edit" data-id="${s.id}">${t('books.edit')}</button>` : ''}</span>`,
             kind: 'nowrap',
           },

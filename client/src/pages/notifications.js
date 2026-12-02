@@ -42,10 +42,10 @@ export const notificationsPage = {
     let more = false;
     let asked = 0;
     render(el, html`<div class="list-bar">
-        <input type="search" class="ntf-search" aria-label="${t('ntf.search')}" placeholder="${t('ntf.search')}" autocomplete="off">
-        <select class="ntf-area" aria-label="${t('ntf.area')}"><option value="">${t('ntf.area.all')}</option>
-          ${NOTIFY_AREAS.map((a) => html`<option value="${a}">${t(AREA_LABEL[a])}</option>`)}</select>
-        <label><input type="checkbox" class="ntf-unread"> ${t('ntf.unread_only')}</label>
+        <label class="search"><input type="search" class="ntf-search" aria-label="${t('ntf.search')}" placeholder="${t('ntf.search')}" autocomplete="off"></label>
+        <label class="filter"><select class="ntf-area" aria-label="${t('ntf.area')}"><option value="">${t('ntf.area.all')}</option>
+          ${NOTIFY_AREAS.map((a) => html`<option value="${a}">${t(AREA_LABEL[a])}</option>`)}</select></label>
+        <label class="filter field-check"><input type="checkbox" class="ntf-unread"> ${t('ntf.unread_only')}</label>
         <button type="button" class="btn" data-act="all">${t('ntf.mark_all')}</button>
       </div>
       <div class="ntf-body" aria-busy="true"></div>

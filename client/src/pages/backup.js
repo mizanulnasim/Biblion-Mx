@@ -47,7 +47,7 @@ function runView(r, owner) {
     <td data-label="${t('bkp.rows')}" class="num"><span>${r.rows ? figure(r.rows) : '—'}</span></td>
     <td data-label="${t('bkp.size')}" class="num"><span>${r.bytes ? size(r.bytes) : '—'}</span></td>
     <td data-label="${t('bkp.result')}"><span>${result}${r.missing ? html` <span class="muted">${t('bkp.missing', { count: r.missing })}</span>` : ''}${r.checksum ? html`<br><code class="muted" title="${r.checksum}">${r.checksum.slice(0, 12)}</code>` : ''}</span></td>
-    <td><span class="nowrap">${owner && r.kept ? html`<button type="button" class="btn btn-small" data-act="download" data-id="${r.id}">${t('bkp.download')}</button>
+    <td><span class="check-actions">${owner && r.kept ? html`<button type="button" class="btn btn-small" data-act="download" data-id="${r.id}">${t('bkp.download')}</button>
       <button type="button" class="btn btn-small" data-act="restore" data-id="${r.id}">${t('bkp.restore')}</button>` : ''}</span></td>
   </tr>`;
 }

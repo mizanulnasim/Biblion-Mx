@@ -31,6 +31,6 @@ export function notificationItem(n, actions) {
     <span class="notify-text">${n.priority === 'urgent' ? html`${chip(t('ntf.urgent'), 'danger')} ` : ''}${n.link ? html`<a href="#${n.link}" data-act="seen" data-id="${n.id}">${words}</a>` : words}
       <span class="muted"> · ${dateShortTime(n.at)}</span>
       ${n.done ? html`<span class="muted"> · ${messageText(n.done)}</span>` : ''}</span>
-    ${actions}
+    <span class="check-actions">${actions}</span>
   </li>`;
 }

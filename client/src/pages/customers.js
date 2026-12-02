@@ -81,10 +81,10 @@ export const customersPage = {
         empty: t('cust.empty'),
         emptySearch: t('list.no_match'),
         filters: tab === 'members' ? [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }] : [],
-        tools: html`${can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>
-          <button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>` : ''}
-          <button type="button" class="btn" data-act="tool" data-tool="pdf">${t('cust.pdf')}</button>
-          <button type="button" class="btn" data-act="tool" data-tool="xlsx">${t('rep.download')}</button>`,
+        tools: html`<button type="button" class="btn" data-act="tool" data-tool="pdf">${t('cust.pdf')}</button>
+          <button type="button" class="btn" data-act="tool" data-tool="xlsx">${t('rep.download')}</button>
+          ${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
+          <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>` : ''}`,
         columns: [
           { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
           { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },
