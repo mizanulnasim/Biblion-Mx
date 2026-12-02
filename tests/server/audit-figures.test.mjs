@@ -251,3 +251,12 @@ test('L11: an amount typed by hand in the sheet in Bangla digits is still read a
   s.state.props.CACHE_OFF = '1';
   assert.equal(s.call(s.owner, 'money.get', { id }).data.entry.amount, 5000);
 });
+
+test('L12: a Loyverse export of days 1–12 only is read in the order that keeps its dates together', async () => {
+  const { readReceipts } = await import('../../shared/intake/loyverse.js');
+  const csv = (dates) => ['Date,Item,Quantity,Net sales', ...dates.map((d) => `${d},Padma,1,360`)].join('\n');
+  // Month first: 3, 4 and 5 December (as day first they would be three months apart).
+  assert.deepEqual([readReceipts(csv(['12/3/26', '12/4/26', '12/5/26'])).from, readReceipts(csv(['12/3/26', '12/4/26', '12/5/26'])).to], ['2026-12-03', '2026-12-05']);
+  // Day first stays the reading when it keeps them as close.
+  assert.equal(readReceipts(csv(['3/12/26', '4/12/26'])).from, '2026-12-03');
+});

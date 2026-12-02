@@ -68,12 +68,19 @@ function dateParts(text) {
   return { a: Number(m[1]), b: Number(m[2]), year: m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]) };
 }
 
-// dmy or mdy: a part over 12 settles it; else day/month (Bangladesh's).
+// dmy or mdy: a part over 12 settles it. When every part could be either
+// (an export of days 1–12 only), a report's dates sit close together, so
+// the order that spreads them over fewer days is taken; else day/month
+// (Bangladesh's).
 function orderOf(parts, setting) {
   if (setting === 'dmy' || setting === 'mdy') return setting;
   if (parts.some((p) => p && p.a > 12)) return 'dmy';
   if (parts.some((p) => p && p.b > 12)) return 'mdy';
-  return 'dmy';
+  const span = (order) => {
+    const days = parts.map((p) => Date.parse(`${toDate(p, order)}T00:00:00Z`)).filter((t) => !Number.isNaN(t));
+    return days.length ? Math.max(...days) - Math.min(...days) : 0;
+  };
+  return span('mdy') < span('dmy') ? 'mdy' : 'dmy';
 }
 
 function toDate(p, order) {
