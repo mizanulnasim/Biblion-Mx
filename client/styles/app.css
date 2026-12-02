@@ -80,7 +80,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   padding: var(--space-3) var(--space-5);
   background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.page-title { font: 1.45rem/1.15 var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; flex: 1; min-width: 0; overflow-wrap: break-word; }
+.page-title { font: 1.45rem/1.15 var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .menu-btn { display: none; }
 .conn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none;
@@ -659,12 +659,14 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .prm-preview { white-space: pre-wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 
 /* Find on this page (ui/find.js). On a phone it takes the title's place. */
-.page-find input { width: min(40vw, 16rem); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
+/* Beside the title it gives way first, so the title is never crushed. */
+.page-find { flex: 0 9999 16rem; min-width: 0; }
+.page-find input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
 @media (max-width: 560px) {
   .topbar:has(.page-find:not([hidden])) .page-title { display: none; }
-  .page-find { flex: 1; min-width: 0; }
+  .page-find { flex: 1; }
   /* Room for the whole prompt in the narrow box. */
-  .page-find input { width: 100%; padding-inline: var(--space-2); }
+  .page-find input { padding-inline: var(--space-2); }
   .page-find ::placeholder { font-size: var(--fs-xs); }
 }
 .find-hidden { display: none !important; }
