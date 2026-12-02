@@ -3,6 +3,7 @@
 // with minutes late), the day's closing checklist, today's tasks, and the
 // tasks waiting for this person to check.
 
+import { forViewer } from '../kernel/overtime.js';
 import { board } from './attendance.js';
 import { tasksDue, tasksToCheck } from './tasks.js';
 import { isDayClosed } from './closing.js';
@@ -25,4 +26,4 @@ function today(ctx) {
   };
 }
 
-export const TEAM_HANDLERS = { 'team.today': today };
+export const TEAM_HANDLERS = { 'team.today': (ctx) => forViewer(ctx, today(ctx)) };

@@ -36,6 +36,7 @@ import { STAFF_HANDLERS } from './staff.js';
 import { ROTA_HANDLERS } from './rota.js';
 import { LEAVE_HANDLERS } from './leave.js';
 import { PAYROLL_HANDLERS } from './payroll.js';
+import { PAY_HANDLERS } from './pay.js';
 import { TASK_HANDLERS } from './tasks.js';
 import { SEPARATION_HANDLERS } from './separation.js';
 import { DOC_HANDLERS } from './docs.js';
@@ -105,6 +106,7 @@ export const HANDLERS = Object.freeze({
   ...ROTA_HANDLERS,
   ...LEAVE_HANDLERS,
   ...PAYROLL_HANDLERS,
+  ...PAY_HANDLERS,
   ...TASK_HANDLERS,
   ...SEPARATION_HANDLERS,
   ...DOC_HANDLERS,

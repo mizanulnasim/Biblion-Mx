@@ -1,12 +1,13 @@
 // The money form's parts other screens use too: the fields for a kind, the
 // note on what happens on saving, and the duplicate warning dialog.
 
-import { html, on } from '../ui/html.js';
-import { formDialog } from '../ui/dialog.js';
+import { html, on, render } from '../ui/html.js';
+import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, formView } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
-import { dateShort, money, num } from '../core/format.js';
+import { read, write } from '../core/api.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { KINDS, KIND_GROUPS } from '../../../shared/money/kinds.js';
 import { UTILITIES } from '../../../shared/money/utility.js';
 import { decide } from '../../../shared/rules/approval.js';
@@ -193,4 +194,61 @@ export function duplicateDialog(prompt, { attach = false } = {}) {
       },
     });
   });
+}
+
+// A date this many days back or ahead is asked about before saving.
+const FAR_PAST_DAYS = 30;
+const FAR_AHEAD_DAYS = 1;
+
+// Sends a money entry as the money screen does, from any form: a date far
+// back or ahead (rulebook 6.2) is asked about first, and a duplicate
+// warning is answered (a reason, or the claim it pays) with the same op id,
+// so it is saved once. Resolves to the write's reply; {status: 'closed'}
+// when the person stops; {status: 'fix', fix} when they chose to turn the
+// entry into another one.
+export async function sendMoney(payload, opId) {
+  const days = Math.round((Date.parse(`${payload.date}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 86400000);
+  if ((days < -FAR_PAST_DAYS || days > FAR_AHEAD_DAYS) && !(await confirmDialog({
+    title: t('dup.title'), body: t(days < 0 ? 'warn.date_past' : 'warn.date_ahead', { days: Math.abs(days) }), ok: t('dup.save_anyway'),
+  }))) return { status: 'closed' };
+  const label = `${kindLabel(payload.kind)} · ${money(num(payload.amount))}`;
+  let body = payload;
+  for (;;) {
+    const reply = await write('money.save', body, { opId, label });
+    if (reply.status !== 'needs_input') return reply;
+    const answer = await duplicateDialog(reply.prompt);
+    if (!answer) return { status: 'closed' };
+    if (answer.fix) return { status: 'fix', fix: answer.fix };
+    // Guard G: this pays an approved claim.
+    body = answer.claim ? { ...payload, claim_id: answer.claim } : { ...payload, reason: answer.reason };
+  }
+}
+
+// For a publisher payment: what is owed, what earlier payments settled,
+// and the latest sales day this payment settles, shown in the form's
+// .supplier-slot. An empty "settles up to" field, or one still holding a
+// suggestion, is filled in; resolves to the day filled in, else ''.
+let hintSeq = 0;
+export async function publisherHint(form, values, boot) {
+  const slot = form.querySelector('.supplier-slot');
+  const mine = ++hintSeq;
+  if (!KINDS[values.kind].covers || !values.party_id || boot.suppliers.every((s) => s.owed === null)) {
+    render(slot, '');
+    return '';
+  }
+  try {
+    const { data } = await read('publisher.suggest', { id: values.party_id, amount: num(values.amount) });
+    if (mine !== hintSeq || !form.isConnected) return '';
+    render(slot, html`<p class="approval">${t('money.publisher_hint', { owed: money(data.owed) })}
+      ${data.settled_to ? html`<br>${t('money.settled_to', { date: dateShort(data.settled_to) })}` : ''}
+      ${data.suggest ? html`<br>${t('money.suggest_covers', { date: dateShort(data.suggest) })}` : ''}</p>`);
+    const covers = form.elements.covers_up_to;
+    if (!covers || !data.suggest || (covers.value && covers.dataset.suggested !== '1')) return '';
+    covers.value = data.suggest;
+    covers.dataset.suggested = '1';
+    return data.suggest;
+  } catch (err) {
+    render(slot, '');
+    return '';
+  }
 }

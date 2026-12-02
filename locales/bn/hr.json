@@ -335,6 +335,7 @@
   "hr.short": "{time} কম",
   "hr.overtime": "{time} ওভারটাইম",
   "hr.totals_hours": "ঘণ্টা কম {short} · ওভারটাইম {overtime} (আলাদা আলাদা গোনা হয়, একটি দিয়ে অন্যটি কাটাকাটি হয় না)",
+  "hr.totals_short": "ঘণ্টা কম {short}",
   "hr.overtime_rate": "ওভারটাইমের টাকা (ঘণ্টায় কত টাকা)",
   "hr.overtime_rate_help": "তাঁকে ওভারটাইমের টাকা না দিলে খালি রাখুন। ওভারটাইম তবু দেখানো হবে।",
   "rota.note.unavailable": "এই দিন কাজ করতে পারবেন না বলে জানিয়েছেন। {note}",

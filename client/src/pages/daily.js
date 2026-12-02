@@ -7,7 +7,7 @@ import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { CASH_NOTES, notesTotal } from '../../../shared/money/cash.js';
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, fieldView } from '../ui/form.js';
+import { bindForm, errorText, fieldView, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { queueItems, read, write } from '../core/api.js';
@@ -266,7 +266,7 @@ export const dailyPage = {
         onSaved: async (reply) => {
           await doneEditing(editing, reply);
           if (editing) {
-            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
             location.hash = '#/saved';
             return;
           }
@@ -274,13 +274,13 @@ export const dailyPage = {
           if (query.from_doc && reply.status === 'saved') await write('intake.attach', { id: query.from_doc, record_id: reply.record_id });
           // Opened from a task: the shift is the task's record.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
+          // Opened from another page (the day's closing, a task, Home): back
+          // there; else the day's shift shows here.
           if (reply.status === 'queued') {
-            toast(t('money.saved_on_phone'));
-            showOnPhone();
+            if (!savedBack(t('money.saved_on_phone'))) showOnPhone();
             return;
           }
-          toast(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'));
-          load();
+          if (!savedBack(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'))) load();
         },
       });
     }

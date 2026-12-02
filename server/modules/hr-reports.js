@@ -73,14 +73,15 @@ function attendanceDay(db, f) {
   };
 }
 
+// f.overtime: the column shows for shareholders only.
 function hoursReport(db, f) {
   const rows = people(db, f).filter((x) => joinedOn(x) <= f.to).map((x) => {
     const m = attendanceMonth(db, x, { from: f.from < joinedOn(x) ? joinedOn(x) : f.from, to: f.to }).totals;
-    return [who(x), hours(m.worked_min), hours(m.short_min), hours(m.overtime_min), n(m.late_days), n(m.absent_days), n(m.leave_days)];
+    return [who(x), hours(m.worked_min), hours(m.short_min), ...(f.overtime ? [hours(m.overtime_min)] : []), n(m.late_days), n(m.absent_days), n(m.leave_days)];
   });
   return {
     title: 'rep.title.hr_hours', sub: sub(db, f, range(f)),
-    blocks: [table([['users.name'], ['rep.hr.worked'], ['rep.hr.short'], ['rep.hr.overtime'], ['rep.hr.late_days', 'number'], ['rep.hr.absent_days', 'number'], ['rep.hr.leave_days', 'number']], rows)],
+    blocks: [table([['users.name'], ['rep.hr.worked'], ['rep.hr.short'], ...(f.overtime ? [['rep.hr.overtime']] : []), ['rep.hr.late_days', 'number'], ['rep.hr.absent_days', 'number'], ['rep.hr.leave_days', 'number']], rows)],
   };
 }
 

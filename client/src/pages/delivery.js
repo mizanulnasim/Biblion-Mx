@@ -10,7 +10,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, fieldView, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, savedBack, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -280,10 +280,9 @@ export const deliveryPage = {
         },
         onSubmit: (payload) => write('books.delivery.save', payload, { opId }),
         onSaved: async (reply) => {
-          toast(reply.data.status === 'waiting' ? t('books.delivery_waiting') : t('books.delivery_saved', { cost: money(reply.data.total_cost) }));
           // A delivery task is done with this delivery.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
-          location.hash = query.task ? '#/tasks' : '#/books/deliveries';
+          savedBack(reply.data.status === 'waiting' ? t('books.delivery_waiting') : t('books.delivery_saved', { cost: money(reply.data.total_cost) }), query.task ? '/tasks' : '/books/deliveries');
         },
       });
     }

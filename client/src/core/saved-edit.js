@@ -14,7 +14,7 @@ export async function savedItem(query) {
   if (!query.edit) return null;
   const item = await claimItem(query.edit);
   if (!item) {
-    toast(t('err.already_sent'), 'error');
+    toast(t('err.already_sent'), 'error', { next: true });
     location.hash = '#/saved';
   }
   return item;

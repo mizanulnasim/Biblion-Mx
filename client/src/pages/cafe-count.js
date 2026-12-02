@@ -6,7 +6,7 @@
 import { doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText } from '../ui/form.js';
+import { bindForm, errorText, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -126,13 +126,13 @@ export const cafeCountPage = {
         onSaved: async (reply) => {
           await doneEditing(editing, reply);
           if (editing) {
-            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
             location.hash = '#/saved';
             return;
           }
           // Opened from a task: saving the count is what does the task.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
-          toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('cafe.count_done'));
+          if (savedBack(reply.status === 'queued' ? t('money.saved_on_phone') : t('cafe.count_done'))) return;
           opId = crypto.randomUUID();
           load();
         },

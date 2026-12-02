@@ -29,9 +29,9 @@ function factsView(f) {
   return html`<p class="muted">${t('reviews.facts', {
     worked: f.worked_days, hours: duration(f.worked_min), late: f.late_days, absent: f.absent_days, leave: f.leave_days,
     done: f.tasks_done, not_done: f.tasks_not_done, missed: f.tasks_missed,
-  })}${'short_min' in f ? html`<br>${t('reviews.facts_more', {
+  })}${'overtime_min' in f ? html`<br>${t('reviews.facts_more', {
     short: duration(f.short_min), over: duration(f.overtime_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time,
-  })}` : ''}</p>`;
+  })}` : 'short_min' in f ? html`<br>${t('reviews.facts_more_short', { short: duration(f.short_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time })}` : ''}</p>`;
 }
 
 function linesView(lines, title) {

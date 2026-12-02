@@ -5,7 +5,8 @@
 // bottom bar on phones.
 
 import { pageFind } from './find.js';
-import { reloadPage } from '../core/router.js';
+import { cameFrom, openedFromMenu, reloadPage } from '../core/router.js';
+import { pathOf } from '../core/came-from.js';
 import { html, on, render } from './html.js';
 import { icon } from './icons.js';
 import { holdDropped } from './files.js';
@@ -264,6 +265,13 @@ export function mountShell(root, { onSignOut }) {
     pop.querySelector('.pop-menu a').focus();
   };
   document.addEventListener('click', onPop);
+  // The menu, the bottom bar and a subject's tabs open a page directly;
+  // what + offers is opened from the page the person is on.
+  const onMenuLink = (e) => {
+    const link = e.target.closest('.sidenav a, .bottombar a, .subject-tabs a');
+    if (link && !link.closest('.add')) openedFromMenu(link.hash);
+  };
+  app.addEventListener('click', onMenuLink);
   nav.inert = narrow.matches;
   const unsubscribe = subscribe(draw);
   const offDrop = can('intake.upload') ? dropAnywhere(app) : () => {};
@@ -317,11 +325,15 @@ export function mountShell(root, { onSignOut }) {
       const top = document.createElement('div');
       top.className = 'page-top';
       // The way back from a page that is no tab (an installed app has no
-      // Back button of its own); pages opened from this tab's page.
+      // Back button of its own): to where the person came from when that
+      // is another page than the one above it. Pages opened from this
+      // tab's page.
       const links = linksUnder(nextPath, can);
+      const from = parent ? cameFrom() : '';
       render(top, html`${subject && subject.tabs.length > 1 ? tabsView(subject, at) : ''}
         ${links.length ? html`<nav class="links">${links.map((item) => html`<a href="#${item.path}">${t(item.title)}</a>`)}</nav>` : ''}
-        ${parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back_to', { page: t(parent.title) })}</a>`
+        ${from && pathOf(from) !== parent.path ? html`<a class="back-link" href="${from}">‹ ${t('shell.back')}</a>`
+    : parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back_to', { page: t(parent.title) })}</a>`
     : subject ? '' : html`<button type="button" class="back-link" data-act="back">‹ ${t('shell.back')}</button>`}`);
       if (top.children.length) outlet.prepend(top);
       placeFind();
@@ -331,6 +343,7 @@ export function mountShell(root, { onSignOut }) {
       narrow.removeEventListener('change', onNarrow);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('click', onPop);
+      app.removeEventListener('click', onMenuLink);
       unsubscribe();
       offClick();
       offDrop();

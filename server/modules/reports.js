@@ -836,7 +836,7 @@ function get(ctx, input) {
   const asked = inputs(ctx.db, input.report, input);
   const party = PARTY[spec.input];
   // A statement with no publisher or vendor yet says so.
-  const model = party && !asked.party_id ? { title: TITLES_EMPTY[party], sub: [], blocks: [note(t('rep.no_party'))] } : BUILD[input.report](ctx.db, asked);
+  const model = party && !asked.party_id ? { title: TITLES_EMPTY[party], sub: [], blocks: [note(t('rep.no_party'))] } : BUILD[input.report](ctx.db, { ...asked, overtime: ctx.level === 3 });
   return {
     report: input.report, input: asked, model: { ...model, title: label(model.title) },
     choices: party ? suppliersOf(ctx.db, party).map((x) => ({ id: x.id, name: x.name })) : [],

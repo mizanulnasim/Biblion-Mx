@@ -173,8 +173,9 @@ function moveDialog(a, stage, onDone) {
     onSubmit: (v) => write('applicants.stage', v),
     onSaved: (reply) => {
       dialog.close();
-      toast(t('setup.saved'));
-      if (stage === 'onboarding' && reply.data.staff_id) location.hash = `#/staff/one?id=${reply.data.staff_id}`;
+      const opens = stage === 'onboarding' && reply.data.staff_id;
+      toast(t('setup.saved'), 'info', { next: Boolean(opens) });
+      if (opens) location.hash = `#/staff/one?id=${reply.data.staff_id}`;
       else onDone();
     },
   });

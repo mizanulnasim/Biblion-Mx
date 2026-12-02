@@ -34,6 +34,12 @@ async function pageOf(route) {
   return mod[route.name];
 }
 
+// A page by its address, its code loaded: for a page that offers something
+// of its own to other pages (To pay's small form).
+export function pageAt(path) {
+  return pageOf(window.BIBLION_BUILD.routes.find((r) => r.path === path));
+}
+
 // Routes for the signed-in person: pages they have no permission for are
 // not routes for them at all. onError(err, el) draws a failed load.
 export function pageRoutes(can, onError) {

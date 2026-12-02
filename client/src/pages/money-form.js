@@ -7,25 +7,21 @@
 
 import { html, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { confirmDialog, formDialog } from '../ui/dialog.js';
+import { formDialog } from '../ui/dialog.js';
 import { holdDropped } from '../ui/files.js';
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
-import { dateShort, money, num, today } from '../core/format.js';
-import { isDirty, markDirty } from '../core/router.js';
+import { money, num, today } from '../core/format.js';
+import { handOver, isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
-import { kindLabel, saveUnlessSimilar } from './money-common.js';
-import { BOUGHT_WITH_CASH, approvalNotice, duplicateDialog, fieldsFor } from './money-fields.js';
+import { saveUnlessSimilar } from './money-common.js';
+import { BOUGHT_WITH_CASH, approvalNotice, fieldsFor, publisherHint, sendMoney } from './money-fields.js';
 import { matchItem, similarItem } from '../../../shared/cafe/match.js';
-
-// A date this many days back or ahead is asked about before saving.
-const FAR_PAST_DAYS = 30;
-const FAR_AHEAD_DAYS = 1;
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
   'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id'];
@@ -158,33 +154,10 @@ export const moneyFormPage = {
       return next;
     }
 
-    // For a publisher payment: what is owed, what earlier payments settled,
-    // and the latest sales day this payment settles (filled in if empty).
-    let hintSeq = 0;
-    async function publisherHint(form) {
-      const slot = form.querySelector('.supplier-slot');
-      if (!KINDS[values.kind].covers || !values.party_id || boot.suppliers.every((s) => s.owed === null)) {
-        render(slot, '');
-        return;
-      }
-      const mine = ++hintSeq;
-      try {
-        const amount = num(values.amount);
-        const { data } = await read('publisher.suggest', { id: values.party_id, amount });
-        if (mine !== hintSeq || !form.isConnected) return;
-        render(slot, html`<p class="approval">${t('money.publisher_hint', { owed: money(data.owed) })}
-          ${data.settled_to ? html`<br>${t('money.settled_to', { date: dateShort(data.settled_to) })}` : ''}
-          ${data.suggest ? html`<br>${t('money.suggest_covers', { date: dateShort(data.suggest) })}` : ''}</p>`);
-        const covers = form.elements.covers_up_to;
-        if (covers && data.suggest && (!covers.value || covers.dataset.suggested === '1')) {
-          covers.value = data.suggest;
-          covers.dataset.suggested = '1';
-          values.covers_up_to = data.suggest;
-        }
-      } catch (err) {
-        render(slot, '');
-      }
-    }
+    // A publisher payment's hint; the day it suggests is kept with the values.
+    const hint = (form) => publisherHint(form, values, boot).then((day) => {
+      if (day) values.covers_up_to = day;
+    });
 
     // The purchase's lines; their total fills the amount.
     const fillAmount = () => {
@@ -304,7 +277,7 @@ export const moneyFormPage = {
       }
       form.addEventListener('change', (e) => {
         values = current();
-        if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) location.hash = '#/books/delivery?cash=1';
+        if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) handOver('#/books/delivery?cash=1');
         else if (e.target.name === 'kind' || e.target.name === 'utility' || e.target.name === 'delivery_mode' || e.target.name === 'delivery_paid') draw();
         else if (e.target.name === 'party_id' && KINDS[values.kind].bill && !values.delivery_mode && boot.delivery_usual[values.party_id]) {
           // The vendor's usual delivery arrangement, from their last purchase.
@@ -312,9 +285,9 @@ export const moneyFormPage = {
           values = { ...values, delivery_mode: usual.mode, delivery_service_id: usual.service_id, delivery_paid: usual.paid || 'later' };
           draw();
         }
-        else if (e.target.name === 'party_id' || e.target.name === 'amount') publisherHint(form);
+        else if (e.target.name === 'party_id' || e.target.name === 'amount') hint(form);
       });
-      publisherHint(form);
+      hint(form);
       form.addEventListener('input', (e) => {
         // A date typed by the person is kept; only a suggested one is updated.
         if (e.target.name === 'covers_up_to') e.target.dataset.suggested = '0';
@@ -335,46 +308,25 @@ export const moneyFormPage = {
           return out;
         },
         onSubmit: async (payload) => {
-          // A date far back or ahead (rulebook 6.2) is asked about first.
-          const days = Math.round((Date.parse(`${payload.date}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 86400000);
-          if ((days < -FAR_PAST_DAYS || days > FAR_AHEAD_DAYS) && !(await confirmDialog({
-            title: t('dup.title'), body: t(days < 0 ? 'warn.date_past' : 'warn.date_ahead', { days: Math.abs(days) }), ok: t('dup.save_anyway'),
-          }))) return { status: 'closed' };
-          const label = `${kindLabel(payload.kind)} · ${money(num(payload.amount))}`;
-          let body = payload;
-          for (;;) {
-            const reply = await write('money.save', body, { opId, label });
-            if (reply.status !== 'needs_input') return reply;
-            const answer = await duplicateDialog(reply.prompt);
-            if (!answer) return { status: 'closed' };
-            // Guard G: this pays an approved claim.
-            if (answer.claim) {
-              body = { ...payload, claim_id: answer.claim };
-              continue;
-            }
-            if (answer.fix) {
-              const { pair_id: pair, ...figures } = answer.fix;
-              values = { ...current(), ...figures, amount: String(figures.amount) };
-              pairId = pair || '';
-              draw();
-              markDirty(el.querySelector('form'), true);
-              return { status: 'closed' };
-            }
-            body = { ...payload, reason: answer.reason };
-          }
+          const reply = await sendMoney(payload, opId);
+          if (reply.status !== 'fix') return reply;
+          const { pair_id: pair, ...figures } = reply.fix;
+          values = { ...current(), ...figures, amount: String(figures.amount) };
+          pairId = pair || '';
+          draw();
+          markDirty(el.querySelector('form'), true);
+          return { status: 'closed' };
         },
         onSaved: async (reply) => {
           await doneEditing(editing, reply);
           if (editing) {
-            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
             location.hash = '#/saved';
             return;
           }
-          if (reply.status === 'queued') toast(t('money.saved_on_phone'));
-          else toast(reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'));
           // Opened from a task: the entry is the task's record.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
-          location.hash = query.task ? '#/tasks' : '#/money';
+          savedBack(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'), query.task ? '/tasks' : '/money');
         },
       });
     }

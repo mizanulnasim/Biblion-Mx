@@ -5,7 +5,7 @@
 
 import { html } from './html.js';
 import { t } from '../core/i18n.js';
-import { markDirty } from '../core/router.js';
+import { cameFrom, goBack, markDirty } from '../core/router.js';
 import { validate } from '../../../shared/lib/validate.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { ApiError } from '../core/api.js';
@@ -179,4 +179,11 @@ export function bindForm(form, { schema, busyLabel, onSubmit, onSaved, guard = t
       }
     });
   });
+}
+
+// After a form saved: the message, and back to where the person came from
+// (else to `fallback`, a path). False when the page stays as it is.
+export function savedBack(text, fallback, tone) {
+  toast(text, tone, { next: Boolean(cameFrom() || fallback) });
+  return goBack(fallback);
 }

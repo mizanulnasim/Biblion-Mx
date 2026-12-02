@@ -1,8 +1,12 @@
 // Hash routes: #/path?key=value. A page is {path, title, perm?, mount(el, ctx)}
 // where mount returns an optional cleanup function.
-// Leaving a page with unsaved changes asks first.
+// Leaving a page with unsaved changes asks first. The address each page was
+// opened from is remembered for this tab (came-from.js), so a form returns
+// there after saving.
 
 import { t } from './i18n.js';
+import { tab } from './state.js';
+import { originOf, remember } from './came-from.js';
 
 let routes = [];
 let current = null;
@@ -68,6 +72,34 @@ export function keepInAddress(key, value) {
   lastHash = `#${path}?${new URLSearchParams({ ...query, [key]: value })}`;
   history.replaceState(null, '', lastHash);
 }
+// Where the page now shown was opened from: an address, or '' when it was
+// opened directly (the menu, a reload in a new tab, a link from outside).
+export function cameFrom() {
+  return originOf(tab.get('from') || {}, lastHash);
+}
+
+// Back to where the person came from, else to `fallback` (a path) when
+// there is one. False when it stays.
+export function goBack(fallback) {
+  const to = cameFrom() || (fallback ? `#${fallback}` : '');
+  if (to) location.hash = to;
+  return Boolean(to);
+}
+
+// A link in the menu opens its page directly: the address it leads to.
+let menuTarget = '';
+export function openedFromMenu(address) {
+  menuTarget = address;
+}
+
+// Another page takes this one's place (what is being entered belongs on
+// another form): it returns to where this one was opened from.
+let handing = false;
+export function handOver(address) {
+  handing = true;
+  location.hash = address;
+}
+
 // While the person is asked whether to leave, further address changes (the
 // Back button) wait; the answer then applies to the latest address.
 let asking = false;
@@ -79,10 +111,17 @@ async function onHashChange() {
     const leave = await confirmLeave();
     asking = false;
     if (!leave) {
+      menuTarget = '';
+      handing = false;
       history.replaceState(null, '', lastHash || '#/');
       return;
     }
   }
+  const memory = tab.get('from') || {};
+  const from = handing ? originOf(memory, lastHash) : lastHash || '#/';
+  tab.set('from', remember(memory, from, location.hash, !from || menuTarget === location.hash));
+  menuTarget = '';
+  handing = false;
   lastHash = location.hash;
   show();
 }

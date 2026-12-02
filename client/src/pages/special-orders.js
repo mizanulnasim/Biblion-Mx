@@ -7,7 +7,7 @@ import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, savedBack, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -79,11 +79,11 @@ export const orderFormPage = {
         onSaved: async (reply) => {
           await doneEditing(editing, reply);
           if (editing) {
-            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
             location.hash = '#/saved';
             return;
           }
-          toast(reply.status === 'queued' ? t('money.saved_on_phone') : t('order.saved', { number: reply.data.number }));
+          if (savedBack(reply.status === 'queued' ? t('money.saved_on_phone') : t('order.saved', { number: reply.data.number }))) return;
           opId = crypto.randomUUID();
           draw();
         },

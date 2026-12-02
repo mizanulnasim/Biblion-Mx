@@ -8,6 +8,7 @@
 // checks and corrections. Nobody decides their own, and a manager's are
 // decided by a shareholder.
 
+import { forViewer } from '../kernel/overtime.js';
 import { page } from '../kernel/paging.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -413,14 +414,14 @@ function devicePunch(ctx, input) {
 export const ATTENDANCE_HANDLERS = {
   'attendance.fixes': fixes,
   'attendance.punch': (ctx, input) => recordPunch(ctx, ownStaff(ctx), input, 'phone', ''),
-  'attendance.today': today,
-  'attendance.mine': (ctx, input) => attendanceMonth(ctx.db, ownStaff(ctx), input),
+  'attendance.today': (ctx) => forViewer(ctx, today(ctx)),
+  'attendance.mine': (ctx, input) => forViewer(ctx, attendanceMonth(ctx.db, ownStaff(ctx), input)),
   'attendance.staff': (ctx, input) => {
     const staff = ctx.db.get('Staff', input.staff_id);
     if (!staff) throw new AppError('NOT_FOUND');
-    return attendanceMonth(ctx.db, staff, input);
+    return forViewer(ctx, attendanceMonth(ctx.db, staff, input));
   },
-  'attendance.board': board,
+  'attendance.board': (ctx, input) => forViewer(ctx, board(ctx, input)),
   'attendance.checks': waitingChecks,
   'attendance.fix': askFix,
   'attendance.fix.withdraw': withdrawFix,

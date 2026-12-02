@@ -5,6 +5,7 @@
 // and acknowledges it with a comment. Nobody reviews themselves, and a
 // manager's review is a shareholder's.
 
+import { forViewer } from '../kernel/overtime.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
@@ -224,9 +225,9 @@ function saveRecord(ctx, input) {
 export const PERFORMANCE_HANDLERS = {
   'staff_records.list': records,
   'staff_records.save': saveRecord,
-  'reviews.list': list,
+  'reviews.list': (ctx, input) => forViewer(ctx, list(ctx, input)),
   'reviews.start': start,
-  'reviews.self': selfView,
+  'reviews.self': (ctx, input) => forViewer(ctx, selfView(ctx, input)),
   'reviews.score': score,
   'reviews.ack': acknowledge,
   'settings.reviews': (ctx) => readSettings(ctx.db),

@@ -92,7 +92,8 @@ export function monthView(data, { fixLabel = '' } = {}) {
   const { totals } = data;
   return html`
     <p class="month-totals">${t('hr.totals', { worked: duration(totals.worked_min), late: totals.late_days, absent: totals.absent_days, incomplete: totals.incomplete_days, leave: totals.leave_days })}</p>
-    ${totals.short_min || totals.overtime_min ? html`<p class="muted">${t('hr.totals_hours', { short: duration(totals.short_min), overtime: duration(totals.overtime_min) })}</p>` : ''}
+    ${totals.overtime_min !== undefined && (totals.short_min || totals.overtime_min) ? html`<p class="muted">${t('hr.totals_hours', { short: duration(totals.short_min), overtime: duration(totals.overtime_min) })}</p>` : ''}
+    ${totals.overtime_min === undefined && totals.short_min ? html`<p class="muted">${t('hr.totals_short', { short: duration(totals.short_min) })}</p>` : ''}
     ${data.days.length ? html`<ul class="att-days">${data.days.map((d) => html`<li class="att-day">
       <div class="day-head">
         <strong>${dateShort(`${d.date}T06:00:00Z`)}</strong> ${stateChip(d.state)}

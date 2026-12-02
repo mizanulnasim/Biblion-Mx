@@ -41,7 +41,7 @@ export const staffLettersPage = {
     }
     const offClick = on(el, 'click', {
       issue: (e, btn) => tapWrite(btn, () => write('letters.issue', { staff_id: query.id, kind: btn.dataset.kind }), (reply) => {
-        toast(t('letters.issued'));
+        toast(t('letters.issued'), 'info', { next: true });
         location.hash = `#/letter?id=${reply.record_id}`;
       }),
     });

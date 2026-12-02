@@ -5,7 +5,7 @@
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, fieldView, formView, tapWrite } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, savedBack, tapWrite } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -257,11 +257,15 @@ export const bookSalesPage = {
         onSaved: async (reply) => {
           await doneEditing(editing, reply);
           if (editing) {
-            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'));
+            toast(t(reply.status === 'queued' ? 'saved.changed' : 'saved.sent_one'), 'info', { next: true });
             location.hash = '#/saved';
             return;
           }
-          toast(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.status === 'waiting' ? t('books.sales_waiting') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved'), reply.data && reply.data.late ? 'error' : undefined);
+          const text = reply.status === 'queued' ? t('money.saved_on_phone') : reply.data && reply.data.status === 'waiting' ? t('books.sales_waiting') : reply.data && reply.data.late ? t('books.sales_late', { count: reply.data.late }) : t('books.sales_saved');
+          // Copies sold that the records don't have stay to be looked at here.
+          const stays = reply.data && reply.data.no_stock && reply.data.no_stock.length;
+          if (stays) toast(text, reply.data.late ? 'error' : undefined);
+          else if (savedBack(text, '', reply.data && reply.data.late ? 'error' : undefined)) return;
           lines = [emptyLine()];
           opId = crypto.randomUUID();
           draw();

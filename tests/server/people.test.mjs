@@ -72,7 +72,11 @@ test('a review: own view first, scored, shared with the facts, acknowledged; nob
   assert.equal(shared.status, 'saved', JSON.stringify(shared.error));
   const mine = s.call(s.staff, 'reviews.list').data.mine[0];
   assert.deepEqual([mine.status, mine.criteria[0].score, mine.summary], ['shared', 4, 'Good month.']);
-  assert.ok(['worked_days', 'tasks_done', 'short_min', 'overtime_min', 'avg_break_min', 'tasks_on_time'].every((k) => k in mine.facts));
+  assert.ok(['worked_days', 'tasks_done', 'short_min', 'avg_break_min', 'tasks_on_time'].every((k) => k in mine.facts));
+  // Overtime is for shareholders to see: not the person, not the manager.
+  assert.equal('overtime_min' in mine.facts, false);
+  assert.doesNotMatch(JSON.stringify(s.call(s.manager, 'reviews.list').data), /overtime_min/);
+  assert.match(JSON.stringify(s.call(s.owner, 'reviews.list').data), /overtime_min/);
   assert.equal(waitingOf(s, s.staff, 'reviews'), 1);
   assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.review_shared'));
   s.call(s.staff, 'reviews.ack', { id, comment: 'Thank you' });

@@ -217,16 +217,27 @@ export function publisherDue(db, publisher, date) {
 // Publishers with something owed that falls due by `until` (overdue ones
 // too): [{id, name, owed, due_by}].
 export function publishersDueBy(db, today, until) {
-  return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status !== 'deleted').map((s) => ({ id: s.id, name: s.name, ...publisherDue(db, s, today) }))
-    .filter((d) => d.owed > 0 && d.due_by && d.due_by <= until);
+  return publishersOwed(db, today).filter((d) => d.due_by && d.due_by <= until);
+}
+
+// Every publisher with something owed: [{id, name, status, owed, due_by, overdue, …}].
+export function publishersOwed(db, today) {
+  return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status !== 'deleted').map((s) => ({ id: s.id, name: s.name, status: s.status, ...publisherDue(db, s, today) }))
+    .filter((d) => d.owed > 0);
 }
 
 // Vendors' bills not fully paid that fall due by `until`: [{id, name, owed, due_by}], a line a vendor.
 export function vendorsDueBy(db, today, until) {
-  return db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active').map((s) => {
-    const due = vendorBills(db, s, today).filter((b) => b.left > 0 && b.due_by && b.due_by <= until);
-    return due.length ? { id: s.id, name: s.name, owed: round(due.reduce((t, b) => t + b.left, 0)), due_by: due.map((b) => b.due_by).sort()[0] } : null;
+  return vendorsOwed(db, today).map((v) => {
+    const due = v.bills.filter((b) => b.due_by && b.due_by <= until);
+    return due.length ? { id: v.id, name: v.name, owed: round(due.reduce((t, b) => t + b.left, 0)), due_by: due.map((b) => b.due_by).sort()[0] } : null;
   }).filter(Boolean);
+}
+
+// Every vendor with a bill not fully paid, with those bills: [{id, name, bills}].
+export function vendorsOwed(db, today) {
+  return db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active')
+    .map((s) => ({ id: s.id, name: s.name, bills: vendorBills(db, s, today).filter((b) => b.left > 0) })).filter((v) => v.bills.length);
 }
 
 // For Home: publishers and vendors whose payment is overdue today, for

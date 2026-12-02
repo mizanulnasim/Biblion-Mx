@@ -524,12 +524,13 @@ function decideSalary(ctx, { id, decision, note }) {
 // or draft, with adjustments) and food allowance earned in it, what was paid
 // in it, the salary still to pay for it with its status, the food allowance
 // owed, and what the shop owes them overall (less than 0: paid ahead).
+// unissued: the salary can't be paid yet, for want of its payslip.
 function payStaff(ctx) {
   const { db } = ctx;
   const view = monthView(ctx, {});
   const p = planner(db);
   return {
-    month: view.month, period_from: view.period_from, period_to: view.period_to,
+    month: view.month, period_from: view.period_from, period_to: view.period_to, due_by: view.due_by,
     rows: view.rows.filter((r) => r.staff.status === 'active').map((r) => {
       const staff = db.get('Staff', r.staff.id);
       const paidIn = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && (e.kind === 'salary_paid' || e.kind === 'food_paid')
@@ -537,19 +538,32 @@ function payStaff(ctx) {
       return {
         staff: r.staff, salary: r.slip.net, food: monthPay(db, staff, view.month, p).food, paid: paidIn,
         // A salary is paid once its payslip is issued, or once it is overdue.
-        to_pay: r.issued || r.overdue ? r.to_pay : 0, issued: r.issued, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
+        to_pay: r.issued || r.overdue ? r.to_pay : 0, issued: r.issued, unissued: !r.issued && !r.overdue && r.to_pay > 0, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
       };
     }),
+  };
+}
+
+// Staff pay not yet paid, line by line, for To pay. Salaries: this month's
+// (payslip issued, or overdue; `unissued` ones wait for their payslip and
+// have no amount) and every earlier month's overdue. Food: the allowance
+// owed to each person working now.
+export function staffPayLines(db) {
+  const now = payStaff({ db });
+  return {
+    salaries: [
+      ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, name: x.name, month: x.month, amount: x.left, due_by: x.due_by, overdue: true, unissued: false })),
+      ...now.rows.filter((r) => r.to_pay > 0 || r.unissued)
+        .map((r) => ({ staff_id: r.staff.id, name: r.staff.name, month: now.month, amount: r.to_pay, due_by: now.due_by, overdue: r.state.status === 'overdue', unissued: r.unissued })),
+    ],
+    food: now.rows.filter((r) => r.food_owed > 0).map((r) => ({ staff_id: r.staff.id, name: r.staff.name, amount: r.food_owed })),
   };
 }
 
 // Salaries not yet paid: this month's as the Pay page asks for them
 // (payslip issued, or overdue), and every earlier month's overdue.
 export function salariesToPay(db) {
-  const lines = [
-    ...payStaff({ db }).rows.filter((r) => r.to_pay > 0).map((r) => ({ staff_id: r.staff.id, amount: r.to_pay })),
-    ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, amount: x.left })),
-  ];
+  const lines = staffPayLines(db).salaries.filter((x) => x.amount > 0);
   return { count: new Set(lines.map((x) => x.staff_id)).size, total: Math.round(lines.reduce((t, x) => t + x.amount, 0)) };
 }
 

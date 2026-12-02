@@ -320,3 +320,22 @@ test('a manager\'s salary change waits for a shareholder; no adjustment cuts not
   assert.equal(s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi').pay_method, 'bkash');
   assert.equal(s.call(s.staff, 'staff.list', {}).error.code, 'FORBIDDEN');
 });
+
+test('overtime shows to shareholders only: attendance for a manager or the person carries none', () => {
+  const s = payroll();
+  const month = lastMonth();
+  let date = `${month}-14`;
+  while (new Date(`${date}T00:00:00Z`).getUTCDay() === 5) date = plus(date, 1);
+  for (const [type, time] of [['in', '10:00'], ['out', '20:00']]) s.call(s.owner, 'attendance.fix', { staff_id: s.ids.sumi, date, type, time, reason: 'Stock-take' });
+  const asked = { staff_id: s.ids.sumi, month };
+  const owner = s.call(s.owner, 'attendance.staff', asked).data;
+  assert.equal(owner.totals.overtime_min, 120);
+  const manager = s.call(s.manager, 'attendance.staff', asked);
+  assert.equal(manager.ok, true, JSON.stringify(manager.error));
+  assert.doesNotMatch(JSON.stringify(manager.data), /overtime_min/);
+  assert.equal(manager.data.totals.worked_min, owner.totals.worked_min);
+  for (const action of ['attendance.today', 'attendance.board', 'team.today']) assert.doesNotMatch(JSON.stringify(s.call(s.manager, action, {}).data), /overtime_min/, action);
+  // The hours report has the column for a shareholder only.
+  const cols = (who) => s.call(who, 'reports.get', { report: 'hr_hours', from: `${month}-01`, to: date }).data.model.blocks[0].columns.length;
+  assert.equal(cols(s.owner) - cols(s.manager), 1);
+});

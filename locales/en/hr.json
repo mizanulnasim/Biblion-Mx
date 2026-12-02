@@ -335,6 +335,7 @@
   "hr.short": "{time} short",
   "hr.overtime": "{time} overtime",
   "hr.totals_hours": "Hours short {short} · overtime {overtime} (counted separately, never set against each other)",
+  "hr.totals_short": "Hours short {short}",
   "hr.overtime_rate": "Overtime pay (Tk an hour)",
   "hr.overtime_rate_help": "Leave empty if overtime isn't paid to this person. Overtime is still shown either way.",
   "rota.note.unavailable": "Marked this day as unavailable. {note}",

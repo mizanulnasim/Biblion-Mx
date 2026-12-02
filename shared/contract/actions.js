@@ -1216,6 +1216,8 @@ export const ACTIONS = Object.freeze({
   // Pay staff and vendor bills: what to pay, each opening the money screen filled in.
   'pay.staff': { perm: 'acc.staffpay' },
   'pay.vendors': { perm: 'acc.vendor.pay' },
+  // To pay: one list of what is owed, each kind for those who may pay it.
+  'pay.list': { perm: 'acc.entry' },
   'payroll.issue': {
     write: true, perm: 'payroll.manage', area: 'hr',
     schema: {

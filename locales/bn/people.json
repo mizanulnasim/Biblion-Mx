@@ -86,6 +86,7 @@
   "home.cafe_to_order": "আজ ক্যাফের {count}টি আইটেম অর্ডার করতে হবে",
   "home.books_to_order": "আজ {count}টি বই আবার অর্ডার করতে হবে",
   "reviews.facts_more": "ঘণ্টা কম {short} · ওভারটাইম {over} · গড় বিরতি {brk} · সময়মতো শেষ করা কাজ {on_time}",
+  "reviews.facts_more_short": "ঘণ্টা কম {short} · গড় বিরতি {brk} · সময়মতো শেষ করা কাজ {on_time}",
   "rec.title_staff": "পরিকল্পনা ও রেকর্ড",
   "rec.title_mine": "আমার পরিকল্পনা ও স্বীকৃতি",
   "rec.none": "এখনো কিছু লেখা হয়নি।",

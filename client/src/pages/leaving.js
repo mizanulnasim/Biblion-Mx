@@ -313,7 +313,8 @@ export const leavingOnePage = {
       'exit-interview': () => exitDialog(d, load),
       'clear-tick': (e, box) => act(box, 'steps.tick', { list: 'clearance', ref: d.id, step: box.dataset.step, done: box.checked }, t('setup.saved')),
       reopen: () => textDialog(t('leaving.reopen'), 'reason', t('hr.fix_reason'), 'separation.reopen', { id: d.id }, load, t('leaving.reopened')),
-      letter: (e, btn) => act(btn, 'letters.issue', { staff_id: d.staff.id, kind: btn.dataset.kind }, t('letters.issued'), (reply) => {
+      letter: (e, btn) => tapWrite(btn, () => write('letters.issue', { staff_id: d.staff.id, kind: btn.dataset.kind }), (reply) => {
+        toast(t('letters.issued'), 'info', { next: true });
         location.hash = `#/letter?id=${reply.record_id}`;
       }),
     });
