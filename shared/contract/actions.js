@@ -1217,7 +1217,7 @@ export const ACTIONS = Object.freeze({
   'pay.staff': { perm: 'acc.staffpay' },
   'pay.vendors': { perm: 'acc.vendor.pay' },
   // To pay: one list of what is owed, each kind for those who may pay it.
-  'pay.list': { perm: 'acc.entry' },
+  'pay.list': { perm: 'acc.entry', cache: true },
   'payroll.issue': {
     write: true, perm: 'payroll.manage', area: 'hr',
     schema: {

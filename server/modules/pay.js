@@ -26,9 +26,10 @@ function staffRows(db) {
   ];
 }
 
-// A vendor's bills, one line each; a payment names its bill.
+// A vendor's bills, one line each (`opening`: what was owed before the
+// app's records); a payment names its bill.
 const vendorRows = (db, today) => vendorsOwed(db, today).flatMap((v) => v.bills.map((b) => ({
-  who: 'vendor', id: `vendor|${v.id}|${b.id}`, name: v.name, bill: b.ref || '', date: b.date, amount: b.left, due_by: b.due_by, overdue: b.overdue,
+  who: 'vendor', id: `vendor|${v.id}|${b.id}`, name: v.name, bill: b.ref || '', opening: !b.id, date: b.date, amount: b.left, due_by: b.due_by, overdue: b.overdue,
   pay: { kind: 'vendor_payment', party_id: v.id, ref: b.ref || '' },
 })));
 
