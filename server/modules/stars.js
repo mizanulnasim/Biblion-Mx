@@ -40,7 +40,9 @@ function people(db) {
 // The month's board, best first: points, their parts, badges, tier.
 function monthBoard(db, month) {
   const w = weights(db);
-  const tasks = db.all('Tasks').filter((x) => x.status === 'done' && (x.done_at ? dhakaDate(Date.parse(x.done_at)) : '').slice(0, 7) === month);
+  // A task done in a month is live, or in the archive of that year or the
+  // one before (a year is archived after it ends): older years aren't read.
+  const tasks = db.since('Tasks', `${Number(month.slice(0, 4)) - 1}-01-01`).filter((x) => x.status === 'done' && (x.done_at ? dhakaDate(Date.parse(x.done_at)) : '').slice(0, 7) === month);
   const reviews = db.all('Reviews').filter((r) => (r.status === 'shared' || r.status === 'acknowledged') && r.to.slice(0, 7) === month);
   return rankStars(people(db).map(({ staff, level }) => {
     const mine = tasks.filter((x) => x.staff_id === staff.id).map((x) => ({ done_on: dhakaDate(Date.parse(x.done_at)), due_date: x.due_date }));

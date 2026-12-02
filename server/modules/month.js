@@ -247,7 +247,7 @@ const REVIEWS = ['vendors', 'publishers', 'cafe_stock', 'reports'];
 // Utility bills: done when each utility billed in the three months before
 // has a bill for this month; with none ever billed, ticked by a person.
 function utilitiesStep(db, month) {
-  const bills = db.all('Transactions').filter((e) => e.status === 'active' && e.details && e.details.utility).map((e) => e.details.utility);
+  const bills = Object.entries(ledger(db)).filter(([key, n]) => key.startsWith('u|') && n > 0).map(([key]) => key.split('|')).map(([, kind, of]) => ({ kind, month: of }));
   const before = new Set(bills.filter((u) => u.month < month && u.month >= monthsBack(month, 3)).map((u) => u.kind));
   if (!before.size) return { id: 'utilities', manual: true };
   const missing = [...before].filter((kind) => !bills.some((u) => u.kind === kind && u.month === month));
@@ -267,7 +267,7 @@ defineChecklist('month', {
   steps(db, month) {
     const per = period(db, month);
     const start = setting(db, 'accounting.start_date') || '';
-    const closedDays = new Set(db.all('Day_Closings').filter((d) => d.status === 'closed').map((d) => d.date));
+    const closedDays = new Set(db.since('Day_Closings', per.from).filter((d) => d.status === 'closed').map((d) => d.date));
     const ended = per.to < today(db);
     const open = ended ? datesBetween(per.from, per.to).filter((d) => d >= start && !closedDays.has(d)) : [];
     const unpaid = payrollMonth(db, month).rows.filter((r) => r.to_pay > 0).length;

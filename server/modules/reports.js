@@ -74,7 +74,7 @@ function detailOf(e, names) {
 function daily(db, { date }) {
   const names = lookups(db);
   const name = (id) => (names.get(id) ? names.get(id).name : '');
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.date === date);
+  const entries = db.since('Transactions', date).filter((e) => counts(e) && e.date === date);
   const shift = entries.find((e) => e.kind === 'daily_shift');
   const others = entries.filter((e) => e !== shift);
   const blocks = [];
@@ -275,7 +275,7 @@ function allMoney(db, { from, to }) {
   const names = lookups(db);
   const accounts = db.all('Money_Accounts');
   const lines = [];
-  for (const e of db.all('Transactions').filter((x) => counts(x) && x.date >= from && x.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1))) {
+  for (const e of db.since('Transactions', from).filter((x) => counts(x) && x.date >= from && x.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1))) {
     const area = e.kind === 'daily_shift' ? 'sales' : e.kind === 'expense' ? (names.get(e.category_id) || {}).area || 'shared' : 'other';
     for (const a of accounts) {
       const amount = cashEffect(e, a.id);
@@ -328,14 +328,14 @@ function booksMonthly(db, { month }) {
   const per = period(db, month);
   const costs = bookCosts(db);
   const books = new Map(db.all('Books').map((b) => [b.id, b]));
-  const moves = db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to);
+  const moves = db.since('Stock_Movements', per.from).filter((m) => m.status === 'active' && m.date >= per.from && m.date <= per.to);
   // As the month's figures count them (bookCostOf): sold is net of copies
   // customers brought back; lost is net of copies found or counted more.
   const sold = moves.filter((m) => m.kind === 'sale' || m.kind === 'customer_return');
   const lost = moves.filter((m) => ['damaged', 'lost', 'fewer', 'found', 'count'].includes(m.kind));
   const cost = (rows) => r2(bookCostOf(rows, costs));
   const sales = sum(sold, (m) => m.sale_amount);
-  const writeoffs = sum(db.all('Transactions').filter((e) => counts(e) && e.kind === 'publisher_writeoff' && e.date >= per.from && e.date <= per.to), (e) => e.amount);
+  const writeoffs = sum(db.since('Transactions', per.from).filter((e) => counts(e) && e.kind === 'publisher_writeoff' && e.date >= per.from && e.date <= per.to), (e) => e.amount);
   const rows = suppliersOf(db, 'publisher').map((p) => {
     const lines = supplierLines(db, p.id);
     const inP = between(lines, per.from, per.to);
@@ -452,7 +452,7 @@ function vendorTracker(db, { date }) {
 function vendorPurchases(db, { from, to }) {
   const BILLS = ['vendor_purchase_credit', 'vendor_purchase_paid'];
   const names = new Map(db.all('Suppliers').map((x) => [x.id, x.name]));
-  const all = db.all('Transactions').filter((e) => counts(e) && BILLS.includes(e.kind) && e.date >= from && e.date <= to)
+  const all = db.since('Transactions', from).filter((e) => counts(e) && BILLS.includes(e.kind) && e.date >= from && e.date <= to)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   const deliveryBills = all.filter((e) => e.details && e.details.delivery_of);
   const purchases = all.filter((e) => !(e.details && e.details.delivery_of));
@@ -507,7 +507,7 @@ function vendorPurchases(db, { from, to }) {
 // Each vendor over a range: owed before, bought on credit or paid on the
 // spot, credit notes, paid, owed after, and the cost in the range.
 function vendors(db, { from, to }) {
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.date >= from && e.date <= to);
+  const entries = db.since('Transactions', from).filter((e) => counts(e) && e.date >= from && e.date <= to);
   const rows = suppliersOf(db, 'vendor').map((v) => {
     const lines = supplierLines(db, v.id);
     const k = (kind) => sum(entries.filter((e) => e.party_id === v.id && e.kind === kind), (e) => e.amount);
@@ -528,7 +528,7 @@ function vendors(db, { from, to }) {
 function vendorStatement(db, { party_id: id, from, to }) {
   const v = db.get('Suppliers', id);
   const names = lookups(db);
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.party_id === id && e.date >= from && e.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const entries = db.since('Transactions', from).filter((e) => counts(e) && e.party_id === id && e.date >= from && e.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
   const lines = supplierLines(db, id);
   const start = owedOn(v, lines, addDays(from, -1));
   let running = start;
@@ -692,7 +692,7 @@ function bookDiscrepancies(db, { from, to }) {
 function bookMovements(db, { from, to }) {
   const books = new Map(db.all('Books').map((b) => [b.id, b.title]));
   const users = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
-  const rows = db.all('Stock_Movements').filter((m) => m.status === 'active' && m.date >= from && m.date <= to)
+  const rows = db.since('Stock_Movements', from).filter((m) => m.status === 'active' && m.date >= from && m.date <= to)
     .sort((a, b) => (a.date === b.date ? a._row - b._row : a.date < b.date ? -1 : 1))
     .map((m) => [d(m.date), s(books.get(m.book_id) || ''), t(MOVE[m.kind] || m.kind), n(m.qty), s(m.reason || ''), s(users.get(m.entered_by) || '')]);
   return {

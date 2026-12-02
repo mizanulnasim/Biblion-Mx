@@ -7,7 +7,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { newId } from '../store/db.js';
-import { page } from '../kernel/paging.js';
+import { page, recentPage } from '../kernel/paging.js';
 import { assertDayOpen, checkAccounts, record } from './money.js';
 import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
@@ -281,8 +281,9 @@ function allMoves(ctx, query) {
   const { db } = ctx;
   const users = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
   const titles = new Map(db.all('Books').map((b) => [b.id, b.title]));
-  const rows = db.all('Stock_Movements').filter((m) => !query.kind || m.kind === query.kind);
-  const result = page(rows, query, (m) => `${titles.get(m.book_id) || ''} ${m.kind} ${m.reason} ${m.date} ${users.get(m.entered_by) || ''} ${m.status}`, (m) => m.date);
+  const rows = () => db.all('Stock_Movements').filter((m) => !query.kind || m.kind === query.kind);
+  const result = (query.kind ? null : recentPage(db, 'Stock_Movements', query, (m) => m, (m) => m.date, (m) => m.date))
+    || page(rows(), query, (m) => `${titles.get(m.book_id) || ''} ${m.kind} ${m.reason} ${m.date} ${users.get(m.entered_by) || ''} ${m.status}`, (m) => m.date);
   return {
     ...result,
     items: result.items.map((m) => ({

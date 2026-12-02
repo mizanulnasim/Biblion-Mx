@@ -175,6 +175,7 @@ export function ledgerPairs(entry) {
       [`k|${entry.party_id}|${entry.kind}`, entry.amount]);
   }
   if (d.loan_id) out.push([`ln|${d.loan_id}`, loanEffect(entry)]);
+  if (d.utility) out.push([`u|${d.utility.kind}|${d.utility.month}`, 1]);
   return out;
 }
 

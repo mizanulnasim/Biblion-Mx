@@ -36,7 +36,7 @@ const PARTY = { contact: 'Due_Contacts', shareholder: 'Shareholders', vendor: 'S
 
 export function dataCheck(db, from, to) {
   const out = [];
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.date >= from && e.date <= to);
+  const entries = db.since('Transactions', from).filter((e) => counts(e) && e.date >= from && e.date <= to);
   for (const e of entries) {
     const broken = (field) => out.push(item('chk.broken_link', { id: e.id, field }, `/money?q=${e.id}`));
     for (const [field, table] of REFS) if (e[field] && !db.get(table, e[field])) broken(field);
@@ -54,7 +54,7 @@ export function dataCheck(db, from, to) {
       if (now !== d.short_over) out.push(item('chk.shift_stale', { date: { d: e.date }, kept: { m: d.short_over }, now: { m: now } }, `/daily?date=${e.date}`));
     }
   }
-  for (const v of db.all('Deliveries').filter((x) => x.date >= from && x.date <= to && x.status !== 'waiting' && x.status !== 'rejected')) {
+  for (const v of db.since('Deliveries', from).filter((x) => x.date >= from && x.date <= to && x.status !== 'waiting' && x.status !== 'rejected')) {
     const lines = round(v.lines.reduce((t, l) => t + (l.accepted - (l.damaged_action === 'keep_lower' ? l.damaged : 0)) * l.unit_cost + (l.damaged_action === 'keep_lower' ? l.damaged * l.damaged_cost : 0), 0));
     if (lines !== v.total_cost) out.push(item('chk.delivery_total', { id: v.id }, '/books'));
   }
@@ -78,7 +78,7 @@ function nightly(db) {
   const from = addDays(today, -DAYS_BACK);
   const out = dataCheck(db, from, today);
   // Possible duplicates: each entry against those before it.
-  const recent = db.all('Transactions').filter((e) => counts(e) && e.date >= from).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  const recent = db.since('Transactions', from).filter((e) => counts(e) && e.date >= from).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const seen = new Set();
   recent.forEach((e, i) => {
     for (const w of findDuplicates(e, recent.slice(0, i))) {
@@ -90,7 +90,8 @@ function nightly(db) {
       }
     }
   });
-  const all = db.all('Transactions').filter(counts);
+  // Entries still waiting stay in the open years.
+  const all = db.live('Transactions').filter(counts);
   const sums = ledger(db);
   for (const a of db.all('Money_Accounts').filter((x) => x.status === 'active')) {
     const balance = round((a.opening || 0) + (sums[`c|${a.id}`] || 0));
