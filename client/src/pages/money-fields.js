@@ -170,7 +170,7 @@ export function duplicateDialog(prompt, { attach = false } = {}) {
           <span class="muted">${t('money.by_name', { name: e.entered_by_name })} <code>${e.id}</code></span>
           ${attach ? html`<button type="button" class="btn btn-small" data-act="attach" data-id="${e.id}">${t('intake.attach_here')}</button>` : ''}</li>`)}</ul>` : ''}
         ${(w.claims || []).map((c) => html`<button type="button" class="btn btn-small" data-act="claim" data-id="${c.id}">${t('dup.pay_claim', { name: c.name, amount: money(c.amount) })}</button>`)}
-        ${(w.uploads || []).map((id) => html`<a class="btn btn-small" href="#/upload/doc?id=${id}" target="_blank" rel="noopener">${t('dup.open_upload')}</a>`)}
+        ${(w.uploads || []).map((id) => html`<a class="btn btn-small" href="#/upload/doc?id=${id}" target="_blank" rel="noopener noreferrer">${t('dup.open_upload')}</a>`)}
         ${w.fix ? html`<button type="button" class="btn" data-act="fix" data-i="${i}">${t(FIX_LABELS[w.fix.kind])}</button>` : ''}
       </li>`)}</ul>
       ${formView({

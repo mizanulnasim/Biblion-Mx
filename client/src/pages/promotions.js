@@ -8,7 +8,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -211,9 +211,8 @@ export const promotionPage = {
         render(el, errorBox(errorText(err)));
       }
     }
-    const done = (reply) => {
-      if (reply.status === 'saved') toast(t('setup.saved'));
-      else if (reply.status === 'rejected') toast(t(Object.values(reply.error.fields || {})[0]?.code || 'err.server'), 'error');
+    const done = () => {
+      toast(t('setup.saved'));
       return load();
     };
     const reasonStep = (title, action, extra) => {
@@ -230,8 +229,8 @@ export const promotionPage = {
     };
     const off = on(el, 'click', {
       edit: () => edit(p, load),
-      submit: (e, btn) => whileBusy(btn, t('common.saving'), () => write('promotions.submit', { id: p.id, site: site() }).then(done)),
-      approve: (e, btn) => whileBusy(btn, t('common.saving'), () => write('promotions.decide', { id: p.id, decision: 'approve', site: site() }).then(done)),
+      submit: (e, btn) => tapWrite(btn, () => write('promotions.submit', { id: p.id, site: site() }), done),
+      approve: (e, btn) => tapWrite(btn, () => write('promotions.decide', { id: p.id, decision: 'approve', site: site() }), done),
       'send-back': () => reasonStep(t('prm.send_back'), 'promotions.decide', { decision: 'send_back' }),
       stop: () => reasonStep(t(p.status === 'sending' ? 'prm.stop' : 'prm.drop'), 'promotions.cancel', {}),
     });

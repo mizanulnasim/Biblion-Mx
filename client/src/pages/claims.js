@@ -5,7 +5,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -104,9 +104,7 @@ export const claimsPage = {
     load();
     const off = on(el, 'click', {
       receipt: (e, btn) => openStoredFile(btn.dataset.file),
-      withdraw: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-        if ((await write('claims.withdraw', { id: btn.dataset.id })).status === 'saved') loadMine();
-      }),
+      withdraw: (e, btn) => tapWrite(btn, () => write('claims.withdraw', { id: btn.dataset.id }), loadMine),
       decide: (e, btn) => decideRequest('claims.decide', btn, loadHandle),
     });
     const offArea = onArea('money', load);

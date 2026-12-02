@@ -8,6 +8,7 @@
 import { ACTIONS, CONTRACT } from '../../../shared/contract/actions.js';
 import { idbStore } from '../offline/idb.js';
 import { createSync, newItem } from '../offline/sync.js';
+import { createOpMemory, sendWithRetry } from '../offline/resend.js';
 import { device, getState, setState } from './state.js';
 
 export class ApiError extends Error {
@@ -20,6 +21,8 @@ export class ApiError extends Error {
 }
 
 const RETRY_DELAYS = [600, 1200];
+// A failure this late is not tried again: the person has waited enough.
+const SLOW_MS = 10000;
 // Longer than the server's 30-second wait for its turn (then BUSY), plus the work.
 const TIMEOUT_MS = 45000;
 
@@ -69,23 +72,19 @@ async function viaFetch(url, body) {
 // {ok:false, error:{code:'NETWORK'}} so callers handle every outcome alike.
 async function post(action, payload, opId, reauth = undefined) {
   const url = (window.BIBLION_CONFIG || {}).API_URL;
-  for (let attempt = 0; ; attempt++) {
+  const reply = await sendWithRetry(() => {
     // Sent again on each try, so the server can correct the phone's clock.
     const body = JSON.stringify({ action, payload, token: device.get('token'), op_id: opId, contract: CONTRACT, client_now: new Date().toISOString(), reauth });
-    try {
-      const reply = url === SCRIPT ? await viaScript(body) : await viaFetch(url, body);
-      if (!getState().online) setState({ online: true });
-      if (!reply.ok && reply.error.code === 'AUTH_REQUIRED') handlers.authLost();
-      if (!reply.ok && reply.error.code === 'UPDATE_APP') handlers.updateNeeded();
-      return reply;
-    } catch (err) {
-      if (attempt >= RETRY_DELAYS.length) {
-        setState({ online: false });
-        return { ok: false, error: { code: 'NETWORK', params: {} } };
-      }
-      await wait(RETRY_DELAYS[attempt]);
-    }
+    return url === SCRIPT ? viaScript(body) : viaFetch(url, body);
+  }, { delays: RETRY_DELAYS, slowMs: SLOW_MS, now: Date.now, wait });
+  if (!reply) {
+    setState({ online: false });
+    return { ok: false, error: { code: 'NETWORK', params: {} } };
   }
+  if (!getState().online) setState({ online: true });
+  if (!reply.ok && reply.error.code === 'AUTH_REQUIRED') handlers.authLost();
+  if (!reply.ok && reply.error.code === 'UPDATE_APP') handlers.updateNeeded();
+  return reply;
 }
 
 function userId() {
@@ -111,11 +110,26 @@ export async function read(action, payload = {}) {
   throw new ApiError(reply.error.code, reply.error.params, reply.error.fields);
 }
 
+// Writes whose reply never came: the server may have saved them.
+const lost = createOpMemory(20);
+
+// What a write is known by there; a long one (a photo) by its digest.
+async function writeKey(owner, action, payload) {
+  const text = JSON.stringify(payload);
+  if (text.length < 2000) return `${owner}|${action}|${text}`;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return `${owner}|${action}|${new Uint8Array(digest).join('.')}`;
+}
+
 // `label` names the entry on "Saved on this phone". `owner` is who the
 // entry is kept for when it can't be sent: the signed-in person, or a shop
 // punch device ('device:<id>').
-export async function write(action, payload = {}, { opId = newOpId(), label = '', owner = userId() } = {}) {
+export async function write(action, payload = {}, { opId: given, label = '', owner = userId() } = {}) {
   const def = ACTIONS[action];
+  // Tried again after a lost reply, the same write goes with the same op
+  // id, so the server can't save it twice.
+  const key = await writeKey(owner, action, payload);
+  const opId = given || lost.get(key) || newOpId();
   // A change to an entry saved on this phone goes only if the entry is
   // still here: sent meanwhile, the server would just repeat its answer.
   const held = editing.has(opId) ? await queue.get(opId) : null;
@@ -130,6 +144,8 @@ export async function write(action, payload = {}, { opId = newOpId(), label = ''
     if (!password) return reply.data;
     reply = await post(action, payload, opId, password);
   }
+  if (!reply.ok && reply.error.code === 'NETWORK' && !(def.offline && owner)) lost.keep(key, opId);
+  else lost.forget(key);
   if (reply.ok) {
     if (reply.data.status === 'saved' && def.area) handlers.areaChanged(def.area);
     return reply.data;

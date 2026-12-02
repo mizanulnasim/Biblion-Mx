@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { letterhead, signatures } from '../ui/letterhead.js';
 import { t } from '../core/i18n.js';
@@ -16,7 +16,6 @@ import { getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 
 const KIND = { join: 'shc.kind.join', leave: 'shc.kind.leave', transfer: 'shc.kind.transfer' };
 const HOW = { now: 'shc.how.now', parts: 'shc.how.parts', private: 'shc.how.private' };
@@ -120,11 +119,7 @@ export const shareChangesPage = {
         render(el, errorBox(errorText(err)));
       }
     };
-    const act = (action) => (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-      const reply = await write(action, { id: btn.dataset.id });
-      if (reply.status === 'saved') load();
-      else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
-    });
+    const act = (action) => (e, btn) => tapWrite(btn, () => write(action, { id: btn.dataset.id }), load);
     load();
     const off = on(el, 'click', {
       propose: () => proposeDialog(people, load),

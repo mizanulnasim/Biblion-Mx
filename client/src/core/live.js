@@ -4,28 +4,56 @@
 //   - polls the server's change number per area every 30 s and tells the
 //     pages of an area that changed, so only those redraw; after a change
 //     it fetches the unread notification count for the bell.
+// A page is told only once the person is idle (no dialog open, no field in
+// use, no unsaved changes), so a redraw never wipes what they are typing.
 
 import { onApiEvent, read, sendQueue } from './api.js';
 import { t } from './i18n.js';
+import { hasUnsavedChanges } from './router.js';
 import { getState, setState } from './state.js';
 import { toast } from '../ui/toast.js';
 
 const SEND_EVERY_MS = 60000;
 const POLL_EVERY_MS = 30000;
+const IDLE_CHECK_MS = 1000;
 
 const watchers = new Map();
 let versions = null;
 let timers = [];
 
+// Callbacks held back until the person is idle; each then runs once.
+const held = new Set();
+let idleTimer = 0;
+
+const busy = () => Boolean(document.querySelector('dialog[open]'))
+  || Boolean(document.activeElement && document.activeElement.matches('input, select, textarea'))
+  || hasUnsavedChanges();
+
+function release() {
+  idleTimer = 0;
+  if (!held.size) return;
+  if (busy()) {
+    idleTimer = setTimeout(release, IDLE_CHECK_MS);
+    return;
+  }
+  const ready = [...held];
+  held.clear();
+  for (const fn of ready) fn();
+}
+
 function notify(area) {
-  for (const fn of watchers.get(area) || []) fn();
+  for (const fn of watchers.get(area) || []) held.add(fn);
+  if (!idleTimer) release();
 }
 
 // Calls fn when `area` changes. Returns the function that stops watching.
 export function onArea(area, fn) {
   if (!watchers.has(area)) watchers.set(area, new Set());
   watchers.get(area).add(fn);
-  return () => watchers.get(area).delete(fn);
+  return () => {
+    watchers.get(area).delete(fn);
+    held.delete(fn);
+  };
 }
 
 async function send() {
@@ -72,4 +100,5 @@ export function stopLive() {
   document.removeEventListener('visibilitychange', onVisible);
   for (const id of timers) clearInterval(id);
   timers = [];
+  held.clear();
 }

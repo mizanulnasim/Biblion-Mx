@@ -8,7 +8,7 @@ import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -405,7 +405,7 @@ export const staffOnePage = {
       },
       card: (e, btn) => whileBusy(btn, t('card.making'), () => downloadCards([s.id])),
       activate: (e, btn) => {
-        if (!s.missing.length && !s.docs_missing.length) return whileBusy(btn, t('common.saving'), async () => (await write('staff.activate', { id: s.id })).status === 'saved' && load());
+        if (!s.missing.length && !s.docs_missing.length) return tapWrite(btn, () => write('staff.activate', { id: s.id }), load);
         const dialog = formDialog(t('hr.activate'), formView({ submit: t('hr.activate'), fields: [{ name: 'reason', label: t('books.reason'), type: 'textarea', required: true, help: t('hr.activate_help') }] }));
         bindForm(dialog.querySelector('form.form'), {
           schema: ACTIONS['staff.activate'].schema, busyLabel: t('common.saving'),

@@ -28,7 +28,8 @@ function openDialog(content, { onClose } = {}) {
   return dialog;
 }
 
-// Resolves true when the person confirms.
+// Resolves true when the person confirms. A dangerous choice starts on
+// Cancel, so a stray Enter doesn't confirm it.
 export function confirmDialog({ title, body, ok, tone = 'primary' }) {
   return new Promise((resolve) => {
     openDialog(html`
@@ -36,8 +37,8 @@ export function confirmDialog({ title, body, ok, tone = 'primary' }) {
         <h2 class="dialog-title">${title}</h2>
         <p>${body}</p>
         <div class="dialog-actions">
-          <button class="btn" value="cancel">${t('common.cancel')}</button>
-          <button class="btn btn-${tone}" value="ok" autofocus>${ok}</button>
+          <button class="btn" value="cancel" ${tone === 'danger' ? 'autofocus' : ''}>${t('common.cancel')}</button>
+          <button class="btn btn-${tone}" value="ok" ${tone === 'danger' ? '' : 'autofocus'}>${ok}</button>
         </div>
       </form>`, { onClose: (value) => resolve(value === 'ok') });
   });
@@ -77,6 +78,9 @@ export function formDialog(title, formContent) {
       </div>
       ${formContent}
     </div>`);
+  // Typing starts in the first field, not on the close button.
+  const first = dialog.querySelector('.dialog-body input:not([type="hidden"]), .dialog-body select, .dialog-body textarea');
+  if (first) first.focus();
   // The close button goes through the same check as Escape.
   dialog.querySelector('[data-role="close"]').addEventListener('click', () => {
     if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();

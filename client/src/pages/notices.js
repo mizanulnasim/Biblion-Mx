@@ -6,7 +6,7 @@ import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -54,18 +54,14 @@ export const noticesPage = {
       const box = e.target;
       if (box.tagName !== 'DETAILS' || !box.open || !box.dataset.unread) return;
       delete box.dataset.unread;
-      write('docs.mark', { id: box.dataset.id, ack: false });
+      write('docs.mark', { id: box.dataset.id, ack: false }).catch(() => {});
     };
     el.addEventListener('toggle', onToggle, true);
     const offClick = on(el, 'click', {
-      ack: async (e, btn) => {
-        btn.disabled = true;
-        const reply = await write('docs.mark', { id: btn.dataset.id, ack: true });
-        if (reply.status === 'saved' || reply.status === 'queued') {
-          toast(t('notices.acked_toast'));
-          load();
-        }
-      },
+      ack: (e, btn) => tapWrite(btn, () => write('docs.mark', { id: btn.dataset.id, ack: true }), () => {
+        toast(t('notices.acked_toast'));
+        load();
+      }),
     });
     const offArea = onArea('hr', load);
     render(el, html`<div aria-busy="true"></div>`);

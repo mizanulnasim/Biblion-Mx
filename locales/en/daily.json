@@ -54,6 +54,7 @@
   "shift.entered": "Daily shift for {date}",
   "shift.open": "Open entry",
   "shift.label": "Daily shift, {date}",
+  "shift.on_phone": "This day's shift is saved on this phone and waiting to send. It goes when you're online.",
   "shift.go_closing": "Day closing",
   "shift.day_closed": "This day is closed. Only a shareholder can change its money.",
   "shift.no_drawer": "There's no cash drawer yet. A shareholder adds one in Setup: money.",

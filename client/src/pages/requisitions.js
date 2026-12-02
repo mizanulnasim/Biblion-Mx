@@ -220,7 +220,7 @@ export const requisitionPage = {
               <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
               ${(req.status === 'sent' || req.status === 'part') && can('books.requisition') ? html`<button type="button" class="btn" data-act="email" ${req.publisher_email ? '' : 'disabled'} title="${req.publisher_email || t('req.no_email')}">${t('req.email')}</button>` : ''}
               <button type="button" class="btn" data-act="copy">${t('req.copy_text')}</button>
-              <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(asText(req))}">${t('req.whatsapp')}</a>` : ''}
+              <a class="btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(asText(req))}">${t('req.whatsapp')}</a>` : ''}
             ${(req.status === 'sent' || req.status === 'part') && can('books.receive') ? html`<a class="btn btn-primary" href="#/books/delivery?requisition=${req.id}">${t('req.record_delivery')}</a>` : ''}
             ${(req.status === 'sent' || req.status === 'part') && can('books.requisition') ? html`<button type="button" class="btn btn-danger-quiet" data-act="close">${t('req.close')}</button>` : ''}
           </div>

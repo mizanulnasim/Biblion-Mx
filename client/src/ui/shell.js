@@ -52,7 +52,7 @@ function navView(path, state) {
 
 function bottomView(path, level) {
   return html`${bottomFor(can, level).map((item) => html`
-    <a href="#${item.path}" class="bottom-link ${item.path === path ? 'is-current' : ''}">${icon(item.icon)}<span>${t(item.title)}</span></a>`)}
+    <a href="#${item.path}" class="bottom-link ${item.path === path ? 'is-current' : ''}" ${item.path === path ? html`aria-current="page"` : ''}>${icon(item.icon)}<span>${t(item.title)}</span></a>`)}
     <button class="bottom-link" data-act="open-menu">${icon('menu')}<span>${t('shell.menu')}</span></button>`;
 }
 
@@ -163,11 +163,29 @@ export function mountShell(root, { onSignOut }) {
     render(conn, connection(state));
     bell.textContent = state.unread ? String(state.unread) : '';
   };
+  // On a phone the menu is a drawer: closed, it is out of reach of the
+  // keyboard and screen readers too; Escape closes it.
+  const narrow = matchMedia('(max-width: 860px)');
+  const setMenu = (open) => {
+    // Focus goes in with the drawer, and back to its button when it shuts.
+    const inside = nav.contains(document.activeElement);
+    app.classList.toggle('menu-open', open);
+    nav.inert = narrow.matches && !open;
+    if (open) nav.querySelector('.nav-close').focus();
+    else if (inside) app.querySelector('.menu-btn').focus();
+  };
+  const onNarrow = () => setMenu(false);
+  narrow.addEventListener('change', onNarrow);
+  const onKey = (e) => {
+    if (e.key === 'Escape' && app.classList.contains('menu-open') && !document.querySelector('dialog[open]')) setMenu(false);
+  };
+  document.addEventListener('keydown', onKey);
+  nav.inert = narrow.matches;
   const unsubscribe = subscribe(draw);
   const offDrop = can('intake.upload') ? dropAnywhere(app) : () => {};
   const offClick = on(app, 'click', {
-    'open-menu': () => app.classList.add('menu-open'),
-    'close-menu': () => app.classList.remove('menu-open'),
+    'open-menu': () => setMenu(true),
+    'close-menu': () => setMenu(false),
     'sign-out': () => onSignOut(),
     lang: (e, btn) => switchLanguage(btn),
     refresh: (e, btn) => {
@@ -190,11 +208,11 @@ export function mountShell(root, { onSignOut }) {
     if (!first) return;
     e.target.value = '';
     findInMenu(nav, '');
-    app.classList.remove('menu-open');
+    setMenu(false);
     location.hash = first.getAttribute('href');
   });
   nav.addEventListener('click', (e) => {
-    if (e.target.closest('a')) app.classList.remove('menu-open');
+    if (e.target.closest('a')) setMenu(false);
   });
 
   return {
@@ -212,6 +230,8 @@ export function mountShell(root, { onSignOut }) {
     },
     destroy() {
       finder.destroy();
+      narrow.removeEventListener('change', onNarrow);
+      document.removeEventListener('keydown', onKey);
       unsubscribe();
       offClick();
       offDrop();

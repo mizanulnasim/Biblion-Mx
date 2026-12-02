@@ -7,10 +7,10 @@ import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
-import { read, write } from '../core/api.js';
+import { queueItems, read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, dateShortTime, money, today } from '../core/format.js';
@@ -48,6 +48,12 @@ const whoText = (task) => {
 };
 const PRIORITY = { low: ['tasks.priority.low', 'muted'], normal: null, high: ['tasks.priority.high', 'warn'], urgent: ['tasks.priority.urgent', 'danger'] };
 
+// Tasks marked done or started on this phone, not sent yet: id → action.
+let unsent = new Map();
+export async function loadUnsent() {
+  unsent = new Map((await queueItems()).filter((i) => i.action === 'tasks.complete' || i.action === 'tasks.start').map((i) => [i.payload.id, i.action]));
+}
+
 // One task. mine: the person's own (they can do it); manage: managers'
 // buttons to move, cancel or allow it without its record; check: buttons to
 // check it.
@@ -58,10 +64,13 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
   const screen = Boolean(link && task.status === 'open' && can(link.perm) && mine && !task.override_reason);
   const status = STATUS[task.status];
   const open = task.status === 'open';
+  // Waiting to send: the button it was done with is not offered again.
+  const sent = unsent.get(task.id);
   return html`<li class="check-item task ${task.overdue ? 'is-overdue' : ''}">
     <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button>
       ${status ? chip(t(status[0]), status[1]) : ''}
       ${open && task.started_at ? chip(t('tasks.in_progress', { name: task.started_by }), 'warn') : ''}
+      ${open && sent ? chip(t('tasks.waiting_send'), 'warn') : ''}
       ${task.guide.length ? chip(t('tasks.has_guide'), 'muted') : ''}
       ${PRIORITY[task.priority] ? chip(t(PRIORITY[task.priority][0]), PRIORITY[task.priority][1]) : ''}
       ${task.overdue ? chip(t('tasks.overdue'), 'danger') : ''}
@@ -78,8 +87,8 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
     <span class="check-actions">
       ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
       ${screen ? html`<a class="btn btn-small btn-primary" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
-      ${mine && task.status === 'open' && !screen ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
-      ${mine && open && !task.started_at ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
+      ${mine && open && !screen && sent !== 'tasks.complete' ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
+      ${mine && open && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
       ${mine || can('tasks.view_all') ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
       ${manage && open && link && !task.override_reason ? html`<button type="button" class="btn btn-small" data-act="allow" data-id="${task.id}">${t('tasks.allow')}</button>` : ''}
       ${manage && open ? html`<button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>` : ''}
@@ -105,8 +114,7 @@ function textDialog({ title, label, action, payload, field, onDone, done }) {
 
 function doneToast(reply) {
   if (reply.status === 'queued') toast(t('tasks.queued'));
-  else if (reply.status === 'saved') toast(t(reply.data.status === 'to_check' ? 'tasks.sent_for_check' : 'tasks.marked_done'));
-  else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+  else toast(t(reply.data.status === 'to_check' ? 'tasks.sent_for_check' : 'tasks.marked_done'));
 }
 
 // A photo field: each photo is made smaller and sent as soon as it is
@@ -218,25 +226,24 @@ export function taskActions(findTask, onDone) {
   return {
     view: (e, btn) => openTask(findTask(btn.dataset.id), { onDone }),
     check: (e, btn) => openTask(findTask(btn.dataset.id), { check: true, onDone }),
-    start: async (e, btn) => {
-      btn.disabled = true;
+    start: (e, btn) => {
       const task = findTask(btn.dataset.id);
-      const reply = await write('tasks.start', { id: task.id }, { label: task.title });
-      if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
-      else toast(reply.status === 'queued' ? t('tasks.queued') : t('tasks.started'));
-      onDone();
+      tapWrite(btn, () => write('tasks.start', { id: task.id }, { label: task.title }), (reply) => {
+        toast(reply.status === 'queued' ? t('tasks.queued') : t('tasks.started'));
+        return onDone();
+      });
     },
-    done: async (e, btn) => {
+    done: (e, btn) => {
       const task = findTask(btn.dataset.id);
       const ev = task.evidence || {};
       if (task.link || task.checklist.length || ev.before || ev.after || ev.note) {
         doTask(task, onDone);
         return;
       }
-      btn.disabled = true;
-      const reply = await write('tasks.complete', { id: task.id }, { label: task.title });
-      doneToast(reply);
-      onDone();
+      tapWrite(btn, () => write('tasks.complete', { id: task.id }, { label: task.title }), (reply) => {
+        doneToast(reply);
+        return onDone();
+      });
     },
     'not-done': (e, btn) => textDialog({
       title: t('tasks.not_done'), label: t('tasks.why_not'), action: 'tasks.not_done', payload: { id: btn.dataset.id }, field: 'reason',
@@ -425,6 +432,7 @@ export const tasksPage = {
         const [m, a] = await Promise.all([
           hasOwn() ? read('tasks.mine') : null,
           can('tasks.view_all') ? read('tasks.list', { date }).then((r) => r.data) : null,
+          loadUnsent(),
         ]);
         mine = m;
         all = a;

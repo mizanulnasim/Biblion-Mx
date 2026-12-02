@@ -5,7 +5,7 @@
 import { html, on, render } from '../ui/html.js';
 import { errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -62,10 +62,7 @@ export const myAttendancePage = {
       punch: (e, btn) => startPunch(btn, load),
       pin: () => openPin(data.month.staff.pin_set),
       fix: (e, btn) => openFix({ date: btn.dataset.date, day: data.month.days.find((d) => d.date === btn.dataset.date), onSaved: load }),
-      withdraw: async (e, btn) => {
-        const reply = await write('attendance.fix.withdraw', { id: btn.dataset.id });
-        if (reply.status === 'saved') load();
-      },
+      withdraw: (e, btn) => tapWrite(btn, () => write('attendance.fix.withdraw', { id: btn.dataset.id }), load),
     });
     const onMonth = (e) => {
       if (e.target.dataset.role !== 'month' || !e.target.value) return;

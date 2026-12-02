@@ -7,7 +7,7 @@
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -87,10 +87,9 @@ export const monthClosingPage = {
     };
     const offClick = on(el, 'click', {
       // Printing is noted, so a report-printing task can be done with it.
-      print: async () => {
+      print: (e, btn) => {
         window.print();
-        const reply = await write('reports.printed', { report: 'monthly', ref: month });
-        if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
+        tapWrite(btn, () => write('reports.printed', { report: 'monthly', ref: month }), (reply) => query.task && write('tasks.record', { id: query.task, record_id: reply.record_id }));
       },
       file: (e, btn) => openStoredFile(btn.dataset.id),
       tick: (e, btn) => onTick(btn, load),
@@ -232,11 +231,7 @@ export const shareholdersPage = {
     const offClick = on(el, 'click', {
       shares: () => sharesDialog(data, load),
       loan: (e, btn) => loanDialog(btn.dataset.id ? data.loans.find((l) => l.id === btn.dataset.id) : null, data, load),
-      link: (e, btn) => whileBusy(btn, t('common.saving'), async () => {
-        const loanId = el.querySelector(`[data-role="loan-for"][data-id="${btn.dataset.id}"]`).value;
-        const reply = await write('shareholders.loan.link', { id: btn.dataset.id, loan_id: loanId });
-        if (reply.status === 'saved') load();
-      }),
+      link: (e, btn) => tapWrite(btn, () => write('shareholders.loan.link', { id: btn.dataset.id, loan_id: el.querySelector(`[data-role="loan-for"][data-id="${btn.dataset.id}"]`).value }), load),
     });
     const offArea = onArea('money', load);
     render(el, html`<div aria-busy="true"></div>`);

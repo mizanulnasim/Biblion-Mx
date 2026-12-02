@@ -7,7 +7,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { chip } from '../ui/feedback.js';
-import { whileBusy } from '../ui/form.js';
+import { tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
@@ -73,24 +73,19 @@ export function loyverseForm(slot, doc, books, onDone) {
       <div class="form-actions"><button type="button" class="btn btn-primary" data-act="lv-confirm">${t('intake.confirm')}</button></div>` : ''}`);
   const chosen = () => p.lines.map((l, i) => ({ l, book: findBook(slot.querySelector(`[name="line.${i}"]`).value, books.books, books.publishers) })).filter((x) => x.book);
   return on(slot, 'click', {
-    'use-columns': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+    'use-columns': (e, btn) => tapWrite(btn, () => {
       const columns = [...slot.querySelectorAll('[data-col]')].filter((s) => s.value !== '').map((s) => ({ field: s.dataset.col, index: Number(s.value) }));
-      const reply = await write('intake.kind', { id: doc.id, kind: doc.kind, columns });
-      if (reply.status === 'saved') onDone();
-    }),
-    'lv-confirm': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
+      return write('intake.kind', { id: doc.id, kind: doc.kind, columns });
+    }, onDone),
+    'lv-confirm': (e, btn) => tapWrite(btn, () => {
       const picked = chosen();
       const payload = sales
         ? { sales: picked.map(({ l, book }) => ({ date: l.date, book_id: book.id, qty: l.qty, amount: Math.abs(l.amount), discount: Math.abs(l.discount), alias: book.id === l.book_id ? null : l.item })) }
         : { items: picked.map(({ l, book }) => ({ book_id: book.id, item: l.item, sku: l.sku || null, price: l.price })) };
-      const reply = await write('intake.confirm', { id: doc.id, date: p.from || doc.created_at.slice(0, 10), ...payload });
-      if (reply.status === 'saved') {
-        toast(t('intake.confirmed'));
-        onDone();
-      } else if (reply.status === 'rejected') {
-        const first = Object.values(reply.error.fields || {})[0];
-        toast(first ? t(first.code, first.params) : t('err.server'), 'error');
-      }
+      return write('intake.confirm', { id: doc.id, date: p.from || doc.created_at.slice(0, 10), ...payload });
+    }, () => {
+      toast(t('intake.confirmed'));
+      onDone();
     }),
   });
 }

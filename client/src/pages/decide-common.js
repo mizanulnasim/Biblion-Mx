@@ -2,12 +2,11 @@
 // at once, or ask for a note first and then decline.
 
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, formView } from '../ui/form.js';
+import { bindForm, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { errorMessageId } from '../../../shared/contract/errors.js';
 
 function rejectWithNote(action, id, onDone) {
   const dialog = formDialog(t('hr.reject'), formView({
@@ -28,14 +27,13 @@ function rejectWithNote(action, id, onDone) {
 }
 
 // btn: data-id and data-decision (accept or reject).
-export async function decideRequest(action, btn, onDone) {
+export function decideRequest(action, btn, onDone) {
   if (btn.dataset.decision === 'reject') {
     rejectWithNote(action, btn.dataset.id, onDone);
     return;
   }
-  const reply = await write(action, { id: btn.dataset.id, decision: 'accept' });
-  if (reply.status === 'saved') {
+  tapWrite(btn, () => write(action, { id: btn.dataset.id, decision: 'accept' }), () => {
     toast(t('hr.accepted'));
     onDone();
-  } else if (reply.status === 'rejected') toast(t(errorMessageId(reply.error.code), reply.error.params), 'error');
+  });
 }
