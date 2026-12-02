@@ -102,6 +102,7 @@
   "common.saving": "সেভ হচ্ছে…",
   "common.busy": "কাজ চলছে…",
   "form.optional": "(ঐচ্ছিক)",
+  "state.loading": "লোড হচ্ছে…",
   "state.cached": "সংযোগ নেই। {time}-এর হিসাব, এই ফোনে রাখা কপি থেকে।",
   "list.pages": "পাতা",
   "list.page_of": "পাতা {page} / {pages} · {total}টি এন্ট্রি",

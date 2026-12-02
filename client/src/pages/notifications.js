@@ -65,7 +65,7 @@ export const notificationsPage = {
         body.removeAttribute('aria-busy');
         moreBar.hidden = !more;
       } catch (err) {
-        render(body, errorBox(errorText(err)));
+        render(body, errorBox(errorText(err), true));
       }
     }
     const refreshCount = () => read('notify.count').then((r) => setState({ unread: r.data.unread })).catch(() => {});

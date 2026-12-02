@@ -104,7 +104,7 @@ export function openEntry(id, onChanged) {
       dialog.querySelector('.dialog-title').textContent = `${kindLabel(data.entry.kind)} · ${money(data.entry.amount)}`;
       render(body, detailsView(data));
     } catch (err) {
-      render(body, errorBox(errorText(err)));
+      render(body, errorBox(errorText(err), true));
     } finally {
       body.removeAttribute('aria-busy');
     }

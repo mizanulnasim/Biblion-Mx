@@ -449,7 +449,7 @@ export const tasksPage = {
             ${section(t('tasks.everyone', { date: shortDate(date) }), all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const find = (id) => [...(mine ? mine.data.items : []), ...(all ? [...all.items, ...all.to_check] : [])].find((x) => x.id === id);
@@ -619,7 +619,7 @@ export const repeatingTasksPage = {
             <button type="button" class="btn btn-small" data-act="edit" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_repeating'))}</section>
           ${teamsView(data)}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

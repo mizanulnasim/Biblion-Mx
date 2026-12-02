@@ -99,7 +99,7 @@ export const payslipPage = {
           <button type="button" class="btn" data-act="excel">${t('rep.download')}</button></div>
         ${documentView(data)}`);
       slip = data;
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
     let slip = null;
     return on(el, 'click', {
       print: () => window.print(),
@@ -138,7 +138,7 @@ export const myPayPage = {
               <a class="btn btn-small" href="#/payslip?id=${s.id}">${t('pay.view_slip')}</a></li>`)}</ul>` : emptyState(t('pay.no_payslips'))}
           </section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offArea = onArea('hr', load);

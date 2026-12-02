@@ -15,8 +15,9 @@ export function emptyState(text) {
   return html`<p class="empty">${text}</p>`;
 }
 
-export function errorBox(text) {
-  return html`<div class="alert" role="alert">${text}</div>`;
+// `retry` adds "Try again", which draws the page afresh (see the router).
+export function errorBox(text, retry) {
+  return html`<div class="alert" role="alert"><span>${text}</span>${retry ? html`<button type="button" class="btn btn-small" data-retry>${t('common.retry')}</button>` : ''}</div>`;
 }
 
 export function staleNotice(cachedAt) {

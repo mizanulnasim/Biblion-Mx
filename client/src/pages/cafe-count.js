@@ -69,7 +69,7 @@ export const cafeCountPage = {
         }
         draw(sheet, expiring);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
 

@@ -156,7 +156,7 @@ function openBook(book, publishers, onChanged) {
     try {
       render(slot, movesView((await read('books.moves', { book_id: book.id })).data.items, book));
     } catch (err) {
-      render(slot, errorBox(errorText(err)));
+      render(slot, errorBox(errorText(err), true));
     } finally {
       slot.removeAttribute('aria-busy');
     }

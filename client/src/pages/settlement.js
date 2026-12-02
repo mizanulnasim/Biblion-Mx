@@ -59,7 +59,7 @@ export const settlementStatementPage = {
             <dt class="slip-total">${t('leaving.line.final')}</dt><dd class="slip-total">${money(f.final)}</dd></dl>
           ${signatures([t('pay.sign_issued'), t('pay.sign_received')])}
         </article>`);
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
     return on(el, 'click', {
       print: () => window.print(),
       excel: () => {

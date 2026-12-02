@@ -131,7 +131,7 @@ export const uploadPage = {
     if (query.dropped) add(takeDropped());
     // From the money screen's bill photo: sent at once.
     if (query.send && files.length && !files.some(problem)) el.querySelector('[data-act="upload"]').click();
-    if (query.shared) takeSharedFiles().then(add).catch((err) => render(el, errorBox(errorText(err))));
+    if (query.shared) takeSharedFiles().then(add).catch((err) => render(el, errorBox(errorText(err), true)));
     return off;
   },
 };

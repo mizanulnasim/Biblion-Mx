@@ -179,7 +179,7 @@ export const shopEventsPage = {
     function mount() {
       if (list) list.destroy();
       list = null;
-      if (tab === 'types') return loadTypes().then(drawTypes).catch((err) => render(slot, errorBox(errorText(err))));
+      if (tab === 'types') return loadTypes().then(drawTypes).catch((err) => render(slot, errorBox(errorText(err), true)));
       if (tab === 'participants') {
         list = mountList(slot, {
           key: 'participants', action: 'participants.list', area: 'core', searchLabel: t('cust.search'), empty: t('sev.no_participants'), emptySearch: t('list.no_match'),
@@ -361,7 +361,7 @@ export const shopEventPage = {
         e = (await read('shop_events.get', { id: query.id })).data;
         render(el, eventView(e));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const reg = (btn) => e.registrations.find((r) => r.id === btn.dataset.id);

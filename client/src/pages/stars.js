@@ -84,7 +84,7 @@ export const starsPage = {
         data = (await read('stars.board', query.month ? { month: query.month } : {})).data;
         render(el, view(data));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const onChange = (e) => {

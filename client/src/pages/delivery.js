@@ -325,7 +325,7 @@ export const deliveryPage = {
         }
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     })();
   },
@@ -422,7 +422,7 @@ function openDelivery(id, onChanged) {
         },
       });
     }
-  }).catch((err) => render(body, errorBox(errorText(err)))).finally(() => body.removeAttribute('aria-busy'));
+  }).catch((err) => render(body, errorBox(errorText(err), true))).finally(() => body.removeAttribute('aria-busy'));
 }
 
 export const deliveriesPage = {

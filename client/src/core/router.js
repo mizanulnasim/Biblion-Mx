@@ -2,6 +2,8 @@
 // where mount returns an optional cleanup function.
 // Leaving a page with unsaved changes asks first.
 
+import { t } from './i18n.js';
+
 let routes = [];
 let current = null;
 let outlet = null;
@@ -36,9 +38,24 @@ function show() {
   // after the person has moved on draws into a box no longer shown.
   const box = document.createElement('div');
   box.className = 'page';
-  outlet.replaceChildren(box);
+  // Until the page has drawn something, the person sees that it is loading.
+  const wait = document.createElement('p');
+  wait.className = 'page-loading';
+  wait.setAttribute('role', 'status');
+  wait.textContent = t('state.loading');
+  outlet.replaceChildren(box, wait);
   outlet.scrollTo(0, 0);
   current = { page, cleanup: page.mount(box, { query }) || null };
+  const drawn = () => box.textContent.trim() || box.querySelector('input, select, textarea, button, img, svg');
+  if (drawn()) wait.remove();
+  else {
+    const watch = new MutationObserver(() => {
+      if (!drawn()) return;
+      watch.disconnect();
+      wait.remove();
+    });
+    watch.observe(box, { childList: true, subtree: true, characterData: true });
+  }
   onChange(page, path);
 }
 
@@ -75,6 +92,10 @@ export function startRouter(options) {
   onChange = options.onChange;
   confirmLeave = options.confirmLeave;
   window.addEventListener('hashchange', onHashChange);
+  // "Try again" under a page that couldn't load.
+  outlet.addEventListener('click', (event) => {
+    if (event.target.closest('[data-retry]')) reloadPage();
+  });
   window.addEventListener('beforeunload', (event) => {
     if (hasUnsavedChanges()) event.preventDefault();
   });

@@ -142,7 +142,7 @@ export const stocktakePage = {
         data = { ...take, publishers: boot.publishers };
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
 

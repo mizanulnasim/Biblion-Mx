@@ -4,7 +4,14 @@
 
 :root {
   --accent: #0f3d34;
-  --on-accent: #ffffff;
+  /* Light and dark writing, for filled buttons and on red. */
+  --ink-light: #ffffff;
+  --ink-dark: #111318;
+  --on-danger: var(--ink-light);
+  /* The accent as text, a line or a filled button: a shade readable on the
+     theme's surface, worked out when the look is applied (core/look.js). */
+  --accent-text: var(--accent-on-light, var(--accent));
+  --on-fill: var(--ink-light);
 
   --bg: #f6f7f9;
   --surface: #ffffff;
@@ -69,6 +76,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --accent-text: var(--accent-on-dark, #8fc7b8);
+    --on-fill: var(--ink-dark);
+    --on-danger: var(--ink-dark);
     --bg: #111318;
     --surface: #1a1d24;
     --surface-2: #232733;
@@ -95,6 +105,9 @@
 }
 
 :root[data-theme="dark"] {
+  --accent-text: var(--accent-on-dark, #8fc7b8);
+  --on-fill: var(--ink-dark);
+  --on-danger: var(--ink-dark);
   --bg: #111318;
   --surface: #1a1d24;
   --surface-2: #232733;

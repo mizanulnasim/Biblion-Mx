@@ -158,7 +158,7 @@ function salaryDialog(row, onDone) {
         onDone();
       },
     });
-  }).catch((err) => render(body, errorBox(errorText(err))));
+  }).catch((err) => render(body, errorBox(errorText(err), true)));
   body.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act="decide"]');
     if (btn) decideRequest('salary.decide', btn, () => {
@@ -218,7 +218,7 @@ export const payrollPage = {
             <p class="help">${periodText(data)} · ${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })} · ${t('pay.payslips_help')}</p>${monthTable(data)}</section>
           <section class="panel"><h2 class="section-title">${t('pay.accounts')}</h2><p class="help">${t('pay.accounts_help')}</p>${data.rows.length ? accountsTable(data) : emptyState(t('pay.nobody'))}</section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const byStaff = (id) => data.rows.find((r) => r.staff.id === id);

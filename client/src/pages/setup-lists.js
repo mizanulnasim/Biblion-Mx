@@ -115,7 +115,7 @@ function mountLists(el, page) {
       render(region, sectionView(key, data[key]));
       region.removeAttribute('aria-busy');
     } catch (err) {
-      render(notice, errorBox(errorText(err)));
+      render(notice, errorBox(errorText(err), true));
     }
   };
   // A designation names its department: after a change, reload the lists

@@ -43,7 +43,7 @@ export const statementsPage = {
         <div class="field"><label for="stmt-text">${t('stmt.paste')}</label><textarea id="stmt-text" data-role="text" rows="4">${doc ? doc.data.text : ''}</textarea></div>
         <div class="form-actions"><button type="button" class="btn btn-primary" data-act="match">${t('stmt.match')}</button></div></section>
         <div data-slot="result"></div>`);
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
     return on(el, 'click', {
       match: (e, btn) => whileBusy(btn, t('stmt.matching'), async () => {
         const file = el.querySelector('[data-role="file"]').files[0];

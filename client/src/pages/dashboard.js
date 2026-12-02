@@ -103,7 +103,7 @@ export const dashboardPage = {
         const [d, checks] = await Promise.all([read('dashboard.get'), read('checks.view')]);
         render(el, view(d.data, checks.data));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     };
     render(el, html`<div aria-busy="true"></div>`);

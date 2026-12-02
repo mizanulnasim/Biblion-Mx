@@ -101,7 +101,7 @@ export const cafeItemsPage = {
         ]);
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     function section(kind) {

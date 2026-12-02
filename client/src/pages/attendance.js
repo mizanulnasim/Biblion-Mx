@@ -118,7 +118,7 @@ export const attendancePage = {
           <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}" max="${today()}"></label></div>
           ${boardView(board)}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {
@@ -161,7 +161,7 @@ export const attendancePersonPage = {
           </section>
           ${fixesView(data.fixes, { canWithdraw: false })}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

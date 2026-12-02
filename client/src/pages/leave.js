@@ -242,7 +242,7 @@ async function calendarDialog(month) {
     const btn = e.target.closest('[data-month]');
     if (btn) draw(btn.dataset.month).catch((err) => toast(errorText(err), 'error'));
   });
-  draw(month).catch((err) => render(slot, errorBox(errorText(err))));
+  draw(month).catch((err) => render(slot, errorBox(errorText(err), true)));
 }
 
 // One person's whole leave record: month by month, every application and adjustment.
@@ -261,7 +261,7 @@ async function historyDialog(staffId) {
       ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}`);
     slot.removeAttribute('aria-busy');
   } catch (err) {
-    render(slot, errorBox(errorText(err)));
+    render(slot, errorBox(errorText(err), true));
   }
 }
 
@@ -284,7 +284,7 @@ export const leavePage = {
           ${overview ? overviewView(overview) : ''}
           ${mine ? mineView(mine.data) : ''}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

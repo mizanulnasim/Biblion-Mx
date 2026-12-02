@@ -53,7 +53,7 @@ export const teamPage = {
       try {
         render(el, view((await read('team.today')).data));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     };
     render(el, html`<div aria-busy="true"></div>`);

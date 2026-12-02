@@ -55,7 +55,7 @@ export const staffFilePage = {
         }
         render(el, fileView(s, pictures, current.filter((x) => !x.mime.startsWith('image/'))));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     })();
     const off = on(el, 'click', { print: () => window.print() });

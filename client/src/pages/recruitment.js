@@ -256,7 +256,7 @@ export const recruitmentPage = {
       try {
         render(slot, onboardingView((await read('onboarding.list')).data.items));
       } catch (err) {
-        render(slot, errorBox(errorText(err)));
+        render(slot, errorBox(errorText(err), true));
       }
     }
     const reload = () => {
@@ -327,6 +327,6 @@ export const settingsOnboardingPage = {
         onSubmit: (v) => write('settings.onboarding.save', v),
         onSaved: () => toast(t('setup.saved')),
       });
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
   },
 };

@@ -127,7 +127,7 @@ function statement(supplier) {
           <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${money(l.amount)}</span></td>
           <td data-label="${t('suppliers.owed')}" class="num nowrap"><span>${money(l.owed)}</span></td></tr>`)}</tbody>
       </table></div>` : emptyState(t('suppliers.no_lines'))}`);
-  }).catch((err) => render(body, errorBox(errorText(err)))).finally(() => body.removeAttribute('aria-busy'));
+  }).catch((err) => render(body, errorBox(errorText(err), true))).finally(() => body.removeAttribute('aria-busy'));
 }
 
 export const suppliersPage = {

@@ -95,7 +95,7 @@ export const orderFormPage = {
       editing = await savedItem(query);
       if (editing) opId = editing.op_id;
       draw();
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
   },
 };
 

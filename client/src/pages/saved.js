@@ -99,7 +99,7 @@ export const savedPage = {
           const report = await sendQueue();
           if (report && report.sent) toast(t('sync.sent', { count: report.sent }));
         } catch (err) {
-          render(notice, errorBox(errorText(err)));
+          render(notice, errorBox(errorText(err), true));
         }
       });
       await draw();

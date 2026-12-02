@@ -156,7 +156,7 @@ export const usersPage = {
         options = (await read('users.options')).data;
         render(el.querySelector('.roles-slot'), rolesView(options.roles));
       } catch (err) {
-        render(el.querySelector('.roles-slot'), errorBox(errorText(err)));
+        render(el.querySelector('.roles-slot'), errorBox(errorText(err), true));
       }
     };
     const roleOf = (id) => (options ? options.roles.find((r) => r.id === id) : null);

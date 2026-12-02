@@ -42,7 +42,7 @@ export const myAttendancePage = {
         data = { today: todayReply.data, month: monthReply.data, cachedAt: todayReply.cachedAt || monthReply.cachedAt };
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     function draw() {

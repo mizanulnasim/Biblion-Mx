@@ -55,7 +55,7 @@ export const peopleOverviewPage = {
       try {
         render(el, overviewView((await read('people.overview')).data));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     render(el, html`<div aria-busy="true"></div>`);

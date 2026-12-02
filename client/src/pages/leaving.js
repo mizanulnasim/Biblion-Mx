@@ -94,7 +94,7 @@ export const leavingPage = {
             <span><a href="#/leaving/one?id=${s.id}"><strong>${s.staff.name}</strong></a> · ${t(KIND[s.kind])} ${statusChip(s.status)}</span>
             <span class="muted">${t('leaving.last_day_on', { date: shortDate(s.last_day) })}</span></li>`)}</ul>` : emptyState(t('leaving.none'))}</section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', { record: () => submitDialog({ staff, noticeDays: 30, onDone: load }) });
@@ -256,7 +256,7 @@ export const leavingOnePage = {
         }
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     function draw() {
@@ -353,7 +353,7 @@ export const myLeavingPage = {
             ${open && s.status !== 'settled' && s.last_day >= today() ? html`<button type="button" class="btn" data-act="withdraw">${t('leaving.withdraw')}</button>` : ''}
           </div></section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

@@ -80,7 +80,7 @@ export const settingsAttendancePage = {
         devices = (await read('attendance.devices')).data.items;
         render(el, devicesView(devices));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

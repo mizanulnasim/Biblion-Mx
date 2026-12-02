@@ -241,7 +241,7 @@ export const requisitionPage = {
         [req, boot] = await Promise.all([read('books.req.get', { id: query.id }).then((r) => r.data), read('books.boot').then((r) => r.data)]);
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
 

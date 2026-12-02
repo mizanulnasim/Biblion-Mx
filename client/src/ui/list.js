@@ -25,7 +25,9 @@ function tableView(columns, rows) {
 }
 
 function pagerView({ offset, limit, total }) {
-  const pages = Math.max(1, Math.ceil(total / limit));
+  // Only for a list longer than one page.
+  if (total <= limit) return '';
+  const pages = Math.ceil(total / limit);
   const current = Math.floor(offset / limit) + 1;
   return html`<nav class="pager" aria-label="${t('list.pages')}">
     <span class="pager-text">${t('list.page_of', { page: current, pages, total })}</span>
@@ -108,7 +110,7 @@ export function mountList(el, options) {
         render(pager, pagerView(data));
       },
       // On error the current rows stay and the message sits above them.
-      (err) => render(notice, errorBox(errorText(err))),
+      (err) => render(notice, errorBox(errorText(err), true)),
     );
   }
 

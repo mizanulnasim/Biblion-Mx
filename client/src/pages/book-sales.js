@@ -87,7 +87,7 @@ export const bookSalesPage = {
           <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day'))}
           <p><a href="#/books/moves?kind=sale">${t('books.all_sales')}</a></p>`);
       } catch (err) {
-        render(slot, errorBox(errorText(err)));
+        render(slot, errorBox(errorText(err), true));
       }
     }
 
@@ -272,7 +272,7 @@ export const bookSalesPage = {
         }
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     })();
   },

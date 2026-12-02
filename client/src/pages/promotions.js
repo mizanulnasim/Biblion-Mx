@@ -213,7 +213,7 @@ export const promotionPage = {
         p = (await read('promotions.get', { id: query.id })).data;
         render(el, view(p));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const done = () => {

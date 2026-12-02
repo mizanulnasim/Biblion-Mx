@@ -24,7 +24,7 @@ function listView(items, others) {
 export function mountSessions(slot, userId = '') {
   const load = () => read('sessions.list', userId ? { user_id: userId } : {})
     .then(({ data }) => render(slot, listView(data, Boolean(userId))))
-    .catch((err) => render(slot, errorBox(errorText(err))));
+    .catch((err) => render(slot, errorBox(errorText(err), true)));
   const off = on(slot, 'click', {
     'end-signin': (e, btn) => whileBusy(btn, t('common.saving'), async () => {
       try {

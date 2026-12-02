@@ -85,7 +85,7 @@ export const claimsPage = {
           },
         });
       } catch (err) {
-        render(slot, errorBox(errorText(err)));
+        render(slot, errorBox(errorText(err), true));
       }
     };
     const loadHandle = async () => {
@@ -94,7 +94,7 @@ export const claimsPage = {
       try {
         render(slot, handleView((await read('claims.list')).data));
       } catch (err) {
-        render(slot, errorBox(errorText(err)));
+        render(slot, errorBox(errorText(err), true));
       }
     };
     const load = () => {

@@ -350,7 +350,7 @@ export const uploadDocPage = {
         read('intake.file_choices').then(({ data }) => fileForm(slot, doc, data, () => {
           toast(t('intake.confirmed'));
           load();
-        })).catch((err) => render(slot, errorBox(errorText(err))));
+        })).catch((err) => render(slot, errorBox(errorText(err), true)));
       }
     }
 
@@ -370,7 +370,7 @@ export const uploadDocPage = {
           if (view) render(view, scanView(doc, scanUrl));
         }
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
 

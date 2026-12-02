@@ -285,7 +285,7 @@ export const rotaPage = {
           ${away ? unavailableView(away) : ''}
           ${can('schedule.manage') ? shiftsView(week.shifts) : ''}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

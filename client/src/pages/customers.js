@@ -179,7 +179,7 @@ export const customerPage = {
         c = (await read('customers.get', { id: query.id })).data;
         render(el, customerView(c));
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     // A free drink; a second the same day asks first.

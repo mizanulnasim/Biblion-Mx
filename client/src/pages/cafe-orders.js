@@ -281,7 +281,7 @@ export const cafeOrderPage = {
         ]);
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
 

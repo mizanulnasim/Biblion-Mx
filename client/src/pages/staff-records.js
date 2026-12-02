@@ -84,7 +84,7 @@ export function mountRecords(holder, staffId) {
         ${data.kinds.length ? html`<div class="form-actions">${data.kinds.map((k) => html`<button type="button" class="btn btn-small" data-act="rec-add" data-kind="${k}">${t(KIND[k][1])}</button>`)}</div>` : ''}
         ${data.items.length ? html`<ul class="moves">${data.items.map((r) => itemView(r, data.kinds.includes(r.kind)))}</ul>` : emptyState(t('rec.none'))}</section>`);
     } catch (err) {
-      return render(holder, errorBox(errorText(err)));
+      return render(holder, errorBox(errorText(err), true));
     }
   }
   const off = on(holder, 'click', {

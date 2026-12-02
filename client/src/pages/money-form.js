@@ -400,7 +400,7 @@ export const moneyFormPage = {
         }
         draw();
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     })();
   },

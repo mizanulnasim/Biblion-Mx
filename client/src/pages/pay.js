@@ -50,7 +50,7 @@ export const payPage = {
           ${staff ? html`<section class="panel"><h2 class="section-title">${t('paynow.staff', { month: monthName(staff.month) })}</h2>${staffView(staff)}</section>` : ''}
           ${vendors ? html`<section class="panel"><h2 class="section-title">${t('paynow.vendors')}</h2>${vendorsView(vendors)}</section>` : ''}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     };
     render(el, html`<div aria-busy="true"></div>`);

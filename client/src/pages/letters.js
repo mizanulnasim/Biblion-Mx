@@ -36,7 +36,7 @@ export const staffLettersPage = {
             <a href="#/letter?id=${l.id}"><strong>${l.title}</strong></a> <span class="muted">${dateShort(l.issued_at)}</span></li>`)}</ul>` : emptyState(t('letters.none'))}
         </section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {
@@ -64,7 +64,7 @@ export const letterPage = {
           <h2 class="doc-title">${data.title}</h2>
           ${data.paragraphs.map((p) => html`<p class="letter-text">${p}</p>`)}
         </article>`);
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
     return on(el, 'click', { print: () => window.print() });
   },
 };
@@ -99,6 +99,6 @@ export const settingsLettersPage = {
         onSubmit: (v) => write('settings.letters.save', v),
         onSaved: () => toast(t('setup.saved')),
       });
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
   },
 };

@@ -109,7 +109,7 @@ export const closingPage = {
         const phoneStep = { id: 'phone', state: queued ? 'warn' : 'done', params: { count: queued } };
         render(body, view(data, phoneStep));
       } catch (err) {
-        render(body, errorBox(errorText(err)));
+        render(body, errorBox(errorText(err), true));
       } finally {
         body.removeAttribute('aria-busy');
       }

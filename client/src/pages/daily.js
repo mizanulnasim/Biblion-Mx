@@ -319,7 +319,7 @@ export const dailyPage = {
         }
         draw();
       } catch (err) {
-        render(body, errorBox(errorText(err)));
+        render(body, errorBox(errorText(err), true));
       } finally {
         body.removeAttribute('aria-busy');
       }

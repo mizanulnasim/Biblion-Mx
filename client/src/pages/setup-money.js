@@ -166,7 +166,7 @@ export const setupMoneyPage = {
         render(notice, '');
         render(body, SECTIONS.map((s) => sectionView(s, data[s.key], data)));
       },
-      (err) => render(notice, errorBox(errorText(err))),
+      (err) => render(notice, errorBox(errorText(err), true)),
     );
     const section = (btn) => SECTIONS.find((s) => s.key === btn.dataset.key);
     // Only this page's own sections: the lists below handle their own.

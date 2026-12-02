@@ -104,7 +104,7 @@ export const settingsLeavePage = {
         types = kinds;
         render(el, html`${typesView(types)}${holidaysView(holidays)}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

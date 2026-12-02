@@ -116,7 +116,7 @@ export const shareChangesPage = {
           ${items.length ? html`<ul class="waiting-list">${items.map((c) => changeView(c, getState().meta.user.id))}</ul>` : emptyState(t('shc.none'))}</section>
           <div data-slot="docs"></div>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     };
     const act = (action) => (e, btn) => tapWrite(btn, () => write(action, { id: btn.dataset.id }), load);

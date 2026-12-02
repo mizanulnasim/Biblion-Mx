@@ -176,7 +176,7 @@ export const reviewsPage = {
         offRecords();
         offRecords = holder ? mountRecords(holder) : () => {};
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const find = (id) => [...data.mine, ...data.theirs].find((r) => r.id === id);
@@ -221,6 +221,6 @@ export const settingsReviewsPage = {
         onSubmit: (v) => write('settings.reviews.save', v),
         onSaved: () => toast(t('setup.saved')),
       });
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
   },
 };

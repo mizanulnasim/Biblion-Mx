@@ -63,7 +63,7 @@ export const monthClosingPage = {
           </section>
           ${reportView(report)}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const ask = (title, fields, action, done) => {
@@ -225,7 +225,7 @@ export const shareholdersPage = {
             ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>
           ${data.unlinked.length ? unlinkedView(data) : ''}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', {

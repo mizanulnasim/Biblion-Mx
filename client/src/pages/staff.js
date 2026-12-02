@@ -233,7 +233,7 @@ export const staffChangesPage = {
               <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button>
             </span></li>`)}</ul>` : emptyState(t('hr.no_changes'))}</section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const offClick = on(el, 'click', { decide: (e, btn) => decideRequest('staff.details.decide', btn, load) });
@@ -377,7 +377,7 @@ export const staffOnePage = {
         offRecords();
         offRecords = mountRecords(el.querySelector('[data-role="records"]'), s.id);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     // The edit form's choices come with the staff list.

@@ -102,6 +102,7 @@
   "common.saving": "Saving…",
   "common.busy": "Working…",
   "form.optional": "(optional)",
+  "state.loading": "Loading…",
   "state.cached": "No connection. Figures from {time}, saved on this phone.",
   "list.pages": "Pages",
   "list.page_of": "Page {page} of {pages} · {total, plural, one {# entry} other {# entries}}",

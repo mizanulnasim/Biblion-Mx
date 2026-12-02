@@ -78,7 +78,7 @@ export const reportsPage = {
           ${query.task ? html`<p class="notice no-print">${t('rep.task_note')}</p>` : ''}
           ${reportView(data.model)}`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const onChange = (e) => {

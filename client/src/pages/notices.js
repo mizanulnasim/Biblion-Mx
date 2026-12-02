@@ -46,7 +46,7 @@ export const noticesPage = {
           <section class="panel"><h2 class="section-title">${t('notices.procedures')}</h2>
             ${data.procedures.length ? html`<ul class="waiting-list">${data.procedures.map(docItem)}</ul>` : emptyState(t('notices.no_procedures'))}</section>`);
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     // Opening an unread notice marks it read.

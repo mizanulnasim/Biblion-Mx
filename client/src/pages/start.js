@@ -89,7 +89,7 @@ export const startPage = {
           },
         });
       } catch (err) {
-        render(el, errorBox(errorText(err)));
+        render(el, errorBox(errorText(err), true));
       }
     }
     const off = on(el, 'click', {

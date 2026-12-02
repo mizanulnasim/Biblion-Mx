@@ -148,7 +148,7 @@ export const backupPage = {
     const load = () => region(
       () => Promise.all([read('backup.view'), read('archive.years')]),
       ([view, years]) => render(el, pageView(view.data, years.data)),
-      (err) => render(el, errorBox(errorText(err))),
+      (err) => render(el, errorBox(errorText(err), true)),
     );
     const busy = (btn, label, work) => whileBusy(btn, label, async () => {
       try {

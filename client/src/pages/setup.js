@@ -255,7 +255,7 @@ export const setupPage = {
       // Opened at one section (Getting started's policies).
       const at = query.area && el.querySelector(`[data-area="${query.area}"]`);
       if (at) at.scrollIntoView();
-    }).catch((err) => render(el, errorBox(errorText(err))));
+    }).catch((err) => render(el, errorBox(errorText(err), true)));
     return () => {
       offClick();
       el.removeEventListener('input', onSearch);
