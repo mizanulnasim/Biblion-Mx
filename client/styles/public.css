@@ -6,6 +6,8 @@
 html, body { margin: 0; }
 html { background: var(--brand-ground); }
 body.bn { font-family: var(--font-bn); }
+/* Bangla headings fall back to the Bangla face: heavier, to still read as headings. */
+.bn :is(.pub-title, .pub-label, .pub-form label, .pub-form legend, .pub-month-name, .pub-submit, .pub-go) { font-weight: 600; }
 /* The public events pages. */
 .pub-page { background: var(--brand-ground); color: var(--brand-ink); font-family: var(--font-card); }
 .pub-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); max-width: 760px; margin: 0 auto; }
@@ -104,7 +106,7 @@ body.bn { font-family: var(--font-bn); }
 .pub-next .pub-stub-day { font-size: 3.6rem; }
 .pub-next .pub-card-photo { height: 190px; }
 .pub-next .pub-card-text { padding: var(--space-3) var(--space-4) var(--space-4); }
-.pub-next .pub-card-title { font-size: 2.1rem; }
+.pub-next .pub-card-title { font-size: clamp(1.55rem, 6.4vw, 2.1rem); text-wrap: balance; }
 .pub-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-3); border-radius: var(--radius); background: var(--brand-sage); color: var(--brand-paper); font: 1.25rem var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; }
 /* The later ones, under their month; the rule is the ticket's own dotted line. */
 .pub-month { margin-top: var(--space-6); }

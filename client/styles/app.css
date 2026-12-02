@@ -169,6 +169,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 
 /* ---- Forms ---- */
 .form { display: grid; gap: var(--space-4); }
+.form > .panel { margin-bottom: 0; }
 .field { display: grid; gap: var(--space-1); }
 .field label { font-weight: 600; }
 .optional { font-weight: 400; color: var(--text-muted); }
@@ -188,7 +189,6 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   /* The main action spans the width; the others share the lines under it. */
   .form-actions .btn { flex: 1 1 auto; }
   .form-actions .btn-primary, .dialog-actions .btn-primary { flex: 1 1 100%; order: -1; }
-  .panel { padding: var(--space-4); }
   /* No boxes inside boxes on a phone: items in a panel are parted by a line. */
   .panel .card, .panel .check-item, .panel .table tr { margin: 0; padding: var(--space-3) 0; border-width: 1px 0 0; border-radius: 0; background: none; }
   .panel li:first-child > .card, .panel .card:first-child, .panel .check-item:first-child, .panel .table tr:first-child { border-top: 0; }
@@ -308,13 +308,18 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
    the right. On a phone the search spans the width, filters and buttons
    pair up in equal columns and the main action spans the width. */
 .list-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-.list-bar > * { flex: none; }
+.list-bar > * { flex: none; min-width: 0; }
 .list-bar > .search { flex: 1 1 160px; }
 .list-bar > .btn { order: 1; }
 .list-bar > .btn:not(.btn ~ .btn) { margin-left: auto; }
+.list-bar:not(:has(> :not([hidden]))) { display: none; }
+@media (min-width: 601px) {
+  .list-bar > .filter { max-width: 12rem; }
+  .list-bar > .field-inline { max-width: 14rem; }
+}
 @media (max-width: 600px) {
   .list-bar > :not(.chip) { flex: 1 1 100%; }
-  .list-bar > :is(.filter, .btn:not(.btn-primary)) { flex-basis: calc(50% - var(--space-3)); }
+  .list-bar > :is(.filter, .field-inline, .btn:not(.btn-primary)) { flex-basis: calc(50% - var(--space-3)); }
 }
 .list-body { container-type: inline-size; }
 .table {
@@ -372,6 +377,7 @@ td .check-actions { width: max-content; max-width: 100%; }
   /* Clear of the sticky top bar when a page opens at one. */
   scroll-margin-top: 5rem;
 }
+@media (max-width: 600px) { .panel { padding: var(--space-4); } }
 .panel > :not(.form-actions), .panel > div > :last-child { margin-block: 0; }
 .panel > :is(div, p, ul, ol):empty { display: none; }
 .panel > a { justify-self: start; }
@@ -379,7 +385,7 @@ td .check-actions { width: max-content; max-width: 100%; }
 .panel .form { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
 /* And so do the blocks of a page. */
-.hero, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
+.hero, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
 .details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .details dt { color: var(--text-muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
@@ -406,7 +412,7 @@ td .check-actions { width: max-content; max-width: 100%; }
 /* A line of words with its action at the end: the words wrap, the action stays beside them. */
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .panel-head .section-title { margin: 0; flex: 1 1 min-content; }
-:is(.notify-item, .punch) > :first-child:not(:only-child) { flex: 1 1 10rem; min-width: 0; }
+:is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
 .warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
@@ -585,6 +591,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 
 /* Reports: as wide as their tables; a wide table scrolls on screen. */
 .report { max-width: 1100px; }
+.report > p { margin: 0 0 var(--space-3); }
 .report-table { margin: var(--space-3) 0; container-type: inline-size; }
 .report-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .report-grid th, .report-grid td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }

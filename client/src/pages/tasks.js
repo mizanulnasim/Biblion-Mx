@@ -87,7 +87,7 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       <ul>${task.comments.map((c) => html`<li><strong>${c.name}</strong> <span class="muted">${dateShortTime(c.at)}</span><br>${c.text}</li>`)}</ul></details>` : ''}
     <span class="check-actions">
       ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
-      ${screen ? html`<a class="btn btn-small btn-primary" data-act="open" data-id="${task.id}" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
+      ${screen ? html`<a class="btn btn-small btn-primary" data-act="open-task" data-id="${task.id}" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
       ${mine && open && !screen && sent !== 'tasks.complete' ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
       ${mine && open && !screen && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
       ${mine || can('tasks.view_all') ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
@@ -228,7 +228,7 @@ export function taskActions(findTask, onDone) {
     view: (e, btn) => openTask(findTask(btn.dataset.id), { onDone }),
     check: (e, btn) => openTask(findTask(btn.dataset.id), { check: true, onDone }),
     // A task with its own screen starts when that screen is opened from it.
-    open: (e, btn) => {
+    'open-task': (e, btn) => {
       const task = findTask(btn.dataset.id);
       if (!task.started_at && !unsent.has(task.id)) tapWrite(btn, () => write('tasks.start', { id: task.id }, { label: task.title }));
     },

@@ -87,12 +87,12 @@ export const settingsLettersPage = {
             text('offer', 'letters.kind.offer'),
             text('appointment', 'letters.kind.appointment'),
             text('experience', 'letters.kind.experience'),
-            { name: 'conduct', label: t('letters.conduct'), help: t('letters.conduct_help') },
+            { name: 'conduct', label: t('letters.conduct'), help: t('letters.conduct_help'), type: 'textarea' },
             text('release', 'letters.kind.release'),
             text('clearance', 'letters.kind.clearance'),
           ],
         })}</section>`);
-      for (const area of el.querySelectorAll('textarea')) area.rows = 10;
+      for (const area of el.querySelectorAll('textarea:not([name="conduct"])')) area.rows = 10;
       bindForm(el.querySelector('form'), {
         schema: ACTIONS['settings.letters.save'].schema,
         busyLabel: t('common.saving'),
