@@ -10,6 +10,8 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
+import { recentSales, stockTotals } from '../kernel/ledger.js';
+import { keyed } from '../../shared/books/stock.js';
 import { setting } from '../kernel/settings.js';
 import { getProp, setProp } from '../platform.js';
 import { forecast, toOrder } from '../../shared/books/forecast.js';
@@ -42,17 +44,14 @@ function buildDraft(db, userId, publisherId, skipEmpty) {
   const from = last ? addDays(last, 1) : addDays(today, -setting(db, 'books.req_days'));
   const books = db.all('Books').filter((b) => b.publisher_id === publisherId && b.status === 'active');
   const ids = new Set(books.map((b) => b.id));
+  // Sold since the last requisition, the sales its forecast reads, and
+  // what is on hand: from the running totals and the recent days.
   const sold = new Map();
-  const sales = new Map();
-  const onHand = new Map();
-  for (const m of db.all('Stock_Movements')) {
-    if (m.status !== 'active' || !ids.has(m.book_id)) continue;
-    onHand.set(m.book_id, (onHand.get(m.book_id) || 0) + m.qty);
-    if (m.kind !== 'sale' || m.date > today) continue;
-    if (!sales.has(m.book_id)) sales.set(m.book_id, []);
-    sales.get(m.book_id).push({ date: m.date, qty: -m.qty });
-    if (m.date >= from) sold.set(m.book_id, (sold.get(m.book_id) || 0) - m.qty);
+  for (const m of db.since('Stock_Movements', from)) {
+    if (m.status === 'active' && ids.has(m.book_id) && m.kind === 'sale' && m.date >= from && m.date <= today) sold.set(m.book_id, (sold.get(m.book_id) || 0) - m.qty);
   }
+  const sales = new Map([...recentSales(db, today, (id) => ids.has(id))].map(([id, list]) => [id, list.filter((s) => s.date <= today)]));
+  const onHand = new Map(keyed(stockTotals(db), 'q'));
   // Copies still expected from requisitions already sent.
   const expected = new Map();
   for (const r of reqs.filter((x) => x.status === 'sent' || x.status === 'part')) {

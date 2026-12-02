@@ -122,6 +122,20 @@ function trxTwice(entry, others) {
   return found.length ? [{ code: 'dup.trx_id', params: { id: found[0].id }, existing: found.map((o) => o.id), blocks: 'ref' }] : [];
 }
 
+// What an entry leaves behind for checks that look at all of history: its
+// vendor bill number (guard D), its bKash TrxID (guard E) and the items it
+// bought (price memory). Kept per closed year, so a save reads a closed
+// year's entries only when one of these says it must.
+export function entryMarks(o) {
+  if (o.status !== 'active') return [];
+  const out = [];
+  if (BILL_KINDS.has(o.kind) && billKey(o.ref)) out.push([`b|${o.party_id}|${billKey(o.ref)}`, 1]);
+  const ref = String(o.ref || '').trim().toUpperCase();
+  if (TRX_ID.test(ref)) out.push([`x|${ref}`, 1]);
+  for (const l of (o.details && o.details.items) || []) if (l.item_id) out.push([`i|${l.item_id}|${l.unit}`, 1]);
+  return out;
+}
+
 export function findDuplicates(entry, others, suppliers = []) {
   if (entry.kind === 'daily_shift') return dueTwice(entry, others);
   return [

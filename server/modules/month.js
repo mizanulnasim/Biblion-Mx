@@ -133,7 +133,7 @@ export function salaried(db) {
 function monthFigures(db, month) {
   const per = period(db, month);
   const inP = (e) => counts(e) && e.date >= per.from && e.date <= per.to;
-  const entries = db.all('Transactions').filter(inP);
+  const entries = db.since('Transactions', per.from).filter(inP);
   const sum = (kinds, f = (e) => e.amount) => r2(entries.filter((e) => kinds.includes(e.kind)).reduce((t, e) => t + f(e), 0));
   const shifts = entries.filter((e) => e.kind === 'daily_shift');
   const net = r2(shifts.reduce((t, e) => t + e.amount, 0));

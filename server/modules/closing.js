@@ -37,11 +37,11 @@ defineChecklist('day', {
   locked: (db, date) => isDayClosed(db, date),
   steps(db, date) {
     const shift = shiftOf(db, date);
-    const waiting = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.date === date).length;
+    const waiting = db.live('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.date === date).length;
     // As the entries stand now: one dated this day after the shift counts.
     const drawer = shift && db.get('Money_Accounts', shift.account_id);
     const shortOver = drawer ? shortOverNow(shift, drawerBefore(db, drawer, date)) : 0;
-    const counted = db.all('Cafe_Counts').some((c) => c.date === date);
+    const counted = db.since('Cafe_Counts', date).some((c) => c.date === date);
     const cafeStock = db.all('Cafe_Items').some((i) => i.status === 'active' && i.kind === 'stock');
     const tasks = tasksDue(db, date);
     return [

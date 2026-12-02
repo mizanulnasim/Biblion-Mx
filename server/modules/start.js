@@ -26,9 +26,9 @@ function counts(db) {
     dues: { count: n(db.all('Due_Contacts').filter((c) => c.opening_due)) },
     suppliers: { count: n(db.all('Suppliers').filter((s) => s.opening_due)) },
     advances: { count: n(db.all('Pay_Openings').filter((o) => o.owed || o.advance)) },
-    leave: { count: n(db.all('Leave_Adjustments')) },
+    leave: { count: db.count('Leave_Adjustments') },
     stock: { waiting: Boolean(waiting) },
-    cafe: { count: n(db.all('Cafe_Counts')) },
+    cafe: { count: db.count('Cafe_Counts') },
     policies: { left: policiesLeft(db) },
   };
 }
@@ -52,7 +52,7 @@ const policiesLeft = (db) => checklist(db, 'policies', '').filter((s) => s.state
 defineChecklist('start', {
   perm: 'acc.setup',
   steps(db) {
-    const seen = { date: Boolean(setting(db, 'accounting.start_date')), stock: Boolean(openingStock(db)), cafe: db.all('Cafe_Counts').length > 0, policies: !policiesLeft(db) };
+    const seen = { date: Boolean(setting(db, 'accounting.start_date')), stock: Boolean(openingStock(db)), cafe: db.count('Cafe_Counts') > 0, policies: !policiesLeft(db) };
     return START_STEPS.map((s) => (s.manual ? { id: s.id, manual: true } : { id: s.id, state: seen[s.id] ? 'done' : 'todo' }));
   },
 });

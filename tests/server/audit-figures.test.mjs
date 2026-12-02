@@ -261,7 +261,7 @@ test('L12: a Loyverse export of days 1–12 only is read in the order that keeps
   assert.equal(readReceipts(csv(['3/12/26', '4/12/26'])).from, '2026-12-03');
 });
 
-test('Speed job: every figure is the same before and after a year is archived, with the cache on or off', () => {
+test('Speed job: every figure is the same before and after a year is archived, with the cache on or off', async () => {
   const s = shop();
   s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
   setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
@@ -277,22 +277,44 @@ test('Speed job: every figure is the same before and after a year is archived, w
     s.call(s.owner, 'money.save', { kind: 'due_taken', date: `${d}-09`, amount: 50 + m, party_id: contact });
   }
   save({ kind: 'vendor_payment', date: '2025-12-20', amount: 1500, party_id: vendor });
+  // Books across the closed year: one publisher paid as copies sell, one on delivery.
+  const id = (r) => r.data.record_id;
+  const onSale = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, sell_discount: 10, pays_on: 'sale' }));
+  const onDelivery = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Prothoma', commission: 30, pays_on: 'delivery' }));
+  const padma = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: onSale, printed_price: 400, status: 'active' }));
+  const meghna = id(s.call(s.owner, 'books.save', { title: 'Meghna', author: 'H', publisher_id: onDelivery, printed_price: 250, status: 'active' }));
+  s.call(s.owner, 'books.delivery.save', { date: '2025-02-02', publisher_id: onSale, challan: 'C1', lines: [{ book_id: padma, printed_price: 400, qty: 20 }] });
+  s.call(s.owner, 'books.delivery.save', { date: '2025-02-03', publisher_id: onDelivery, challan: 'D1', lines: [{ book_id: meghna, printed_price: 250, qty: 15 }] });
+  s.call(s.owner, 'books.delivery.save', { date: '2025-09-03', publisher_id: onSale, challan: 'C2', accept_prices: true, lines: [{ book_id: padma, printed_price: 450, qty: 7, unit_cost: 333.33 }] });
+  for (const d of ['2025-03-04', '2025-06-11', '2025-11-21']) s.call(s.owner, 'books.sales.save', { date: d, lines: [{ book_id: padma, qty: 3, amount: 1080 }, { book_id: meghna, qty: 1, amount: 250 }] });
+  s.call(s.owner, 'books.return', { date: '2025-06-15', book_id: padma, qty: 1, amount: 360, refund: 'cash', account_id: s.ids.cash, reason: 'Changed mind' });
+  s.call(s.owner, 'books.adjust', { book_id: meghna, date: '2025-10-09', kind: 'returned', qty: 2, reason: 'Back to the publisher' });
+  s.call(s.owner, 'books.sales.save', { date: '2026-01-12', lines: [{ book_id: padma, qty: 2, amount: 720 }] });
   save({ kind: 'income', date: '2026-01-10', amount: 4321 });
   // A manager's entry still waiting stays live, and stays on the approval list.
   s.call(s.manager, 'money.save', { kind: 'expense', date: '2025-08-01', amount: 5000, account_id: s.ids.cash, category_id: s.ids.rent });
   for (let m = 1; m <= 12; m++) assert.equal(s.call(s.owner, 'month.close', { month: `2025-${String(m).padStart(2, '0')}`, skip_reason: 'Test' }).data.status, 'saved');
   s.state.now = Date.parse('2026-02-15T12:00:00+06:00');
+  // A record's change counter isn't a figure (the hourly job moves it).
   const figures = () => JSON.stringify({
     accounts: s.call(s.owner, 'money.boot').data.accounts.map((a) => [a.name, a.balance]),
     total: s.call(s.owner, 'money.list', { offset: 0, limit: 25 }).data.total,
     statements: s.call(s.owner, 'shareholders.view').data.statements.map((x) => [x.name, x.owed_to_them, x.owes_business, x.settle]),
     month: s.call(s.owner, 'month.view', { month: '2026-01' }).data.figures,
     suppliers: s.call(s.owner, 'suppliers.list', {}).data.items.map((x) => [x.name, x.owed]),
+    books: s.call(s.owner, 'books.list', {}).data.items.map((b) => [b.title, b.on_hand, b.cost, b.forecast, b.prices]),
+    draft: s.call(s.owner, 'books.boot').data,
+    stock: s.call(s.owner, 'reports.get', { report: 'stock_value', date: '2026-02-15' }).data,
+    dashboard: s.call(s.owner, 'dashboard.get').data,
+    home: s.call(s.owner, 'home.get').data,
+    day: s.call(s.owner, 'closing.day', { date: '2026-02-14' }).data.steps,
+    shift: s.call(s.owner, 'shift.prepare', { date: '2026-02-14' }).data.drawer_before,
     payables: s.call(s.owner, 'reports.get', { report: 'payables', from: '2026-01-01', to: '2026-01-31' }).data.model.blocks,
     waiting: s.call(s.owner, 'notify.count').data.unread,
-  });
+  }, (key, value) => (key === 'version' || key === 'updated_at' ? undefined : value));
   const before = figures();
   assert.equal(s.server.job().year_archive, 1);
+  if (process.env.FIGURES_DUMP) (await import('node:fs')).writeFileSync(process.env.FIGURES_DUMP, JSON.stringify([before, figures()]));
   assert.equal(figures(), before);
   s.state.props.CACHE_OFF = '1';
   assert.equal(figures(), before);

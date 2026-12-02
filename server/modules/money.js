@@ -6,7 +6,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { KINDS, cashEffect, kindAccess, payEffect } from '../../shared/money/kinds.js';
 import { ledger } from '../kernel/ledger.js';
 import { decide } from '../../shared/rules/approval.js';
-import { findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
+import { entryMarks, findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
 import { page } from '../kernel/paging.js';
 import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
@@ -431,6 +431,23 @@ function rateWarnings(entry, others) {
   return out;
 }
 
+// The entries a new one is checked against. The checks look a year back
+// at most (twins, pairs, unusual amounts), except a vendor's bill number, a
+// bKash TrxID and an item's last rates, which look at everything: a closed
+// year older than that is read only when it holds the same bill number or
+// TrxID, or rates the last year doesn't have enough of.
+function earlier(db, entry) {
+  const from = new Date(Date.parse(`${entry.date}T00:00:00Z`) - 366 * 86400000).toISOString().slice(0, 10);
+  const recent = db.since('Transactions', from);
+  const old = db.carried('Transactions', 'marks', entryMarks);
+  if (!old) return db.all('Transactions');
+  const lines = ((entry.details || {}).items || []).filter((l) => l.item_id);
+  const enough = (l) => recent.filter((o) => counts(o) && o.date <= entry.date && o.details && o.details.items)
+    .reduce((n, o) => n + o.details.items.filter((x) => x.item_id === l.item_id && x.unit === l.unit).length, 0) >= RATE_LAST;
+  const needs = entryMarks({ ...entry, status: 'active' }).some(([key]) => old[key] && (!key.startsWith('i|') || !enough(lines.find((l) => key === `i|${l.item_id}|${l.unit}`))));
+  return needs ? db.all('Transactions') : recent;
+}
+
 export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const { db } = ctx;
   assertDayOpen(ctx, entry.date, 'date');
@@ -440,7 +457,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   if (pair && entry.kind !== 'transfer') throw fieldError({ pair_id: { code: 'val.format', params: {} } });
 
   const ignore = new Set([input.replaces, input.pair_id]);
-  const others = db.all('Transactions').filter((e) => counts(e) && !ignore.has(e.id));
+  const others = earlier(db, entry).filter((e) => counts(e) && !ignore.has(e.id));
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
   // An expense paying an approved claim names it (and isn't warned about it).
   const claim = input.claim_id ? claimToPay(ctx, input.claim_id, entry) : null;
@@ -609,13 +626,13 @@ function home(ctx) {
   // Today's first jobs for people who do them: the shift, then closing the day.
   const today = ctx.can('acc.daily') ? {
     date,
-    shift: db.all('Transactions').some((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date),
+    shift: db.since('Transactions', date).some((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date),
     closed: isDayClosed(db, date),
   } : null;
   const names = lookups(db);
-  const waiting = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting');
+  const waiting = db.live('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting');
   // Flagged entries wait for a look, beside those waiting for approval.
-  const flagged = db.all('Transactions').filter((e) => e.status === 'active' && e.flagged_at && !e.looked_at && e.flagged_by !== ctx.user.id);
+  const flagged = db.live('Transactions').filter((e) => e.status === 'active' && e.flagged_at && !e.looked_at && e.flagged_by !== ctx.user.id);
   return {
     waiting: ctx.can('acc.approve')
       ? [...waiting.filter((e) => e.entered_by !== ctx.user.id), ...flagged].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((e) => view(e, names))

@@ -261,9 +261,10 @@ export function openDb(now, { cache = false } = {}) {
 
   // A year still moving (its rows not all out of the live table yet) gives
   // only the rows already gone, so none is counted twice.
-  function archiveRows(table, live = []) {
+  function archiveRows(table, live = [], from = '') {
     if (!ARCHIVED[table]) return [];
-    const years = all('Year_Archives').slice().sort((a, b) => a.year - b.year);
+    // Only the years that reach `from`, when one is given.
+    const years = all('Year_Archives').filter((y) => !from || !(y.status === 'done' && y.cut && y.cut < from)).sort((a, b) => a.year - b.year);
     const liveIds = years.some((y) => y.status === 'moving') ? new Set(live.map((r) => r.id)) : null;
     const out = [];
     for (const y of years) {
@@ -289,19 +290,24 @@ export function openDb(now, { cache = false } = {}) {
   // the live rows are added up each time, and the year's rows aren't read.
   // A date inside a closed year, or a year still moving, is added up row by
   // row from everything, as before. The figures are the same either way.
-  function totals(table, name, pairsOf, upTo) {
+  // `merge` joins two amounts of a key: added, unless given (the earlier
+  // or later of two dates, say).
+  const adder = (pairsOf, merge) => (into, rows) => {
+    for (const r of rows) for (const [k, v] of pairsOf(r)) if (v) into[k] = k in into ? merge(into[k], v) : v;
+    return into;
+  };
+  const plus = (a, b) => a + b;
+
+  function totals(table, name, pairsOf, upTo, merge = plus) {
     const rule = ARCHIVED[table];
-    const add = (into, rows) => {
-      for (const r of rows) for (const [k, v] of pairsOf(r)) if (v) into[k] = (into[k] || 0) + v;
-      return into;
-    };
+    const add = adder(pairsOf, merge);
     const within = (r) => !upTo || r[rule.date] <= upTo;
     if (!rule) return add({}, all(table));
     const years = all('Year_Archives');
     // Carried forward only when every closed year ended by that date.
     if (!years.length || !years.every((y) => y.status === 'done' && y.cut && (!upTo || y.cut <= upTo))) return add({}, all(table).filter(within));
     const out = {};
-    for (const y of years) for (const [k, v] of Object.entries(carriedOf(y, table, name, add))) out[k] = (out[k] || 0) + v;
+    for (const y of years) for (const [k, v] of Object.entries(carriedOf(y, table, name, add))) out[k] = k in out ? merge(out[k], v) : v;
     return add(out, live(table).filter(within));
   }
 
@@ -323,7 +329,26 @@ export function openDb(now, { cache = false } = {}) {
   // what only looks at recent days (a day's shift, this month's entries).
   function since(table, from) {
     if (!ARCHIVED[table] || rowsCache[table] || !all('Year_Archives').length) return all(table);
-    return closedBefore(from) ? live(table) : all(table);
+    if (closedBefore(from)) return live(table);
+    // Some closed years reach that date: theirs are added, older ones not.
+    const rows = live(table);
+    return [...archiveRows(table, rows, from), ...rows];
+  }
+
+  // How many rows a table has, without reading its closed years.
+  function count(table) {
+    const closed = ARCHIVED[table] ? closedYears(table) : { count: 0 };
+    return closed ? live(table).length + closed.count : all(table).length;
+  }
+
+  // The closed years' part of totals() alone (null when it can't be said):
+  // to see whether anything older than the live rows could matter.
+  function carried(table, name, pairsOf) {
+    const years = all('Year_Archives');
+    if (!years.every((y) => y.status === 'done')) return null;
+    const out = {};
+    for (const y of years) for (const [k, v] of Object.entries(carriedOf(y, table, name, adder(pairsOf, plus)))) out[k] = (out[k] || 0) + v;
+    return out;
   }
 
   // One closed year's sums for totals(); from the cache, else from the
@@ -412,7 +437,13 @@ export function openDb(now, { cache = false } = {}) {
   // Finds the first row whose column equals value, without reading the
   // table (from the whole table when it can come from the cache).
   function findOne(table, column, value) {
-    if (!rowsCache[table] && useCache(table)) all(table);
+    if (!rowsCache[table] && useCache(table)) {
+      // Among the live rows first: a closed year is read only for a row
+      // that isn't there.
+      const hit = live(table).find((r) => r[column] === value);
+      if (hit) return hit;
+      all(table);
+    }
     if (rowsCache[table]) return rowsCache[table].find((r) => r[column] === value) || null;
     flushTable(table);
     const { sheet, header } = open(table);
@@ -679,6 +710,8 @@ export function openDb(now, { cache = false } = {}) {
     },
     live,
     since,
+    count,
+    carried,
     closedBefore,
     closedYears,
     totals,

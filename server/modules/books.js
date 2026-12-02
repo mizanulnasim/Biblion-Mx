@@ -12,6 +12,8 @@ import { assertDayOpen, checkAccounts, record } from './money.js';
 import { bookCosts, supplierCostRule } from './suppliers.js';
 import { ordersArrived } from './special-orders.js';
 import { setting } from '../kernel/settings.js';
+import { recentSales, saleDays, stockTotals } from '../kernel/ledger.js';
+import { keyed } from '../../shared/books/stock.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { challanPrices } from '../../shared/books/price.js';
 import { LEAD_DAYS, forecast, sellRate } from '../../shared/books/forecast.js';
@@ -32,17 +34,9 @@ function sellingPrice(book, publisher, shopDiscount) {
 }
 
 // The last day each title sold.
-function lastSold(db) {
-  const map = new Map();
-  for (const m of db.all('Stock_Movements')) if (m.status === 'active' && m.kind === 'sale' && m.date > (map.get(m.book_id) || '')) map.set(m.book_id, m.date);
-  return map;
-}
+const lastSold = (db) => new Map(Object.entries(saleDays(db).last));
 
-function onHandMap(db) {
-  const map = new Map();
-  for (const m of db.all('Stock_Movements')) if (m.status === 'active') map.set(m.book_id, (map.get(m.book_id) || 0) + m.qty);
-  return map;
-}
+const onHandMap = (db) => new Map(keyed(stockTotals(db), 'q'));
 
 // ---- Stock by printed price (rulebook D31) ----------------------------------
 // Each movement keeps its copies' printed price (older movements: the
@@ -56,12 +50,12 @@ const priceOf = (m, book) => m.printed_price || (book ? book.printed_price : 0);
 export function stockByPrice(db, to = '') {
   const books = new Map(db.all('Books').map((b) => [b.id, b]));
   const out = new Map();
-  for (const m of db.all('Stock_Movements')) {
-    if (m.status !== 'active' || (to && m.date > to)) continue;
-    const per = out.get(m.book_id) || new Map();
-    const price = priceOf(m, books.get(m.book_id));
-    per.set(price, (per.get(price) || 0) + m.qty);
-    out.set(m.book_id, per);
+  for (const [key, qty] of keyed(stockTotals(db, to || undefined), 'p')) {
+    const [bookId, kept] = key.split('|');
+    const per = out.get(bookId) || new Map();
+    const price = priceOf({ printed_price: Number(kept) }, books.get(bookId));
+    per.set(price, (per.get(price) || 0) + qty);
+    out.set(bookId, per);
   }
   return out;
 }
@@ -99,13 +93,7 @@ function bookView(b, pubs, onHand, costs, ctx) {
 
 // Every title's sales ({date, qty}), for its forecast.
 function salesByBook(db) {
-  const out = new Map();
-  for (const m of db.all('Stock_Movements')) {
-    if (m.status !== 'active' || m.kind !== 'sale') continue;
-    if (!out.has(m.book_id)) out.set(m.book_id, []);
-    out.get(m.book_id).push({ date: m.date, qty: -m.qty });
-  }
-  return out;
+  return recentSales(db, new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10));
 }
 
 // A title's forecast now: copies a week, how many days its stock lasts and
@@ -240,7 +228,7 @@ const canDecideMove = (ctx, m) => m.status === 'waiting' && m.entered_by !== ctx
 
 // Stock changes and sales waiting for this person's decision.
 export function movesWaiting(ctx) {
-  return ctx.level < 2 ? [] : ctx.db.all('Stock_Movements').filter((m) => canDecideMove(ctx, m));
+  return ctx.level < 2 ? [] : ctx.db.live('Stock_Movements').filter((m) => canDecideMove(ctx, m));
 }
 
 // A stock change, or a day's typed sales, approved.

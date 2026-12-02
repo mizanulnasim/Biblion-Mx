@@ -19,6 +19,8 @@ import { payableEffect } from '../../shared/money/kinds.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { setting } from '../kernel/settings.js';
+import { ledger, stockTotals } from '../kernel/ledger.js';
+import { keyed } from '../../shared/books/stock.js';
 
 // Money, in whole Taka (owner's choice).
 const round = (n) => Math.round(n);
@@ -39,19 +41,12 @@ export const bookCostOf = (moves, costs) => moves.filter((m) => !NOT_COST.includ
 
 // Average cost per book, from active deliveries and opening stock.
 export function bookCosts(db) {
-  const sums = new Map();
-  for (const m of db.all('Stock_Movements')) {
-    if (m.status !== 'active' || (m.kind !== 'receive' && m.kind !== 'opening')) continue;
-    const s = sums.get(m.book_id) || { qty: 0, cost: 0 };
-    s.qty += m.qty;
-    s.cost += m.qty * m.unit_cost;
-    sums.set(m.book_id, s);
-  }
+  const sums = stockTotals(db);
   const suppliers = new Map(db.all('Suppliers').map((s) => [s.id, s]));
   const costs = new Map();
   for (const b of db.all('Books')) {
-    const s = sums.get(b.id);
-    costs.set(b.id, s && s.qty ? dec2(s.cost / s.qty) : supplierCostRule(suppliers.get(b.publisher_id))(b.printed_price));
+    const qty = sums[`cq|${b.id}`];
+    costs.set(b.id, qty ? dec2((sums[`cc|${b.id}`] || 0) / 100 / qty) : supplierCostRule(suppliers.get(b.publisher_id))(b.printed_price));
   }
   return costs;
 }
@@ -80,11 +75,22 @@ function bookDueLines(db) {
 
 // What the shop owes each supplier (positive: the shop owes).
 export function supplierBalances(db) {
-  const owed = new Map(db.all('Suppliers').map((s) => [s.id, s.opening_due || 0]));
-  for (const e of db.all('Transactions')) {
-    if (e.status === 'active' && owed.has(e.party_id)) owed.set(e.party_id, owed.get(e.party_id) + payableEffect(e));
+  const money = ledger(db);
+  const owed = new Map(db.all('Suppliers').map((s) => [s.id, (s.opening_due || 0) + (money[`s|${s.id}`] || 0)]));
+  // Books, as bookDueLines adds them up line by line, from the running
+  // totals: each line is whole Taka, so lines of the same copies are
+  // counted and valued together.
+  const stock = stockTotals(db);
+  const costs = bookCosts(db);
+  const byCopies = (kind, bookId, cost, sign) => keyed(stock, `${kind}|${bookId}`).reduce((t, [qty, lines]) => t + lines * round(sign * Number(qty) * cost), 0);
+  for (const book of db.all('Books')) {
+    if (!owed.has(book.publisher_id)) continue;
+    const cost = costs.get(book.id);
+    const due = db.get('Suppliers', book.publisher_id).pays_on === 'delivery'
+      ? (stock[`dr|${book.id}`] || 0) + (stock[`dt|${book.id}`] || 0) + byCopies('dq', book.id, cost, 1)
+      : byCopies('ds', book.id, cost, -1);
+    owed.set(book.publisher_id, owed.get(book.publisher_id) + due);
   }
-  for (const l of bookDueLines(db)) owed.set(l.supplier_id, owed.get(l.supplier_id) + l.amount);
   for (const [id, v] of owed) owed.set(id, round(v));
   return owed;
 }

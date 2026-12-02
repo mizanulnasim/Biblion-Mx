@@ -29,7 +29,7 @@ function shiftOn(db, date, except) {
 // The day's book sales entered (typed or uploaded), for the shift's books
 // sales when they are left empty.
 function bookSalesOn(db, date) {
-  return round(db.all('Stock_Movements').filter((m) => m.status === 'active' && m.kind === 'sale' && m.date === date).reduce((t, m) => t + (m.sale_amount || 0), 0));
+  return round(db.since('Stock_Movements', date).filter((m) => m.status === 'active' && m.kind === 'sale' && m.date === date).reduce((t, m) => t + (m.sale_amount || 0), 0));
 }
 
 function prepare(ctx, { date }) {

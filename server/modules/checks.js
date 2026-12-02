@@ -15,7 +15,8 @@ import { TABLES } from '../store/tables.js';
 import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { KINDS, shortOverNow } from '../../shared/money/kinds.js';
-import { drawerBefore, ledger } from '../kernel/ledger.js';
+import { drawerBefore, ledger, stockTotals } from '../kernel/ledger.js';
+import { keyed } from '../../shared/books/stock.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
@@ -104,10 +105,9 @@ function nightly(db) {
       if (bad) out.push(item('chk.not_number', { table, id: row.id, column: bad }, ''));
     }
   }
-  const stock = new Map();
-  for (const m of db.all('Stock_Movements')) if (m.status === 'active') stock.set(m.book_id, (stock.get(m.book_id) || 0) + m.qty);
+  const stock = new Map(keyed(stockTotals(db), 'q'));
   for (const [id, qty] of stock) if (qty < 0) out.push(item('chk.stock_below', { title: (db.get('Books', id) || {}).title || id, qty }, '/books'));
-  const late = db.all('Stock_Movements').filter((m) => m.status === 'active' && m.kind === 'sale' && m.late && m.date >= from).length;
+  const late = db.since('Stock_Movements', from).filter((m) => m.status === 'active' && m.kind === 'sale' && m.late && m.date >= from).length;
   if (late) out.push(item('chk.late_sales', { count: late }, '/books'));
   const old = all.filter((e) => e.approval === 'waiting' && db.now.getTime() - Date.parse(e.created_at) > DAY_MS).length;
   if (old) out.push(item('chk.waiting_long', { count: old }, '/money?state=waiting'));
