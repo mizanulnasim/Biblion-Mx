@@ -243,22 +243,13 @@ test('The shop has a colour and an event can have its own: on the public page an
   assert.equal(code(s.call(s.manager, 'shop_events.save', { type_id: 'x', title: 'Bad', date: shift(today, 9), start: '17:00', end: '18:00', capacity: 10, colour: 'orange' })).fields.colour.code, 'val.format');
 });
 
-test('A customer finds their booking again with its reference; a mobile number alone shows nothing', () => {
+test('A mobile number typed in Bangla digits is the same number', () => {
   const s = shop();
   setSettings(s, 'events', { 'events.public': true });
   const ev = screening(s, { price: 0 }).record_id;
-  // A mobile typed in Bangla digits is the same number.
   const r = s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '০১৭১১-২২২৩৩৩', email: 'nadia@example.com', seats: 2 }).data;
   assert.equal(r.status, 'saved', JSON.stringify(r));
-  const found = s.call(null, 'public.ticket', { code: ` ${r.data.code.toLowerCase()} ` }).data;
-  assert.deepEqual([found.code, found.seats, found.amount, found.status, found.event.title, found.event.cancelled], [r.data.code, 2, 0, 'free', 'Pather Panchali', false]);
-  // Nothing about the person comes back, only the booking.
-  assert.doesNotMatch(JSON.stringify(found), /Nadia|nadia@example\.com|01711222333/);
-  assert.equal(s.call(null, 'public.ticket', { code: 'AAAAAAAA' }).error.code, 'NOT_FOUND');
-  assert.equal(s.call(null, 'public.ticket', { code: '01711222333' }).error.code, 'NOT_FOUND');
-  // A cancelled booking says so.
-  s.call(s.manager, 'registrations.cancel', { id: r.record_id, reason: 'Asked to' });
-  assert.equal(s.call(null, 'public.ticket', { code: r.data.code }).data.status, 'cancelled');
+  assert.equal(s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations[0].phone, '01711222333');
 });
 
 test('About the shop and its opening hours reach the customer page only when written', () => {

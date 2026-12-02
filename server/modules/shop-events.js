@@ -530,21 +530,6 @@ function publicRegister(ctx, input) {
   return saved(row.id, { code: row.code, status: row.status, amount: row.amount });
 }
 
-// A customer's own booking again, by the reference they were given (a
-// random code only they have; a mobile number alone shows nothing, since
-// other people know it).
-function publicTicket(ctx, { code }) {
-  const { db } = ctx;
-  const wanted = code.replace(/[\s-]/g, '').toUpperCase();
-  const r = setting(db, 'events.public') ? db.all('Event_Registrations').find((x) => x.code === wanted) : null;
-  const e = r ? db.get('Shop_Events', r.event_id) : null;
-  if (!e) throw new AppError('NOT_FOUND');
-  return {
-    code: r.code, seats: r.seats, amount: r.amount, status: r.status, method: r.method, shop: shopContact(db),
-    event: { id: e.id, title: e.title, date: e.date, start: e.start, end: e.end, venue: e.venue, colour: e.colour || '', cancelled: e.status === 'cancelled' },
-  };
-}
-
 export const SHOP_EVENT_HANDLERS = {
   'event_types.list': types,
   'event_types.save': saveType,
@@ -562,5 +547,4 @@ export const SHOP_EVENT_HANDLERS = {
   'public.event': publicEvent,
   'public.photo': publicPhoto,
   'public.register': publicRegister,
-  'public.ticket': publicTicket,
 };

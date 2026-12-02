@@ -779,8 +779,6 @@ export const ACTIONS = Object.freeze({
   'public.events': { public: true },
   'public.event': { public: true, schema: { id: { type: 'id', required: true } } },
   'public.photo': { public: true, schema: { id: { type: 'id', required: true } } },
-  // A customer's own booking, by its reference.
-  'public.ticket': { public: true, schema: { code: { type: 'text', required: true, max: 20 } } },
   'public.register': {
     public: true, write: true, replay: false, area: 'core',
     schema: {

@@ -87,7 +87,7 @@ function frame(inner) {
     shop.email && `<a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a>`,
   ].filter(Boolean).join('') : '';
   root.innerHTML = `<header class="pub-head"><a href="#/" class="pub-brand"><img src="assets/biblion-logo.png" alt="Biblion" class="pub-logo">${t('pub.events')}</a>
-    <nav class="pub-nav"><a href="#/ticket" class="pub-mine">${t('pub.my_ticket')}</a><button type="button" class="pub-lang" data-lang>${lang === 'en' ? 'বাংলা' : 'English'}</button></nav></header>
+    <button type="button" class="pub-lang" data-lang>${lang === 'en' ? 'বাংলা' : 'English'}</button></header>
     <main class="pub-main">${inner}</main>
     ${shop ? `<footer class="pub-foot"><img src="assets/biblion-logo.png" alt=""><p class="pub-foot-name">${esc(shop.name)}</p><p>${esc(shop.address)}</p><nav class="pub-reach">${reach}</nav></footer>` : ''}`;
   document.documentElement.lang = lang;
@@ -149,55 +149,6 @@ function about() {
   if (!words && !hours) return '';
   return `<section class="pub-about"><h2 class="pub-title">${esc(shop.name)}</h2>${shop.tagline ? `<p class="pub-tagline">${esc(shop.tagline)}</p>` : ''}
     ${words ? `<p>${lines(words)}</p>` : ''}${hours ? `<h3 class="pub-label">${t('pub.hours')}</h3><p>${lines(hours)}</p>` : ''}</section>`;
-}
-
-// What a booking's state means for the customer.
-function standing(d) {
-  if (d.event.cancelled) return t('pub.status.event_cancelled');
-  if (d.status === 'cancelled') return t('pub.status.cancelled');
-  if (d.status === 'paid') return t('pub.status.paid');
-  if (d.status === 'pay_at_shop') return t('pub.status.at_shop', { amount: d.amount });
-  return t(STATUS[d.status], { amount: d.amount });
-}
-
-// A booking found again by its reference.
-function ticketPage() {
-  frame(`<a class="pub-back" href="#/">${t('pub.back')}</a>
-    <form class="pub-form" novalidate><h1 class="pub-title">${t('pub.find_ticket')}</h1><p class="pub-lead">${t('pub.find_help')}</p>
-      <label>${t('pub.reference')}<input name="code" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <p class="pub-error" role="alert"></p>
-      <button type="submit" class="pub-submit"><span>${t('pub.find')}</span></button></form>
-    <div class="pub-found" aria-live="polite"></div>`);
-  const form = root.querySelector('form');
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const v = Object.fromEntries(new FormData(form));
-    const button = form.querySelector('[type="submit"]');
-    const error = root.querySelector('.pub-error');
-    error.textContent = '';
-    if (!v.code.trim()) {
-      error.textContent = t('pub.err.required');
-      return;
-    }
-    button.disabled = true;
-    try {
-      const d = await call('public.ticket', { code: v.code });
-      shop = d.shop;
-      const e = d.event;
-      paint(e.colour || shop.colour);
-      root.querySelector('.pub-found').innerHTML = `<div class="pub-ticket">${stub(e.date)}<dl><dt>${t('pub.event')}</dt><dd>${esc(e.title)}</dd><dt>${t('pub.time')}</dt><dd>${when(e)}</dd>
-          ${e.venue ? `<dt>${t('pub.venue')}</dt><dd>${esc(e.venue)}</dd>` : ''}<dt>${t('pub.seats')}</dt><dd>${digitsFor(lang, String(d.seats))}</dd>
-          <dt>${t('pub.payment')}</dt><dd>${d.amount ? t('pub.price', { amount: d.amount }) : t('pub.free')}</dd></dl></div>
-        <section class="pub-done"><div class="pub-ref"><small>${t('pub.reference')}</small><b>${esc(d.code)}</b></div><p class="pub-note">${standing(d)}</p>
-          ${d.status === 'cancelled' || e.cancelled ? '' : `<button type="button" class="pub-tool" data-calendar>${t('pub.calendar')}</button>`}</section>`;
-      const add = root.querySelector('.pub-found [data-calendar]');
-      if (add) add.addEventListener('click', () => calendarFile(e));
-      root.querySelector('.pub-found').scrollIntoView();
-    } catch (err) {
-      error.textContent = t(err && err.code === 'NOT_FOUND' ? 'pub.err.no_ticket' : 'pub.err.general');
-    }
-    button.disabled = false;
-  });
 }
 
 async function listPage() {
@@ -354,8 +305,7 @@ async function unsubscribePage(token) {
 function route() {
   const m = /^#\/e\/([\w-]+)/.exec(location.hash);
   const u = /^#\/unsubscribe\/([0-9a-f]{64})$/.exec(location.hash);
-  if (location.hash === '#/ticket') return ticketPage();
-  return (u ? unsubscribePage(u[1]) : m ? eventPage(m[1]) : listPage()).catch(() => frame(`<p>${t('pub.err.general')}</p>`));
+  (u ? unsubscribePage(u[1]) : m ? eventPage(m[1]) : listPage()).catch(() => frame(`<p>${t('pub.err.general')}</p>`));
 }
 
 root.addEventListener('click', (e) => {

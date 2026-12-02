@@ -125,11 +125,6 @@ body.bn { font-family: var(--font-bn); }
   .pub-intro h1 { font-size: 2.3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .pub-bar { transition: none; } }
-.pub-nav { display: flex; align-items: center; gap: var(--space-2); }
-.pub-mine { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); color: var(--brand-ink); font: 1rem var(--font-label); text-transform: uppercase; letter-spacing: 0.04em; text-underline-offset: 4px; }
-.pub-lead { margin: 0; color: var(--brand-muted); }
-.pub-found .pub-ticket { margin-top: var(--space-4); }
-.pub-found:empty { display: none; }
 /* About the shop, under the events. */
 .pub-about { margin-top: var(--space-6); padding: var(--space-5); border-radius: var(--radius); background: var(--pub-wash); line-height: 1.55; }
 .pub-about h2 { font-size: 2rem; margin: 0; }
