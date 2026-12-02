@@ -234,15 +234,18 @@ export function punchCard(todayData, { unsent = [], thin = false, extra = () => 
   const at = last ? timeOf(new Date(last.at).toISOString()) : '';
   // A punch out still on this phone: the server's line doesn't know it yet.
   const since = !last ? '' : last.type !== 'out' ? t(last.type === 'break' ? 'hr.break_since' : 'hr.in_since', { time: at }) : unsent.includes(last) ? `${t(TYPE.out)} ${at}` : '';
-  const button = (type, cls) => html`<button type="button" class="btn ${cls}" data-act="punch" data-type="${type}" ${type === 'out' && end && beforeEnd ? html`data-end="${end}"` : ''}>${t(PUNCH_BUTTON[type])}</button>`;
-  const others = next.filter((type) => type !== main);
+  const button = (type, cls) => html`<button type="button" class="btn ${cls}" data-act="punch" data-type="${type}" ${next.includes(type) ? '' : 'disabled'} ${type === 'out' && end && beforeEnd ? html`data-end="${end}"` : ''}>${t(PUNCH_BUTTON[type])}</button>`;
+  // Punch in, the break (taking one or coming back) and Punch out are
+  // always there, in that order; the next one is filled and the ones
+  // that can't be done yet are greyed.
+  const all = ['in', last && last.type === 'break' ? 'back' : 'break', 'out'];
   const slim = thin && main !== 'in' && main !== 'back';
   return html`<section class="panel punch-card ${slim ? 'punch-thin' : ''}">
     <div class="punch-state">
       ${since ? html`<strong>${since}</strong>` : html`${stateChip(day.state)} <span class="muted">${dayFacts(day) || planText(day.plan)}</span>`}
       ${unsent.length ? chip(t('hr.punch_unsent'), 'warn') : ''}
     </div>
-    <div class="form-actions">${slim ? [main, ...others].map((type) => button(type, 'btn-small')) : html`${button(main, last && last.type === 'out' ? '' : 'btn-primary btn-large')}${others.map((type) => button(type, ''))}`}</div>
+    <div class="form-actions">${slim ? next.map((type) => button(type, 'btn-small')) : all.map((type) => button(type, type === main && !(last && last.type === 'out') ? 'btn-primary' : ''))}</div>
     ${extra(slim)}
   </section>`;
 }
