@@ -75,6 +75,13 @@ function manifest() {
   }, null, 2);
 }
 
+// Styles as phones download them: comments, line breaks and the spaces
+// around braces, colons, semicolons and commas left out (the source keeps
+// them). Nothing in a quoted string here holds ": ", "; " or ", ".
+function smallCss(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};])\s*/g, '$1').replace(/([:,])\s+/g, '$1').replace(/;}/g, '}').trim();
+}
+
 // pagesUrl: the app's GitHub Pages address, for the page the Apps Script
 // address opens (its scripts, styles and messages load from there).
 export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROOT, 'dist') } = {}) {
@@ -112,8 +119,8 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     }));
     const client = { modules: [...app.core.modules, ...app.chunks.flatMap((c) => c.modules)] };
     const fonts = `${read('client/styles/tokens.css')}\n${read('client/styles/fonts.css')}`;
-    const css = emit('app', 'css', `${fonts}\n${read('client/styles/app.css')}`);
-    const pubCss = emit('public', 'css', `${fonts}\n${read('client/styles/tokens-public.css')}\n${read('client/styles/public.css')}`);
+    const css = emit('app', 'css', smallCss(`${fonts}\n${read('client/styles/app.css')}`));
+    const pubCss = emit('public', 'css', smallCss(`${fonts}\n${read('client/styles/tokens-public.css')}\n${read('client/styles/public.css')}`));
     const server = bundle('server/main.js', 'gas');
 
     // Messages only one page's code uses (not the start-up script, the
