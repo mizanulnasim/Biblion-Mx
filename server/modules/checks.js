@@ -123,7 +123,7 @@ function runCheck(db, by) {
   db.insert('Night_Checks', { date: today, items, ran_at: db.nowIso, by });
   if (items.length) {
     for (const u of db.all('Users').filter((x) => x.status === 'active' && (roleById(x.role_id) || { level: 0 }).level === 3)) {
-      notify(db, u.id, { area: 'accounts', key: `night:${today}:${db.nowIso}`, text: { t: 'ntf.night_found', p: { count: items.length } }, link: '/dashboard' });
+      notify(db, u.id, { area: 'accounts', key: `night:${today}:${db.nowIso}`, series: 'night:', text: { t: 'ntf.night_found', p: { count: items.length } }, link: '/dashboard' });
     }
   }
   return items;
@@ -137,11 +137,12 @@ export function nightlyCheck(db) {
   return runCheck(db, 'SYSTEM').length;
 }
 
-const latest = (db) => db.all('Night_Checks').sort((a, b) => (a.ran_at < b.ran_at ? 1 : -1))[0] || null;
+// The last check run (null before the first).
+export const lastCheck = (db) => db.all('Night_Checks').sort((a, b) => (a.ran_at < b.ran_at ? 1 : -1))[0] || null;
 
 export const CHECK_HANDLERS = {
   'checks.view': (ctx) => {
-    const c = latest(ctx.db);
+    const c = lastCheck(ctx.db);
     return c ? { ran_at: c.ran_at, items: c.items } : null;
   },
   'checks.run': (ctx) => {

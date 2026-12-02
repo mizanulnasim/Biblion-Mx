@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, homeOf, unreadOf, waitingOf } from './shop.mjs';
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const plus = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -25,12 +25,17 @@ test('announcements reach their audience; reading and acknowledging are counted'
   doc(s, s.manager, { kind: 'announcement', title: 'Managers meet Sunday', body: 'At 9am.', audience: 'managers' });
   assert.deepEqual(s.call(s.staff, 'docs.mine').data.announcements.map((d) => d.title), ['Eid hours']);
   assert.equal(s.call(s.manager, 'docs.mine').data.announcements.length, 2);
-  const waiting = s.call(s.staff, 'people.waiting').data.docs;
-  assert.deepEqual([waiting.unread, waiting.to_ack, waiting.pinned.length], [1, 1, 1]);
+  // Home: to read and to acknowledge; read and acknowledged, it leaves Home
+  // unless it is kept there until a date.
+  const onHome = () => homeOf(s, s.staff).announcements.items.map((d) => [d.title, d.read, d.acked]);
+  assert.deepEqual(onHome(), [['Eid hours', false, false]]);
   s.call(s.staff, 'docs.mark', { id, ack: false });
-  assert.equal(s.call(s.staff, 'people.waiting').data.docs.unread, 0);
+  assert.deepEqual(onHome(), [['Eid hours', true, false]]);
   s.call(s.staff, 'docs.mark', { id, ack: true });
-  assert.equal(s.call(s.staff, 'people.waiting').data.docs.to_ack, 0);
+  assert.deepEqual(onHome(), [['Eid hours', true, true]]);
+  const eid = s.call(s.manager, 'docs.manage', { kind: 'announcement' }).data.items.find((d) => d.id === id);
+  s.call(s.manager, 'docs.save', { ...eid, staff_ids: [], show_until: null });
+  assert.deepEqual(onHome(), []);
   const people = s.call(s.manager, 'docs.manage', { kind: 'announcement' }).data.items.find((d) => d.id === id).people;
   assert.deepEqual(people.filter((p) => p.acked).map((p) => p.name), ['Staff']);
   assert.equal(s.call(s.staff, 'docs.save', { kind: 'announcement', title: 'x', body: 'x', audience: 'everyone', status: 'active', staff_ids: [] }).data.error.code, 'FORBIDDEN');
@@ -68,8 +73,8 @@ test('a review: own view first, scored, shared with the facts, acknowledged; nob
   const mine = s.call(s.staff, 'reviews.list').data.mine[0];
   assert.deepEqual([mine.status, mine.criteria[0].score, mine.summary], ['shared', 4, 'Good month.']);
   assert.ok(['worked_days', 'tasks_done', 'short_min', 'overtime_min', 'avg_break_min', 'tasks_on_time'].every((k) => k in mine.facts));
-  assert.equal(s.call(s.staff, 'people.waiting').data.reviews, 1);
-  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.review_shared'));
+  assert.equal(waitingOf(s, s.staff, 'reviews'), 1);
+  assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.review_shared'));
   s.call(s.staff, 'reviews.ack', { id, comment: 'Thank you' });
   assert.equal(s.call(s.manager, 'reviews.list').data.theirs[0].staff_comment, 'Thank you');
   assert.equal(s.call(s.manager, 'reviews.score', { id, lines: lines(1) }).data.error.code, 'CONFLICT');
@@ -97,7 +102,7 @@ test('improvement plans and recognitions reach the person; disciplinary records 
   assert.deepEqual(mine.items.map((r) => r.kind).sort(), ['plan', 'recognition']);
   assert.deepEqual(mine.kinds, []);
   assert.deepEqual(mine.items.find((r) => r.kind === 'plan').goals, [{ goal: 'No late days for a month', by: plus(today(), 30), done: false }]);
-  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.recognition_added'));
+  assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.recognition_added'));
   assert.deepEqual(s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.kinds, ['plan', 'recognition']);
   assert.equal(s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.items.length, 2);
   const owner = s.call(s.owner, 'staff_records.list', { staff_id: s.ids.sumi }).data;

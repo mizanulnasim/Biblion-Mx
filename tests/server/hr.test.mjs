@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, unreadOf, waitingOf } from './shop.mjs';
 import { punchText } from '../../shared/hr/attendance.js';
 import { BUSINESS_DEFAULTS } from '../../shared/schema/settings.js';
 
@@ -182,7 +182,7 @@ test('checks: nobody decides their own, and a manager\'s waits for a shareholder
   assert.equal(s.call(s.manager, 'attendance.decide', { kind: 'punch', id: staffPunch, decision: 'accept' }).data.status, 'saved');
   assert.equal(s.call(s.owner, 'attendance.decide', { kind: 'punch', id: managerPunch, decision: 'reject', note: 'Not agreed' }).data.status, 'saved');
   // Each is told the decision, with the note.
-  const told = (who) => s.call(who, 'people.waiting').data.notifications.filter((n) => n.text.t.startsWith('msg.punch')).map((n) => [n.text.t, n.text.p.note]);
+  const told = (who) => unreadOf(s, who).filter((n) => n.text.t.startsWith('msg.punch')).map((n) => [n.text.t, n.text.p.note]);
   assert.deepEqual(told(s.staff), [['msg.punch_accepted', '']]);
   assert.deepEqual(told(s.manager), [['msg.punch_rejected', 'Not agreed']]);
   assert.ok(['not_in', 'absent'].includes(s.call(s.manager, 'attendance.today').data.day.state));
@@ -256,7 +256,7 @@ test('staff numbers are given in order; people change their own contact details,
   assert.equal(s.call(s.staff, 'staff.my_details').data.number, 'BIB0001');
   assert.equal(s.call(s.staff, 'staff.my_details.save', { phone: '', email: 'not-an-email', address: '' }).data.error.fields.email.code, 'val.email');
   const asked = s.call(s.staff, 'staff.my_details.save', { phone: '01711111111', email: 'sumi@example.com', address: 'Mirpur' }).data;
-  assert.equal(s.call(s.manager, 'people.waiting').data.details, 1);
+  assert.equal(waitingOf(s, s.manager, 'details'), 1);
   // Not yet changed; the person can't decide their own.
   assert.equal(s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi').phone, '');
   assert.equal(s.call(s.staff, 'staff.details.decide', { id: asked.record_id, decision: 'accept' }).error.code, 'FORBIDDEN');

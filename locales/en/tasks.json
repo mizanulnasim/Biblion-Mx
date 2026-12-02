@@ -2,7 +2,6 @@
   "nav.tasks": "Tasks",
   "nav.tasks_hint": "Your tasks today and coming up; giving and checking tasks",
   "nav.tasks_repeating": "Repeating tasks",
-  "home.my_tasks": "{count, plural, one {# task} other {# tasks}} for today",
   "home.all_tasks": "All my tasks",
   "home.tasks_to_check": "{count, plural, one {# task waits} other {# tasks wait}} for your check",
   "closing.step.tasks_done": "All of the day's tasks are done.",

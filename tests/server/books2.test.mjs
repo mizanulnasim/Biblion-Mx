@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, unreadOf } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 
@@ -98,7 +98,7 @@ test('special orders arrive with the delivery and are followed up; staff take or
   const order = s.call(s.manager, 'books.orders', { status: 'arrived' }).data.items[0];
   assert.deepEqual([order.customer_name, order.phone, order.status], ['Mitu', '01711222333', 'arrived']);
   // The staff member who took it is told, to call the customer.
-  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.order_arrived' && n.text.p.customer === 'Mitu'));
+  assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.order_arrived' && n.text.p.customer === 'Mitu'));
   assert.equal(s.call(s.manager, 'books.order.act', { id: order.id, act: 'told' }).data.status, 'saved');
   // The list opens on every order not yet collected: a new one and one that has arrived.
   s.call(s.staff, 'books.order.save', { customer_name: 'Rana', phone: '01811000000', book_id: s.ids.book, qty: 1 });

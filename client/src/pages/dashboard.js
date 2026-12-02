@@ -10,27 +10,12 @@ import { errorText, tapWrite } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShort, dateShortTime, money, monthLabel } from '../core/format.js';
+import { dateShortTime, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { messageText } from './notify-common.js';
+import { against, day, stat } from './figure-common.js';
 
 const WEEKDAY = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
-const day = (date) => dateShort(`${date}T06:00:00Z`);
-
-// A figure as a link, with what it is and a line under it.
-function stat(label, value, href, note = '') {
-  return html`<li><a class="tile stat" href="#${href}"><span class="tile-text">${label}</span>
-    <span class="stat-value">${value}</span>${note ? html`<span class="tile-text">${note}</span>` : ''}</a></li>`;
-}
-
-// "Tk 1,200 more than Sat 21 Nov" / "less" / "no shift that day".
-function against(today, other) {
-  if (other.amount === null) return t('dash.no_shift_on', { date: day(other.date) });
-  if (today.amount === null) return t('dash.was', { amount: money(other.amount), date: day(other.date) });
-  const diff = today.amount - other.amount;
-  return t(diff >= 0 ? 'dash.more_than' : 'dash.less_than', { amount: money(Math.abs(diff)), date: day(other.date) });
-}
-
 function weekdayChart(rows) {
   const top = Math.max(...rows.map((r) => r.average), 1);
   return html`<figure class="bars" aria-label="${t('dash.by_weekday')}">

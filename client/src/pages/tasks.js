@@ -44,14 +44,16 @@ export async function loadUnsent() {
 
 // One task. mine: the person's own (they can do it); manage: managers'
 // buttons to move, cancel or allow it without its record; check: buttons to
-// check it.
-export function taskItem(task, { mine = false, manage = false, who = false, check = false } = {}) {
+// check it; brief (Home): only its one main button, the rest being a tap
+// on its name away.
+export function taskItem(task, { mine = false, manage = false, who = false, check = false, brief = false } = {}) {
   const link = task.link ? TASK_LINKS[task.link] : null;
   // Done by saving on its own screen: that screen is the task's one main
   // button (no separate Done, unless a manager allowed it without).
   const screen = Boolean(link && task.status === 'open' && can(link.perm) && mine && !task.override_reason);
   const status = STATUS[task.status];
   const open = task.status === 'open';
+  const evidence = task.evidence || {};
   // Waiting to send: the button it was done with is not offered again.
   const sent = unsent.get(task.id);
   return html`<li class="check-item task ${task.overdue ? 'is-overdue' : ''}">
@@ -60,6 +62,8 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       ${open && task.started_at ? chip(t('tasks.in_progress', { name: task.started_by }), 'warn') : ''}
       ${open && sent ? chip(t('tasks.waiting_send'), 'warn') : ''}
       ${task.guide.length ? chip(t('tasks.has_guide'), 'muted') : ''}
+      ${open && (evidence.before || evidence.after) ? chip(t('tasks.needs_photo'), 'muted') : ''}
+      ${open && task.checklist.length ? chip(t('tasks.has_checklist'), 'muted') : ''}
       ${PRIORITY[task.priority] ? chip(t(PRIORITY[task.priority][0]), PRIORITY[task.priority][1]) : ''}
       ${task.overdue ? chip(t('tasks.overdue'), 'danger') : ''}
       ${task.move_flag === 'no_day' && open ? chip(t('tasks.no_earlier_day'), 'warn') : ''}
@@ -67,7 +71,7 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
     ${task.details ? html`<span>${task.details}</span>` : ''}
     ${task.note ? html`<span class="muted">${t('hr.note', { note: task.note })}</span>` : ''}
     ${task.check_note ? html`<span class="muted">${t('tasks.check_note', { note: task.check_note })}</span>` : ''}
-    ${link && open && !task.override_reason ? html`<span class="muted">${t('tasks.needs_record', { what: t(link.label) })}</span>` : ''}
+    ${link && open && !task.override_reason && !brief ? html`<span class="muted">${t('tasks.needs_record', { what: t(link.label) })}</span>` : ''}
     ${task.override_reason ? html`<span class="muted">${t('tasks.allowed_note', { note: task.override_reason })}</span>` : ''}
     ${task.skip_reason ? html`<span class="muted">${t('tasks.skip_note', { note: task.skip_reason === 'leave' ? t('tasks.skip_leave') : task.skip_reason === 'off' ? t('tasks.skip_off') : task.skip_reason })}</span>` : ''}
     ${task.comments.length ? html`<details class="comments"><summary>${t('tasks.comments', { count: task.comments.length })}</summary>
@@ -76,11 +80,11 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       ${check ? html`<button type="button" class="btn btn-small btn-primary" data-act="check" data-id="${task.id}">${t('tasks.check_it')}</button>` : ''}
       ${screen ? html`<a class="btn btn-small btn-primary" data-act="open-task" data-id="${task.id}" href="#${link.path}${link.path.includes('?') ? '&' : '?'}task=${task.id}">${t(link.label)}</a>` : ''}
       ${mine && open && !screen && sent !== 'tasks.complete' ? html`<button type="button" class="btn btn-small btn-primary" data-act="done" data-id="${task.id}">${t('tasks.done')}</button>` : ''}
-      ${mine && open && !screen && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
-      ${mine || can('tasks.view_all') ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
+      ${!brief && mine && open && !screen && !task.started_at && !sent ? html`<button type="button" class="btn btn-small" data-act="start" data-id="${task.id}">${t('tasks.start')}</button>` : ''}
+      ${!brief && (mine || can('tasks.view_all')) ? html`<button type="button" class="btn btn-small" data-act="comment" data-id="${task.id}">${t('tasks.comment')}</button>` : ''}
       ${manage && open && link && !task.override_reason ? html`<button type="button" class="btn btn-small" data-act="allow" data-id="${task.id}">${t('tasks.allow')}</button>` : ''}
       ${manage && open ? html`<button type="button" class="btn btn-small" data-act="move" data-id="${task.id}">${t('tasks.move')}</button>` : ''}
-      ${mine && task.status === 'open' ? html`<button type="button" class="btn btn-small" data-act="not-done" data-id="${task.id}">${t('tasks.not_done')}</button>` : ''}
+      ${!brief && mine && open ? html`<button type="button" class="btn btn-small" data-act="not-done" data-id="${task.id}">${t('tasks.not_done')}</button>` : ''}
       ${manage && open ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel" data-id="${task.id}">${t('tasks.cancel')}</button>` : ''}
     </span>
   </li>`;

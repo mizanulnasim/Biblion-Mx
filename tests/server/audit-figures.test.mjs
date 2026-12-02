@@ -314,7 +314,7 @@ test('Speed job: every figure is the same before and after a year is archived, w
     cafe: [s.call(s.owner, 'cafe.count.get', { date: '2026-01-05' }).data, s.call(s.owner, 'cafe.count.get', { date: '2026-02-14' }).data, s.call(s.owner, 'cafe.expiry').data],
     boot: s.call(s.owner, 'money.boot').data,
     dashboard: s.call(s.owner, 'dashboard.get').data,
-    home: s.call(s.owner, 'home.get').data,
+    home: s.call(s.owner, 'home.view').data,
     day: s.call(s.owner, 'closing.day', { date: '2026-02-14' }).data.steps,
     shift: s.call(s.owner, 'shift.prepare', { date: '2026-02-14' }).data.drawer_before,
     payables: s.call(s.owner, 'reports.get', { report: 'payables', from: '2026-01-01', to: '2026-01-31' }).data.model.blocks,

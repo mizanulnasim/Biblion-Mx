@@ -2,7 +2,6 @@
   "nav.tasks": "কাজ",
   "nav.tasks_hint": "আপনার আজকের আর সামনের কাজ; কাজ দেওয়া আর যাচাই করা",
   "nav.tasks_repeating": "নিয়মিত কাজ",
-  "home.my_tasks": "আজ {count, plural, other {#টি কাজ}} আছে",
   "home.all_tasks": "আমার সব কাজ",
   "home.tasks_to_check": "{count, plural, other {#টি কাজ}} আপনার যাচাইয়ের অপেক্ষায়",
   "closing.step.tasks_done": "দিনের সব কাজ হয়ে গেছে।",

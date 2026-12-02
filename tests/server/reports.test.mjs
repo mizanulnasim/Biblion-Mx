@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, warningsOf } from './shop.mjs';
 import { loadLocale } from '../../tools/build.mjs';
 import { REPORTS } from '../../shared/reports/reports.js';
 
@@ -85,12 +85,14 @@ test('a publisher paid every N months: counted from the last payment, overdue wh
   s.call(s.owner, 'books.delivery.save', { date: days(-70), publisher_id: pub, lines: [{ book_id: book, printed_price: 400, qty: 5 }] });
   const row = () => s.call(s.owner, 'reports.get', { report: 'tracker' }).data.model.blocks[0].rows[0];
   assert.deepEqual(row()[7], { t: 'rep.status.overdue', p: {} });
-  assert.equal(s.call(s.manager, 'people.waiting').data.publishers[0].owed, 1500);
-  assert.deepEqual(s.call(s.staff, 'people.waiting').data.publishers, []);
+  const overdue = (who) => warningsOf(s, who, 'home.publisher_overdue');
+  // A manager is told, without a link to the tracker she may not open.
+  assert.deepEqual([overdue(s.manager)[0].text.p.amount, overdue(s.manager)[0].link], [{ m: 1500 }, '']);
+  assert.deepEqual(overdue(s.staff), []);
   // A part payment 10 days ago restarts the count: not yet due.
   s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: days(-10), amount: 500, account_id: s.ids.cash, party_id: pub });
   assert.deepEqual([row()[5], row()[7]], [{ d: days(-10) }, { t: 'rep.status.due', p: {} }]);
-  assert.deepEqual(s.call(s.owner, 'people.waiting').data.publishers, []);
+  assert.deepEqual(overdue(s.owner), []);
 });
 
 test('utility bills: kept on the expense, and the report shows units, cost per unit and the change', () => {

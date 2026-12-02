@@ -51,9 +51,9 @@ test('where each person is signed in; signing out other devices; owners sign any
   // The manager signs out the other device; an owner signs out the rest.
   const firefox = mine.find((x) => x.device === 'Computer · Firefox');
   assert.equal(s.call(s.manager, 'sessions.end', { id: firefox.id }).data.status, 'saved');
-  assert.equal(s.call(other, 'home.get').error.code, 'AUTH_REQUIRED');
+  assert.equal(s.call(other, 'home.view').error.code, 'AUTH_REQUIRED');
   const left = s.call(s.owner, 'sessions.list', { user_id: userId }).data;
   assert.equal(left.length, 2);
   for (const x of left) assert.equal(s.call(s.owner, 'sessions.end', { id: x.id }).data.status, 'saved');
-  assert.equal(s.call(s.manager, 'home.get').error.code, 'AUTH_REQUIRED');
+  assert.equal(s.call(s.manager, 'home.view').error.code, 'AUTH_REQUIRED');
 });

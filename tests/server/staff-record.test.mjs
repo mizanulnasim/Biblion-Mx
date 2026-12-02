@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, warningsOf } from './shop.mjs';
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const plus = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -63,10 +63,10 @@ test('probation: extended, then confirmed from a date (leave counts from then), 
     const d = new Date(Date.UTC(Number(y), Number(mo) - 1 + 3, 1));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   }));
-  assert.ok(s.call(s.manager, 'people.waiting').data.probations.some((p) => p.id === id));
+  assert.ok(warningsOf(s, s.manager, 'home.probation').some((w) => w.link.endsWith(id)));
   assert.equal(err(s.call(s.manager, 'staff.probation', { id, decision: 'extend' })).fields.reason.code, 'val.required');
   s.call(s.manager, 'staff.probation', { id, decision: 'extend', months: 1, reason: 'More time on the coffee bar' });
-  assert.equal(s.call(s.manager, 'people.waiting').data.probations.some((p) => p.id === id), false);
+  assert.equal(warningsOf(s, s.manager, 'home.probation').some((w) => w.link.endsWith(id)), false);
   assert.equal(s.call(s.owner, 'leave.overview').data.balances.find((b) => b.staff.id === id).earned, 0);
   s.call(s.manager, 'staff.probation', { id, decision: 'confirm', on: plus(today(), -40) });
   const rec = s.call(s.owner, 'staff.get', { id }).data;

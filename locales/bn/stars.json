@@ -1,7 +1,6 @@
 {
   "nav.stars": "বিবলিওন স্টার",
   "nav.stars_hint": "এই মাসের স্টার কারা, আর আপনার পয়েন্ট কত",
-  "stars.home_title": "বিবলিওন স্টার · {month}",
   "stars.points": "{count} পয়েন্ট",
   "stars.you": "আপনি: #{rank}, {count} পয়েন্ট নিয়ে",
   "stars.tier.gold": "গোল্ড",

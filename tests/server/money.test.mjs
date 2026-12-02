@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, settingsOf } from './shop.mjs';
+import { shop, settingsOf, unreadOf } from './shop.mjs';
 
 const expense = (ids, more = {}) => ({ kind: 'expense', date: '2026-11-20', amount: 500, account_id: ids.cash, category_id: ids.milk, ...more });
 
@@ -99,10 +99,10 @@ test('approvals: a shareholder approves; nobody approves their own entry', () =>
   const { call, manager, owner, ids } = shop();
   const waiting = call(manager, 'money.save', expense(ids, { amount: 5000 })).data.record_id;
   assert.equal(call(manager, 'money.approve', { id: waiting }).error.code, 'FORBIDDEN');
-  const home = call(owner, 'home.get').data;
-  assert.deepEqual(home.waiting.map((w) => w.id), [waiting]);
+  const home = call(owner, 'home.view').data;
+  assert.deepEqual(home.waiting.entries.map((w) => w.id), [waiting]);
   assert.equal(call(owner, 'money.approve', { id: waiting }).data.status, 'saved');
-  assert.equal(call(owner, 'home.get').data.waiting.length, 0);
+  assert.equal(call(owner, 'home.view').data.waiting.entries.length, 0);
   // A manager's own request can't be approved by a shareholder who is also the person who entered it.
   const own = call(owner, 'money.save', expense(ids, { amount: 9000, date: '2026-10-01' })).data;
   assert.equal(own.data.approval, 'final');
@@ -207,7 +207,7 @@ test('an expense claim: sent with its receipt, approved by the ladder, paid thro
   const paid = s.call(s.manager, 'money.save', { ...pay, claim_id: id, reason: 'Paying the claim' }).data;
   assert.equal(paid.status, 'saved');
   assert.deepEqual([mine().status, mine().entry_id], ['paid', paid.record_id]);
-  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.claim_paid'));
+  assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.claim_paid'));
   // Paying it again is refused; another expense of the amount is warned.
   assert.equal(s.call(s.manager, 'money.save', { ...pay, claim_id: id }).data.error.fields.claim_id.code, 'val.claim_not_open');
   assert.ok(s.call(s.manager, 'money.save', { ...pay, category_id: s.ids.milk, date }).data.prompt.warnings.some((w) => w.code === 'dup.claim_paid'));

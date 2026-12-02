@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, homeOf } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
@@ -68,7 +68,7 @@ test('bookings: a clash is flagged; deposit and the rest come in as other income
   // Staff see when and what, not who or how much.
   const seen = s.call(s.staff, 'bookings.list', {}).data.items[0];
   assert.deepEqual([seen.title, seen.fee, seen.phone], ['Poetry evening', undefined, undefined]);
-  assert.equal(s.call(s.staff, 'people.waiting').data.bookings.length, 2);
+  assert.equal(homeOf(s, s.staff).running.bookings_week, 2);
   assert.equal(s.call(s.manager, 'bookings.confirm', { id: a.record_id }).data.error.fields.account_id.code, 'val.required');
   const dep = s.call(s.manager, 'bookings.confirm', { id: a.record_id, account_id: s.ids.cash }).data.data.entry_id;
   assert.equal(s.call(s.owner, 'money.get', { id: dep }).data.entry.amount, 2000);

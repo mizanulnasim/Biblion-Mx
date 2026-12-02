@@ -98,7 +98,7 @@ export function remindWaiting(db) {
   for (const e of old) {
     const age = Math.floor((db.now.getTime() - Date.parse(e.created_at)) / 86400000);
     for (const u of approvers.filter((x) => x.id !== e.entered_by)) {
-      notify(db, u.id, { area: 'accounts', key: `remind:${e.id}:${today}`, priority: 'high', text: { t: 'ntf.money_still_waiting', p: { kind: { k: e.kind }, amount: { m: e.amount }, days: age } }, link: '/money?state=waiting' });
+      notify(db, u.id, { area: 'accounts', key: `remind:${e.id}:${today}`, series: `remind:${e.id}:`, priority: 'high', text: { t: 'ntf.money_still_waiting', p: { kind: { k: e.kind }, amount: { m: e.amount }, days: age } }, link: '/money?state=waiting' });
       sent++;
     }
   }

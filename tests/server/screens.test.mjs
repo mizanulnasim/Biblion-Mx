@@ -20,7 +20,7 @@ test("today's team: where everyone is, the day's checklist and tasks to check; f
   const d = s.call(s.manager, 'team.today').data;
   assert.deepEqual(d.people.map((p) => [p.name, p.state]), [['Rafi', 'off'], ['Sumi', 'not_in']]);
   assert.deepEqual([d.closing.closed, d.closing.total > 0], [false, true]);
-  assert.deepEqual(d.tasks, { total: 1, open: 0 });
+  assert.deepEqual(d.tasks, { total: 1, open: 0, overdue: 0 });
   assert.deepEqual(d.to_check.map((x) => [x.title, x.name]), [['Dust the shelves', 'Sumi']]);
   assert.equal(s.call(s.staff, 'team.today').error.code, 'FORBIDDEN');
 });

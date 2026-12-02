@@ -732,8 +732,9 @@ function saveTeam(ctx, input) {
 
 // For Home and day closing.
 export function tasksDue(db, date) {
-  const due = db.since('Tasks', date).filter((t) => t.due_date === date && t.status !== 'skipped');
-  return { total: due.length, open: due.filter((t) => t.status === 'open').length };
+  const rows = db.since('Tasks', date);
+  const due = rows.filter((t) => t.due_date === date && t.status !== 'skipped');
+  return { total: due.length, open: due.filter((t) => t.status === 'open').length, overdue: rows.filter((t) => t.status === 'open' && t.due_date < date).length };
 }
 
 export function tasksToCheck(ctx) {

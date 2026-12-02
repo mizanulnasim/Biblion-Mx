@@ -34,7 +34,7 @@ export function remindRecurring(db) {
   for (const r of due) {
     const link = `/money/new?${query({ kind: 'expense', category_id: r.category_id, account_id: r.account_id, amount: r.amount, note: r.name })}`;
     for (const u of people) {
-      notify(db, u.id, { area: 'accounts', key: `recurring:${r.id}:${month}`, text: { t: 'ntf.recurring_due', p: { name: r.name, amount: { m: r.amount } } }, link });
+      notify(db, u.id, { area: 'accounts', key: `recurring:${r.id}:${month}`, series: `recurring:${r.id}:`, text: { t: 'ntf.recurring_due', p: { name: r.name, amount: { m: r.amount } } }, link });
       changed++;
     }
   }

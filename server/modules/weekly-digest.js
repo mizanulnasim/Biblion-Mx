@@ -71,7 +71,7 @@ export function weeklyDigest(db) {
   const shop = setting(db, 'shop.name');
   let sent = 0;
   for (const user of db.all('Users').filter((u) => u.status === 'active' && (roleById(u.role_id) || { level: 0 }).level === 3)) {
-    notify(db, user.id, { area: 'money', key: `digest:${today}`, text: { t: 'ntf.digest', p: { sales: f.sales, profit: f.profit } }, link: '/dashboard' });
+    notify(db, user.id, { area: 'money', key: `digest:${today}`, series: 'digest:', text: { t: 'ntf.digest', p: { sales: f.sales, profit: f.profit } }, link: '/dashboard' });
     const mine = personalSettings(db, user);
     if (!mine['notify.email_enabled'] || !mine['notify.email']) continue;
     const { lang } = mine;

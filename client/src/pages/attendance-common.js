@@ -4,7 +4,7 @@
 
 import { html } from '../ui/html.js';
 import { chip, emptyState } from '../ui/feedback.js';
-import { formDialog } from '../ui/dialog.js';
+import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -13,6 +13,7 @@ import { currentPlace } from '../core/place.js';
 import { dateShort, duration, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
+import { dhakaMinutes, timeMinutes, typesAfter } from '../../../shared/hr/attendance.js';
 
 const STATE = {
   off: ['hr.state.off', 'muted'],
@@ -118,12 +119,13 @@ export function fixesView(fixes, { canWithdraw }) {
 }
 
 // Asks for a correction on `date` (or, with staffId, adds one for someone).
-// day: that date's line, so a wrong punch can be picked to replace.
-export function openFix({ date, day, staffId = null, onSaved }) {
+// day: that date's line, so a wrong punch can be picked to replace. type:
+// the punch the form starts on.
+export function openFix({ date, day, type = 'in', staffId = null, onSaved }) {
   const counted = (day ? day.punches : []).filter((p) => p.status === 'ok' || p.status === 'check');
   const dialog = formDialog(t(staffId ? 'hr.add_punch' : 'hr.ask_fix'), formView({
     submit: t(staffId ? 'hr.add_punch' : 'hr.send_fix'),
-    values: { date, type: 'in' },
+    values: { date, type },
     fields: [
       { name: 'date', label: t('money.field.date'), type: 'date', required: true },
       { name: 'type', label: t('hr.punch_type'), type: 'select', required: true, options: Object.keys(TYPE).map((k) => ({ value: k, label: t(TYPE[k]) })) },
@@ -214,24 +216,43 @@ function chooseTomorrow({ date, shifts }) {
   });
 }
 
-// The card on Home and My attendance. today: what attendance.today returned.
-export function punchCard(todayData) {
-  const { day, next } = todayData;
-  return html`<section class="panel punch-card">
+// The card on Home and My attendance. today: what attendance.today
+// returned. unsent: punches saved on this phone and not sent yet
+// [{type, at}], which count as made. The big button is the next sensible
+// punch: in; then a break while the shift runs and none was taken, else
+// out; on a break, back. thin: one line with small buttons once in and not
+// on a break (a manager). extra(slim): lines under the buttons.
+export function punchCard(todayData, { unsent = [], thin = false, extra = () => '' } = {}) {
+  const { day } = todayData;
+  const made = [...day.punches.filter((p) => p.status === 'ok' || p.status === 'check').map((p) => ({ type: p.type, at: Date.parse(p.at) })), ...unsent].sort((a, b) => a.at - b.at);
+  const last = made[made.length - 1];
+  const next = typesAfter(last ? last.type : '');
+  const end = day.plan.kind === 'work' && day.plan.end ? day.plan.end : '';
+  const beforeEnd = !end || dhakaMinutes(Date.now()) < timeMinutes(end);
+  const main = next.includes('break') && (!beforeEnd || made.some((p) => p.type === 'break')) ? 'out' : next.includes('break') ? 'break' : next[0];
+  const at = last ? timeOf(new Date(last.at).toISOString()) : '';
+  // A punch out still on this phone: the server's line doesn't know it yet.
+  const since = !last ? '' : last.type !== 'out' ? t(last.type === 'break' ? 'hr.break_since' : 'hr.in_since', { time: at }) : unsent.includes(last) ? `${t(TYPE.out)} ${at}` : '';
+  const button = (type, cls) => html`<button type="button" class="btn ${cls}" data-act="punch" data-type="${type}" ${type === 'out' && end && beforeEnd ? html`data-end="${end}"` : ''}>${t(PUNCH_BUTTON[type])}</button>`;
+  const others = next.filter((type) => type !== main);
+  const slim = thin && main !== 'in' && main !== 'back';
+  return html`<section class="panel punch-card ${slim ? 'punch-thin' : ''}">
     <div class="punch-state">
-      ${stateChip(day.state)}
-      <span class="muted">${dayFacts(day) || planText(day.plan)}</span>
+      ${since ? html`<strong>${since}</strong>` : html`${stateChip(day.state)} <span class="muted">${dayFacts(day) || planText(day.plan)}</span>`}
+      ${unsent.length ? chip(t('hr.punch_unsent'), 'warn') : ''}
     </div>
-    <div class="form-actions">${next.map((type, i) => html`<button type="button" class="btn ${i ? '' : 'btn-primary btn-large'}" data-act="punch" data-type="${type}">
-      ${t(PUNCH_BUTTON[type])}</button>`)}</div>
+    <div class="form-actions">${slim ? [main, ...others].map((type) => button(type, 'btn-small')) : html`${button(main, 'btn-primary btn-large')}${others.map((type) => button(type, ''))}`}</div>
+    ${extra(slim)}
   </section>`;
 }
 
-// Runs a punch from the card's button: finds the phone's position, then sends.
-export function startPunch(button, onDone) {
+// Runs a punch from the card's button: finds the phone's position, then
+// sends. Punching out before the shift ends asks first.
+export async function startPunch(button, onDone) {
   const type = button.dataset.type;
   const deviceTs = new Date().toISOString();
-  return whileBusy(button, t('hr.finding_place'), async () => {
+  if (button.dataset.end && !(await confirmDialog({ title: t('hr.punch_out_now'), body: t('hr.shift_ends_at', { time: button.dataset.end }), ok: t('hr.punch_out') }))) return;
+  await whileBusy(button, t('hr.finding_place'), async () => {
     try {
       const place = await currentPlace();
       await sendPunch({ type, device_ts: deviceTs, lat: place ? place.lat : null, lng: place ? place.lng : null, accuracy: place ? place.accuracy : null }, onDone);

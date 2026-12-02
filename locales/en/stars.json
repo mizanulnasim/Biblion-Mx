@@ -1,7 +1,6 @@
 {
   "nav.stars": "Biblion Stars",
   "nav.stars_hint": "This month's stars and your points",
-  "stars.home_title": "Biblion Stars · {month}",
   "stars.points": "{count, plural, one {# point} other {# points}}",
   "stars.you": "You: #{rank} with {count, plural, one {# point} other {# points}}",
   "stars.tier.gold": "Gold",

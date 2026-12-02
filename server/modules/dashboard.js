@@ -15,7 +15,7 @@ import { monthStarts, setting } from '../kernel/settings.js';
 import { approvalItems } from './approvals.js';
 import { lookups } from './money.js';
 import { balancesOn } from './reports.js';
-import { publisherDue, supplierBalances } from './suppliers.js';
+import { publishersDueBy, supplierBalances } from './suppliers.js';
 import { salaryOverdueList } from './payroll.js';
 import { planner } from './rota.js';
 import { tasksDue, tasksToCheck } from './tasks.js';
@@ -37,7 +37,7 @@ function sameDayLastMonth(date) {
   return `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
-function sales(db, today) {
+export function sales(db, today) {
   const period = periodOf(periodKey(today, monthStarts(db)), monthStarts(db));
   // Only the days looked at below: this month, four weeks back, the same day last month.
   const earliest = [period.from, addDays(today, -WEEKDAY_DAYS), sameDayLastMonth(today)].sort()[0];
@@ -65,31 +65,36 @@ function sales(db, today) {
   };
 }
 
+// Every account's balance on a date, and what is on hand in all.
+export function cashOn(db, date) {
+  const accounts = balancesOn(db, date);
+  return { accounts, on_hand: r2(accounts.reduce((a, b) => a + b.balance, 0)) };
+}
+
+// What the shop owes its vendors and publishers, in all.
+export const owedToSuppliers = (db) => r2([...supplierBalances(db).values()].reduce((a, n) => a + Math.max(0, n), 0));
+
 function money(db, today, period) {
   const names = lookups(db);
-  const accounts = balancesOn(db, today);
-  const onHand = r2(accounts.reduce((a, b) => a + b.balance, 0));
+  const { accounts, on_hand: onHand } = cashOn(db, today);
   const spent = new Map();
   for (const e of db.since('Transactions', period.from)) {
     if (e.status !== 'active' || e.kind !== 'expense' || e.date < period.from || e.date > today) continue;
     spent.set(e.category_id, r2((spent.get(e.category_id) || 0) + e.amount));
   }
   const went = [...spent].map(([id, amount]) => ({ name: (names.get(id) || {}).name || '', amount })).sort((a, b) => b.amount - a.amount);
-  const owed = [...supplierBalances(db).values()].reduce((a, n) => a + Math.max(0, n), 0);
   // Falling due: publishers due within the days ahead, and salaries overdue.
-  const horizon = addDays(today, AHEAD_DAYS);
-  const publishers = db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status !== 'deleted').map((p) => publisherDue(db, p, today))
-    .filter((d) => d.owed > 0 && d.due_by && d.due_by <= horizon).reduce((a, d) => a + d.owed, 0);
+  const publishers = publishersDueBy(db, today, addDays(today, AHEAD_DAYS)).reduce((a, d) => a + d.owed, 0);
   const salaries = salaryOverdueList(db).reduce((a, s) => a + s.left, 0);
   const due = r2(publishers + salaries);
   return {
-    accounts, on_hand: onHand, owed: r2(owed),
+    accounts, on_hand: onHand, owed: owedToSuppliers(db),
     went: [...went.slice(0, TOP), ...(went.length > TOP ? [{ name: '', amount: r2(went.slice(TOP).reduce((a, x) => a + x.amount, 0)) }] : [])],
     ahead: { due, publishers: r2(publishers), salaries: r2(salaries), left: r2(onHand - due), days: AHEAD_DAYS },
   };
 }
 
-function staff(db, today) {
+export function staffToday(db, today) {
   const p = planner(db);
   const active = db.all('Staff').filter((s) => s.status === 'active' && (!s.joined_on || s.joined_on <= today));
   const working = (date) => active.filter((s) => p.plan(s, date).kind === 'work' && !(s.left_on && date > s.left_on)).length;
@@ -108,7 +113,7 @@ function bestBooks(db, today) {
   return [...sold].map(([id, x]) => ({ id, title: (db.get('Books', id) || {}).title || '', ...x })).sort((a, b) => b.qty - a.qty).slice(0, TOP);
 }
 
-function lastNight(db, today) {
+export function lastNight(db, today) {
   const date = addDays(today, -1);
   const shift = db.since('Transactions', date).find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date);
   return { date, shift: Boolean(shift), short_over: shift ? shift.details.short_over || 0 : 0, closed: isDayClosed(db, date) };
@@ -131,7 +136,7 @@ function get(ctx) {
     waiting: approvalItems(ctx).map((i) => ({ text: i.text, link: i.link, area: i.area })),
     sales: s,
     money: money(db, today, s.month),
-    staff: staff(db, today),
+    staff: staffToday(db, today),
     tasks: { ...tasksDue(db, today), to_check: tasksToCheck(ctx).length },
     to_order: toOrder(ctx),
     books: bestBooks(db, today),

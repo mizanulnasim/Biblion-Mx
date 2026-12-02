@@ -65,13 +65,6 @@ export function dateDoc(iso) {
   return iso ? t('date.doc', parts(iso)) : '';
 }
 
-// morning before 12:00, afternoon before 17:00, then evening (Dhaka time).
-export function partOfDay(ms) {
-  const hour = new Date(ms + DHAKA_OFFSET_MS).getUTCHours();
-  if (hour < 12) return 'morning';
-  return hour < 17 ? 'afternoon' : 'evening';
-}
-
 function grouped(abs) {
   const whole = Math.trunc(abs);
   const cents = Math.round((abs - whole) * 100);

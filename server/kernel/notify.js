@@ -12,8 +12,21 @@ import { text } from './i18n.js';
 
 const ALWAYS = ['high', 'urgent'];
 
-export function notify(db, userId, { area, key = '', text: message, link = '', priority = 'normal' }) {
-  if (key && db.all('Notifications').some((n) => n.user_id === userId && n.key === key && !n.done)) return false;
+// key: made once for this person. Raised again while still unread, the
+// one there takes the new words and time instead of a second being added.
+// series: the start of the keys of one repeating reminder (a new key each
+// day); the unread one of the series is replaced the same way.
+export function notify(db, userId, { area, key = '', series = '', text: message, link = '', priority = 'normal' }) {
+  const open = key ? db.all('Notifications').filter((n) => n.user_id === userId && !n.done && (n.key === key || (series && n.key.startsWith(series)))) : [];
+  const unread = open.find((n) => !n.read_at && !n.hidden);
+  const same = open.some((n) => n.key === key);
+  if (unread && (!same || unread.key === key)) {
+    if (unread.key !== key || JSON.stringify(unread.text) !== JSON.stringify(message)) {
+      db.update('Notifications', unread, { key, text: message, link, priority, created_at: db.nowIso, emailed_at: '' });
+    }
+    return false;
+  }
+  if (same) return false;
   const user = db.get('Users', userId);
   if (!ALWAYS.includes(priority) && user && setting(db, 'notify.muted', user).includes(area)) return false;
   db.insert('Notifications', { user_id: userId, area, priority, key, text: message, link, read_at: '', done: null, hidden: false, emailed_at: '' });

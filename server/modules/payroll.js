@@ -317,7 +317,7 @@ export function staffPayFigures(db, staff, from, to, p = planner(db)) {
 }
 
 // The day the app's records start: the setting, else the day it was set up.
-function recordsStart(db) {
+export function recordsStart(db) {
   const set = setting(db, 'accounting.start_date');
   if (set) return set;
   const setUp = db.all('Users').reduce((first, u) => (u.created_at < first ? u.created_at : first), db.nowIso);
@@ -352,7 +352,7 @@ function overdueFor(db, staff, p) {
 export function salaryOverdueList(db) {
   const p = planner(db);
   return db.all('Staff').filter((s) => s.status === 'active' || s.left_on)
-    .flatMap((s) => overdueFor(db, s, p).map((x) => ({ name: s.name, month: x.month, left: x.left, due_by: x.due_by })));
+    .flatMap((s) => overdueFor(db, s, p).map((x) => ({ staff_id: s.id, name: s.name, month: x.month, left: x.left, due_by: x.due_by })));
 }
 
 // For Home: how many months' salaries are overdue, across everyone.
@@ -541,6 +541,16 @@ function payStaff(ctx) {
       };
     }),
   };
+}
+
+// Salaries not yet paid: this month's as the Pay page asks for them
+// (payslip issued, or overdue), and every earlier month's overdue.
+export function salariesToPay(db) {
+  const lines = [
+    ...payStaff({ db }).rows.filter((r) => r.to_pay > 0).map((r) => ({ staff_id: r.staff.id, amount: r.to_pay })),
+    ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, amount: x.left })),
+  ];
+  return { count: new Set(lines.map((x) => x.staff_id)).size, total: Math.round(lines.reduce((t, x) => t + x.amount, 0)) };
 }
 
 export const PAYROLL_HANDLERS = {

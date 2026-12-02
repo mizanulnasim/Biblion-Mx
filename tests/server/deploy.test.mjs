@@ -66,8 +66,8 @@ test('the Apps Script address opens the app, which reaches the server through th
     // google.script.run: the same actions, sign-in and checks.
     assert.equal(server.run({ action: 'setup.owner', payload: { code: '1', display_name: 'Owner', username: 'owner', password: 'owner-pass' }, op_id: 'run-0000001', contract: 1 }).data.status, 'saved');
     const token = server.run({ action: 'auth.login', payload: { username: 'owner', password: 'owner-pass' }, op_id: 'run-0000002', contract: 1 }).data.data.token;
-    assert.equal(server.run({ action: 'home.get', payload: {}, token, contract: 1 }).ok, true);
-    assert.equal(server.run({ action: 'home.get', payload: {}, token: 'f'.repeat(96), contract: 1 }).error.code, 'AUTH_REQUIRED');
+    assert.equal(server.run({ action: 'home.view', payload: {}, token, contract: 1 }).ok, true);
+    assert.equal(server.run({ action: 'home.view', payload: {}, token: 'f'.repeat(96), contract: 1 }).error.code, 'AUTH_REQUIRED');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

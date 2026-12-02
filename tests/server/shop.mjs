@@ -71,3 +71,11 @@ export function setSettings(s, area, changes, token = s.owner) {
   delete values['intake.gemini_key'];
   return s.call(token, `settings.${area}.save`, { ...values, ...changes });
 }
+
+// Home as a person gets it (home.view), and parts of it tests ask for:
+// the warnings of one message, how many of a kind wait for the person,
+// and their unread notifications.
+export const homeOf = (s, token) => s.call(token, 'home.view').data;
+export const warningsOf = (s, token, id) => homeOf(s, token).running.warnings.filter((w) => w.text.t === id);
+export const waitingOf = (s, token, kind) => (homeOf(s, token).waiting.groups.find((g) => g.kind === kind) || { count: 0 }).count;
+export const unreadOf = (s, token) => s.call(token, 'notify.list', { unread: true }).data.items;

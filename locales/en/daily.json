@@ -3,8 +3,6 @@
   "nav.daily_hint": "The day's sales, how they were paid, and the cash count",
   "nav.closing": "Day closing",
   "nav.closing_hint": "The checklist for the day, and closing it",
-  "home.shift_todo": "Today's daily shift isn't entered yet.",
-  "home.close_todo": "Today's shift is in. Close the day when everything is done.",
   "money.kind.daily_shift": "Daily shift",
   "money.help.daily_shift": "The day's sales and the cash count, entered on the Daily shift page.",
   "approve.why.short": "The cash drawer is short by {amount}.",

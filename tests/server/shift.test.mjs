@@ -123,10 +123,9 @@ test('day closing: required steps or a reason, warnings, locks the day for manag
 
 test('home shows today\'s shift and closing to people who do them', () => {
   const { call, manager, staff } = withAccounts();
-  const today = call(manager, 'home.get').data.today;
-  assert.deepEqual(Object.keys(today).sort(), ['closed', 'date', 'shift']);
-  assert.equal(today.shift, false);
-  assert.equal(call(staff, 'home.get').data.today, null);
+  const work = call(manager, 'home.view').data.work;
+  assert.deepEqual(work.filter((w) => w.id === 'shift' || w.id === 'close'), [{ id: 'shift', done: false }, { id: 'close', done: false }]);
+  assert.deepEqual(call(staff, 'home.view').data.work, []);
 });
 
 test('a shift sent twice from the phone is saved once', () => {

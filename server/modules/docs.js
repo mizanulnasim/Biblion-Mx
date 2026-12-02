@@ -48,14 +48,15 @@ function mine(ctx) {
   return { announcements: docs.filter((d) => d.kind === 'announcement'), procedures: docs.filter((d) => d.kind !== 'announcement') };
 }
 
-// For Home: unread announcements, and anything waiting for an acknowledgement.
+// For Home: the announcements not read yet or still to acknowledge, and
+// the ones kept on Home until a date (read or not), newest first; and how
+// many procedures wait for an acknowledgement.
 export function docsWaiting(ctx) {
   const { announcements, procedures } = mine(ctx);
   const today = dhakaDate(ctx.db.now.getTime());
   return {
-    unread: announcements.filter((d) => !d.read).length,
-    to_ack: [...announcements, ...procedures].filter((d) => d.needs_ack && !d.acked).length,
-    pinned: announcements.filter((d) => d.show_until && d.show_until >= today).map((d) => ({ id: d.id, title: d.title, read: d.read })),
+    announcements: announcements.filter((d) => !d.read || (d.needs_ack && !d.acked) || (d.show_until && d.show_until >= today)),
+    procedures: procedures.filter((d) => !d.acked).length,
   };
 }
 

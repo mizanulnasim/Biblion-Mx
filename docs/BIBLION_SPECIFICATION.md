@@ -203,27 +203,40 @@ The amount limit and the categories below apply on top of these switches.
 ## 5. Home, Dashboard, notifications and tasks
 
 ### 5.1 Home
-Home is the first page after sign-in. It is personal and depends on the person's role. It shows:
-- **The punch card** (punch in, take a break, back from break, punch out), with status, times and GPS rules. For managers and staff, not owners. It works offline. Each person can hide it (`attendance.home_controls`).
-- **Quick add:** a "+" with the four or five entries this person makes most (for example Expense, Due collected, Café count), learnt from use.
-- **My tasks** and upcoming deadlines.
-- **Waiting for you**: only what this person may approve, with why each entry waits.
-- **Alerts**:
-  - overdue payments (salaries, profit shares, publishers and vendors by their schedules), with the amount and since when;
-  - suppliers over their credit limit;
-  - documents that are expiring;
-  - probation dates to confirm;
-  - event bookings (shown to everyone);
-  - the day's shift not entered yet, and the day not closed yet (for those who do them);
-  - Getting started steps left (for shareholders, until done).
-- **Summaries**, by permission.
-- **Notifications** and **quick buttons**, including Upload a document.
-- **A "Getting started" card** by role: the few places this person uses most, in the order of a normal day. It can be hidden and brought back per device.
+Home is the first page after sign-in. It is the person's day, by role (owner's choice, 2 Dec 2026). There is no greeting, no Stars card, no "usual places" and no wall of shortcuts: the menu and + take their place. A block shows only when the person may see what is in it and it has something to show.
 
-Each person can hide Home sections they don't need, and choose their colour and reminders, in My settings.
+**For everyone, at the very top: announcements** (owner's choice, 3 Dec 2026). Each announcement the person has not read, or still has to acknowledge, is a small card: its title, date and first two lines, with "Read more" opening the whole text in place. Opening it marks it read; when it asks for it, the opened card has the button "I have read and understood this". Read announcements leave Home and stay under Announcements; one kept on Home until a date stays as a single line. At most three cards show (two above a punch card), then a line to all of them. On a small phone, when the cards would push the punch card off the first screen, only the newest is a card and the rest are one line ("2 more announcements").
+
+**Then, for anyone with a staff record (managers, staff): the punch card.** Its big button is the first button on the page and the only filled one.
+- Not punched in: **Punch in**. Punched in: the big button is the next sensible punch: **Take a break** while the shift runs and no break was taken, else **Punch out**; the other is a smaller button beside it. On a break: **Back from break**.
+- Punching out before the shift's end asks "Punch out now? Your shift ends at 18:00." After the end it does not ask.
+- The card says what happened and since when ("In since 10:02", "On a break since 13:15").
+- Under the buttons: today's shift and tomorrow's, "Working with you today" with the names of those on the rota today, and, for a day in the last seven with a punch in and no punch out, a line with **Fix** that opens the correction form for that day.
+- For a manager who is in and not on a break the card is one thin line with small buttons.
+- It works offline as before: the punch is kept on the phone with the time it was pressed, the card moves on and says "Saved on this phone, will be sent".
+- Each person can take the punch card off their Home (`attendance.home_controls`).
+
+**A shareholder** then sees, in this order:
+1. **The shop now:** today's sales (against the same weekday last week) · cash on hand · the month so far with its dates written out ("11 Nov to 10 Dec") · profit (or loss) so far this month · what we owe, salaries included, with its parts under it (vendors and publishers, salaries not yet paid, approved expense claims). Each figure opens what is behind it; "All figures" opens the Dashboard. The figures are the Dashboard's and the monthly report's own: profit so far is the monthly report's profit for the open month.
+2. **How today is running:** who is in (with who is late, on a break, absent or not in yet) · last night: closed or not, the drawer right, short or over · today so far: shift entered, café counted, day closed · warnings (the nightly check's findings, overdue salaries, profit shares, publishers and vendors, suppliers over their credit limit, probations to decide, what to order today) · today's events and space bookings.
+3. **Your work today:** "Waiting for you", grouped by kind (money entries, attendance, leave, rota, detail changes, expense claims, deliveries, event payments, salary changes, hiring, emails to customers, stock changes, tasks to check), each group with its count and its first five. A money entry opens in place with its note and bill photo, and is approved, corrected or cancelled there; the other kinds open their page. Then, when there are any: salaries to pay, bills falling due in the next 7 days, and a month ready to close.
+4. **Tasks.**
+
+**A manager:** the punch card → **How today is running** (what she may see: no cash, sales or profit figure, and the drawer only as right, short or over) → **Today's work:** Papers to check → Café count → Daily shift → Close the day, each line with its state and one button, without the lines she may not do → **Waiting for you** (her kinds), and "your entries waiting for a shareholder" → **Tasks**.
+
+**A staff member:** the punch card → **Tasks** → what is new → his star (place and points) and leave left. Staff see no money.
+
+**Tasks are on everyone's Home, always** (owner's choice, 3 Dec 2026), for anyone who may open Tasks: the person's own open tasks for today and overdue, each with its one button (a task that needs a photo or has a checklist says so on the row), or "No open tasks today."; and, for those who see everyone's tasks, how many are open in the shop today, overdue and waiting for a check.
+
+**Also on Home:**
+- **New for you:** at most the three newest unread notifications, a line each, with "See all" to Notifications (owner's choice, 2 Dec 2026: reminder cards no longer pile up on Home), and job descriptions and procedures still to acknowledge.
+- "Saved on this phone" when entries wait to be sent.
+- "Getting started: n steps left", for shareholders until done.
+
+Each person can hide "New for you", "Waiting for you" and the Getting started line in My settings (`home.hidden`), and choose their colour and reminders there. Tasks and announcements cannot be hidden.
 
 ### 5.2 Dashboard (owners and managers)
-- **Not in the menu** (owner's choice, 2 Dec 2026): the page keeps its address (`#/dashboard`) and is found by name in "Go to…" and Search. Home will open it as "All figures".
+- **Not in the menu** (owner's choice, 2 Dec 2026): the page keeps its address (`#/dashboard`) and is found by name in "Go to…" and Search. A shareholder's Home opens it as "All figures".
 - **What needs doing now**, most urgent first, each with who it waits on:
   - approvals and flags;
   - missing daily shifts and days not closed;
@@ -245,7 +258,7 @@ Each person can hide Home sections they don't need, and choose their colour and 
 Shows who is working, late, on a break, on leave or absent, today's checklists, and the tasks waiting to be checked. It is not in the menu (owner's choice, 2 Dec 2026): it opens from a link at the top of Staff → Attendance, and is found by name.
 
 ### 5.4 Notifications
-- **One notification system** for the whole app. Each notification has a priority, a part of the app, read or unread, and a key that stops duplicates. A bell on the top bar shows the unread count.
+- **One notification system** for the whole app. Each notification has a priority, a part of the app, read or unread, and a key that stops duplicates: the same notification raised again while still unread replaces the one there (new words and time) instead of adding another, and a daily reminder replaces yesterday's unread one (owner's choice, 2 Dec 2026). A bell on the top bar shows the unread count.
 - Tapping a notification opens the exact record.
 - **What people are told about**, among others:
   - an entry waiting for them, or a flag;
@@ -811,7 +824,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
   - **Done** after the event (the rest of the fee goes in as Other income);
   - or **Cancel** with any refund (the refund is an Expense under "Customer refunds").
 - **Rules:** these money entries follow the normal approval rules and month lock; two bookings at the same time are flagged; there is one events space (no room field).
-- **Who:** managers and owners add bookings. Everyone sees upcoming bookings on Home.
+- **Who:** managers and owners add bookings. Everyone sees today's bookings on Home, and how many there are this week.
 - **Lists.** Earlier events are listed, newest first, with paging. Search uses only the fields each person may see.
 - Planned events can raise café demand (11.4).
 
@@ -859,7 +872,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ## 14. Upload a document
 
 ### 14.1 Ways in
-- The upload arrow at the top of every screen, and Upload a document on Home.
+- The upload arrow at the top of every screen, and "Upload a paper" under + (Home has no shortcuts of its own; owner's choice, 2 Dec 2026).
 - **Drag and drop:** on the upload area, or anywhere on the app window (a "Drop to upload" layer appears, and Upload opens with the files).
 - **Android Share** from the gallery, WhatsApp or another app (up to 10 files at a time).
 - All ways feed the same reading and the same checks. There is no email intake.
@@ -1003,7 +1016,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Staff documents** are filed by category (S3), each sensitive or not, visible to the staff member or not, with expiry or not, and needed at onboarding or not. Documents are versioned (a new version supersedes the earlier one); expiry is reminded (30 days, `documents.expiry_reminder_days`).
 - **Job descriptions:** drafted from a designation's responsibilities, issued to the person, and signed; each change is a new revision, acknowledged again.
 - **Procedures (SOPs):** published for everyone or chosen people; each person acknowledges them ("I have read and understood this"); changing one makes a new version, acknowledged again. Each person reads theirs under Notices.
-- **Announcements:** published by managers for everyone, staff only, managers and shareholders only, or chosen people; they can ask for acknowledgement, carry attachments, and stay pinned on Home until a date. Opening one marks it read; managers see who has read or acknowledged.
+- **Announcements:** published by managers for everyone, staff only, managers and shareholders only, or chosen people; they can ask for acknowledgement, carry attachments, and stay on Home until a date. Unread ones are at the top of everyone's Home (5.1). Opening one marks it read; managers see who has read or acknowledged.
 - **Letters** from templates in Setup → Letters: offer; appointment; experience certificate (the conduct sentence can be changed or removed each time, `letters.experience_conduct`); release letter. Templates are plain text (the first line is the title, a blank line between paragraphs) with placeholders such as `{{name}}`, `{{position}}`, `{{joined_on}}`, `{{salary}}`, `{{hours}}`, `{{left_on}}`, `{{today}}`, filled from the record; a misspelt placeholder is refused when saving. An issued letter keeps its words and prints on the letterhead. Offer and appointment letters need staff editing; experience and release letters need the leaving permission and a last day.
 
 ### 16.3 Roster and shifts
@@ -1029,7 +1042,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Public holidays:** a list per year (empty to start). On a holiday Biblion is open and only rostered staff work (`holidays.treatment` = open_scheduled); "closed" means nobody is expected and leave doesn't count those days; "normal" is an ordinary day.
 
 ### 16.4 Attendance
-- **Punching:** punch in, take a break, back from break, punch out; from the person's **own phone**, on Home. Repeat taps within 120 seconds count once (`attendance.duplicate_window_sec`). On a break, "Back from break" is the main button and "Punch out" the smaller one.
+- **Punching:** punch in, take a break, back from break, punch out; from the person's **own phone**, on Home. Repeat taps within 120 seconds count once (`attendance.duplicate_window_sec`). The main button is the next sensible punch, and punching out before the shift's end asks first (5.1; owner's choice, 2 Dec 2026).
 - **The shop's punch device** (off to start, `attendance.device_enabled`): a shareholder can turn it on, and a manager then makes a tablet or phone a punch device. With nobody signed in, it shows everyone with a PIN. Each punch is signed with the device's secret and a key from the person's PIN (PBKDF2, then HMAC-SHA256); the PIN never leaves the device and the server keeps only its hash; 5 wrong PINs lock that person's PIN for 15 minutes. The device needs no location. People set their own PIN.
   - **A punch it couldn't send** (a PIN typed wrongly while offline) is listed on the device. Removing one asks for a reason, which the activity log keeps with the person and time (owner's choice); it needs the connection.
 - **GPS:**
@@ -1096,7 +1109,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - Nobody reviews themselves, and a manager's review is a shareholder's.
 - **Improvement plans** (goals with dates) and **recognitions**.
 - **Disciplinary records** (warnings, actions) are sensitive.
-- **Biblion Stars** (a monthly award, managers and staff together): points from what the app already records — each task done (more when on time), each day worked on time or late (an absent day takes points away), and shared reviews; the weights are in Setup → Biblion Stars. Badges (perfect attendance, on-time ace, top review, task master) and tiers: Bronze from 50 points, Silver from 150, Gold from 300. Home shows the month's top three and the person's own place; the Stars page shows the board with how each person's points came, and earlier months. A month is kept as it stood when it ends; a shareholder then decides what its winner gets: recognition, a bonus on the payslip (a salary adjustment, approved as usual) or a gift noted by hand.
+- **Biblion Stars** (a monthly award, managers and staff together): points from what the app already records — each task done (more when on time), each day worked on time or late (an absent day takes points away), and shared reviews; the weights are in Setup → Biblion Stars. Badges (perfect attendance, on-time ace, top review, task master) and tiers: Bronze from 50 points, Silver from 150, Gold from 300. A staff member's Home shows their own place and points (owner's choice, 2 Dec 2026: no Stars card at the top of Home); the Stars page shows the board with how each person's points came, and earlier months. A month is kept as it stood when it ends; a shareholder then decides what its winner gets: recognition, a bonus on the payslip (a salary adjustment, approved as usual) or a gift noted by hand.
 
 ### 16.8 Recruitment and onboarding
 - **Vacancies** (optional): title, designation, openings, description, requirements, opening and closing dates.
@@ -1344,7 +1357,7 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - Profile and own details; staff number; punch PIN.
 - Password (if allowed); active sign-ins.
 - Notifications and reminders: email on or off and the address, muted kinds, task reminder hours.
-- Display: language, theme, colour, Home sections, the "Getting started" card, punch controls on Home.
+- Display: language, theme, colour, the Home blocks that can be hidden, punch controls on Home.
 - Work preferences (for example usual shift).
 - Resigning (staff).
 
@@ -1781,7 +1794,7 @@ Left out by the owners:
 | lang | Language | en | personal |
 | theme | Theme | system | personal: light / dark / system |
 | accent | Colour | #0F3D34 | personal |
-| home_hidden | Home sections hidden | (none) | personal |
+| home.hidden | Home blocks hidden (New for you, Waiting for you, Getting started) | (none) | personal |
 | attendance.home_controls | Punch controls on Home | true | personal |
 | notify.email_enabled, notify.email | Email notifications, address | off, (blank) | personal |
 | notify.muted | Muted notification kinds | (none) | personal |

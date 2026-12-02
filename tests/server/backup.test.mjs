@@ -88,7 +88,7 @@ test('restore: checked, rebuilt, switched; history kept; everyone signs in again
   assert.equal(reply.status, 'saved');
   // Signed out, like everyone.
   assert.equal(s.call(s.owner, 'backup.view').error.code, 'AUTH_REQUIRED');
-  assert.equal(s.call(s.manager, 'home.get').error.code, 'AUTH_REQUIRED');
+  assert.equal(s.call(s.manager, 'home.view').error.code, 'AUTH_REQUIRED');
   relogin(s);
   assert.equal(entries(s), 1);
   // New spreadsheets; the old ones stay, and their ids are kept.

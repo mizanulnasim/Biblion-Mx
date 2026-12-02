@@ -372,8 +372,8 @@ export const SETTINGS = Object.freeze({
   'notify.muted': { kind: 'set', personal: true, start: [], choices: { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks' } },
   // Hours before a task is due to be reminded (0: never).
   'tasks.remind_hours': { kind: 'int', personal: true, min: 0, max: 168, start: 24 },
-  // Home: the sections a person hides, and the punch buttons.
-  'home.hidden': { kind: 'set', personal: true, start: [], choices: { notifications: 'home.part.notifications', tasks: 'home.part.tasks', waiting: 'home.part.waiting', start: 'home.part.start', shortcuts: 'home.part.shortcuts' } },
+  // Home: the blocks a person hides (the tasks are always there), and the punch buttons.
+  'home.hidden': { kind: 'set', personal: true, start: [], choices: { notifications: 'home.part.notifications', waiting: 'home.part.waiting', start: 'home.part.start' } },
   'attendance.home_controls': { kind: 'bool', personal: true, start: true },
 
   // ---- Changed on their own pages ----

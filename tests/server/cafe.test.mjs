@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, warningsOf } from './shop.mjs';
 
 const day = (offset) => new Date(Date.now() + 6 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
 
@@ -272,8 +272,8 @@ test('what to order today: on the Dashboard and counted on Home, for those who o
   count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 4 }]);
   const milk = s.call(s.owner, 'dashboard.get').data.to_order.cafe[0];
   assert.deepEqual([milk.name, milk.lasts], ['Milk', 0]);
-  assert.equal(s.call(s.manager, 'people.waiting').data.to_order.cafe, 1);
-  assert.equal(s.call(s.staff, 'people.waiting').data.to_order.cafe, 0);
+  assert.deepEqual(warningsOf(s, s.manager, 'home.cafe_to_order').map((w) => w.text.p.count), [1]);
+  assert.deepEqual(warningsOf(s, s.staff, 'home.cafe_to_order'), []);
 });
 
 test('a cake bought whole and sold by the slice: stock and cost in slices, orders in whole cakes', () => {

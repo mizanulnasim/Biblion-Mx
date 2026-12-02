@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, shop } from './shop.mjs';
+import { shop, homeOf, setSettings } from './shop.mjs';
 
 const userId = (s, name) => s.call(s.owner, 'users.list', {}).data.items.find((u) => u.username === name).id;
 
@@ -27,9 +27,9 @@ test('managers and staff are ranked together; shareholders are not; Home shows t
   assert.deepEqual(board.board.map((r) => r.name).sort(), ['Karim', 'Rahim']);
   assert.equal(board.board.find((r) => r.name === 'Karim').manager, true);
   s.server.job();
-  const home = s.call(s.staff, 'people.waiting').data.stars;
-  assert.equal(home.me.rank >= 1, true);
-  assert.equal(s.call(s.owner, 'people.waiting').data.stars.me, null);
+  // A staff member's Home has their own place; a shareholder's has no star.
+  assert.equal(homeOf(s, s.staff).me.star.rank >= 1, true);
+  assert.equal(homeOf(s, s.owner).me, null);
 });
 
 test('a month ended is kept as it stood; a shareholder decides its winner\'s reward once, a bonus going to the payslip', () => {

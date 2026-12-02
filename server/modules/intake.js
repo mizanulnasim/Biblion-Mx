@@ -358,6 +358,9 @@ function get(ctx, { id }) {
 
 const OPEN = new Set(['reading', 'needs_kind', 'ready']);
 
+// For Home: how many uploaded papers are still to check.
+export const papersOpen = (db) => db.all('Intake_Docs').filter((d) => OPEN.has(d.status)).length;
+
 function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Intake_Docs');

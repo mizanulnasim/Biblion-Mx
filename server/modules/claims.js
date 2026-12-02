@@ -71,6 +71,11 @@ export function claimsWaiting(ctx) {
   return ctx.db.all('Expense_Claims').filter((c) => c.status === 'waiting' && mayHandle(ctx, c));
 }
 
+// Approved and not yet paid, for those who pay them.
+export function claimsToPay(ctx) {
+  return ctx.db.all('Expense_Claims').filter((c) => c.status === 'approved' && mayHandle(ctx, c));
+}
+
 function list(ctx) {
   const { db } = ctx;
   return { items: db.all('Expense_Claims').filter((c) => (c.status === 'waiting' || c.status === 'approved') && mayHandle(ctx, c)).sort(newestFirst).map((c) => view(db, c)) };

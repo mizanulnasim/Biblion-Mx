@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, unreadOf, waitingOf } from './shop.mjs';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -55,7 +55,7 @@ test('every task is checked by someone more senior; sent back; nobody checks the
   const id = s.call(s.manager, 'tasks.create', { title: 'Shelve new arrivals', staff_id: s.ids.sumi, due_date: today() }).data.record_id;
   assert.equal(s.call(s.manager, 'tasks.complete', { id }).data.error.code, 'NOT_FOUND');
   assert.equal(s.call(s.staff, 'tasks.complete', { id, note: 'All on the new shelf' }).data.data.status, 'to_check');
-  assert.equal(s.call(s.manager, 'people.waiting').data.tasks, 1);
+  assert.equal(waitingOf(s, s.manager, 'tasks'), 1);
   assert.equal(s.call(s.manager, 'tasks.verify', { id, decision: 'reject' }).data.error.fields.note.code, 'val.required');
   s.call(s.manager, 'tasks.verify', { id, decision: 'reject', note: 'Poetry is on the wrong shelf' });
   const back = mine(s, s.staff).find((t) => t.id === id);
@@ -272,7 +272,7 @@ test('every hour, a task now on a day the person doesn\'t work moves earlier, an
   s.server.job();
   const t = mine(s, s.staff).find((x) => x.id === id);
   assert.deepEqual([t.due_date, t.moved_from], [plus(day, -1), day]);
-  assert.ok(s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.t === 'msg.task_moved'));
+  assert.ok(unreadOf(s, s.staff).some((n) => n.text.t === 'msg.task_moved'));
 });
 
 test('tasks can open the utility bill and delivery forms', () => {

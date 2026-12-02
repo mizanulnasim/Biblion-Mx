@@ -30,7 +30,7 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { setting, monthStarts } from '../kernel/settings.js';
 import { checkReady, checklist, defineChecklist } from '../kernel/steps.js';
 import { bookCostOf, bookCosts } from './suppliers.js';
-import { monthPay, payrollMonth } from './payroll.js';
+import { monthPay, payrollMonth, recordsStart } from './payroll.js';
 import { dataCheck } from './checks.js';
 import { planner } from './rota.js';
 
@@ -288,6 +288,13 @@ const steps = (db, month) => checklist(db, 'month', month);
 
 function closingOf(db, month) {
   return db.all('Month_Closings').find((c) => c.month === month && c.status === 'closed') || null;
+}
+
+// The month that has ended and is not closed yet ('' when none, or it is
+// from before the records start).
+export function monthToClose(db) {
+  const month = previous(db, periodKey(today(db), startDay(db)));
+  return closingOf(db, month) || period(db, month).to < recordsStart(db) ? '' : month;
 }
 
 function view(ctx, input) {

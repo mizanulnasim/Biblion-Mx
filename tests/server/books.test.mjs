@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, warningsOf } from './shop.mjs';
 
 function bookshop() {
   const s = shop();
@@ -175,7 +175,7 @@ test('supplier details and terms: fixed payment months set the due date; over th
   assert.equal(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'X', status: 'active', schedule: 'within' }).data.error.fields.pay_days.code, 'val.required');
   // 8 copies at Tk 250 less 25%: Tk 1,500 owed, over the limit.
   s.call(s.owner, 'books.delivery.save', { date: '2026-11-10', publisher_id: dyu.record_id, lines: [{ title: 'New title', printed_price: 250, qty: 8 }] });
-  assert.deepEqual(s.call(s.owner, 'people.waiting').data.over_limit, [{ name: 'Dyu', owed: 1500, limit: 1000 }]);
+  assert.deepEqual(warningsOf(s, s.owner, 'home.over_limit').map((w) => w.text.p), [{ name: 'Dyu', owed: { m: 1500 }, limit: { m: 1000 } }]);
   // The tracker's due date: the end of the next window after the delivery.
   const tracker = s.call(s.owner, 'reports.get', { report: 'tracker', date: '2026-11-20' }).data.model.blocks[0].rows.find((r) => r[0] === 'Dyu');
   assert.ok(JSON.stringify(tracker).includes('"2026-12-10"'));
@@ -191,8 +191,8 @@ test('vendor bills: a payment pays the bill it names, else the oldest; overdue b
   const bills = s.call(s.owner, 'supplier.statement', { id }).data.bills;
   assert.deepEqual(bills.map((b) => [b.ref, b.status, b.left]), [['MV-7', 'open', 1000], ['MV-8', 'paid', 0]]);
   // MV-7 was due by 8 Nov: overdue now.
-  const late = s.call(s.owner, 'people.waiting').data.publishers.find((x) => x.name === 'Milk Vita Ltd');
-  assert.deepEqual([late.kind, late.since, late.owed], ['vendor', '2026-11-09', 1000]);
+  const late = warningsOf(s, s.owner, 'home.publisher_overdue').find((w) => w.text.p.name === 'Milk Vita Ltd');
+  assert.deepEqual([late.link, late.text.p.since, late.text.p.amount], ['/reports?report=vendor_tracker', { d: '2026-11-09' }, { m: 1000 }]);
   const row = s.call(s.owner, 'reports.get', { report: 'vendor_tracker' }).data.model.blocks[0].rows.find((r) => r[0] === 'Milk Vita Ltd');
   assert.deepEqual([row[2], row[5]], [1000, 1000]);
 });

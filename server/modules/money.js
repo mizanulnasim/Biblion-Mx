@@ -615,9 +615,9 @@ function approve(ctx, input) {
   return saved(entry.id);
 }
 
-// ---- Home: what waits ------------------------------------------------------
+// ---- Home: what waits (server/modules/home.js) -----------------------------
 
-function home(ctx) {
+export function moneyWaiting(ctx) {
   const { db } = ctx;
   if (!ctx.can('acc.entry')) return { waiting: [], mine_waiting: 0, today: null };
   const date = new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -650,5 +650,4 @@ export const MONEY_HANDLERS = {
   'money.save': save,
   'money.cancel': cancel,
   'money.approve': approve,
-  'home.get': home,
 };

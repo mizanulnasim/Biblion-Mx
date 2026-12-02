@@ -40,7 +40,7 @@ import { TASK_HANDLERS } from './tasks.js';
 import { SEPARATION_HANDLERS } from './separation.js';
 import { DOC_HANDLERS } from './docs.js';
 import { PERFORMANCE_HANDLERS } from './performance.js';
-import { WAITING_HANDLERS } from './waiting.js';
+import { HOME_HANDLERS } from './home.js';
 import { RECRUITMENT_HANDLERS } from './recruitment.js';
 import { HR_RECORD_HANDLERS } from './hr-records.js';
 import { PEOPLE_HANDLERS } from './people.js';
@@ -109,7 +109,7 @@ export const HANDLERS = Object.freeze({
   ...SEPARATION_HANDLERS,
   ...DOC_HANDLERS,
   ...PERFORMANCE_HANDLERS,
-  ...WAITING_HANDLERS,
+  ...HOME_HANDLERS,
   ...RECRUITMENT_HANDLERS,
   ...HR_RECORD_HANDLERS,
   ...PEOPLE_HANDLERS,

@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, warningsOf } from './shop.mjs';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -73,8 +73,8 @@ test('closing: the days must be closed; then figures are kept, entries locked, a
   save(s, { kind: 'profit_share', date: today(), amount: 3000, party_id: s.ids.nadia });
   assert.equal(overdue(), 2000);
   // Home shows everyone's: Karim's 5,000 and Nadia's 2,000.
-  assert.equal(s.call(s.owner, 'people.waiting').data.profit_overdue, 7000);
-  assert.equal(s.call(s.manager, 'people.waiting').data.profit_overdue, 0);
+  assert.deepEqual(warningsOf(s, s.owner, 'home.profit_overdue').map((w) => w.text.p.amount), [{ m: 7000 }]);
+  assert.deepEqual(warningsOf(s, s.manager, 'home.profit_overdue'), []);
   // Reopened with a reason, the figures follow the entries again.
   assert.equal(s.call(s.owner, 'month.reopen', { month, reason: 'Missed a bill' }).data.status, 'saved');
   assert.equal(s.call(s.owner, 'month.view', { month }).data.closed, false);

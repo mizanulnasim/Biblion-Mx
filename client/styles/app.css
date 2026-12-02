@@ -290,8 +290,26 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 [aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s ease 0.15s; }
 
 /* ---- Home ---- */
-.hero-date { margin: 0; color: var(--text-muted); }
-.hero-title { font-size: var(--fs-xl); }
+/* An announcement to read: two lines of it, the rest under "Read more". */
+.ann-list, .home-lines, .owe-parts { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
+.ann { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ann-head { margin: 0; }
+.ann summary { list-style: none; cursor: pointer; }
+.ann summary::-webkit-details-marker { display: none; }
+.ann-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-muted); }
+.ann-more, .ann-less { color: var(--accent-text); text-decoration: underline; }
+.ann details[open] :is(.ann-preview, .ann-more), .ann details:not([open]) .ann-less { display: none; }
+.home-more { margin-top: calc(-1 * var(--space-2)); }
+.home-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: 0; }
+.home-lines .is-warn, .home-lines .is-warn a { color: var(--warn-text); }
+.one-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-row, .punch-fix, .owe-parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.owe-parts { font-size: var(--fs-sm); }
+.tiles.figures { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-2); }
+.figures .tile { padding: var(--space-3); }
+.figures .stat-value { font-size: var(--fs-lg); }
+.punch-card > p { flex: 1 1 100%; }
+.punch-thin { padding-block: var(--space-2); }
 .notice {
   display: flex; align-items: center; gap: var(--space-3); margin-top: 0;
   padding: var(--space-3) var(--space-4); border-radius: var(--radius);
@@ -310,7 +328,6 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .item-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
 .item-row > * { min-width: 0; }
 @media (max-width: 640px) { .item-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } .item-row select, .item-row [data-k="name"] { grid-column: span 2; } }
-.place-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .stat-value { font-size: var(--fs-xl); font-weight: 700; color: var(--text); }
 /* One series, in the accent colour: bars from the baseline, rounded at the data end. */
 .bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); align-items: end; height: 160px; margin: var(--space-3) 0; border-bottom: 1px solid var(--border); }
@@ -329,9 +346,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .tab.is-active { color: var(--text); border-bottom-color: var(--accent-text); font-weight: 600; }
 
 /* Biblion Stars: the board, podium places and tiers. */
-.stars-card { display: block; color: inherit; text-decoration: none; }
-.stars-top, .star-board { list-style: none; margin: 0; padding: 0; }
-.stars-top li { padding: var(--space-1) 0; }
+.star-board { list-style: none; margin: 0; padding: 0; }
 .star-row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: var(--space-2); align-items: start; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .star-rank { font-weight: 700; font-size: var(--fs-lg); text-align: center; }
 .podium-1 .star-rank { color: var(--gold); } .podium-2 .star-rank { color: var(--silver); } .podium-3 .star-rank { color: var(--bronze); }
@@ -428,7 +443,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .panel .form { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
 /* And so do the blocks of a page. */
-.hero, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
+.ann-list, .home-more, .home-counts, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
 .details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .details dt { color: var(--text-muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
@@ -464,7 +479,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .existing li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); background: var(--surface); color: var(--text); border-radius: var(--radius); }
 .history { margin: 0; padding-left: var(--space-5); color: var(--text-muted); }
 .waiting { border-color: var(--warn-bg); }
-.waiting-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.waiting-list, .home-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .waiting-item {
   display: grid; gap: 2px; width: 100%; padding: var(--space-3); text-align: left;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
@@ -574,7 +589,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .check-item { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .check-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A faint line between the rows of a plain list (boxed items have their own edge). */
-:is(.punches, .checklist, .setup-links, .stars-top, .comments ul, ul.comments, .history) > li + li,
+:is(.punches, .checklist, .setup-links, .comments ul, ul.comments, .history) > li + li,
 .sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 
 /* The shop's punch device: big targets, readable from a step away. */

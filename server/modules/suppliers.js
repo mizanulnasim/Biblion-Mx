@@ -214,6 +214,21 @@ export function publisherDue(db, publisher, date) {
   return { owed, last_paid: lastPaid, counted_from: from, due_by: dueBy, overdue: Boolean(dueBy) && owed > 0 && date > dueBy };
 }
 
+// Publishers with something owed that falls due by `until` (overdue ones
+// too): [{id, name, owed, due_by}].
+export function publishersDueBy(db, today, until) {
+  return db.all('Suppliers').filter((s) => s.kind === 'publisher' && s.status !== 'deleted').map((s) => ({ id: s.id, name: s.name, ...publisherDue(db, s, today) }))
+    .filter((d) => d.owed > 0 && d.due_by && d.due_by <= until);
+}
+
+// Vendors' bills not fully paid that fall due by `until`: [{id, name, owed, due_by}], a line a vendor.
+export function vendorsDueBy(db, today, until) {
+  return db.all('Suppliers').filter((s) => s.kind === 'vendor' && s.status === 'active').map((s) => {
+    const due = vendorBills(db, s, today).filter((b) => b.left > 0 && b.due_by && b.due_by <= until);
+    return due.length ? { id: s.id, name: s.name, owed: round(due.reduce((t, b) => t + b.left, 0)), due_by: due.map((b) => b.due_by).sort()[0] } : null;
+  }).filter(Boolean);
+}
+
 // For Home: publishers and vendors whose payment is overdue today, for
 // shareholders, whoever can pay publishers, and managers (owner decision).
 export function publishersOverdue(ctx) {

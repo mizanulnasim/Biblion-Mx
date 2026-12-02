@@ -4,12 +4,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, unreadOf } from './shop.mjs';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const plus = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const messages = (s, who) => s.call(who, 'people.waiting').data.notifications.filter((n) => n.text.t.startsWith('msg.'));
+const messages = (s, who) => unreadOf(s, who).filter((n) => n.text.t.startsWith('msg.'));
 const approvals = (s, who) => s.call(who, 'notify.list', {}).data.items.filter((n) => n.text.t.startsWith('ntf.'));
 
 function team() {
@@ -109,7 +109,7 @@ test('a final entry flagged for a shareholder waits for a look; whoever flagged 
   const id = s.call(s.manager, 'money.save', { kind: 'expense', date: today(), amount: 300, account_id: s.ids.cash, category_id: s.ids.milk }).data.record_id;
   assert.equal(s.call(s.manager, 'money.get', { id }).data.can.flag, true);
   s.call(s.manager, 'money.flag', { id, reason: 'Milk price jumped' });
-  assert.ok(s.call(s.owner, 'home.get').data.waiting.some((e) => e.id === id && e.flag_reason === 'Milk price jumped'));
+  assert.ok(s.call(s.owner, 'home.view').data.waiting.entries.some((e) => e.id === id && e.flag_reason === 'Milk price jumped'));
   assert.ok(approvals(s, s.owner).some((n) => n.text.t === 'ntf.money_flagged' && !n.done));
   s.call(s.owner, 'money.flag.look', { id });
   assert.ok(messages(s, s.manager).some((m) => m.text.t === 'msg.flag_looked'));
@@ -133,6 +133,36 @@ test('an entry waiting longer than the set days is reminded to shareholders once
   s.server.job();
   s.server.job();
   assert.equal(count(), 1);
+});
+
+test('a reminder raised again while unread replaces the one there; once read, the next day brings one new line', () => {
+  const s = team();
+  s.call(s.manager, 'money.save', { kind: 'expense', date: today(), amount: 5000, account_id: s.ids.cash, category_id: s.ids.milk });
+  const sheet = () => Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions.cells;
+  const at = sheet()[0].indexOf('created_at');
+  for (const row of sheet().slice(1)) row[at] = new Date(s.state.now - 2 * DAY).toISOString();
+  s.state.cache = {};
+  const reminders = () => s.call(s.owner, 'notify.list', {}).data.items.filter((n) => n.text.t === 'ntf.money_still_waiting');
+  s.server.job();
+  const [first] = reminders();
+  assert.equal(first.text.p.days, 2);
+  // Five more days of the hourly job, never read: still one line, with today's count and time.
+  for (let day = 1; day <= 5; day++) {
+    s.state.now += DAY;
+    s.server.job();
+  }
+  const [still, ...more] = reminders();
+  assert.deepEqual([more.length, still.id, still.text.p.days, still.read], [0, first.id, 7, false]);
+  assert.ok(still.at > first.at);
+  // Read: nothing more that day; the next day's reminder is a new line.
+  s.call(s.owner, 'notify.read', { id: still.id });
+  s.server.job();
+  assert.equal(reminders().length, 1);
+  s.state.now += DAY;
+  s.server.job();
+  assert.deepEqual(reminders().map((n) => [n.text.p.days, n.read]), [[8, false], [7, true]]);
+  // What waits for approval is one line too, however often it is looked at.
+  assert.equal(approvals(s, s.owner).filter((n) => n.text.t === 'ntf.money_waiting').length, 1);
 });
 
 test('a muted part makes no notifications, but what waits for the person still arrives', () => {
@@ -189,8 +219,8 @@ test('a task allowed without its record alerts shareholders, urgently and by ema
 
 test('Home parts hidden and the punch buttons are kept with the person', () => {
   const s = team();
-  const meta = s.call(s.staff, 'me.settings', { 'home.hidden': ['shortcuts', 'tasks'], 'attendance.home_controls': false }).data.data;
-  assert.deepEqual([meta.settings['home.hidden'], meta.settings['attendance.home_controls'], meta.settings.lang], [['tasks', 'shortcuts'], false, 'en']);
+  const meta = s.call(s.staff, 'me.settings', { 'home.hidden': ['start', 'waiting'], 'attendance.home_controls': false }).data.data;
+  assert.deepEqual([meta.settings['home.hidden'], meta.settings['attendance.home_controls'], meta.settings.lang], [['waiting', 'start'], false, 'en']);
 });
 
 test('the day\'s email limit spent: the hourly run still finishes, and the emails wait', () => {

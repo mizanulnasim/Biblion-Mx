@@ -252,7 +252,8 @@ export const ACTIONS = Object.freeze({
   'archive.years': { perm: 'backup.manage' },
   'archive.download': { perm: 'backup.manage', schema: { year: { type: 'int', required: true, min: 2000, max: 2200 } } },
 
-  'home.get': {},
+  // Home, by role: every block the person may see, in one reply.
+  'home.view': { cache: true },
 
   'setup.money': { perm: 'acc.setup' },
   // A shareholder deletes a setup item nothing refers to.
@@ -1399,7 +1400,6 @@ export const ACTIONS = Object.freeze({
     },
   },
   'reviews.list': {},
-  'people.waiting': { cache: true },
   'reviews.start': {
     write: true, perm: 'performance.manage', area: 'hr',
     schema: { staff_id: { type: 'id', required: true }, from: { type: 'date', required: true }, to: { type: 'date', required: true } },

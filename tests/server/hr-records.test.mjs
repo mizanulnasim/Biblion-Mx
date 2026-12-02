@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop } from './shop.mjs';
+import { shop, unreadOf } from './shop.mjs';
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 
@@ -53,7 +53,7 @@ test('management notes are for shareholders only, never the person or managers',
   assert.ok(s.call(s.owner, 'staff_records.list', { staff_id: s.ids.sumi }).data.kinds.includes('note'));
   assert.equal(s.call(s.manager, 'staff_records.list', { staff_id: s.ids.sumi }).data.items.length, 0);
   assert.equal(s.call(s.staff, 'staff_records.list', {}).data.items.length, 0);
-  assert.ok(!s.call(s.staff, 'people.waiting').data.notifications.some((n) => n.text.p && n.text.p.title === 'Talk about hours'));
+  assert.ok(!unreadOf(s, s.staff).some((n) => n.text.p && n.text.p.title === 'Talk about hours'));
 });
 
 test('the people overview: headcount, birthdays (no year), probation, drafts and papers expiring', () => {

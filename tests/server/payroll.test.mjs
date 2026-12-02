@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shop, setSettings } from './shop.mjs';
+import { shop, setSettings, warningsOf } from './shop.mjs';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -195,7 +195,7 @@ test('unpaid leave cut is chosen when paying; an unpaid month is overdue after t
   assert.deepEqual(mine.find((o) => o.month === month), { month, due_by: `${month}-${String(daysIn(month)).padStart(2, '0')}`, left: 12000, issued: true });
   // Not issued (Rafi's): overdue all the same.
   assert.equal(row(s, month, 'Rafi').overdue, true);
-  assert.equal(s.call(s.owner, 'people.waiting').data.salary >= 1, true);
+  assert.equal(warningsOf(s, s.owner, 'home.salary_overdue')[0].text.p.count >= 1, true);
   pay(s, { kind: 'salary_paid', amount: 10000, period: month });
   assert.equal(row(s, month, 'Sumi').to_pay, 2000);
   assert.equal(row(s, month, 'Sumi').overdue, true);
