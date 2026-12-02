@@ -7,7 +7,8 @@ import { tasksDue } from './tasks.js';
 import { isMonthClosed } from '../kernel/locks.js';
 import { setting } from '../kernel/settings.js';
 import { tell } from '../kernel/notify.js';
-import { cashEffect, shortOverNow } from '../../shared/money/kinds.js';
+import { shortOverNow } from '../../shared/money/kinds.js';
+import { drawerBefore, ledger } from '../kernel/ledger.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { checkReady, checklist, defineChecklist, missing } from '../kernel/steps.js';
 
@@ -15,7 +16,7 @@ const RECENT_DAYS = 7;
 const DAY_MS = 86400000;
 
 function closingRow(db, date) {
-  return db.all('Day_Closings').find((r) => r.date === date) || null;
+  return db.since('Day_Closings', date).find((r) => r.date === date) || null;
 }
 
 export function isDayClosed(db, date) {
@@ -24,7 +25,7 @@ export function isDayClosed(db, date) {
 }
 
 function shiftOf(db, date) {
-  return db.all('Transactions').find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date) || null;
+  return db.since('Transactions', date).find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date) || null;
 }
 
 // The day's checklist. Which steps are required is a setting
@@ -39,7 +40,7 @@ defineChecklist('day', {
     const waiting = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.date === date).length;
     // As the entries stand now: one dated this day after the shift counts.
     const drawer = shift && db.get('Money_Accounts', shift.account_id);
-    const shortOver = drawer ? shortOverNow(shift, db.all('Transactions'), drawer) : 0;
+    const shortOver = drawer ? shortOverNow(shift, drawerBefore(db, drawer, date)) : 0;
     const counted = db.all('Cafe_Counts').some((c) => c.date === date);
     const cafeStock = db.all('Cafe_Items').some((i) => i.status === 'active' && i.kind === 'stock');
     const tasks = tasksDue(db, date);
@@ -58,9 +59,9 @@ const steps = (db, date) => checklist(db, 'day', date);
 
 // The bKash and bank accounts, with the app's balance at the end of the date.
 function outsideAccounts(db, date) {
-  const entries = db.all('Transactions').filter((e) => e.status === 'active' && e.date <= date);
+  const sums = ledger(db, date);
   return db.all('Money_Accounts').filter((a) => a.status === 'active' && (a.kind === 'bkash' || a.kind === 'bank'))
-    .map((a) => ({ id: a.id, name: a.name, balance: Math.round(entries.reduce((sum, e) => sum + cashEffect(e, a.id), a.opening || 0) * 100) / 100 }));
+    .map((a) => ({ id: a.id, name: a.name, balance: Math.round((a.opening || 0) + (sums[`c|${a.id}`] || 0)) }));
 }
 
 function nameOf(db, id) {

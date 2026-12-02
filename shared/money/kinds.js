@@ -88,9 +88,8 @@ export function kindAccess(permissions, kindId) {
 // the shift was right when it was saved; a drawer entry dated on or before
 // its day and entered later makes them differ (rulebook 7.1), which the
 // day's checklist and the data check show.
-export function shortOverNow(shift, entries, drawer) {
-  const before = entries.filter((e) => e.status === 'active' && e.date <= shift.date && !(e.kind === 'daily_shift' && e.date === shift.date))
-    .reduce((sum, e) => sum + cashEffect(e, drawer.id), drawer.opening || 0);
+// `before`: the drawer at the end of its day without the shift itself.
+export function shortOverNow(shift, before) {
   const d = shift.details;
   return Math.round((d.actual_cash - (before + d.cash - d.handed)) * 100) / 100;
 }
@@ -156,6 +155,24 @@ const PAY = {
   shareholder_advance: { owed: 0, advance: 1 },
   shareholder_deduction: { owed: 0, advance: -1 },
 };
+
+// A money entry's part in the running totals: each account's cash
+// ("c|id"), each person's due ("d|id"), a shareholder's loans ("l|id"), and
+// a person's pay account ("po|id" owed, "pa|id" advance). Only entries
+// that count (active) have any.
+export function ledgerPairs(entry) {
+  if (entry.status !== 'active') return [];
+  const d = entry.details || {};
+  const out = [];
+  for (const id of new Set([entry.account_id, entry.to_account_id, d.bkash_account_id, d.card_account_id, d.handed_to].filter(Boolean))) out.push([`c|${id}`, cashEffect(entry, id)]);
+  const contacts = entry.kind === 'daily_shift' ? new Set(d.dues.map((x) => x.party_id)) : [entry.party_id];
+  for (const id of contacts) if (id) out.push([`d|${id}`, dueEffect(entry, id)]);
+  if (entry.party_id) {
+    const pay = payEffect(entry);
+    out.push([`l|${entry.party_id}`, loanEffect(entry)], [`po|${entry.party_id}`, pay.owed], [`pa|${entry.party_id}`, pay.advance]);
+  }
+  return out;
+}
 
 export function payEffect(entry) {
   // An adjustment adds to (or cuts) what is owed, paid with the salary.

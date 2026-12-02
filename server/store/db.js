@@ -9,7 +9,7 @@
 import { latinDigits } from '../../shared/lib/search.js';
 import { BASE_COLUMNS, TABLES } from './tables.js';
 import { ARCHIVED } from './archived.js';
-import { allProps, base64ToBytes, bytesToBase64, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, gzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
+import { allProps, base64ToBytes, buildId, bytesToBase64, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, gzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
 import { AppError } from '../../shared/contract/errors.js';
 
 export const GROUP_NAMES = { core: 'Biblion data · core', accounts: 'Biblion data · accounts', books: 'Biblion data · books', cafe: 'Biblion data · café', hr: 'Biblion data · staff', customers: 'Biblion data · customers' };
@@ -280,6 +280,74 @@ export function openDb(now, { cache = false } = {}) {
     return out;
   }
   const withArchive = (table, rows) => (ARCHIVED[table] ? [...archiveRows(table, rows), ...rows] : rows);
+
+  // Running totals (rulebook 25). `pairsOf(row)` gives a row's [key, amount]
+  // pairs (an account's cash, a person's due …); the result is every key's
+  // sum over the table's rows dated up to `upTo` (all, when not given).
+  // A closed year's rows never change, so their sums are worked out once
+  // and remembered (by year, by this build of the app and by `name`); only
+  // the live rows are added up each time, and the year's rows aren't read.
+  // A date inside a closed year, or a year still moving, is added up row by
+  // row from everything, as before. The figures are the same either way.
+  function totals(table, name, pairsOf, upTo) {
+    const rule = ARCHIVED[table];
+    const add = (into, rows) => {
+      for (const r of rows) for (const [k, v] of pairsOf(r)) if (v) into[k] = (into[k] || 0) + v;
+      return into;
+    };
+    const within = (r) => !upTo || r[rule.date] <= upTo;
+    if (!rule) return add({}, all(table));
+    const years = all('Year_Archives');
+    // Carried forward only when every closed year ended by that date.
+    if (!years.length || !years.every((y) => y.status === 'done' && y.cut && (!upTo || y.cut <= upTo))) return add({}, all(table).filter(within));
+    const out = {};
+    for (const y of years) for (const [k, v] of Object.entries(carriedOf(y, table, name, add))) out[k] = (out[k] || 0) + v;
+    return add(out, live(table).filter(within));
+  }
+
+  // Whether every closed year ended before this date, so its rows are all
+  // older (a year still moving, or archived before its last day was kept,
+  // can't say).
+  const closedBefore = (date) => all('Year_Archives').every((y) => y.status === 'done' && y.cut && y.cut < date);
+
+  // The closed years of a table as a whole: how many rows they hold and
+  // their last day; null when that can't be said without reading them.
+  function closedYears(table) {
+    const years = all('Year_Archives');
+    if (!closedBefore('9999')) return null;
+    return { count: years.reduce((n, y) => n + ((y.counts || {})[table] || 0), 0), cut: years.reduce((d, y) => (y.cut > d ? y.cut : d), '') };
+  }
+
+  // A table's rows dated from `from` on, and any older ones still live:
+  // without reading the closed years when they all ended before it. For
+  // what only looks at recent days (a day's shift, this month's entries).
+  function since(table, from) {
+    if (!ARCHIVED[table] || rowsCache[table] || !all('Year_Archives').length) return all(table);
+    return closedBefore(from) ? live(table) : all(table);
+  }
+
+  // One closed year's sums for totals(); from the cache, else from the
+  // year's rows (then kept).
+  function carriedOf(y, table, name, add) {
+    const key = `C:${y.year}:${y.checksum}:${buildId()}:${table}:${name}`;
+    if (!props) props = allProps();
+    const on = cache && !props.CACHE_OFF;
+    const hit = on ? cacheGetAll([key])[key] : null;
+    if (hit) return JSON.parse(hit);
+    if (!yearFiles[y.year]) yearFiles[y.year] = JSON.parse(JSON.parse(gunzipText(yearBytes(y))).data).tables;
+    const grid = yearFiles[y.year][table] || [];
+    const header = (grid[0] || []).map(String);
+    const rows = grid.slice(1).map((values) => readRow(table, header, values, 0));
+    const made = add({}, rows);
+    if (on) {
+      try {
+        cachePutAll({ [key]: JSON.stringify(made) }, ARCHIVE_SECONDS);
+      } catch (err) {
+        // Not kept: worked out again next time.
+      }
+    }
+    return made;
+  }
 
   // The rows still in the live table: every row of a table that is never
   // archived; for one that is, without its closed years. For lists of what
@@ -610,6 +678,10 @@ export function openDb(now, { cache = false } = {}) {
       context = { ...context, reason };
     },
     live,
+    since,
+    closedBefore,
+    closedYears,
+    totals,
     flush,
     flushAfterRead,
     hasWaiting: () => Object.values(pending).some((rows) => rows.size),

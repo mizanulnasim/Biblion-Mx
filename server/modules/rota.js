@@ -23,12 +23,27 @@ const WEEK_DAYS = 7;
 export function planner(db) {
   const shifts = new Map(db.all('Shifts').map((s) => [s.id, s]));
   // A shift outside opening hours still waiting doesn't count yet.
-  const rows = new Map(db.all('Rota').filter((r) => !r.waiting).map((r) => [`${r.staff_id}|${r.date}`, r]));
   const holidays = new Map(db.all('Holidays').filter((h) => h.status === 'active').map((h) => [h.date, h]));
   const paid = new Map(leaveTypes(db).map((t) => [t.id, t.paid]));
-  const leaves = db.all('Leaves').filter((l) => l.status === 'approved').map((l) => ({ ...l, paid: Boolean(paid.get(l.kind)) }));
+  // The roster and leave of the live years; a closed year's are read only
+  // when a date inside it is asked for.
+  let rows;
+  let leaves;
+  let whole = false;
+  const read = (table) => (whole ? db.all(table) : db.live(table));
+  const load = () => {
+    rows = new Map(read('Rota').filter((r) => !r.waiting).map((r) => [`${r.staff_id}|${r.date}`, r]));
+    leaves = read('Leaves').filter((l) => l.status === 'approved').map((l) => ({ ...l, paid: Boolean(paid.get(l.kind)) }));
+  };
+  load();
   const closed = setting(db, 'holidays.treatment') === 'closed';
-  const rota = (staff, date) => rotaPlan(staff, date, rows.get(`${staff.id}|${date}`), shifts);
+  const rota = (staff, date) => {
+    if (!whole && !db.closedBefore(date)) {
+      whole = true;
+      load();
+    }
+    return rotaPlan(staff, date, rows.get(`${staff.id}|${date}`), shifts);
+  };
   return {
     shifts,
     holidays,

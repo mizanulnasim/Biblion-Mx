@@ -115,7 +115,7 @@ const whoFields = (t, staffId = '') => (staffId ? { staff_id: staffId, user_id: 
 export function makeTasks(db) {
   const p = planner(db);
   const dates = datesBetween(today(db), addDays(today(db), setting(db, 'tasks.days_ahead')));
-  const have = new Set(db.all('Tasks').filter((t) => t.template_id).map((t) => `${t.template_id}|${t.due_date}|${t.each_of || ''}`));
+  const have = new Set(db.since('Tasks', today(db)).filter((t) => t.template_id).map((t) => `${t.template_id}|${t.due_date}|${t.each_of || ''}`));
   const active = db.all('Staff').filter((s) => s.status === 'active');
   const works = (staff, date) => p.plan(staff, date).kind === 'work' && !(staff.left_on && date > staff.left_on);
   let made = 0;
@@ -154,7 +154,7 @@ export function moveTasksForLeave(ctx, leave) {
   const p = planner(db);
   const staff = db.get('Staff', leave.staff_id);
   const now = today(db);
-  for (const t of db.all('Tasks')) {
+  for (const t of db.live('Tasks')) {
     if (t.staff_id !== staff.id || !OPEN.includes(t.status) || t.due_date < leave.from || t.due_date > leave.to) continue;
     if (t.template_id) {
       db.update('Tasks', t, { status: 'skipped', skip_reason: 'leave' });
@@ -179,7 +179,7 @@ export function recheckTasks(db) {
   const p = planner(db);
   const now = today(db);
   let changed = 0;
-  for (const t of db.all('Tasks')) {
+  for (const t of db.live('Tasks')) {
     if (t.status !== 'open' || !t.staff_id || t.due_date < now || t.move_flag) continue;
     const staff = db.get('Staff', t.staff_id);
     if (!staff || staff.status !== 'active' || p.plan(staff, t.due_date).kind === 'work') continue;
@@ -212,7 +212,7 @@ export function remindTasks(db) {
   const people = db.all('Users').filter((u) => u.status === 'active').map((user) => ({ user, staff: staffOfUser(db, user.id) }));
   let sent = 0;
   const weekAgo = addDays(today(db), -7);
-  for (const t of db.all('Tasks').filter((x) => x.status === 'open' && x.due_date >= weekAgo)) {
+  for (const t of db.live('Tasks').filter((x) => x.status === 'open' && x.due_date >= weekAgo)) {
     const due = Date.parse(`${t.due_date}T${t.due_time || '23:59'}:00+06:00`);
     const doers = people.filter((p) => isFor(db, t, p)).map((p) => p.user);
     const when = { date: { d: t.due_date }, time: t.due_time };
@@ -264,7 +264,7 @@ function mine(ctx) {
   const ahead = addDays(now, setting(db, 'tasks.days_ahead'));
   const week = addDays(now, -7);
   const n = names(db);
-  const items = db.all('Tasks').filter((t) => isFor(db, t, me)
+  const items = db.since('Tasks', week).filter((t) => isFor(db, t, me)
     && ((t.status === 'open' && t.due_date <= ahead) || (t.status !== 'open' && t.due_date >= week)))
     .sort((a, b) => (a.due_date + a.due_time < b.due_date + b.due_time ? -1 : 1));
   return { today: now, items: items.map((t) => taskView(db, t, n)), to_check: ctx.can('tasks.verify') ? toCheck(ctx).length : 0 };
@@ -272,7 +272,7 @@ function mine(ctx) {
 
 function toCheck(ctx) {
   const { db } = ctx;
-  return db.all('Tasks').filter((t) => t.status === 'to_check' && mayDecideFor(ctx, db.get('Staff', t.staff_id), 'tasks.verify'));
+  return db.live('Tasks').filter((t) => t.status === 'to_check' && mayDecideFor(ctx, db.get('Staff', t.staff_id), 'tasks.verify'));
 }
 
 // Everyone's tasks for a date (or one person's), for managers.
@@ -280,7 +280,7 @@ function list(ctx, input) {
   const { db } = ctx;
   const date = input.date || today(db);
   const n = names(db);
-  const items = db.all('Tasks').filter((t) => (input.staff_id ? t.staff_id === input.staff_id : true)
+  const items = db.since('Tasks', date).filter((t) => (input.staff_id ? t.staff_id === input.staff_id : true)
     && (t.due_date === date || (t.status === 'open' && t.due_date < date)))
     .sort((a, b) => ((n.get(a.staff_id) || a.role) + a.due_time < (n.get(b.staff_id) || b.role) + b.due_time ? -1 : 1));
   return {
@@ -396,7 +396,7 @@ function guideRow(db, input) {
 function setGuide(db, table, row, guide) {
   db.update(table, row, { guide });
   if (table !== 'Task_Templates') return;
-  for (const t of db.all('Tasks').filter((x) => x.template_id === row.id && x.status === 'open')) db.update('Tasks', t, { guide });
+  for (const t of db.live('Tasks').filter((x) => x.template_id === row.id && x.status === 'open')) db.update('Tasks', t, { guide });
 }
 
 function addGuide(ctx, input) {
@@ -697,7 +697,7 @@ function saveTemplate(ctx, input) {
     db.update('Task_Templates', row, fields, input.version);
     // Open tasks not yet due follow the change of person or role; a paused
     // or ended template's future tasks are skipped.
-    for (const t of db.all('Tasks').filter((x) => x.template_id === id && x.status === 'open' && x.due_date >= today(db))) {
+    for (const t of db.live('Tasks').filter((x) => x.template_id === id && x.status === 'open' && x.due_date >= today(db))) {
       if (input.status !== 'active') db.update('Tasks', t, { status: 'skipped', skip_reason: input.status });
       else if (!t.each_of && ['staff_id', 'user_id', 'role', 'position', 'team_id'].some((k) => t[k] !== who[k])) db.update('Tasks', t, who);
     }
@@ -732,7 +732,7 @@ function saveTeam(ctx, input) {
 
 // For Home and day closing.
 export function tasksDue(db, date) {
-  const due = db.all('Tasks').filter((t) => t.due_date === date && t.status !== 'skipped');
+  const due = db.since('Tasks', date).filter((t) => t.due_date === date && t.status !== 'skipped');
   return { total: due.length, open: due.filter((t) => t.status === 'open').length };
 }
 

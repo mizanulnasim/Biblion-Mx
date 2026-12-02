@@ -8,7 +8,7 @@
 
 import { CASH_NOTES, notesTotal } from '../../shared/money/cash.js';
 import { AppError } from '../../shared/contract/errors.js';
-import { cashEffect } from '../../shared/money/kinds.js';
+import { drawerBefore } from '../kernel/ledger.js';
 import { approvalSettings } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
 import { actorOf, lookups, record, view } from './money.js';
@@ -22,17 +22,9 @@ function drawerOf(db) {
 }
 
 function shiftOn(db, date, except) {
-  return db.all('Transactions').find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date && e.id !== except) || null;
+  return db.since('Transactions', date).find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date && e.id !== except) || null;
 }
 
-// What the app expects in the drawer at the end of `date`, before this
-// shift: the opening balance and every entry up to and including that day,
-// except the shift itself (or the one it corrects).
-function drawerBefore(db, drawer, date, except) {
-  return round(db.all('Transactions')
-    .filter((e) => e.status === 'active' && e.date <= date && !(e.kind === 'daily_shift' && e.date === date) && e.id !== except)
-    .reduce((sum, e) => sum + cashEffect(e, drawer.id), drawer.opening || 0));
-}
 
 // The day's book sales entered (typed or uploaded), for the shift's books
 // sales when they are left empty.

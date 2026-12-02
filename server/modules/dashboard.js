@@ -38,9 +38,11 @@ function sameDayLastMonth(date) {
 }
 
 function sales(db, today) {
-  const shifts = new Map(db.all('Transactions').filter((e) => e.kind === 'daily_shift' && e.status === 'active').map((e) => [e.date, e]));
-  const on = (date) => ({ date, amount: shifts.has(date) ? shifts.get(date).amount : null });
   const period = periodOf(periodKey(today, monthStarts(db)), monthStarts(db));
+  // Only the days looked at below: this month, four weeks back, the same day last month.
+  const earliest = [period.from, addDays(today, -WEEKDAY_DAYS), sameDayLastMonth(today)].sort()[0];
+  const shifts = new Map(db.since('Transactions', earliest).filter((e) => e.kind === 'daily_shift' && e.status === 'active').map((e) => [e.date, e]));
+  const on = (date) => ({ date, amount: shifts.has(date) ? shifts.get(date).amount : null });
   const openDays = new Set(setting(db, 'org.open_days').map(Number));
   const open = (date) => openDays.has(new Date(`${date}T00:00:00Z`).getUTCDay());
   const month = datesBetween(period.from, today).map((d) => shifts.get(d)).filter(Boolean);
@@ -68,7 +70,7 @@ function money(db, today, period) {
   const accounts = balancesOn(db, today);
   const onHand = r2(accounts.reduce((a, b) => a + b.balance, 0));
   const spent = new Map();
-  for (const e of db.all('Transactions')) {
+  for (const e of db.since('Transactions', period.from)) {
     if (e.status !== 'active' || e.kind !== 'expense' || e.date < period.from || e.date > today) continue;
     spent.set(e.category_id, r2((spent.get(e.category_id) || 0) + e.amount));
   }
@@ -91,14 +93,14 @@ function staff(db, today) {
   const p = planner(db);
   const active = db.all('Staff').filter((s) => s.status === 'active' && (!s.joined_on || s.joined_on <= today));
   const working = (date) => active.filter((s) => p.plan(s, date).kind === 'work' && !(s.left_on && date > s.left_on)).length;
-  const inNow = new Set(db.all('Punches').filter((x) => x.date === today && x.type === 'in' && (x.status === 'ok' || x.status === 'check')).map((x) => x.staff_id));
+  const inNow = new Set(db.since('Punches', today).filter((x) => x.date === today && x.type === 'in' && (x.status === 'ok' || x.status === 'check')).map((x) => x.staff_id));
   return { today: working(today), in: active.filter((s) => inNow.has(s.id)).length, tomorrow: working(addDays(today, 1)), total: active.length };
 }
 
 function bestBooks(db, today) {
   const from = addDays(today, -30);
   const sold = new Map();
-  for (const m of db.all('Stock_Movements')) {
+  for (const m of db.since('Stock_Movements', from)) {
     if (m.status !== 'active' || m.kind !== 'sale' || m.date < from || m.date > today) continue;
     const x = sold.get(m.book_id) || { qty: 0, amount: 0 };
     sold.set(m.book_id, { qty: x.qty - m.qty, amount: r2(x.amount + (m.sale_amount || 0)) });
@@ -108,14 +110,15 @@ function bestBooks(db, today) {
 
 function lastNight(db, today) {
   const date = addDays(today, -1);
-  const shift = db.all('Transactions').find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date);
+  const shift = db.since('Transactions', date).find((e) => e.kind === 'daily_shift' && e.status === 'active' && e.date === date);
   return { date, shift: Boolean(shift), short_over: shift ? shift.details.short_over || 0 : 0, closed: isDayClosed(db, date) };
 }
 
 function madeFinal(db, today) {
   const managers = new Set(db.all('Users').filter((u) => (roleById(u.role_id) || { level: 0 }).level === 2).map((u) => u.id));
   const names = lookups(db);
-  return db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'final' && managers.has(e.entered_by) && dhakaDate(Date.parse(e.created_at)) === today)
+  // Made today, so dated in a month still open: never in a closed year.
+  return db.live('Transactions').filter((e) => e.status === 'active' && e.approval === 'final' && managers.has(e.entered_by) && dhakaDate(Date.parse(e.created_at)) === today)
     .map((e) => ({ id: e.id, kind: e.kind, amount: e.amount, name: (names.get(e.entered_by) || {}).display_name || '' }));
 }
 

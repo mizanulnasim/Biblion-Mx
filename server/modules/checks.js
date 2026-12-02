@@ -14,7 +14,8 @@
 import { TABLES } from '../store/tables.js';
 import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { KINDS, cashEffect, shortOverNow } from '../../shared/money/kinds.js';
+import { KINDS, shortOverNow } from '../../shared/money/kinds.js';
+import { drawerBefore, ledger } from '../kernel/ledger.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
@@ -48,7 +49,7 @@ export function dataCheck(db, from, to) {
       if (parts !== e.amount) out.push(item('chk.shift_split', { date: { d: e.date } }, `/daily?date=${e.date}`));
       // A drawer entry dated on or before the day came in after the shift.
       const drawer = db.get('Money_Accounts', e.account_id);
-      const now = drawer ? shortOverNow(e, db.all('Transactions'), drawer) : d.short_over;
+      const now = drawer ? shortOverNow(e, drawerBefore(db, drawer, e.date)) : d.short_over;
       if (now !== d.short_over) out.push(item('chk.shift_stale', { date: { d: e.date }, kept: { m: d.short_over }, now: { m: now } }, `/daily?date=${e.date}`));
     }
   }
@@ -89,8 +90,9 @@ function nightly(db) {
     }
   });
   const all = db.all('Transactions').filter(counts);
+  const sums = ledger(db);
   for (const a of db.all('Money_Accounts').filter((x) => x.status === 'active')) {
-    const balance = round(all.reduce((t, e) => t + cashEffect(e, a.id), a.opening || 0));
+    const balance = round((a.opening || 0) + (sums[`c|${a.id}`] || 0));
     if (balance < 0) out.push(item('chk.balance_below', { name: a.name, amount: { m: balance } }, '/money'));
   }
   // A figure typed over by hand in the sheet that is no longer a number

@@ -781,7 +781,8 @@ export const TABLES = Object.freeze({
   Year_Archives: {
     group: 'core',
     prefix: 'YAR',
-    columns: ['year:n', 'spreadsheet_id', 'file_id', 'checksum', 'counts:j', 'status'],
+    // cut: the year's last day; every row in its archive is dated up to it.
+    columns: ['year:n', 'spreadsheet_id', 'file_id', 'checksum', 'counts:j', 'status', 'cut'],
   },
   // Activity older than audit.archive_years, moved out of Audit_Log once a
   // month into a compressed, checked file on Drive: from and to (the

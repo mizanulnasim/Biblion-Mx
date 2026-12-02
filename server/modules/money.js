@@ -3,7 +3,8 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { KINDS, cashEffect, dueEffect, kindAccess, loanEffect, payEffect } from '../../shared/money/kinds.js';
+import { KINDS, cashEffect, kindAccess, payEffect } from '../../shared/money/kinds.js';
+import { ledger } from '../kernel/ledger.js';
 import { decide } from '../../shared/rules/approval.js';
 import { findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
 import { page } from '../kernel/paging.js';
@@ -44,26 +45,16 @@ export function lookups(db) {
 }
 
 function balances(db) {
-  const entries = db.all('Transactions').filter(counts);
-  const accounts = db.all('Money_Accounts').map((a) => ({
-    id: a.id, name: a.name, kind: a.kind, status: a.status,
-    balance: entries.reduce((sum, e) => sum + cashEffect(e, a.id), a.opening || 0),
-  }));
+  const sums = ledger(db);
+  const of = (kind, id) => sums[`${kind}|${id}`] || 0;
+  const accounts = db.all('Money_Accounts').map((a) => ({ id: a.id, name: a.name, kind: a.kind, status: a.status, balance: (a.opening || 0) + of('c', a.id) }));
   const dues = {};
-  for (const c of db.all('Due_Contacts')) dues[c.id] = c.opening_due || 0;
+  for (const c of db.all('Due_Contacts')) dues[c.id] = (c.opening_due || 0) + of('d', c.id);
   const loans = {};
   const advances = {};
   for (const s of db.all('Shareholders')) {
-    loans[s.id] = 0;
-    advances[s.id] = 0;
-  }
-  for (const e of entries) {
-    const contacts = e.kind === 'daily_shift' ? new Set(e.details.dues.map((d) => d.party_id)) : [e.party_id];
-    for (const id of contacts) if (id in dues) dues[id] += dueEffect(e, id);
-    if (e.party_id in loans) {
-      loans[e.party_id] += loanEffect(e);
-      advances[e.party_id] += payEffect(e).advance;
-    }
+    loans[s.id] = of('l', s.id);
+    advances[s.id] = of('pa', s.id);
   }
   return { accounts, dues, loans, advances };
 }
@@ -193,24 +184,31 @@ const STATE_FILTERS = {
 function list(ctx, query) {
   const { db } = ctx;
   const names = lookups(db);
-  let rows = db.all('Transactions');
+  const textOf = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' ');
+  const keyOf = (e) => `${e.date}|${e.created_at}`;
+  // The first pages of the whole list, unsearched and unfiltered: from the
+  // live rows alone when the page ends after the closed years' last day
+  // (every closed year's entry is older and comes later); the total adds
+  // the closed years' count.
+  const closed = db.closedYears('Transactions');
+  if (closed && closed.count && ctx.can('acc.view_all') && ctx.level >= 2 && !query.q && !query.kind && !query.state) {
+    const recent = page(db.live('Transactions').map((e) => ({ ...view(e, names), _row: e._row })), query, textOf, keyOf);
+    const end = recent.items[recent.items.length - 1];
+    if ((query.offset || 0) < recent.total && recent.items.length === recent.limit && end.date > closed.cut) {
+      return { ...recent, total: recent.total + closed.count, items: recent.items.map(({ _row, ...e }) => e) };
+    }
+  }
+  const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
   // Without acc.view_all, a person sees only what they entered; staff only
   // the last 7 days of it.
+  let rows = ctx.level < 2 ? db.since('Transactions', since) : db.all('Transactions');
   if (!ctx.can('acc.view_all')) rows = rows.filter((e) => e.entered_by === ctx.user.id);
-  if (ctx.level < 2) {
-    const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
-    rows = rows.filter((e) => e.date >= since);
-  }
+  if (ctx.level < 2) rows = rows.filter((e) => e.date >= since);
   if (query.kind) rows = rows.filter((e) => e.kind === query.kind);
   if (query.state) rows = rows.filter(STATE_FILTERS[query.state]);
   const items = rows.map((e) => ({ ...view(e, names), _row: e._row }));
   // Newest first by the entry's date, then by when it was saved.
-  const result = page(
-    items,
-    query,
-    (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' '),
-    (e) => `${e.date}|${e.created_at}`,
-  );
+  const result = page(items, query, textOf, keyOf);
   return { ...result, items: result.items.map(({ _row, ...e }) => e) };
 }
 

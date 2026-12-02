@@ -197,6 +197,12 @@ export function addHourlyTrigger() {
   ScriptApp.newTrigger(HOURLY).timeBased().everyHours(1).create();
 }
 
+// This build of the server code (set by the build): what is remembered
+// from one build is never used by another.
+export function buildId() {
+  return BIBLION_BUILD;
+}
+
 export function mailQuota() {
   return MailApp.getRemainingDailyQuota();
 }

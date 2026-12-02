@@ -23,6 +23,7 @@ import { forecast } from '../../shared/books/forecast.js';
 import { stockByPrice } from './books.js';
 import { setting, monthStarts } from '../kernel/settings.js';
 import { lookups } from './money.js';
+import { ledger } from '../kernel/ledger.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
 import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
 import { bookCostOf, bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
@@ -53,9 +54,8 @@ const rangeText = (from, to) => t('rep.range', { from: d(from), to: d(to) });
 
 // Each account's balance at the end of a date.
 export function balancesOn(db, date) {
-  const entries = db.all('Transactions').filter((e) => counts(e) && e.date <= date);
-  return db.all('Money_Accounts').filter((a) => a.status === 'active')
-    .map((a) => ({ name: a.name, balance: r2(entries.reduce((acc, e) => acc + cashEffect(e, a.id), a.opening || 0)) }));
+  const sums = ledger(db, date);
+  return db.all('Money_Accounts').filter((a) => a.status === 'active').map((a) => ({ name: a.name, balance: r2((a.opening || 0) + (sums[`c|${a.id}`] || 0)) }));
 }
 
 function balanceBlocks(db, date) {

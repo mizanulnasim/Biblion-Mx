@@ -67,7 +67,7 @@ function archiveYear(db, { year, cut }) {
   const fileId = saveFile(folderFor('Year archives'), name, 'application/gzip', gzipText(JSON.stringify({ app: 'biblion', kind: 'year', format: 1, year, checksum, data }), name));
   const back = JSON.parse(gunzipText(fileBytes(fileId)));
   if (!sheet.ok || sha256Hex(utf8Bytes(back.data)) !== checksum) throw new Error('The archive did not read back as written');
-  const row = db.insert('Year_Archives', { year, spreadsheet_id: sheet.id, file_id: fileId, checksum, counts, status: 'moving' });
+  const row = db.insert('Year_Archives', { year, spreadsheet_id: sheet.id, file_id: fileId, checksum, counts, status: 'moving', cut });
   db.flush();
   return finish(db, row);
 }
