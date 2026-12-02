@@ -8,11 +8,15 @@ import { punchText } from '../../shared/hr/attendance.js';
 import { BUSINESS_DEFAULTS } from '../../shared/schema/settings.js';
 
 const SHOP = { lat: 23.7808, lng: 90.4106 };
-const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+// The clock stands at midday (Dhaka) today, so a run around midnight can't
+// put "a minute ago" on yesterday.
+const NOON = Date.parse(`${new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10)}T12:00:00+06:00`);
+const ago = (minutes) => new Date(NOON - minutes * 60000).toISOString();
 const json = (v) => JSON.parse(JSON.stringify(v));
 
 function hr() {
   const s = shop();
+  s.state.now = NOON;
   const users = s.call(s.owner, 'users.list', {}).data.items;
   const userId = (name) => users.find((u) => u.username === name).id;
   const add = (fields) => s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', ...fields }).data.record_id;
@@ -89,7 +93,7 @@ test('in, out, then in again moments later is a new punch, not a double tap', ()
 // whatever the time the tests run.
 function allDay(s) {
   const shift = s.call(s.manager, 'rota.shift.save', { name: 'All day', start: '00:00', end: '23:59', status: 'active' }).data.record_id;
-  s.call(s.manager, 'rota.set', { staff_id: s.ids.staff_rec, date: new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), value: shift });
+  s.call(s.manager, 'rota.set', { staff_id: s.ids.staff_rec, date: new Date(NOON + 6 * 3600000).toISOString().slice(0, 10), value: shift });
 }
 
 test('a break and back are recorded; a break is paid time', () => {
@@ -127,7 +131,7 @@ test('a punch outside the shop\'s hours waits for a manager\'s check', () => {
   assert.deepEqual([BUSINESS_DEFAULTS['attendance.shop_open'], BUSINESS_DEFAULTS['attendance.shop_close']], ['11:00', '23:00']);
   assert.equal(setSettings(s, 'attendance', { 'attendance.shop_open': '12:00', 'attendance.shop_close': '11:00' }).data.error.fields['attendance.shop_close'].code, 'val.time_after');
   // Open for an hour in the other half of the day: now is outside.
-  const morning = new Date(Date.now() + 6 * 3600000).getUTCHours() < 12;
+  const morning = new Date(NOON + 6 * 3600000).getUTCHours() < 12;
   setSettings(s, 'attendance', { 'attendance.shop_open': morning ? '13:00' : '01:00', 'attendance.shop_close': morning ? '14:00' : '02:00' });
   const r = punch(s, s.staff, {});
   assert.equal(r.data.status, 'check');
@@ -137,7 +141,7 @@ test('a punch outside the shop\'s hours waits for a manager\'s check', () => {
 test('days before a person joined are not counted', () => {
   const s = hr();
   const sumi = s.call(s.owner, 'staff.list', {}).data.items.find((x) => x.name === 'Sumi');
-  const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const today = new Date(NOON + 6 * 3600000).toISOString().slice(0, 10);
   assert.equal(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', ...sumi, days_off: sumi.days_off.map((day) => ({ day })), joined_on: today, pin: null }).data.status, 'saved');
   const days = s.call(s.staff, 'attendance.mine', {}).data.days;
   assert.deepEqual(days.map((d) => d.date), [today]);
@@ -163,9 +167,9 @@ test('a punch kept on the phone is checked, and refused when too old; a wrong cl
   assert.equal(late.data.status, 'check');
   assert.equal(punch(s, s.manager, { device_ts: ago(8 * 24 * 60) }).error.code, 'TOO_OLD');
   // The manager's phone is 30 minutes fast: the punch is corrected and marked.
-  const reply = s.server.post({ action: 'attendance.punch', token: s.manager, op_id: crypto.randomUUID(), contract: 1, client_now: new Date(Date.now() + 30 * 60000).toISOString(), payload: { type: 'in', device_ts: new Date(Date.now() + 30 * 60000).toISOString(), lat: SHOP.lat, lng: SHOP.lng, accuracy: 5 } }).data;
+  const reply = s.server.post({ action: 'attendance.punch', token: s.manager, op_id: crypto.randomUUID(), contract: 1, client_now: new Date(NOON + 30 * 60000).toISOString(), payload: { type: 'in', device_ts: new Date(NOON + 30 * 60000).toISOString(), lat: SHOP.lat, lng: SHOP.lng, accuracy: 5 } }).data;
   assert.equal(reply.data.status, 'ok');
-  assert.ok(Math.abs(Date.parse(reply.data.at) - Date.now()) < 60000);
+  assert.ok(Math.abs(Date.parse(reply.data.at) - NOON) < 60000);
   const mine = s.call(s.manager, 'attendance.mine', {}).data.days[0].punches[0];
   assert.deepEqual(json(mine.flags), ['skew']);
 });
@@ -191,7 +195,7 @@ test('checks: nobody decides their own, and a manager\'s waits for a shareholder
 test('a correction waits for a manager, then becomes a punch that replaces the wrong one', () => {
   const s = hr();
   const wrong = punch(s, s.staff, {}).record_id;
-  const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const date = new Date(NOON + 6 * 3600000).toISOString().slice(0, 10);
   const asked = s.call(s.staff, 'attendance.fix', { date, type: 'in', time: '00:01', replaces: wrong, reason: 'Phone was off; I came at the start' }).data;
   assert.equal(asked.data.final, false);
   assert.equal(s.call(s.manager, 'attendance.checks').data.fixes.length, 1);
@@ -212,7 +216,7 @@ test('a shop device signs punches with the person\'s PIN; wrong PINs lock the PI
   const reg = s.call(s.manager, 'attendance.device.register', { name: 'Counter tablet' }).data;
   const { device_id: deviceId, secret } = reg.data;
   assert.equal(JSON.stringify(s.state).split(secret).length - 1, 1, 'the secret is kept once, on the device row');
-  const ts = new Date().toISOString();
+  const ts = new Date(NOON).toISOString();
   const sig = crypto.createHmac('sha256', secret).update(`${deviceId}|${ts}`).digest('hex');
   const list = s.call(null, 'attendance.device.staff', { device_id: deviceId, ts, sig }).data;
   const sumi = list.staff.find((x) => x.name === 'Sumi');
@@ -222,7 +226,7 @@ test('a shop device signs punches with the person\'s PIN; wrong PINs lock the PI
 
   const signed = (pin, fields = {}) => {
     const key = crypto.pbkdf2Sync(pin, Buffer.from(sumi.pin_salt, 'hex'), sumi.pin_iter, 32, 'sha256').toString('hex');
-    const p = { punch_id: crypto.randomUUID(), staff_id: sumi.id, type: 'in', device_ts: new Date().toISOString(), lat: null, lng: null, accuracy: null, device_id: deviceId, ...fields };
+    const p = { punch_id: crypto.randomUUID(), staff_id: sumi.id, type: 'in', device_ts: new Date(NOON).toISOString(), lat: null, lng: null, accuracy: null, device_id: deviceId, ...fields };
     return { ...p, sig: crypto.createHmac('sha256', secret + key).update(punchText(p)).digest('hex') };
   };
   const ok = s.call(null, 'attendance.device.punch', signed('2468')).data;

@@ -17,6 +17,8 @@ const daily = (s) => s.state.mails.filter((m) => !/notification|নোটিফ�
 
 function shopWithEmail() {
   const s = shop();
+  // Midday (Dhaka) today: a run around midnight must not change which day is "yesterday" half-way.
+  s.state.now = Date.parse(`${today()}T12:00:00+06:00`);
   setSettings(s, 'attendance', { 'attendance.shop_open': '00:00', 'attendance.shop_close': '00:01', 'notify.after_close_min': 0 });
   s.call(s.owner, 'start.date.save', { start_date: plus(today(), -30) });
   return s;
