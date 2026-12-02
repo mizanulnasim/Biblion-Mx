@@ -62,6 +62,7 @@
   "ev.fee": "Fee",
   "ev.deposit": "Deposit",
   "ev.saved_clash": "Saved. It is at the same time as {numbers}.",
+  "val.deposit_taken": "The deposit is already recorded as income, so it can't be changed here. Change the fee, or correct the deposit's entry in Money in & out.",
   "ev.confirm": "Confirm",
   "ev.done": "Done",
   "ev.cancel": "Cancel the booking",

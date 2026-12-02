@@ -6,6 +6,7 @@
 // a staff number. People may change their own phone, email and address; the
 // change waits for someone who may decide for them.
 
+import { addMonths } from '../../shared/money/terms.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
@@ -82,11 +83,6 @@ export function staffView(ctx, s, users) {
 }
 
 const EMPTY_BACKGROUND = { education: [], employment: [], training: [], references: [] };
-const addMonths = (date, n) => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 // When probation ends: from joining, by the setting's months and each
 // extension; '' once decided (confirmed or not), or with no joining date.

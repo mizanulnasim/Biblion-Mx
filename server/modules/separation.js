@@ -16,6 +16,7 @@
 // leave paid out and the notice cut then join their pay account, and the
 // money is paid with the usual staff pay kinds.
 
+import { addMonths } from '../../shared/money/terms.js';
 import { dueEffect } from '../../shared/money/kinds.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -33,11 +34,6 @@ const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, 
 const today = (db) => dhakaDate(db.now.getTime());
 const DAY_MS = 86400000;
 const OPEN = ['requested', 'accepted', 'settled'];
-const monthsBefore = (day, n) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - n);
-  return d.toISOString().slice(0, 10);
-};
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
 // Nothing is planned after the last day: tasks a repeating task made ahead
@@ -335,7 +331,7 @@ function list(ctx) {
   const { db } = ctx;
   return {
     // Finished ones stay listed for four months after the last day, for their certificates.
-    items: db.all('Separations').filter((x) => OPEN.includes(x.status) || x.last_day >= monthsBefore(today(db), 4))
+    items: db.all('Separations').filter((x) => OPEN.includes(x.status) || x.last_day >= addMonths(today(db), -4))
       .sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((x) => view(db, x)),
     // Where tasks can be handed over to, besides people.
     teams: db.all('Teams').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name })),

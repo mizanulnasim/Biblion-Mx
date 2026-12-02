@@ -157,7 +157,7 @@ function tasksReport(db, f) {
   const rows = people(db, f).map((x) => {
     const mine = tasks.filter((k) => k.staff_id === x.id || (k.done_by && k.done_by === x.user_id));
     const done = mine.filter((k) => TASK_DONE.has(k.status));
-    const onTime = done.filter((k) => k.done_at && k.done_at.slice(0, 10) <= k.due_date);
+    const onTime = done.filter((k) => k.done_at && dhakaDate(Date.parse(k.done_at)) <= k.due_date);
     return [who(x), n(mine.length), n(done.length), n(onTime.length), n(mine.filter((k) => k.status === 'not_done').length), n(mine.filter((k) => k.status === 'open').length)];
   });
   return {
@@ -196,14 +196,15 @@ function staffList(db, f) {
 
 function employmentReport(db, f) {
   const list = people(db, { ...f, who: 'all' });
-  const working = (on) => list.filter((x) => joinedOn(x) && joinedOn(x) <= on && (!x.left_on || x.left_on >= on)).length;
+  // On the books at the end of a day, so start + joined − left = end.
+  const working = (on) => list.filter((x) => joinedOn(x) && joinedOn(x) <= on && (!x.left_on || x.left_on > on)).length;
   const joined = list.filter((x) => joinedOn(x) >= f.from && joinedOn(x) <= f.to);
   const left = list.filter((x) => x.left_on && x.left_on >= f.from && x.left_on <= f.to);
   const kinds = new Map(db.all('Separations').map((x) => [x.staff_id, x.kind]));
   return {
     title: 'rep.title.hr_employment', sub: sub(db, { ...f, who: 'all' }, range(f)),
     blocks: [
-      kv([['rep.hr.headcount_start', n(working(f.from))], ['rep.hr.joined_count', n(joined.length)], ['rep.hr.left_count', n(left.length)], ['rep.hr.headcount_end', n(working(f.to)), true]]),
+      kv([['rep.hr.headcount_start', n(working(addDays(f.from, -1)))], ['rep.hr.joined_count', n(joined.length)], ['rep.hr.left_count', n(left.length)], ['rep.hr.headcount_end', n(working(f.to)), true]]),
       section('rep.hr.joiners'),
       table([['users.name'], ['rep.hr.designation_col'], ['rep.hr.joined']], joined.map((x) => [who(x), s(named(db, 'Designations', x.designation_id) || x.position), d(joinedOn(x))])),
       section('rep.hr.leavers'),

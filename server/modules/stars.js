@@ -40,10 +40,10 @@ function people(db) {
 // The month's board, best first: points, their parts, badges, tier.
 function monthBoard(db, month) {
   const w = weights(db);
-  const tasks = db.all('Tasks').filter((x) => x.status === 'done' && (x.done_at || '').slice(0, 7) === month);
+  const tasks = db.all('Tasks').filter((x) => x.status === 'done' && (x.done_at ? dhakaDate(Date.parse(x.done_at)) : '').slice(0, 7) === month);
   const reviews = db.all('Reviews').filter((r) => (r.status === 'shared' || r.status === 'acknowledged') && r.to.slice(0, 7) === month);
   return rankStars(people(db).map(({ staff, level }) => {
-    const mine = tasks.filter((x) => x.staff_id === staff.id).map((x) => ({ done_on: x.done_at.slice(0, 10), due_date: x.due_date }));
+    const mine = tasks.filter((x) => x.staff_id === staff.id).map((x) => ({ done_on: dhakaDate(Date.parse(x.done_at)), due_date: x.due_date }));
     const days = attendanceMonth(db, staff, { month }).days.map((d) => ({ state: d.state, late_min: d.late_min }));
     const scores = reviews.filter((r) => r.staff_id === staff.id).map((r) => {
       const scored = r.criteria.filter((c) => c.score);

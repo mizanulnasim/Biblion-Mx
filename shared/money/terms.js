@@ -23,7 +23,7 @@ function addDays(date, n) {
 }
 
 // The same day N months later (a day the month doesn't have: its last day).
-function addMonths(date, months) {
+export function addMonths(date, months) {
   const [y, m, d] = date.split('-').map(Number);
   const target = new Date(Date.UTC(y, m - 1 + months, 1));
   const ty = target.getUTCFullYear();

@@ -11,7 +11,7 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
-import { monthStarts } from '../kernel/settings.js';
+import { monthStarts, setting } from '../kernel/settings.js';
 import { approvalItems } from './approvals.js';
 import { lookups } from './money.js';
 import { balancesOn } from './reports.js';
@@ -41,8 +41,9 @@ function sales(db, today) {
   const shifts = new Map(db.all('Transactions').filter((e) => e.kind === 'daily_shift' && e.status === 'active').map((e) => [e.date, e]));
   const on = (date) => ({ date, amount: shifts.has(date) ? shifts.get(date).amount : null });
   const period = periodOf(periodKey(today, monthStarts(db)), monthStarts(db));
-  const sofar = datesBetween(period.from, today);
-  const month = sofar.map((d) => shifts.get(d)).filter(Boolean);
+  const openDays = new Set(setting(db, 'org.open_days').map(Number));
+  const open = (date) => openDays.has(new Date(`${date}T00:00:00Z`).getUTCDay());
+  const month = datesBetween(period.from, today).map((d) => shifts.get(d)).filter(Boolean);
   const total = r2(month.reduce((a, e) => a + e.amount, 0));
   const books = r2(month.reduce((a, e) => a + (e.details.books_sales || 0), 0));
   // Each weekday's average over the last four weeks, Saturday first.
@@ -55,7 +56,8 @@ function sales(db, today) {
     today: on(today), last_week: on(addDays(today, -7)), last_month: on(sameDayLastMonth(today)),
     month: {
       key: period.key, from: period.from, to: period.to, total, books, cafe: r2(total - books), days: month.length,
-      projected: month.length ? Math.round((total / sofar.length) * period.days) : null,
+      // The average of the days with a shift, over the month's open days.
+      projected: month.length ? Math.round((total / month.length) * datesBetween(period.from, period.to).filter(open).length) : null,
     },
     weekdays,
   };
@@ -89,7 +91,7 @@ function staff(db, today) {
   const p = planner(db);
   const active = db.all('Staff').filter((s) => s.status === 'active' && (!s.joined_on || s.joined_on <= today));
   const working = (date) => active.filter((s) => p.plan(s, date).kind === 'work' && !(s.left_on && date > s.left_on)).length;
-  const inNow = new Set(db.all('Punches').filter((x) => x.date === today && x.type === 'in' && x.status !== 'replaced').map((x) => x.staff_id));
+  const inNow = new Set(db.all('Punches').filter((x) => x.date === today && x.type === 'in' && (x.status === 'ok' || x.status === 'check')).map((x) => x.staff_id));
   return { today: working(today), in: active.filter((s) => inNow.has(s.id)).length, tomorrow: working(addDays(today, 1)), total: active.length };
 }
 

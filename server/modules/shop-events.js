@@ -17,6 +17,7 @@
 // that would show how many registered), and a mobile already registered
 // gets the same answer as any other refusal, so numbers can't be checked.
 
+import { addMonths } from '../../shared/money/terms.js';
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
@@ -36,11 +37,6 @@ const WAY_WORD = { ...METHOD_WORD, shop: 'sev.method.shop' };
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const addMonth = (date, n) => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 10);
-};
 const plain = { to_account_id: '', category_id: '', party_id: '', direction: '', covers_up_to: '' };
 const ACTIVE = new Set(['pending', 'pay_at_shop', 'paid', 'free']);
 // Customers see how many places are left only from this many (staff always).
@@ -174,7 +170,7 @@ function save(ctx, input) {
   const tasks = input.no_tasks ? [] : input.tasks && input.tasks.length ? input.tasks : type.tasks;
   // A repeat: the same event on each later week or month, `count` in all.
   const count = input.repeat_every ? input.repeat_count || 2 : 1;
-  const dates = Array.from({ length: count }, (_, i) => (input.repeat_every === 'month' ? addMonth(input.date, i) : addDays(input.date, 7 * i)));
+  const dates = Array.from({ length: count }, (_, i) => (input.repeat_every === 'month' ? addMonths(input.date, i) : addDays(input.date, 7 * i)));
   const series = count > 1 ? `SER-${db.nowIso.replace(/\D/g, '').slice(0, 14)}` : '';
   const ids = dates.map((date) => {
     const e = db.insert('Shop_Events', {
@@ -316,6 +312,8 @@ function markPaid(ctx, { id, account_id: accountId }) {
   if (!r) throw new AppError('NOT_FOUND');
   if (!['pending', 'pay_at_shop', 'expired'].includes(r.status)) throw new AppError('CONFLICT', { by: '' });
   const e = db.get('Shop_Events', r.event_id);
+  // No income for an event that is off.
+  if (e.status === 'cancelled') throw new AppError('CONFLICT', { by: '' });
   // Its hold ran out: paid now only if its places are still free.
   if (!holds(db, r) && e.capacity && seatsTaken(db, e.id) + r.seats > e.capacity) {
     throw fieldError({ seats: { code: 'val.seats_left', params: { left: Math.max(0, e.capacity - seatsTaken(db, e.id)) } } });
@@ -359,9 +357,12 @@ function cancelRegistration(ctx, { id, reason, refund, account_id: accountId }) 
 // full, a task for the managers until it is sent.
 function cancelBookings(ctx, e, reason) {
   const { db } = ctx;
-  for (const r of db.all('Event_Registrations').filter((x) => x.event_id === e.id && holds(db, x))) {
+  // Standing bookings, and ones whose hold ran out with a payment sent
+  // and never checked: that money is owed back too (rulebook 13.2).
+  const sent = (x) => (x.status === 'pending' || x.status === 'expired') && x.txn_id;
+  for (const r of db.all('Event_Registrations').filter((x) => x.event_id === e.id && (holds(db, x) || sent(x)))) {
     closeSystemTask(db, r.task_id, { done: false, reason });
-    const owed = (r.status === 'paid' || r.status === 'pending') && r.amount > 0;
+    const owed = (r.status === 'paid' || r.status === 'pending' || r.status === 'expired') && r.amount > 0;
     const task = owed ? systemTask(db, {
       title: text('en', 'tkt.refund_task', { name: r.name, amount: r.amount, method: text('en', WAY_WORD[r.method]), title: e.title }),
       details: text('en', 'tkt.refund_details', { phone: r.phone, payer: r.payer || r.phone, txn: r.txn_id || '—', code: r.code }),
@@ -400,7 +401,8 @@ export function eventListDoc(db, e) {
   const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled', expired: 'sev.reg.expired', refund_due: 'sev.reg.refund_due' };
   const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
-  const live = regs.filter((r) => r.status !== 'cancelled');
+  // As the event's page counts them: places that hold (not lapsed ones).
+  const live = regs.filter((r) => holds(db, r));
   return {
     title: { t: 'sev.list_title', p: { title: e.title } },
     sub: [{ d: e.date }, { s: `${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''}` }],

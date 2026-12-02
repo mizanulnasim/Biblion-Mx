@@ -81,6 +81,8 @@ function save(ctx, input) {
     const b = db.get('Bookings', input.id);
     if (!b) throw new AppError('NOT_FOUND');
     if (b.status !== 'booked' && b.status !== 'confirmed') throw new AppError('CONFLICT', { by: '' });
+    // Its income is already recorded: the deposit stays as it was taken.
+    if (b.status === 'confirmed' && values.deposit !== b.deposit) throw fieldError({ deposit: { code: 'val.deposit_taken', params: {} } });
     row = db.update('Bookings', b, values, input.version);
   }
   return saved(row.id, { clashes: clashes(db, row) });
@@ -110,7 +112,7 @@ function confirm(ctx, { id, account_id: accountId }) {
 function done(ctx, { id, account_id: accountId }) {
   const { db } = ctx;
   const b = open(db, id, ['booked', 'confirmed']);
-  const rest = Math.round((b.fee - (b.status === 'confirmed' ? b.deposit : 0)) * 100) / 100;
+  const rest = Math.round(b.fee - (b.status === 'confirmed' ? b.deposit : 0));
   if (rest > 0 && !accountId) throw fieldError({ account_id: { code: 'val.required', params: {} } });
   const entry = income(ctx, b, rest, accountId, 'Event fee');
   db.update('Bookings', b, { status: 'done', fee_entry: entry });

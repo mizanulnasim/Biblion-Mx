@@ -234,3 +234,9 @@ test('Whole Taka: an amount is rounded when entered; shares add up to the profit
   assert.equal(delivery.status, 'saved');
   assert.equal(s.call(s.owner, 'suppliers.list', {}).data.items.find((x) => x.id === pub).owed, 2000);
 });
+
+test('L4: an event repeated each month from the 31st keeps to the month\'s end', async () => {
+  const { addMonths } = await import('../../shared/money/terms.js');
+  assert.deepEqual([1, 2, 3].map((n) => addMonths('2027-01-31', n)), ['2027-02-28', '2027-03-31', '2027-04-30']);
+  assert.equal(addMonths('2026-12-02', -4), '2026-08-02');
+});
