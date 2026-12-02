@@ -248,9 +248,9 @@ export function waitingChecks(ctx) {
   const staff = new Map(db.all('Staff').map((s) => [s.id, s]));
   const allowed = (id) => staff.has(id) && mayDecide(ctx, staff.get(id));
   const name = (id) => staff.get(id).name;
-  const punches = db.all('Punches').filter((p) => p.status === 'check' && allowed(p.staff_id))
+  const punches = db.live('Punches').filter((p) => p.status === 'check' && allowed(p.staff_id))
     .map((p) => ({ ...punchView(p), staff_id: p.staff_id, staff_name: name(p.staff_id), date: p.date }));
-  const fixes = db.all('Attendance_Fixes').filter((f) => f.status === 'waiting' && allowed(f.staff_id))
+  const fixes = db.live('Attendance_Fixes').filter((f) => f.status === 'waiting' && allowed(f.staff_id))
     .map((f) => ({ ...fixView(db, f), staff_name: name(f.staff_id) }));
   return { punches, fixes };
 }

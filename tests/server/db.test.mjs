@@ -148,3 +148,21 @@ test('a read that made a row never overwrites one another request added meanwhil
   const keys = openDb(new Date()).all('Settings').map((r) => r.key);
   assert.ok(keys.includes('race.reader') && keys.includes('race.writer'));
 });
+
+test('a large table is kept compressed in the cache and reads back the same', () => {
+  const writer = openDb(new Date());
+  const long = 'সংরক্ষণ '.repeat(40);
+  for (let i = 0; i < 400; i++) writer.insert('Settings', { key: `big.${i}`, value: `${long}${i}` });
+  writer.flush();
+  const first = openDb(new Date(), { cache: true }).all('Settings');
+  const heads = Object.entries(state.cache).filter(([k]) => /^T:Settings:[^:]+$/.test(k)).map(([, v]) => JSON.parse(v.value || v));
+  assert.ok(heads.some((h) => h.packed));
+  // From the cache now: the same rows, Bangla text intact.
+  const sheet = Object.values(state.books).find((b) => b.sheets.Settings).sheets.Settings;
+  const kept = sheet.cells;
+  sheet.cells = [kept[0]];
+  const again = openDb(new Date(), { cache: true }).all('Settings');
+  sheet.cells = kept;
+  assert.equal(again.length, first.length);
+  assert.equal(again.find((r) => r.key === 'big.399').value, `${long}399`);
+});

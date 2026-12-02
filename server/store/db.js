@@ -9,7 +9,7 @@
 import { latinDigits } from '../../shared/lib/search.js';
 import { BASE_COLUMNS, TABLES } from './tables.js';
 import { ARCHIVED } from './archived.js';
-import { allProps, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
+import { allProps, base64ToBytes, bytesToBase64, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, gzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
 import { AppError } from '../../shared/contract/errors.js';
 
 export const GROUP_NAMES = { core: 'Biblion data · core', accounts: 'Biblion data · accounts', books: 'Biblion data · books', cafe: 'Biblion data · café', hr: 'Biblion data · staff', customers: 'Biblion data · customers' };
@@ -75,8 +75,14 @@ export function newId(prefix) {
 }
 
 // How long a table stays in the script cache, and the largest table kept
-// there (in characters; bigger ones are always read from the sheet).
+// there (in characters as kept; bigger ones are always read from the
+// sheet). A table over CACHE_PACK characters is kept compressed, about a
+// tenth of its size, so a year or two of the busiest table still fits and
+// a request reads it from the cache, not cell by cell from the sheet.
 const CACHE_SECONDS = 600;
+const CACHE_PACK = 60000;
+// A closed year's archive never changes: kept as long as the cache allows.
+const ARCHIVE_SECONDS = 21600;
 // A cache value may be 100 KB; Bangla text takes three bytes a character.
 const CACHE_CHUNK = 30000;
 const CACHE_MAX = 900000;
@@ -94,6 +100,9 @@ export function openDb(now, { cache = false } = {}) {
   const spreadsheets = {};
   const sheets = {};
   const rowsCache = {};
+  // Live rows read without their closed years (see live()); dropped as
+  // soon as the table changes or is read whole.
+  const liveCache = {};
   const fromCache = new Set();
   // Tables this request changes: read from the sheet from then on.
   const bypass = new Set();
@@ -134,17 +143,20 @@ export function openDb(now, { cache = false } = {}) {
     const keys = Array.from({ length: meta.chunks }, (_, i) => `${key}:${i}`);
     const parts = meta.chunks > 1 ? { ...first, ...cacheGetAll(keys.slice(1)) } : first;
     if (keys.some((k) => !(k in parts))) return null;
-    return { header: meta.header, values: JSON.parse(keys.map((k) => parts[k]).join('')) };
+    const text = keys.map((k) => parts[k]).join('');
+    return { header: meta.header, values: JSON.parse(meta.packed ? gunzipText(base64ToBytes(text)) : text) };
   }
 
   function keep(table, header, values) {
-    const text = JSON.stringify(values);
+    const plain = JSON.stringify(values);
+    const packed = plain.length > CACHE_PACK;
+    const text = packed ? bytesToBase64(gzipText(plain, table)) : plain;
     if (text.length > CACHE_MAX) return;
     const key = `T:${table}:${props[versionKey(table)] || '0'}`;
     const out = {};
     let chunks = 0;
     for (let i = 0; i < text.length || chunks === 0; i += CACHE_CHUNK) out[`${key}:${chunks++}`] = text.slice(i, i + CACHE_CHUNK);
-    out[key] = JSON.stringify({ header, chunks });
+    out[key] = JSON.stringify({ header, chunks, packed });
     // The cache only saves time: a table it won't take is read from the
     // sheet next time, as before.
     try {
@@ -217,6 +229,36 @@ export function openDb(now, { cache = false } = {}) {
   // so they can't be written.
   const yearFiles = {};
   let archivedNo = 0;
+  // A year's archive file as it is on Drive (compressed), from the cache
+  // when it is there: fetching it from Drive on every request cost seconds.
+  function yearBytes(y) {
+    const key = `Y:${y.year}:${y.checksum}`;
+    if (!props) props = allProps();
+    const on = cache && !props.CACHE_OFF;
+    if (on) {
+      const head = cacheGetAll([key])[key];
+      if (head) {
+        const keys = Array.from({ length: Number(head) }, (_, i) => `${key}:${i}`);
+        const parts = cacheGetAll(keys);
+        if (keys.every((k) => k in parts)) return base64ToBytes(keys.map((k) => parts[k]).join(''));
+      }
+    }
+    const bytes = fileBytes(y.file_id);
+    const text = bytesToBase64(bytes);
+    if (on && text.length <= CACHE_MAX) {
+      const out = {};
+      let chunks = 0;
+      for (let i = 0; i < text.length; i += CACHE_CHUNK) out[`${key}:${chunks++}`] = text.slice(i, i + CACHE_CHUNK);
+      out[key] = String(chunks);
+      try {
+        cachePutAll(out, ARCHIVE_SECONDS);
+      } catch (err) {
+        // Not kept: read from Drive again next time.
+      }
+    }
+    return bytes;
+  }
+
   // A year still moving (its rows not all out of the live table yet) gives
   // only the rows already gone, so none is counted twice.
   function archiveRows(table, live = []) {
@@ -225,7 +267,7 @@ export function openDb(now, { cache = false } = {}) {
     const liveIds = years.some((y) => y.status === 'moving') ? new Set(live.map((r) => r.id)) : null;
     const out = [];
     for (const y of years) {
-      if (!yearFiles[y.year]) yearFiles[y.year] = JSON.parse(JSON.parse(gunzipText(fileBytes(y.file_id))).data).tables;
+      if (!yearFiles[y.year]) yearFiles[y.year] = JSON.parse(JSON.parse(gunzipText(yearBytes(y))).data).tables;
       const grid = yearFiles[y.year][table];
       if (!grid || grid.length < 2) continue;
       const header = grid[0].map(String);
@@ -239,14 +281,35 @@ export function openDb(now, { cache = false } = {}) {
   }
   const withArchive = (table, rows) => (ARCHIVED[table] ? [...archiveRows(table, rows), ...rows] : rows);
 
+  // The rows still in the live table: every row of a table that is never
+  // archived; for one that is, without its closed years. For lists of what
+  // is waiting, to check or owed, which the archive always leaves live
+  // (server/store/archived.js), so closed years needn't be read for them.
+  function live(table) {
+    if (!ARCHIVED[table] || !all('Year_Archives').length) return all(table);
+    if (rowsCache[table]) return rowsCache[table].filter((r) => r._row >= 2);
+    if (!liveCache[table]) liveCache[table] = readLive(table);
+    return liveCache[table];
+  }
+
   function all(table) {
     if (rowsCache[table]) return rowsCache[table];
+    if (liveCache[table]) {
+      rowsCache[table] = withArchive(table, liveCache[table]);
+      delete liveCache[table];
+      return rowsCache[table];
+    }
+    rowsCache[table] = withArchive(table, readLive(table));
+    return rowsCache[table];
+  }
+
+  // A table's live rows, from the cache or the sheet.
+  function readLive(table) {
     if (useCache(table)) {
       const hit = cached(table);
       if (hit) {
         fromCache.add(table);
-        rowsCache[table] = withArchive(table, hit.values.map((v, i) => readRow(table, hit.header, v, i + 2)));
-        return rowsCache[table];
+        return hit.values.map((v, i) => readRow(table, hit.header, v, i + 2));
       }
     }
     flushTable(table);
@@ -265,14 +328,14 @@ export function openDb(now, { cache = false } = {}) {
       values = last > 1 ? sheet.getRange(2, 1, last - 1, header.length).getValues() : [];
     }
     if (useCache(table)) keep(table, header, values);
-    rowsCache[table] = withArchive(table, values.map((v, i) => readRow(table, header, v, i + 2)));
-    return rowsCache[table];
+    return values.map((v, i) => readRow(table, header, v, i + 2));
   }
 
   // A table about to be changed is read again from the sheet if this
   // request had it from the cache, so nothing stale is written back.
   function fresh(table) {
     bypass.add(table);
+    delete liveCache[table];
     if (!fromCache.has(table)) return;
     fromCache.delete(table);
     delete rowsCache[table];
@@ -410,6 +473,7 @@ export function openDb(now, { cache = false } = {}) {
     if (journal) journal.push({ table, rowNumber, before: null });
     touched(table);
     row._row = rowNumber;
+    delete liveCache[table];
     if (rowsCache[table]) rowsCache[table].push(row);
     audit(table, row.id, null, publicView(table, row));
     return row;
@@ -434,6 +498,7 @@ export function openDb(now, { cache = false } = {}) {
     if (journal && !journal.some((j) => j.table === table && j.rowNumber === current._row)) journal.push({ table, rowNumber: current._row, before: current });
     writeRow(table, current._row, row);
     touched(table);
+    delete liveCache[table];
     if (rowsCache[table]) rowsCache[table] = rowsCache[table].map((r) => (r._row === row._row ? row : r));
     const before = {};
     const after = {};
@@ -486,6 +551,7 @@ export function openDb(now, { cache = false } = {}) {
       for (const j of done.filter((x) => !x.before && onSheet(x)).sort((a, b) => b.rowNumber - a.rowNumber)) open(j.table).sheet.deleteRow(j.rowNumber);
       for (const table of new Set(done.map((j) => j.table))) {
         delete rowsCache[table];
+        delete liveCache[table];
         delete nextRow[table];
         touched(table);
       }
@@ -506,7 +572,7 @@ export function openDb(now, { cache = false } = {}) {
         else runs.push({ from: n, to: n });
       }
       for (const run of runs) sheet.deleteRows(run.from, run.to - run.from + 1);
-      for (const store of [sheets, rowsCache, nextRow]) delete store[table];
+      for (const store of [sheets, rowsCache, liveCache, nextRow]) delete store[table];
       fromCache.delete(table);
       bypass.add(table);
       touched(table);
@@ -517,7 +583,7 @@ export function openDb(now, { cache = false } = {}) {
     dropFirst(table, count) {
       flush();
       open(table).sheet.deleteRows(2, count);
-      for (const store of [sheets, rowsCache, nextRow]) delete store[table];
+      for (const store of [sheets, rowsCache, liveCache, nextRow]) delete store[table];
       fromCache.delete(table);
       bypass.add(table);
       touched(table);
@@ -529,7 +595,7 @@ export function openDb(now, { cache = false } = {}) {
     forget() {
       flush();
       journal = null;
-      for (const store of [spreadsheets, sheets, rowsCache, nextRow]) for (const key of Object.keys(store)) delete store[key];
+      for (const store of [spreadsheets, sheets, rowsCache, liveCache, nextRow]) for (const key of Object.keys(store)) delete store[key];
       fromCache.clear();
       flushed.clear();
     },
@@ -543,6 +609,7 @@ export function openDb(now, { cache = false } = {}) {
     setReason(reason) {
       context = { ...context, reason };
     },
+    live,
     flush,
     flushAfterRead,
     hasWaiting: () => Object.values(pending).some((rows) => rows.size),

@@ -375,7 +375,7 @@ export function remindChoices(db) {
 // Shifts outside opening hours waiting for a shareholder.
 export function outsideWaiting(ctx) {
   if (ctx.level < 3) return [];
-  return ctx.db.all('Rota').filter((r) => r.waiting);
+  return ctx.db.live('Rota').filter((r) => r.waiting);
 }
 
 function decideOutside(ctx, { id, decision }) {

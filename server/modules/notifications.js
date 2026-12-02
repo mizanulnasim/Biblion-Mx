@@ -91,7 +91,7 @@ export function remindWaiting(db) {
   const days = setting(db, 'approve.waiting_days');
   const today = new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
   const before = new Date(db.now.getTime() - days * 86400000).toISOString();
-  const old = db.all('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.created_at < before);
+  const old = db.live('Transactions').filter((e) => e.status === 'active' && e.approval === 'waiting' && e.created_at < before);
   if (!old.length) return 0;
   const approvers = db.all('Users').filter((u) => u.status === 'active').filter((u) => ctxFor(db, u).can('acc.approve'));
   let sent = 0;

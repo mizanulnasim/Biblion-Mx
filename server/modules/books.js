@@ -436,7 +436,7 @@ export function createDelivery(ctx, input, fileId) {
 export function deliveriesWaiting(ctx) {
   const { db } = ctx;
   if (!ctx.can('books.receive') || ctx.level < 2) return [];
-  return db.all('Deliveries').filter((d) => d.status === 'waiting' && d.entered_by !== ctx.user.id && ctx.level >= deciderOf(db, d));
+  return db.live('Deliveries').filter((d) => d.status === 'waiting' && d.entered_by !== ctx.user.id && ctx.level >= deciderOf(db, d));
 }
 
 function deciderOf(db, d) {
@@ -559,7 +559,7 @@ function applyDelivery(ctx, input, id) {
 // Deliveries paid on the spot by someone who doesn't record money, for
 // those who do.
 export function deliveryPaymentsToRecord(ctx) {
-  return ctx.can('acc.entry') ? ctx.db.all('Deliveries').filter((d) => d.status === 'approved' && d.pay_todo > 0) : [];
+  return ctx.can('acc.entry') ? ctx.db.live('Deliveries').filter((d) => d.status === 'approved' && d.pay_todo > 0) : [];
 }
 
 // The payment made on delivery, recorded from an account.

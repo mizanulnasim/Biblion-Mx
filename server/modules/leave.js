@@ -291,7 +291,7 @@ function list(ctx, query) {
 
 export function leaveWaiting(ctx) {
   if (!ctx.can('leave.approve')) return [];
-  return ctx.db.all('Leaves').filter((l) => l.status === 'waiting' && mayDecideFor(ctx, ctx.db.get('Staff', l.staff_id), 'leave.approve'));
+  return ctx.db.live('Leaves').filter((l) => l.status === 'waiting' && mayDecideFor(ctx, ctx.db.get('Staff', l.staff_id), 'leave.approve'));
 }
 
 function adjust(ctx, input) {

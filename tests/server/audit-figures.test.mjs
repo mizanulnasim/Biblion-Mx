@@ -260,3 +260,40 @@ test('L12: a Loyverse export of days 1–12 only is read in the order that keeps
   // Day first stays the reading when it keeps them as close.
   assert.equal(readReceipts(csv(['3/12/26', '4/12/26'])).from, '2026-12-03');
 });
+
+test('Speed job: every figure is the same before and after a year is archived, with the cache on or off', () => {
+  const s = shop();
+  s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
+  setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
+  s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
+  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Milk Vita' }).data.record_id;
+  const contact = s.call(s.owner, 'setup.contact.save', { name: 'Rana', status: 'active' }).data.record_id;
+  const save = (f) => s.call(s.owner, 'money.save', { account_id: s.ids.cash, ...f }).data.status;
+  for (let m = 1; m <= 12; m++) {
+    const d = `2025-${String(m).padStart(2, '0')}`;
+    save({ kind: 'income', date: `${d}-03`, amount: 9000 + m });
+    save({ kind: 'expense', date: `${d}-05`, amount: 700 + m, category_id: s.ids.milk });
+    s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: `${d}-07`, amount: 300 + m, party_id: vendor, ref: `B-${m}` });
+    s.call(s.owner, 'money.save', { kind: 'due_taken', date: `${d}-09`, amount: 50 + m, party_id: contact });
+  }
+  save({ kind: 'vendor_payment', date: '2025-12-20', amount: 1500, party_id: vendor });
+  save({ kind: 'income', date: '2026-01-10', amount: 4321 });
+  // A manager's entry still waiting stays live, and stays on the approval list.
+  s.call(s.manager, 'money.save', { kind: 'expense', date: '2025-08-01', amount: 5000, account_id: s.ids.cash, category_id: s.ids.rent });
+  for (let m = 1; m <= 12; m++) assert.equal(s.call(s.owner, 'month.close', { month: `2025-${String(m).padStart(2, '0')}`, skip_reason: 'Test' }).data.status, 'saved');
+  s.state.now = Date.parse('2026-02-15T12:00:00+06:00');
+  const figures = () => JSON.stringify({
+    accounts: s.call(s.owner, 'money.boot').data.accounts.map((a) => [a.name, a.balance]),
+    total: s.call(s.owner, 'money.list', { offset: 0, limit: 25 }).data.total,
+    statements: s.call(s.owner, 'shareholders.view').data.statements.map((x) => [x.name, x.owed_to_them, x.owes_business, x.settle]),
+    month: s.call(s.owner, 'month.view', { month: '2026-01' }).data.figures,
+    suppliers: s.call(s.owner, 'suppliers.list', {}).data.items.map((x) => [x.name, x.owed]),
+    payables: s.call(s.owner, 'reports.get', { report: 'payables', from: '2026-01-01', to: '2026-01-31' }).data.model.blocks,
+    waiting: s.call(s.owner, 'notify.count').data.unread,
+  });
+  const before = figures();
+  assert.equal(s.server.job().year_archive, 1);
+  assert.equal(figures(), before);
+  s.state.props.CACHE_OFF = '1';
+  assert.equal(figures(), before);
+});
