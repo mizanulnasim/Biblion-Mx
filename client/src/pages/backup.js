@@ -32,10 +32,10 @@ const pct = (part, whole) => (whole > 0 ? localDigits(String(Math.round((part / 
 function storageView(s) {
   if (!s) return html`<p class="muted">${t('bkp.storage_none')}</p>`;
   return html`<p>${t('bkp.drive', { used: size(s.drive.used), limit: size(s.drive.limit), pct: pct(s.drive.used, s.drive.limit) })}</p>
-    <table class="table"><thead><tr><th scope="col">${t('bkp.sheet')}</th><th scope="col" class="num">${t('bkp.cells')}</th><th scope="col" class="num">${t('bkp.of_limit')}</th></tr></thead>
+    <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('bkp.sheet')}</th><th scope="col" class="num">${t('bkp.cells')}</th><th scope="col" class="num">${t('bkp.of_limit')}</th></tr></thead>
     <tbody>${s.sheets.map((g) => html`<tr><td data-label="${t('bkp.sheet')}"><span>${t(GROUPS[g.group])}</span></td>
       <td data-label="${t('bkp.cells')}" class="num"><span>${figure(g.cells)}</span></td>
-      <td data-label="${t('bkp.of_limit')}" class="num"><span>${pct(g.cells, SHEET_CELLS)}%</span></td></tr>`)}</tbody></table>
+      <td data-label="${t('bkp.of_limit')}" class="num"><span>${pct(g.cells, SHEET_CELLS)}%</span></td></tr>`)}</tbody></table></div>
     <p class="help">${t('bkp.checked', { when: dateShortTime(s.at) })}</p>`;
 }
 
