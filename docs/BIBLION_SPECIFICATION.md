@@ -1297,6 +1297,7 @@ Each person sees only the sections and pages they may use. A page's links to rel
 
 ### 20.6 Look
 - **Themes:** light, dark, or follow the device, plus an accent colour. Both are kept per person and follow them to any device. Whatever colour is picked, text, lines and filled buttons use a shade of it that reads clearly on the theme (4.5 to 1 or better): darkened on light, lightened on dark, only as far as needed.
+- **The shop's colour** (owner's request, 2 Dec 2026): set in Setup → The shop; it starts as Biblion's sage green. It colours the customer pages, tickets, ticket emails, posters and letterheads. **An event can have its own colour** (orange for an autumn event, blue for a winter one), used on its page, its card in the events list, its tickets, poster and email; an event left at the shop's colour follows the shop's colour when that changes. On screens the colour is shaded only as far as needed to read clearly. Each person's own accent colour in the app is separate and stays theirs; the app's starting accent for everyone is set in Setup → Display.
 - **Type:** every text size is one of five steps; figures line up in columns everywhere.
 - **Biblion's colour is dark green `#0F3D34`**, the starting accent, the top bar and the splash screen.
 - **One set of colours** (design tokens) for both themes, with no hard-coded colours anywhere else.

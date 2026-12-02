@@ -305,6 +305,8 @@ export const TABLES = Object.freeze({
       // The ways customers may pay for this event online (bkash, bank);
       // empty: every way set up in Setup.
       'pay_methods:j',
+      // The event's own colour on its page, tickets and email; empty: the shop's.
+      'colour',
     ],
   },
   // A customer's place at one of the shop's events. method: bkash, bank,

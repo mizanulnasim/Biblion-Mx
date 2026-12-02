@@ -63,7 +63,7 @@ function textOf(lang) {
 // The report as a page for Google to turn into a PDF.
 // sensitive: marked confidential under the head (customer and booking lists).
 function pageHtml(model, lang, shop, sensitive = false) {
-  const DOC_CSS = withTokens(DOC_CSS_RAW);
+  const DOC_CSS = withTokens(DOC_CSS_RAW.replace('var(--brand-sage)', shop.colour));
   const words = textOf(lang);
   const cell = (x, type) => (typeof x === 'number' && (type === 'percent' || type === 'number') ? digitsFor(lang, x) : esc(words(x)));
   const blocks = model.blocks.map((b) => {

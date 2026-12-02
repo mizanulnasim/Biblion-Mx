@@ -7,6 +7,7 @@
 import { setting } from '../kernel/settings.js';
 import { dayYearText, docDateText, moneyText, text } from '../kernel/i18n.js';
 import { digitsFor } from '../../shared/lib/messages.js';
+import { shades } from '../../shared/lib/colour.js';
 import { base64ToBytes, fileBytes } from '../platform.js';
 
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop' };
@@ -57,9 +58,9 @@ function facts(db, e, r, lang) {
   };
 }
 
-function html(f, shop, images, lang) {
+function html(f, shop, images, lang, colour) {
   const ink = token('--brand-ink');
-  const sage = token('--brand-sage');
+  const sage = shades(colour).onLight;
   const muted = token('--brand-muted');
   const paper = token('--brand-paper');
   const tint = token('--brand-tint');
@@ -97,7 +98,7 @@ export function ticketMail(db, r) {
   return {
     subject: text(lang, 'mail.ticket_subject', { title: e.title, date: dayYearText(lang, e.date) }),
     body: `${plain}\n`,
-    html: html(f, shop, images, lang),
+    html: html(f, shop, images, lang, e.colour || setting(db, 'shop.colour')),
     images,
   };
 }

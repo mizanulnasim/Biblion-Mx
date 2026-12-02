@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accentShades } from '../../client/src/core/look.js';
+import { shades as accentShades } from '../../shared/lib/colour.js';
 
 const part = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
 const bright = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * part(v), 0);

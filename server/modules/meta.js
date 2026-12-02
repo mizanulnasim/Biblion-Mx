@@ -9,7 +9,7 @@ import { personalSettings, setting } from '../kernel/settings.js';
 import { staffOfUser } from './staff.js';
 
 // The shop's details, for the letterhead.
-const SHOP_KEYS = Object.freeze({ name: 'shop.name', tagline: 'shop.tagline', address: 'shop.address', phone: 'shop.phone', email: 'shop.email' });
+const SHOP_KEYS = Object.freeze({ name: 'shop.name', tagline: 'shop.tagline', address: 'shop.address', phone: 'shop.phone', email: 'shop.email', colour: 'shop.colour' });
 
 export function shopDetails(db) {
   const out = {};

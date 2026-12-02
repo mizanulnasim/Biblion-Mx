@@ -72,6 +72,8 @@
   "shop.tagline_help": "A line under the name, for example \"Bookstore café and cultural space\".",
   "shop.address": "Address",
   "shop.phone": "Phone",
+  "shop.colour": "Shop colour",
+  "shop.colour_help": "Used on the customer pages, tickets, ticket emails, posters and letterheads. An event can have its own colour.",
   "shop.email": "Email",
   "shop.preview": "The letterhead",
   "nav.staff_changes": "Contact detail changes",

@@ -216,3 +216,29 @@ test('each event can take only some ways to pay; the payment steps can be writte
   assert.equal(s.call(null, 'public.register', { event_id: bankOnly, name: 'Cara', phone: '01811000003', email: 'cara@example.com', method: 'bkash', txn_id: 'MADEUP1' }).data.error.fields.method.code, 'val.required');
   assert.equal(s.call(null, 'public.register', { event_id: bankOnly, name: 'Cara', phone: '01811000003', email: 'cara@example.com', method: 'bank', txn_id: 'MADEUP2' }).data.status, 'saved');
 });
+
+test('The shop has a colour and an event can have its own: on the public page and in the ticket email', () => {
+  const s = shop();
+  setSettings(s, 'events', { 'events.public': true });
+  // The shop's colour to start with; the event has none of its own.
+  const plain = screening(s, { price: 0, colour: '#5b8b77' }).record_id;
+  assert.equal(s.call(s.manager, 'shop_events.get', { id: plain }).data.colour, '#5b8b77');
+  assert.equal(s.call(null, 'public.event', { id: plain }).data.event.colour, '');
+  // An autumn event in orange.
+  const autumn = s.call(s.manager, 'shop_events.save', { type_id: s.call(s.manager, 'shop_events.get', { id: plain }).data.type_id, title: 'Autumn reading', date: shift(today, 9), start: '17:00', end: '18:00', capacity: 10, publish: true, colour: '#FF7A00' }).data.record_id;
+  assert.equal(s.call(null, 'public.event', { id: autumn }).data.event.colour, '#ff7a00');
+  assert.equal(s.call(null, 'public.events').data.shop.colour, '#5b8b77');
+  // The owner changes the shop's colour: the plain event follows, the autumn one keeps its own.
+  setSettings(s, 'shop', { 'shop.colour': '#1e6fff' });
+  assert.equal(s.call(s.manager, 'shop_events.get', { id: plain }).data.colour, '#1e6fff');
+  assert.equal(s.call(s.manager, 'shop_events.get', { id: autumn }).data.colour, '#ff7a00');
+  assert.equal(s.call(s.manager, 'meta.get').data.shop.colour, '#1e6fff');
+  // The ticket email carries the event's colour, darkened only as far as it needs to read on white.
+  const reg = (ev, phone) => s.call(null, 'public.register', { event_id: ev, name: 'Guest', phone, email: `${phone}@example.com`, seats: 1 }).data;
+  assert.equal(reg(autumn, '01711000001').status, 'saved');
+  assert.equal(reg(plain, '01711000002').status, 'saved');
+  const html = (phone) => s.state.mails.find((m) => m.to === `${phone}@example.com`).htmlBody;
+  assert.match(html('01711000001'), /color:#b35500/);
+  assert.match(html('01711000002'), /color:#1d69f2/);
+  assert.equal(code(s.call(s.manager, 'shop_events.save', { type_id: 'x', title: 'Bad', date: shift(today, 9), start: '17:00', end: '18:00', capacity: 10, colour: 'orange' })).fields.colour.code, 'val.format');
+});

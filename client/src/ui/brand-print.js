@@ -33,12 +33,13 @@ export async function brandReady() {
 export const imageOf = (mime, data) => loadImage(`data:${mime};base64,${data}`);
 
 // A white sheet of w × h print pixels with a pen for a grid `units` wide.
-export function sheet(w, h, units) {
+// colour: an event's own, in place of the shop's.
+export function sheet(w, h, units, colour) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d');
-  const B = brand();
+  const B = { ...brand(), ...(colour ? { sage: colour } : {}) };
   const k = w / units;
   const font = (family, size, weight = 400) => `${weight} ${size * k}px ${family}`;
   ctx.fillStyle = B.paper;

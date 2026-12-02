@@ -5,7 +5,7 @@ import { loadLang, t } from './core/i18n.js';
 import { ApiError, clearUserData, onApiEvent, read, refreshQueueCount, write } from './core/api.js';
 import { startRouter, stopRouter } from './core/router.js';
 import { startLive, stopLive } from './core/live.js';
-import { applyLook } from './core/look.js';
+import { applyLook, applyShop } from './core/look.js';
 import { mountShell } from './ui/shell.js';
 import { confirmDialog, passwordDialog } from './ui/dialog.js';
 import { toast } from './ui/toast.js';
@@ -75,6 +75,7 @@ async function startSession({ token, meta }) {
   }
   setState({ meta });
   applyLook(meta.settings);
+  applyShop(meta.shop);
   if (meta.settings.lang !== device.get('lang')) {
     device.set('lang', meta.settings.lang);
     await loadLang(meta.settings.lang);

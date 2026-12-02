@@ -72,7 +72,7 @@ function picture(p, photo, logo) {
 }
 
 function ticket(e, r, art, photo, shop) {
-  const p = sheet(PX.w, PX.h, W);
+  const p = sheet(PX.w, PX.h, W, e.colour);
   const { ctx, B, k } = p;
   const full = W - 2 * PAD;
   picture(p, photo, art.logo);

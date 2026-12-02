@@ -102,7 +102,7 @@ function editEvent(event, types, onSaved) {
   let type = active.find((x) => x.id === (event ? event.type_id : active[0].id));
   const tasks = event ? [] : type.tasks.map((x) => ({ ...x }));
   let values = event ? { ...event, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '', pay_methods: event.pay_choice || [] }
-    : { type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4' };
+    : { type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4', colour: getState().meta.shop.colour };
   const dialog = formDialog(event ? event.title : t('sev.add'), html`<div class="event-form"></div>`);
   const draw = () => {
     render(dialog.querySelector('.event-form'), formView({
@@ -118,6 +118,7 @@ function editEvent(event, types, onSaved) {
         { name: 'capacity', label: t('sev.capacity'), inputmode: 'numeric', required: true, help: t('sev.capacity_help') },
         { name: 'price', label: t('sev.price'), inputmode: 'decimal', help: t('sev.price_help') },
         { name: 'listed', label: t('sev.listed'), type: 'checkbox', help: t('sev.listed_help') },
+        { name: 'colour', label: t('sev.colour'), type: 'color', help: t('sev.colour_help') },
         { name: 'pay_methods', label: t('sev.pay_ways'), type: 'checks', options: [{ value: 'bkash', label: t('sev.way.bkash') }, { value: 'bank', label: t('sev.way.bank') }], help: t('sev.pay_ways_help') },
         ...(event ? [] : [
           { name: 'publish', label: t('sev.publish_now'), type: 'checkbox' },
@@ -139,7 +140,7 @@ function editEvent(event, types, onSaved) {
       schema: {}, busyLabel: t('common.saving'),
       mapValues: (v) => ({
         id: event ? event.id : null, version: event ? event.version : null, type_id: v.type_id, title: v.title, description: v.description || null, date: v.date, start: v.start, end: v.end,
-        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), pay_methods: (v.pay_methods || []).map((method) => ({ method })),
+        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), colour: v.colour, pay_methods: (v.pay_methods || []).map((method) => ({ method })),
         ...(event ? {} : { publish: Boolean(v.publish), tasks: tasksFrom(v), no_tasks: !tasksFrom(v).length, repeat_every: v.repeat_every || null, repeat_count: v.repeat_every ? num(v.repeat_count) : null }),
       }),
       onSubmit: (v) => write('shop_events.save', v),
@@ -397,7 +398,7 @@ export const shopEventPage = {
           },
         });
       },
-      qr: () => showQr({ link: publicLink(e.id), title: e.title, type: e.type, date: e.date, start: e.start, end: e.end, venue: e.venue, photo_id: e.photo_id }, e.public_open === false),
+      qr: () => showQr({ link: publicLink(e.id), title: e.title, type: e.type, date: e.date, start: e.start, end: e.end, venue: e.venue, photo_id: e.photo_id, colour: e.colour }, e.public_open === false),
       'copy-link': async () => {
         await navigator.clipboard.writeText(publicLink(e.id));
         toast(t('sev.link_copied'));

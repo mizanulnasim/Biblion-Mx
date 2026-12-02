@@ -98,7 +98,7 @@ function eventView(ctx, e) {
   return {
     id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: type ? type.name : '', title: e.title, description: e.description, date: e.date, start: e.start,
     end: e.end, venue: e.venue, capacity: e.capacity, price: e.price, status: e.status, listed: Boolean(e.listed), photo: Boolean(e.photo_id), series_id: e.series_id,
-    taken, left: e.capacity ? Math.max(0, e.capacity - taken) : null,
+    taken, left: e.capacity ? Math.max(0, e.capacity - taken) : null, colour: e.colour || setting(db, 'shop.colour'),
   };
 }
 
@@ -159,6 +159,7 @@ function save(ctx, input) {
     type_id: type.id, title: input.title.trim(), description: input.description || '', date: input.date, start: input.start, end: input.end, venue: input.venue || '',
     capacity: input.capacity || 0, price: input.price || 0, listed: input.listed !== false,
     pay_methods: (input.pay_methods || []).map((m) => m.method),
+    colour: input.colour && input.colour !== setting(db, 'shop.colour') ? input.colour : '',
   };
   if (input.id) {
     const e = db.get('Shop_Events', input.id);
@@ -452,7 +453,7 @@ function publicView(db, e) {
   const taken = seatsTaken(db, e.id);
   return {
     id: e.id, title: e.title, type: type ? type.name : '', description: e.description, date: e.date, start: e.start, end: e.end, venue: e.venue,
-    price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id),
+    price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id), colour: e.colour || '',
   };
 }
 
@@ -484,7 +485,7 @@ function payment(db) {
 }
 
 // The shop's public contact details, for the pages' foot.
-const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email') });
+const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email'), colour: setting(db, 'shop.colour') });
 
 function publicEvents(ctx) {
   const { db } = ctx;

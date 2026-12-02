@@ -53,10 +53,10 @@ function picture(p, photo, logo) {
   return 170;
 }
 
-async function poster({ link, type, title, lines, scan, photo }) {
+async function poster({ link, type, title, lines, scan, photo, colour }) {
   const art = await brandReady();
   const shop = getState().meta.shop;
-  const p = sheet(PX.w, PX.h, W);
+  const p = sheet(PX.w, PX.h, W, colour);
   const { ctx, B, k } = p;
   const pad = 56;
   let y = picture(p, photo, art.logo) + 44;
@@ -120,7 +120,7 @@ export function showQr(what, publicOff) {
     act.setAttribute('aria-busy', 'true');
     try {
       const photo = what.photo_id ? await read('files.get', { id: what.photo_id }).then(({ data }) => imageOf(data.mime, data.data)).catch(() => null) : null;
-      const bytes = await poster({ link: what.link, type: what.all ? '' : what.type, title, lines: when, scan, photo });
+      const bytes = await poster({ link: what.link, type: what.all ? '' : what.type, title, lines: when, scan, photo, colour: what.colour });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = what.all ? 'events-qr.pdf' : `qr-${what.title}.pdf`;

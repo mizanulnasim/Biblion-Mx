@@ -4,6 +4,7 @@
 // app. Text comes from the build (pub.* messages, English and Bangla).
 
 import { digitsFor, formatMessage } from '../../../shared/lib/messages.js';
+import { shades } from '../../../shared/lib/colour.js';
 
 const STRINGS = window.BIBLION_PUBLIC || { en: {}, bn: {} };
 let lang = localStorage.getItem('biblion.public.lang') || (navigator.language.startsWith('bn') ? 'bn' : 'en');
@@ -72,8 +73,16 @@ async function photos() {
   }
 }
 
+// The shop's colour (or an event's own), in the shade that reads on the
+// visitor's theme.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const shade = (colour) => shades(colour)[dark.matches ? 'onDark' : 'onLight'];
+function paint(colour) {
+  document.documentElement.style.setProperty('--brand-sage', shade(colour));
+}
+
 function card(e) {
-  return `<a class="pub-card" href="#/e/${esc(e.id)}">${stub(e.date)}
+  return `<a class="pub-card" ${e.colour ? `style="--brand-sage:${esc(shade(e.colour))}"` : ''} href="#/e/${esc(e.id)}">${stub(e.date)}
     <div class="pub-card-body">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-card-photo">` : ''}
       <div class="pub-card-text"><div class="pub-type">${esc(e.type)}</div><h2 class="pub-title pub-card-title">${esc(e.title)}</h2>
         <div class="pub-meta"><span class="pub-label">${esc(e.start)}</span> · ${price(e.price)}${e.venue ? ` · ${esc(e.venue)}` : ''}</div>${flag(e)}</div></div></a>`;
@@ -84,6 +93,7 @@ async function listPage() {
   const d = await call('public.events');
   if (!d.open) return frame(`<p>${t('pub.closed')}</p>`);
   shop = d.shop;
+  paint(shop.colour);
   frame(`<section class="pub-intro"><h1 class="pub-title">${t('pub.title', { shop: esc(shop.name) })}</h1><p>${d.intro[lang] ? esc(d.intro[lang]) : t('pub.intro')}</p></section>
     ${d.items.length ? `<div class="pub-list">${d.items.map(card).join('')}</div>` : `<p>${t('pub.none')}</p>`}`, leaf('right:-140px; top:-40px; width:320px; transform:rotate(180deg) scaleY(-1);'));
   return photos();
@@ -127,6 +137,7 @@ async function eventPage(id) {
   }
   shop = d.shop;
   const e = d.event;
+  paint(e.colour || shop.colour);
   const methods = e.ways || [];
   const full = e.sold_out;
   frame(`<section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}

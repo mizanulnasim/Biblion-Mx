@@ -43,6 +43,7 @@ const APPROVE = Object.freeze({ final: 'approvals.final', shareholder: 'approval
 const rule = (label) => ({ area: 'approvals', kind: 'choice', choices: { same: 'approvals.same', ...APPROVE }, start: 'same', label });
 const minutes = (start, max, label, help) => ({ area: 'attendance', kind: 'int', min: 0, max, start, label, help });
 const BRAND_ACCENT = '#0f3d34';
+const SHOP_COLOUR = '#5b8b77';
 
 export const SETTINGS = Object.freeze({
   // ---- The shop ----
@@ -51,6 +52,9 @@ export const SETTINGS = Object.freeze({
   'shop.address': { area: 'shop', kind: 'long', max: 300, start: 'House# 1/2, Block# A (Ja), Avenue# 5, Section# 6, Mirpur, Dhaka 1216', label: 'shop.address' },
   'shop.phone': { area: 'shop', kind: 'text', max: 40, start: '+880 1339-697905', label: 'shop.phone' },
   'shop.email': { area: 'shop', kind: 'email', start: 'biblion.bacc@gmail.com', label: 'shop.email' },
+  // The shop's colour on customer pages, tickets, emails, posters and
+  // letterheads; an event can have its own.
+  'shop.colour': { area: 'shop', kind: 'color', start: SHOP_COLOUR, label: 'shop.colour', help: 'shop.colour_help' },
   // The days the shop is open (0 Sunday … 6 Saturday): repeating tasks set
   // to "weekdays" fall on these.
   'org.open_days': {
