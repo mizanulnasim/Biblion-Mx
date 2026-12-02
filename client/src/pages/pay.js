@@ -66,12 +66,13 @@ async function open(spec, onDone) {
     .sort((a, b) => (FIRST.indexOf(a.name) + 1 || 9) - (FIRST.indexOf(b.name) + 1 || 9));
   const dialog = formDialog(t('paynow.title'), html`
     <p class="notice"><span><strong>${spec.name}</strong><br>${payingFor(spec.pay)}${spec.owed ? html`<br>${t('paynow.owed_now', { amount: money(spec.owed) })}` : ''}</span></p>
+    <div class="below-slot" aria-live="polite"></div>
     ${formView({
       fields,
       values,
       submit: t('paynow.pay'),
       extra: html`${FIXED.filter((name) => spec.pay[name]).map((name) => html`<input type="hidden" name="${name}" value="${spec.pay[name]}">`)}
-        <div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite"></div><div class="below-slot" aria-live="polite"></div>`,
+        <div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite"></div>`,
     })}`);
   const form = dialog.querySelector('form.form');
   if (spec.whole) form.elements.amount.readOnly = true;
@@ -86,7 +87,7 @@ async function open(spec, onDone) {
   const notes = () => {
     const v = typed();
     render(form.querySelector('.approval-slot'), approvalNotice(v, boot));
-    render(form.querySelector('.below-slot'), below(v) ? html`<p class="approval approval-wait">${below(v)}</p>` : '');
+    render(dialog.querySelector('.below-slot'), below(v) ? html`<p class="notice notice-warn">${below(v)}</p>` : '');
   };
   notes();
   publisherHint(form, typed(), boot);
@@ -168,7 +169,7 @@ export const payPage = {
     render(el, html`<div data-slot="total" aria-live="polite"></div><div data-slot="who"></div><div data-slot="list" aria-busy="true"></div>`);
     const slot = (name) => el.querySelector(`[data-slot="${name}"]`);
     const tabView = (who, label) => {
-      const lit = who ? shown.length === 1 && shown[0] === who : !shown.length;
+      const lit = who ? shown.includes(who) : !shown.length;
       return html`<button type="button" class="tab ${lit ? 'is-active' : ''}" data-act="who" data-who="${who}" aria-pressed="${lit}">${label}</button>`;
     };
     const draw = () => {

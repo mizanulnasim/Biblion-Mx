@@ -357,6 +357,18 @@ export const SETTINGS = Object.freeze({
   'backup.keep_monthly': { area: 'backup', kind: 'int', min: 1, max: 60, required: true, start: 12, label: 'set.backup.keep_monthly' },
   // Activity older than this is moved to a checked file on Drive each month.
   'audit.archive_years': { area: 'backup', kind: 'int', min: 1, max: 20, required: true, start: 2, label: 'set.audit.archive_years' },
+  // What the nightly clean-up clears (server/modules/cleanup.js): each rule
+  // has its own switch (owner's choice, 3 Dec 2026).
+  'cleanup.codes': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.codes', help: 'set.cleanup.codes.help' },
+  'cleanup.signins': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.signins', help: 'set.cleanup.signins.help' },
+  'cleanup.upload_text': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.upload_text', help: 'set.cleanup.upload_text.help' },
+  'cleanup.notifications': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.notifications', help: 'set.cleanup.notifications.help' },
+  'cleanup.stock_counts': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.stock_counts', help: 'set.cleanup.stock_counts.help' },
+  'cleanup.night_checks': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.night_checks' },
+  'cleanup.day_ticks': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.day_ticks', help: 'set.cleanup.day_ticks.help' },
+  'cleanup.exports': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.exports', help: 'set.cleanup.exports.help' },
+  'cleanup.announcement_reads': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.announcement_reads', help: 'set.cleanup.announcement_reads.help' },
+  'cleanup.applicants': { area: 'backup', kind: 'bool', start: true, label: 'set.cleanup.applicants', help: 'set.cleanup.applicants.help' },
 
   // ---- Display: everyone's starting choice; each person changes their own
   // in My settings.

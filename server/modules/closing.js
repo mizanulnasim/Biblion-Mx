@@ -72,8 +72,12 @@ function nameOf(db, id) {
 function dayView(ctx, { date }) {
   const { db } = ctx;
   const row = closingRow(db, date);
-  const list = steps(db, date);
   const closed = Boolean(row && row.status === 'closed');
+  // A closed day's ticks can't change, and are cleared once its month is
+  // closed (server/modules/cleanup.js): its ticked steps are shown as the
+  // closing kept them.
+  const kept = new Map(closed ? (row.checklist || []).filter((s) => s.manual).map((s) => [s.id, s]) : []);
+  const list = steps(db, date).map((s) => kept.get(s.id) || s);
   const recent = [];
   for (let i = RECENT_DAYS - 1; i >= 0; i--) {
     const d = new Date(Date.parse(`${date}T00:00:00Z`) - i * DAY_MS).toISOString().slice(0, 10);

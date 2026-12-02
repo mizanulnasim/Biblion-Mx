@@ -579,7 +579,9 @@ export function openDb(now, { cache = false } = {}) {
   }
 
   // `version` must match the stored version, or the edit is refused.
-  function update(table, given, patch, version) {
+  // `unlogged`: columns emptied because nobody needs them any more (the
+  // nightly clean-up); the log names them without a copy of what they held.
+  function update(table, given, patch, version, unlogged = []) {
     let current = given;
     if (fromCache.has(table)) {
       fresh(table);
@@ -616,6 +618,7 @@ export function openDb(now, { cache = false } = {}) {
         after[key] = '***';
       }
     }
+    for (const key of unlogged) if (before[key]) before[key] = '***';
     if (Object.keys(after).length) audit(table, row.id, before, after);
     return row;
   }

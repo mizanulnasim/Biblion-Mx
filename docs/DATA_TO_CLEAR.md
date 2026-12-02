@@ -1,10 +1,10 @@
 # Data the app keeps that it no longer needs
 
-3 Dec 2026, at the owner's request: what is kept after a day or a month is closed and could be cleared. Nothing here is changed yet; each line is a proposal for the owner to accept or refuse. It comes from reading every table (`server/store/tables.js`) and everything that removes rows today; row counts on a real shop were not measured.
+3 Dec 2026, at the owner's request: what is kept after a day or a month is closed and could be cleared. It comes from reading every table (`server/store/tables.js`) and everything that removed rows at the time; row counts on a real shop were not measured. The owner accepted every proposal ("I agree with your proposals"), and they are built as a nightly clean-up: the last section says what was built from each line, where it differs from the proposal and why, and the one line that was not built. The tables below are the proposals as they were made.
 
-## What is cleared today
+## What was cleared before
 
-Almost nothing. The only things ever removed are: a closed year's rows of 11 busy tables, moved to that year's archive (not deleted); activity-log entries older than 2 years, moved to an archive; and old backup files beyond the numbers set in Setup. Every other row the app has ever written stays in the live sheets for good.
+Almost nothing. The only things ever removed were: a closed year's rows of 11 busy tables, moved to that year's archive (not deleted); activity-log entries older than 2 years, moved to an archive; and old backup files beyond the numbers set in Setup. Every other row the app has ever written stays in the live sheets for good.
 
 ## Could be cleared once the day is closed
 
@@ -45,6 +45,24 @@ Almost nothing. The only things ever removed are: a closed year's rows of 11 bus
 
 The phone keeps a copy of some screens for working offline, entries waiting to be sent, and (once built) drafts of unfinished forms. All of it is removed at sign-out; drafts after 7 days. Nothing there outlives its use.
 
-## What it would take
+## What was built (3 Dec 2026)
 
-One nightly step in the hourly job, working in small batches, each rule switchable in Setup, with a line in the activity log saying how many rows went. Nothing would be deleted that a backup taken before the change does not still hold.
+One nightly step in the hourly job (`server/modules/cleanup.js`; specification 23.5), between 03:00 and 06:00 after the night's backup. Each rule has its own switch in Setup → Backups, all on to start. It clears only what a backup from the last two days already holds (no row changed since that backup; with no such backup it does nothing and tells the shareholders), at most 500 rows of a table a night, and writes one line in the activity log with how many of each it cleared. The Backup page shows the last run.
+
+| Proposal | Built | Where it differs, and why |
+|---|---|---|
+| Sign-in codes | Yes (`cleanup.codes`) | Used ones go too, without waiting a day |
+| Ended sign-ins, forgotten devices | Yes (`cleanup.signins`) | |
+| Text read from an uploaded paper | Partly (`cleanup.upload_text`) | The prepared entries (the proposal) are emptied for a paper confirmed, filed on a record or discarded, once that day is closed. **The text of a paper that is kept stays**: the document library's search reads it (it is how a paper is found by any word on it), and the upload's own page shows it. A discarded paper's text is emptied; if the paper is brought back from the bin its text is read again and the person says once more what it is. Papers set aside by the app after 30 days unconfirmed are left as they are (the proposal named confirmed and discarded ones). To clear the kept papers' text as well, the library's search would first need its own, shorter copy: a decision for the owner |
+| Read, closed notifications | Yes (`cleanup.notifications`) | "Matter still open" means: an approval nobody has decided, a task still open, a paper still about to expire. Those stay even when read |
+| Stock-count working figures | Yes (`cleanup.stock_counts`) | Both the count's day and the day it was applied must be closed. A cancelled count's figures are left (the proposal named approved ones) |
+| Nightly check results | Yes (`cleanup.night_checks`) | The last result always stays, whatever its age, so the dashboard has one to show |
+| Ticks on day checklists | Yes (`cleanup.day_ticks`) | Only for a day that was itself closed (its closing keeps the checklist; a day never closed has no such record, so its ticks stay). The day's page now shows a closed day's ticked steps from the closing. If such a month and day are reopened, the step is ticked again before closing |
+| Decided rota requests, detail changes | Yes, no switch | They move out with the yearly archive, as attendance corrections do; waiting ones (and a swap the colleague has not answered) stay live. A detail change has no date of its own, so the day it was asked places it in a year |
+| Downloaded customer lists | Yes (`cleanup.exports`) | The files go to Drive's bin and leave the document library; the row (date, by) stays. No page lists past downloads, so there was none to change |
+| Month-end report files | Kept, as proposed | |
+| Who read which announcement | Yes (`cleanup.announcement_reads`) | Only once the announcement is withdrawn, or for reads of a version since replaced. For an announcement still shown, clearing would bring it back to everyone as unread and to be acknowledged again |
+| Used-up café batches | **Not built** | Whether a batch is used up is worked out inside the expiry list, from every batch and count the item ever had, not by a function a rule could call; and every café count adds up all batches received since the item's first count. Moving batches to the year archive would make each café screen read every closed year's file to get the same figures, for a table that is small. Left as it is; to do it safely the café's totals would first have to carry closed years forward the way the money accounts do |
+| Closed applicants' details | Yes (`cleanup.applicants`) | Two years after the applicant was turned down or withdrew (not after the vacancy closed: a vacancy has no closing date). Someone who reached a staff record is never deleted, even if they withdrew during onboarding |
+
+Nothing in "Looks removable, but is needed" is touched; the stored replies in the record of every save are left as they are.

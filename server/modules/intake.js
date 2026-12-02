@@ -43,6 +43,16 @@ const LOYVERSE_GUESS = { receipts: 'loyverse_receipts', items: 'loyverse_items' 
 
 // ---- Upload ------------------------------------------------------------------
 
+// The text read from a stored file.
+function textOf(file) {
+  try {
+    return readText(file.drive_id, file.mime);
+  } catch (err) {
+    // A file Drive can't read is still kept; the person fills the entries in.
+    return '';
+  }
+}
+
 function upload(ctx, { name, mime, data, thumb }) {
   const { db } = ctx;
   const bytes = base64ToBytes(data);
@@ -56,12 +66,7 @@ function upload(ctx, { name, mime, data, thumb }) {
   const file = storeFile(ctx, { name, mime, data }, 'uploads');
   // Only a JPEG picture is kept (it is shown as an image).
   if (thumb && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(thumb)) db.update('Files', file, { thumb });
-  let text = '';
-  try {
-    text = readText(file.drive_id, mime);
-  } catch (err) {
-    // A file Drive can't read is still kept; the person fills the entries in.
-  }
+  const text = textOf(file);
   const doc = db.insert('Intake_Docs', {
     // A sheet cell holds 50,000 characters: a longer reading is cut (the
     // file itself is kept whole).
@@ -611,7 +616,8 @@ export function setAsideOld(db) {
 }
 
 // Brings back an upload set aside (by the job or by hand): out of the bin,
-// to be checked again.
+// to be checked again. One whose text and prepared entries the nightly
+// clean-up has emptied is read again, and the person says what it is.
 function bringBack(ctx, { id }) {
   const { db } = ctx;
   const doc = openDoc(db, id, ['set_aside', 'discarded']);
@@ -624,7 +630,7 @@ function bringBack(ctx, { id }) {
     throw new AppError('NOT_FOUND');
   }
   db.update('Files', file, { status: 'active' });
-  db.update('Intake_Docs', doc, { status: doc.kind ? 'ready' : 'needs_kind', discard_reason: '' });
+  db.update('Intake_Docs', doc, { status: doc.proposal ? 'ready' : 'needs_kind', text: doc.text || textOf(file).slice(0, CELL_TEXT), discard_reason: '' });
   return saved(doc.id);
 }
 

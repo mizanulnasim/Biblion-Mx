@@ -74,5 +74,21 @@
   "bkp.years_help": "Once every month of a year is closed, its busiest records move to the year's own archive, keeping the app fast. Figures and statements still count them.",
   "bkp.year_rows": "{count, plural, one {# record} other {# records}}",
   "bkp.year_excel": "Download as Excel",
-  "bkp.no_years": "No year is archived yet."
+  "bkp.no_years": "No year is archived yet.",
+  "clr.title": "Clearing what is no longer needed",
+  "clr.help": "Each night the app clears what it kept and no longer needs, and only what a backup already holds. Each rule can be switched on or off in Setup → Backups.",
+  "clr.never": "It hasn't run yet.",
+  "clr.last": "Last run: {when}",
+  "clr.nothing": "Nothing needed clearing.",
+  "clr.no_backup": "Nothing was cleared: there was no backup from the last two days.",
+  "clr.codes": "{count, plural, one {# sign-in code} other {# sign-in codes}}",
+  "clr.signins": "{count, plural, one {# ended sign-in or forgotten device} other {# ended sign-ins and forgotten devices}}",
+  "clr.upload_text": "{count, plural, one {# uploaded paper's prepared entries} other {# uploaded papers' prepared entries}}",
+  "clr.notifications": "{count, plural, one {# read notification} other {# read notifications}}",
+  "clr.stock_counts": "{count, plural, one {# stock-take counting figure} other {# stock-take counting figures}}",
+  "clr.night_checks": "{count, plural, one {# nightly check result} other {# nightly check results}}",
+  "clr.day_ticks": "{count, plural, one {# tick on a closed day's checklist} other {# ticks on closed days' checklists}}",
+  "clr.exports": "{count, plural, one {# downloaded customer list's files} other {# downloaded customer lists' files}}",
+  "clr.announcement_reads": "{count, plural, one {# note of who read an old announcement} other {# notes of who read old announcements}}",
+  "clr.applicants": "{count, plural, one {# applicant who was not hired} other {# applicants who were not hired}}"
 }

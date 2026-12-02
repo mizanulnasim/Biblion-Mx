@@ -122,7 +122,7 @@ function weeklyReport(db, f) {
     return days.length ? t(DAYS[days.length], { a: days[0], b: days[1], c: days[2] }) : t('rep.hr.no_days_off');
   };
   const offs = list.map((x) => [who(x), daysText(x.days_off || [])]);
-  const exchanges = db.all('Rota_Requests').filter((r) => ids.has(r.staff_id) && EXCHANGE[r.kind] && r.status === 'approved' && r.date >= f.from && r.date <= f.to)
+  const exchanges = db.since('Rota_Requests', f.from).filter((r) => ids.has(r.staff_id) && EXCHANGE[r.kind] && r.status === 'approved' && r.date >= f.from && r.date <= f.to)
     .sort((a, b) => (a.date < b.date ? -1 : 1))
     .map((r) => [who(names.get(r.staff_id)), t(EXCHANGE[r.kind]), d(r.date), r.other_date ? d(r.other_date) : s('–'), r.partner_id && names.get(r.partner_id) ? s(names.get(r.partner_id).name) : s('–')]);
   return {

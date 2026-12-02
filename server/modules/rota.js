@@ -135,7 +135,7 @@ function shiftLimits(db, staff, date, shift, except = '') {
   }
   if (!out.blocks && shift.places) {
     const taken = new Set(db.all('Rota').filter((r) => r.date === date && r.shift_id === shift.id && r.mode === 'hours' && r.staff_id !== staff.id).map((r) => r.staff_id));
-    for (const r of db.all('Rota_Requests')) {
+    for (const r of db.live('Rota_Requests')) {
       if (r.kind === 'shift' && r.status === 'waiting' && r.date === date && r.shift_id === shift.id && r.staff_id !== staff.id && r.id !== except) taken.add(r.staff_id);
     }
     if (taken.size >= shift.places) out.blocks = { code: 'val.shift_full', params: { places: shift.places } };
@@ -189,7 +189,7 @@ function week(ctx, input) {
   const p = planner(db);
   const people = everyone ? db.all('Staff').filter((s) => s.status === 'active').sort((a, b) => a.name.localeCompare(b.name)) : [mine];
   const names = new Map(db.all('Staff').map((s) => [s.id, s.name]));
-  const requests = db.all('Rota_Requests').filter((r) => {
+  const requests = db.since('Rota_Requests', today(db)).filter((r) => {
     const open = r.status === 'partner' || r.status === 'waiting';
     if (mine && (r.staff_id === mine.id || r.partner_id === mine.id)) return open || r.date >= today(db);
     return r.status === 'waiting' && mayDecideFor(ctx, db.get('Staff', r.staff_id), 'schedule.manage');
@@ -274,7 +274,7 @@ function ask(ctx, input) {
   const p = planner(db);
   if (input.date < now) throw fieldError('date', 'val.not_past');
   const base = { kind: input.kind, staff_id: me.id, date: input.date, other_date: '', partner_id: '', shift_id: '', reason: input.reason || '', partner_at: '', decided_by: '', decided_at: '', decide_note: '', asked_by: ctx.user.id };
-  const open = db.all('Rota_Requests').some((r) => r.staff_id === me.id && r.date === input.date && (r.status === 'partner' || r.status === 'waiting'));
+  const open = db.live('Rota_Requests').some((r) => r.staff_id === me.id && r.date === input.date && (r.status === 'partner' || r.status === 'waiting'));
   if (open) throw new AppError('OVERLAP');
 
   if (input.kind === 'shift') {
@@ -363,7 +363,7 @@ function withdraw(ctx, { id }) {
 function stillToChoose(db, staff, date) {
   if (!setting(db, 'rota.self_select') || staff.status !== 'active') return false;
   if (db.all('Rota').some((r) => r.staff_id === staff.id && r.date === date)) return false;
-  return !db.all('Rota_Requests').some((r) => r.staff_id === staff.id && r.date === date && (r.status === 'waiting' || r.status === 'approved'));
+  return !db.since('Rota_Requests', date).some((r) => r.staff_id === staff.id && r.date === date && (r.status === 'waiting' || r.status === 'approved'));
 }
 
 // After punching out: tomorrow's shifts to choose from, when the person
@@ -410,7 +410,7 @@ function decideOutside(ctx, { id, decision }) {
 export function rotaWaiting(ctx) {
   const { db } = ctx;
   const mine = staffOfUser(db, ctx.user.id);
-  return db.all('Rota_Requests').filter((r) => (mine && r.status === 'partner' && r.partner_id === mine.id)
+  return db.live('Rota_Requests').filter((r) => (mine && r.status === 'partner' && r.partner_id === mine.id)
     || (r.status === 'waiting' && ctx.can('schedule.manage') && [r.staff_id, r.partner_id].filter(Boolean).every((id) => mayDecideFor(ctx, db.get('Staff', id), 'schedule.manage'))));
 }
 

@@ -323,7 +323,7 @@ function myDetails(ctx) {
   const { db } = ctx;
   const me = staffOfUser(db, ctx.user.id);
   if (!me) throw new AppError('NO_STAFF');
-  const waiting = db.all('Detail_Changes').find((c) => c.staff_id === me.id && c.status === 'waiting');
+  const waiting = db.live('Detail_Changes').find((c) => c.staff_id === me.id && c.status === 'waiting');
   const last = db.all('Detail_Changes').filter((c) => c.staff_id === me.id && c.status === 'rejected').sort((a, b) => (a.decided_at < b.decided_at ? 1 : -1))[0];
   return {
     allowed: setting(db, 'staff.self_edit', ctx.user), number: me.number, phone: me.phone, email: me.email, address: me.address,
@@ -340,7 +340,7 @@ function askDetails(ctx, input) {
   if (!me) throw new AppError('NO_STAFF');
   const next = { phone: cleanPhone(input.phone), email: input.email || '', address: input.address || '' };
   if (DETAILS.every((k) => next[k] === (me[k] || ''))) throw fieldError('phone', 'val.unchanged');
-  for (const c of db.all('Detail_Changes').filter((x) => x.staff_id === me.id && x.status === 'waiting')) db.update('Detail_Changes', c, { status: 'withdrawn' });
+  for (const c of db.live('Detail_Changes').filter((x) => x.staff_id === me.id && x.status === 'waiting')) db.update('Detail_Changes', c, { status: 'withdrawn' });
   const row = db.insert('Detail_Changes', {
     staff_id: me.id, ...next, before: { phone: me.phone || '', email: me.email || '', address: me.address || '' }, status: 'waiting', decided_by: '', decided_at: '', decide_note: '',
   });
@@ -367,7 +367,7 @@ function decideDetails(ctx, { id, decision, note }) {
 export function detailsWaiting(ctx) {
   const { db } = ctx;
   if (!ctx.can('staff.edit')) return [];
-  return db.all('Detail_Changes').filter((c) => c.status === 'waiting' && mayDecideFor(ctx, db.get('Staff', c.staff_id), 'staff.edit'));
+  return db.live('Detail_Changes').filter((c) => c.status === 'waiting' && mayDecideFor(ctx, db.get('Staff', c.staff_id), 'staff.edit'));
 }
 
 function waitingChanges(ctx) {

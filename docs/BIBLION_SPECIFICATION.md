@@ -356,7 +356,8 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 
 - All kinds are kept in one money ledger; each kind's effect on accounts, dues, loans, pay accounts and what suppliers are owed is defined once (6.3) and used by every calculation and report.
 - **Publisher and vendor payments are never Expenses.** Book cost is counted as copies sell (or arrive, by the publisher's setting); a vendor's cost is counted when the goods arrive. A payment only pays off what is owed. Entered as an Expense, the cost would count twice.
-- The Pay staff, Vendor bills, Publishers and Shareholders pages are **views**: balances, statements and lists. Their buttons, and tapping an amount owed, open the one money screen with the kind chosen and the figures filled in.
+- To pay, Vendors & publishers and Shareholders are **views**: balances, statements and lists. Their Pay buttons open the small pay form over the page (6.9), which saves the same money entry this screen would; anything else they offer opens this screen with the kind chosen and the figures filled in.
+- **After saving** (owner's choice, 2 Dec 2026): the person goes back to the page the form was opened from, with a message saying what happened (Saved, Waiting for a shareholder, or Saved on this phone). Opened from the menu or from a link outside the app, it goes to Money in & out; opened from a task, to where the task was opened. This replaces "saving always lands on the Money list".
 - Everyone with money access sees every kind except staff pay and owner pay. A kind outside a person's permissions says "sent for approval" and is saved as a request (section 3.3).
 - **Smart defaults:** the form remembers each person's usual choices (for example Rafi's milk bill opens with "Milk" and "Cash drawer"), and "Repeat last entry" copies the last one.
 - **Bulk entry:** several expenses can be entered in one table and saved together, each checked as usual.
@@ -416,9 +417,18 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - **Settling payments.** Payments settle the oldest week first, or the week a payment names. Money paid ahead covers the next days, and the app shows "paid up to" a date.
 
 ### 6.9 Pay screens
-- **Pay staff** shows one line per person: this month's salary and food allowance, what was paid this month, and what is owed or paid ahead overall, with the status of each item (6.10). Tapping an amount owed opens the money screen filled in.
+- **To pay** (owner's choice, 2 Dec 2026; it replaces "Pay staff" and "Vendor bills") is one list of what the shop owes that the person may pay, each kind for those who hold its permission: staff salaries and staff food allowance (staff pay), vendors' bills one line a bill (paying vendors), publishers one line each (paying publishers), approved expense claims (entering expenses, for the staff below them), and each shareholder's unpaid salary and profit share (shareholder pay). Someone with none of the four pay permissions has no To pay.
+  - **Each line:** who, what for (the month, the bill and its date, the claim), when it is due, how much is owed, and **Pay**. Overdue lines are marked and come first; then by the day due; lines with no day last.
+  - **The total** at the top: "Tk X to pay, Tk Y of it overdue", for everything the person may pay.
+  - **The "who" filter:** All · Staff salaries · Staff food allowance · Vendors · Publishers · Expense claims · Shareholders, showing only the person's kinds. The choice is kept in the address (`#/pay?who=salary`; several are written `who=vendor,publisher`), so Home's "Salaries to pay" and "Bills due" lines open the list already filtered.
+  - **Every figure is its own page's**, never worked out a second time: a salary is what Salaries & payslips has left to pay, a bill what the vendor's statement has left on it, a publisher what Vendors & publishers shows as owed, a shareholder's line the item on Shareholders.
+  - **A salary without its payslip** can't be paid: its line says "Payslip not issued yet" with a link to Salaries & payslips for those who may open it, and shows no amount. A salary of an earlier month that is overdue can be paid without one, as before.
+- **The pay form** opens over the page, filled in: who and what for, what is owed now, the amount (what is owed; less pays a part and leaves the rest on the list; an expense claim is always paid whole), the account it is paid from (the one the person last paid from on this phone), the date (today), a note, and the kind's own field (the bill a vendor payment pays; the day a publisher payment settles sales up to, suggested as on the money screen). It says before saving whether the entry will be final or wait for a shareholder, exactly as the money screen does, and saves the same money entry, so approvals, duplicate warnings, the month lock and offline saving are the same.
+  - **After saving** the form closes and the person is still on the list, at the same place; the line has gone or shows what is left; a message says "Paid Tk X to Y", or "Waiting for a shareholder" when the entry needs one. Paid without a connection, the line says "Saved on this phone" until the entry is sent.
+  - **An account taken below zero** (owner's choice, 2 Dec 2026): when the payment would leave the paying account below zero, the form says so ("Cash drawer will go below zero: −Tk 1,250") and asks once more on saving. It does not stop the payment. Only someone who sees account balances gets the warning.
+  - **The same form opens from** Salaries & payslips (a payslip's Pay, food allowance, an advance, an instalment), Vendors & publishers (Pay), Expense claims (Pay), Shareholders (Pay on an unpaid salary or profit share) and a leaving staff member's settlement, each staying on its own page.
 - **Shareholders** shows the same for owner salary, profit share and interest.
-- **Vendor bills** shows each vendor's bills and what is owed, with the same tap-to-pay.
+- **Vendors & publishers** shows what each is owed and each vendor's bills, with Pay.
 
 ### 6.10 What is owed, and when it is overdue
 - **Kinds owed to staff and owners:** staff salary and food allowance; owner salary, loan interest owed to a shareholder, profit share; an opening balance; a share buyout.
@@ -1098,7 +1108,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Drafts and issued payslips:** a draft follows attendance and leave, recalculated nightly and on request. Once a shareholder issues it, its figures stay as they were; to change it, cancel it with a reason and issue it again. Nobody issues their own.
 - **Each person's pay account:** what the shop owes them (opening + issued payslips + food allowance earned + settlement − pay given − deductions) and their advance (opening + advances − deductions), worked out when shown.
 - **The month's payroll at once:** someone with payroll permission prepares every active person's payslip for a month in one step, reviews the list (each line opens its payslip), and a shareholder issues them all with one approval. Issuing one person at a time stays possible. A payslip already issued for that month is left as it is; nobody's own payslip is issued by themselves.
-- **Payslips** as PDF and Excel, on the letterhead. **Paying:** once, on the money screen (Pay staff). **My pay** shows each person their payslips, pay account, food weeks and what has been paid, and anything overdue.
+- **Payslips** as PDF and Excel, on the letterhead. **Paying:** once, from To pay or the payslip, in the small pay form (6.9). **My pay** shows each person their payslips, pay account, food weeks and what has been paid, and anything overdue.
 - **Salary payment receipt:** each salary payment makes a one-page receipt (who, the month, the amount, how it was paid, the date) as a PDF on the letterhead, kept in the person's staff file and shown in My pay.
 - **Asking for an advance:** a staff member asks from My pay with the amount, a reason and the suggested instalments. It is decided by the ladder (a manager's own by a shareholder). It can be declined with a note the person sees. Approving it offers the advance payment filled in on the money screen; the instalments are suggested as deductions, as for any advance.
 
@@ -1235,6 +1245,13 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - At sign-out, the app warns about unsent items, then clears everything that person's sign-in cached on the phone.
 - On first launch after an update, pending items are sent or exported before stores are cleared.
 
+### 18.6b Drafts: nothing typed is lost (owner's choice, 2 Dec 2026)
+- The long forms keep what is typed on the phone while the person types: the money entry, a delivery, book sales, a customer order, a requisition's draft, a café supply order's draft, the café count and the daily shift. A draft belongs to one person, one form and what that form is about (its kind and the figures it was opened with, its day, its task, its record). It is never sent to the server.
+- **Opening the form again** shows what was typed, with a line at the top: "Carried on from where you left off (kept on this phone, <day and time>)" and **Start again**, which throws the draft away.
+- **Leaving such a form** with something typed asks nothing: it leaves, and a message says "Kept on this phone. Open the form again to carry on." A reload, or the phone closing the page, keeps it too. Other forms (dialogs, Setup pages) still ask before leaving.
+- **A draft is removed** when the form is saved (or saved on this phone to send later), when Start again is tapped, when the person signs out (with the rest of what the phone kept for them), and after 7 days.
+- No form with a password or PIN, nothing from signing in and nothing from Setup keeps a draft. A photo is not part of a draft; none of these forms holds one (a bill photo goes straight to Documents).
+
 ### 18.7 Shared files
 Files shared or dropped into the app wait on the phone until the upload page picks them up.
 
@@ -1304,10 +1321,11 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - **State chip** on every entry: Checked, To check, Waiting for a shareholder (with the reason), Cancelled, Replaced.
 - **Busy buttons:** a button is turned off while its action runs, shows a busy label, then comes back.
 - **Dialogs** stack. Escape closes only the top one.
-- **Unsaved changes:** leaving a form with unsaved changes asks first.
+- **Unsaved changes:** leaving a form with unsaved changes asks first, except a long form that keeps a draft (18.6b), which leaves quietly.
 - **Tooltips** explain fields, figures, chips and buttons wherever they help, in both languages.
 - **Loading:** a page that hasn't drawn yet says it is loading. A page that couldn't load says why and offers "Try again".
-- **The way back:** a page that is not a tab (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list's tab and its subject in the menu; a page with no list of its own shows "Back".
+- **The way back:** a page that is not a tab (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list's tab and its subject in the menu; a page with no list of its own shows "Back". Opened from another page than its list, it shows "Back" and leads to that page (owner's choice, 2 Dec 2026).
+- **You come back to where you were** (owner's choice, 2 Dec 2026): the app remembers, for each page, the page it was opened from (with that page's tab and filter), through a reload too. A form that has saved goes back there and the message about what happened shows on that page: the money entry, a delivery (else to Deliveries), and, when they were opened from another page, the daily shift, the café count, book sales and a customer order (opened from the menu these stay, showing what was saved). A page opened from the menu, the bottom bar or a subject's tabs was opened directly and comes from nowhere; what + offers comes from the page the person was on. A requisition and a café supply order stay open after saving, since they are then sent or printed.
 - **Tabs are remembered:** the tab shown is kept in the address, so Back and a reload return to it.
 - **No keyboard shortcuts** (owner's choice, 2 Dec 2026).
 
@@ -1399,7 +1417,7 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 - document and supplier-agreement expiry reminders; probation reminders;
 - upload housekeeping; staged files cleared;
 - reading text from scans (12 files a run);
-- purging old sign-ins and read notifications older than 12 months;
+- the nightly clean-up of what is no longer needed, between 03:00 and 06:00, after the night's backup (23.5);
 - storage check and monthly compaction of the spreadsheets;
 - backups (daily, weekly, monthly with a restore test);
 - archiving the activity log; the yearly archive of closed years.
@@ -1445,6 +1463,28 @@ A restore from a downloaded file is also possible.
 - **Yearly archive** (owner's choice to build now). When every accounting month of a year is closed, that year's rows of the busiest tables move to the year's own archive spreadsheet, with a checked copy the app reads them back from; both are checked before anything leaves the live tables, and a backup is taken first. Rows still waiting, open or owed stay live. Every balance, statement and report reads as before; archived rows can't be changed. A whole year can be downloaded as Excel (Backup → Closed years).
 - **Photo sizes.** Photos are reduced before upload.
 - **Estimate:** about 20 years of data on 15 GB.
+
+### 23.5 What is cleared and when (owner's choice, 3 Dec 2026)
+Once a night, between 03:00 and 06:00 and after the night's backup, the app clears what it kept and no longer needs. The books are never touched: money entries, stock changes, punches, payslips, closings, bill and challan photos, cancelled and replaced entries, month-end report files, backups, the activity log and the record of every save all stay.
+
+| What | Cleared when | Switch |
+|---|---|---|
+| Sign-in codes for a new device | Used, or a day after they run out | `cleanup.codes` |
+| Ended sign-ins and forgotten devices | 30 days after they were signed out, revoked or ran out | `cleanup.signins` |
+| The entries the app prepared from an uploaded paper | The day the paper was confirmed, filed on a record or discarded is closed. A discarded paper's text goes too (it is read again if the paper is brought back). A kept paper's text stays: the document library is searched by it | `cleanup.upload_text` |
+| Read notifications | Older than 90 days. Never an unread one; never one whose matter is still open (an approval not yet decided, a task still open, a paper still about to expire) | `cleanup.notifications` |
+| A stock-take's counting figures | The stock-take is applied, and its day and the day it was applied are closed. Its result and the stock changes stay | `cleanup.stock_counts` |
+| The nightly check's results | Older than 60 days (the last one always stays) | `cleanup.night_checks` |
+| Ticks on a day's closing checklist | The day is closed and its month is closed. The closing keeps the checklist as it was, and the day's page shows it from there. Month, onboarding, clearance and Getting started ticks stay | `cleanup.day_ticks` |
+| The files of a downloaded customer list | 30 days after the download: the PDF and Excel go to Drive's bin. The note of who downloaded a list, and when, stays | `cleanup.exports` |
+| Who read an announcement | A year after it was published, once it is withdrawn or replaced by a later version. Never for a job description or a procedure, nor for the version still shown | `cleanup.announcement_reads` |
+| Applicants who were not hired | Two years after they were turned down or withdrew: the record is deleted and their CV and papers go to Drive's bin. Never someone with a staff record | `cleanup.applicants` |
+
+- **Decided requests leave with the year.** Rota requests and requests to change one's details that are decided move out with the yearly archive (23.4), as attendance corrections do; those still waiting stay live. They are read back as before.
+- **Only what a backup holds.** Nothing is cleared without a backup from the last two days, and no row changed since that backup; with no such backup the clean-up does nothing that night and tells the shareholders. A file goes to Drive's bin, where Drive keeps it 30 days more.
+- **Small steps.** At most 500 rows of a table a night, removed in one write; the run stops when its time is up and carries on the next night.
+- **Each rule has its own switch** in Setup → Backups, all on to start.
+- **What it did** is one line in the activity log on each night it cleared something (how many of each, nothing personal), and is shown on the Backup page with the date of the last run. It can't be run by hand.
 
 ---
 
@@ -1792,6 +1832,7 @@ Left out by the owners:
 | backup.weekly_day | Weekly backup on | Friday | |
 | backup.keep_daily / weekly / monthly | Backups kept | 14 / 8 / 12 | |
 | audit.archive_years | Archive activity older than (years) | 2 | |
+| cleanup.codes, cleanup.signins, cleanup.upload_text, cleanup.notifications, cleanup.stock_counts, cleanup.night_checks, cleanup.day_ticks, cleanup.exports, cleanup.announcement_reads, cleanup.applicants | The nightly clean-up's rules (23.5), each on or off | true | Owner's choice, 3 Dec 2026 |
 | lang | Language | en | personal |
 | theme | Theme | system | personal: light / dark / system |
 | accent | Colour | #0F3D34 | personal |

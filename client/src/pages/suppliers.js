@@ -15,6 +15,7 @@ import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
+import { payHere } from './money-common.js';
 
 const AREAS = { books: 'setup.area.books', cafe: 'setup.area.cafe', shared: 'setup.area.shared' };
 const PAYS_ON = { sale: 'suppliers.pays_on_sale', delivery: 'suppliers.pays_on_delivery' };

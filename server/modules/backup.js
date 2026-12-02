@@ -267,6 +267,10 @@ function tidy(db, kind) {
   });
 }
 
+// When the newest kept backup was made ('' with none): what it holds can
+// be brought back, so the nightly clean-up removes nothing newer.
+export const lastBackupAt = (db) => (lastOf(db, [...WHOLE, 'incremental']) || { created_at: '' }).created_at;
+
 const versions = () => Object.fromEntries(Object.entries(allProps()).filter(([k]) => k.startsWith('TV_')));
 
 // The backup taken before a change to the data as a whole (an archived

@@ -6,6 +6,7 @@ import { areaVersions } from '../kernel/areas.js';
 import { AUDIT_HANDLERS } from './audit.js';
 import { BACKUP_HANDLERS } from './backup.js';
 import { YEAR_ARCHIVE_HANDLERS } from './year-archive.js';
+import { CLEANUP_HANDLERS } from './cleanup.js';
 import { ATTENDANCE_HANDLERS } from './attendance.js';
 import { AUTH_HANDLERS } from './auth.js';
 import { BOOK_HANDLERS } from './books.js';
@@ -62,6 +63,7 @@ import { SHARE_CHANGE_HANDLERS } from './share-changes.js';
 export const HANDLERS = Object.freeze({
   ...BACKUP_HANDLERS,
   ...YEAR_ARCHIVE_HANDLERS,
+  ...CLEANUP_HANDLERS,
   ...SETUP_HANDLERS,
   ...AUTH_HANDLERS,
   ...META_HANDLERS,

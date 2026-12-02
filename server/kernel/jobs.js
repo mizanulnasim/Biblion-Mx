@@ -27,6 +27,7 @@ import { backupJob, storageJob } from '../modules/backup.js';
 import { archiveAudit } from '../modules/audit.js';
 import { yearArchiveJob } from '../modules/year-archive.js';
 import { weeklyDigest } from '../modules/weekly-digest.js';
+import { cleanupJob } from '../modules/cleanup.js';
 
 const JOBS = [
   { id: 'event_holds', area: 'core', run: expireHolds },
@@ -52,6 +53,8 @@ const JOBS = [
   { id: 'storage', area: 'core', run: storageJob },
   { id: 'audit_archive', area: 'core', run: archiveAudit },
   { id: 'year_archive', area: 'core', run: yearArchiveJob },
+  // After the night's backup: nothing is cleared that it doesn't hold.
+  { id: 'cleanup', area: 'core', run: cleanupJob },
   // Last: the shop's own emails come first within the daily limit.
   { id: 'promotions', area: 'core', run: sendPromotions },
 ];

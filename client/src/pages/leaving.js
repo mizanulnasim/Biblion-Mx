@@ -15,6 +15,7 @@ import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { LETTER_LABEL } from './letters.js';
+import { payHere } from './money-common.js';
 
 const STATUS = {
   requested: ['leaving.status.requested', 'warn'],
