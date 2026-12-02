@@ -160,11 +160,10 @@ function standing(d) {
   return t(STATUS[d.status], { amount: d.amount });
 }
 
-// A booking found again by its mobile number and reference.
+// A booking found again by its reference.
 function ticketPage() {
   frame(`<a class="pub-back" href="#/">${t('pub.back')}</a>
     <form class="pub-form" novalidate><h1 class="pub-title">${t('pub.find_ticket')}</h1><p class="pub-lead">${t('pub.find_help')}</p>
-      <label>${t('pub.phone')}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
       <label>${t('pub.reference')}<input name="code" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <p class="pub-error" role="alert"></p>
       <button type="submit" class="pub-submit"><span>${t('pub.find')}</span></button></form>
@@ -176,13 +175,13 @@ function ticketPage() {
     const button = form.querySelector('[type="submit"]');
     const error = root.querySelector('.pub-error');
     error.textContent = '';
-    if (!v.phone.trim() || !v.code.trim()) {
+    if (!v.code.trim()) {
       error.textContent = t('pub.err.required');
       return;
     }
     button.disabled = true;
     try {
-      const d = await call('public.ticket', { phone: v.phone, code: v.code });
+      const d = await call('public.ticket', { code: v.code });
       shop = d.shop;
       const e = d.event;
       paint(e.colour || shop.colour);

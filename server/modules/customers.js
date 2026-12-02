@@ -21,9 +21,10 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 8640
 // A card is "ending soon" within this many days of its expiry.
 const ENDING_DAYS = 30;
 
-// The 11-digit form of a Bangladeshi mobile (from +8801…, 8801…, 01…), or ''.
+// The 11-digit form of a Bangladeshi mobile (from +8801…, 8801…, 01…, with
+// spaces or dashes, in English or Bangla digits), or ''.
 export function mobileOf(text) {
-  const digits = String(text || '').replace(/\D/g, '').replace(/^880/, '0');
+  const digits = String(text || '').replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6)).replace(/\D/g, '').replace(/^880/, '0');
   return /^01\d{9}$/.test(digits) ? digits : '';
 }
 

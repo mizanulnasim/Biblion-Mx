@@ -530,13 +530,13 @@ function publicRegister(ctx, input) {
   return saved(row.id, { code: row.code, status: row.status, amount: row.amount });
 }
 
-// A customer's own booking again, by the mobile number and the reference
-// they were given: both must match, and nothing says which one didn't.
-function publicTicket(ctx, { phone, code }) {
+// A customer's own booking again, by the reference they were given (a
+// random code only they have; a mobile number alone shows nothing, since
+// other people know it).
+function publicTicket(ctx, { code }) {
   const { db } = ctx;
-  const mobile = mobileOf(phone);
-  const wanted = code.replace(/\s/g, '').toUpperCase();
-  const r = mobile && setting(db, 'events.public') ? db.all('Event_Registrations').find((x) => x.code === wanted && x.phone === mobile) : null;
+  const wanted = code.replace(/[\s-]/g, '').toUpperCase();
+  const r = setting(db, 'events.public') ? db.all('Event_Registrations').find((x) => x.code === wanted) : null;
   const e = r ? db.get('Shop_Events', r.event_id) : null;
   if (!e) throw new AppError('NOT_FOUND');
   return {
