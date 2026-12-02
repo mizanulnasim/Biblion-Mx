@@ -3,8 +3,8 @@
 // "Page X of Y · N entries" with First / Previous / jump / Next / Last and
 // 25, 50 or 100 a page. The server sends one page at a time, newest first.
 // The page and search are remembered for this tab, so Back returns to them.
-// When the list's area changes on the server it redraws, unless the person
-// is busy (a dialog open, a field focused, unsaved changes).
+// When the list's area changes on the server it redraws (live.js waits
+// until the person is idle).
 
 import { html, on, render } from './html.js';
 import { emptyState, errorBox, latestOnly, staleNotice } from './feedback.js';
@@ -12,7 +12,6 @@ import { errorText } from './form.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { device, tab } from '../core/state.js';
-import { hasUnsavedChanges } from '../core/router.js';
 import { onArea } from '../core/live.js';
 import { PAGE_SIZES } from '../../../shared/contract/actions.js';
 
@@ -155,10 +154,7 @@ export function mountList(el, options) {
   };
   el.addEventListener('keydown', onKey);
 
-  const busy = () => document.querySelector('dialog[open]') || el.contains(document.activeElement) && document.activeElement.matches('input, select, textarea') || hasUnsavedChanges();
-  const offArea = onArea(options.area, () => {
-    if (!busy()) reload();
-  });
+  const offArea = onArea(options.area, reload);
 
   reload();
   return {

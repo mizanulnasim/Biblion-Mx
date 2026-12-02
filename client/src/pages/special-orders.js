@@ -115,7 +115,7 @@ function openOrder(order, onChanged) {
     <div class="order-error"></div>
     <div class="dialog-actions">
       ${['open', 'requested', 'arrived', 'told'].includes(order.status) ? html`<button type="button" class="btn btn-danger-quiet" data-act="cancel">${t('order.cancel')}</button>` : ''}
-      ${order.status === 'arrived' ? html`<a class="btn btn-primary" target="_blank" rel="noopener" href="${whatsappLink(order)}" data-act="tell">${t('order.tell')}</a>` : ''}
+      ${order.status === 'arrived' ? html`<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="${whatsappLink(order)}" data-act="tell">${t('order.tell')}</a>` : ''}
       ${order.status === 'arrived' || order.status === 'told' ? html`<button type="button" class="btn" data-act="collected">${t('order.collected')}</button>` : ''}
     </div>`);
   const act = async (action, btn) => whileBusy(btn, t('common.saving'), async () => {

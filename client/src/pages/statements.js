@@ -21,7 +21,7 @@ function resultView(r, accountId) {
   const add = (l) => payLink({ kind: l.amount > 0 ? 'income' : 'expense', date: l.date, amount: Math.abs(l.amount), account_id: accountId, note: l.note, ref: l.ref });
   return html`<section class="panel"><h2 class="section-title">${t('stmt.missing', { count: r.missing.length })}</h2><p class="help">${t('stmt.missing_help')}</p>
       ${r.missing.length ? html`<ul class="waiting-list">${r.missing.map((l) => html`<li class="check-item"><span>${lineText(l)}</span>
-        <a class="btn btn-small btn-primary" href="${add(l)}" target="_blank" rel="noopener">${t('stmt.add')}</a></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>
+        <a class="btn btn-small btn-primary" href="${add(l)}" target="_blank" rel="noopener noreferrer">${t('stmt.add')}</a></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('stmt.extra', { count: r.extra.length })}</h2><p class="help">${t('stmt.extra_help')}</p>
       ${r.extra.length ? html`<ul class="waiting-list">${r.extra.map((e) => html`<li class="check-item"><span>${entryText(e)}</span></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('stmt.matched', { count: r.matched.length })}</h2>
