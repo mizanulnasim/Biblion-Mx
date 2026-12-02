@@ -64,6 +64,7 @@
   "chk.no_shift": "শিফট লেখা হয়নি: {count, plural, one {{first}} other {# দিন, {first} থেকে {last}}}।",
   "chk.duplicate": "এন্ট্রি {id} আর {other} একই হতে পারে।",
   "chk.balance_below": "{name} শূন্যের নিচে: {amount}।",
+  "chk.not_number": "{table} শিটে {id} রেকর্ডের {column} ঘরে সংখ্যা নয় এমন কিছু আছে। স্প্রেডশিটে ঘরটি ঠিক করুন।",
   "chk.stock_below": "“{title}” শূন্যের নিচে: {qty}টি।",
   "chk.waiting_long": "{count}টি এন্ট্রি এক দিনের বেশি অপেক্ষায়।",
   "chk.running": "যাচাই হচ্ছে…",

@@ -6,6 +6,7 @@
 // - Every insert and update outside the log tables is written to Audit_Log.
 // - Updates check the record's version (conflict check on every edit).
 
+import { latinDigits } from '../../shared/lib/search.js';
 import { BASE_COLUMNS, TABLES } from './tables.js';
 import { ARCHIVED } from './archived.js';
 import { allProps, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';
@@ -45,7 +46,10 @@ function decode(type, value) {
   }
   if (type === 'j') return JSON.parse(value);
   if (type === 'b') return value === '1' || value === true;
-  if (type === 'n') return Number(value);
+  // A number typed by hand in the sheet may come as text: Bangla digits and
+  // thousands commas are read; anything else stays "not a number", which
+  // the nightly check names (server/modules/checks.js).
+  if (type === 'n') return typeof value === 'number' ? value : Number(latinDigits(String(value)).replace(/,/g, '').trim());
   return String(value);
 }
 

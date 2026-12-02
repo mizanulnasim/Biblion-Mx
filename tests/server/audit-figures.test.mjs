@@ -240,3 +240,14 @@ test('L4: an event repeated each month from the 31st keeps to the month\'s end',
   assert.deepEqual([1, 2, 3].map((n) => addMonths('2027-01-31', n)), ['2027-02-28', '2027-03-31', '2027-04-30']);
   assert.equal(addMonths('2026-12-02', -4), '2026-08-02');
 });
+
+test('L11: an amount typed by hand in the sheet in Bangla digits is still read as a number', () => {
+  const s = base();
+  const id = s.call(s.owner, 'money.save', { kind: 'expense', date: today(), amount: 300, account_id: s.ids.cash, category_id: s.ids.milk }).data.record_id;
+  const sheet = Object.values(s.state.books).find((b) => b.sheets.Transactions).sheets.Transactions;
+  const column = sheet.cells[0].indexOf('amount');
+  const row = sheet.cells.findIndex((r) => r && r[0] === id);
+  sheet.cells[row][column] = '৫,০০০';
+  s.state.props.CACHE_OFF = '1';
+  assert.equal(s.call(s.owner, 'money.get', { id }).data.entry.amount, 5000);
+});

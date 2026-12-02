@@ -11,6 +11,7 @@
 // and book stock below zero, and entries waiting more than a day.
 // Shareholders are told only when something is found.
 
+import { TABLES } from '../store/tables.js';
 import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { KINDS, cashEffect, shortOverNow } from '../../shared/money/kinds.js';
@@ -67,6 +68,9 @@ export function dataCheck(db, from, to) {
   return out;
 }
 
+// The tables whose figures feed balances, costs and pay.
+const NUMBER_TABLES = ['Transactions', 'Stock_Movements', 'Deliveries', 'Cafe_Batches', 'Cafe_Counts', 'Payslips', 'Money_Accounts', 'Shareholders', 'Staff'];
+
 function nightly(db) {
   const today = dhakaDate(db.now.getTime());
   const from = addDays(today, -DAYS_BACK);
@@ -88,6 +92,15 @@ function nightly(db) {
   for (const a of db.all('Money_Accounts').filter((x) => x.status === 'active')) {
     const balance = round(all.reduce((t, e) => t + cashEffect(e, a.id), a.opening || 0));
     if (balance < 0) out.push(item('chk.balance_below', { name: a.name, amount: { m: balance } }, '/money'));
+  }
+  // A figure typed over by hand in the sheet that is no longer a number
+  // would silently spoil every total it is in.
+  for (const table of NUMBER_TABLES) {
+    const columns = TABLES[table].columns.filter((c) => c.endsWith(':n')).map((c) => c.slice(0, -2));
+    for (const row of db.all(table)) {
+      const bad = columns.find((c) => Number.isNaN(row[c]));
+      if (bad) out.push(item('chk.not_number', { table, id: row.id, column: bad }, ''));
+    }
   }
   const stock = new Map();
   for (const m of db.all('Stock_Movements')) if (m.status === 'active') stock.set(m.book_id, (stock.get(m.book_id) || 0) + m.qty);

@@ -234,7 +234,9 @@ function expiry(ctx) {
   const out = [];
   for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active')) {
     let taken = db.all('Cafe_Counts').filter((c) => c.item_id === item.id).reduce((s, c) => s + c.used + c.wasted + c.expired, 0);
-    const batches = liveBatches(db).filter((b) => b.item_id === item.id).sort((a, b) => (a.received_date < b.received_date ? -1 : 1));
+    // The oldest expiry is used first (rulebook 11.2); none: last.
+    const order = (b) => `${b.expiry_date || '9999'} ${b.received_date}`;
+    const batches = liveBatches(db).filter((b) => b.item_id === item.id).sort((a, b) => (order(a) < order(b) ? -1 : 1));
     for (const b of batches) {
       const fromThis = Math.min(b.qty, taken);
       taken -= fromThis;
