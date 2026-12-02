@@ -53,11 +53,12 @@ Setup page     Getting started · Café lists · Repeating bills · Money lists 
 ### The top bar (the same everywhere)
 
 ```
-☰   Page title        🔍 Search everything     ⬆ Upload     🔔     (me)
+☰   Page title        🔍 Search everything     ＋     🔔     (me)
 ```
 
 - **Search everything:** pages, settings, staff, customers, books, bills and money entries, vendors, events. Replaces "Go to" and "Find on this page".
-- **Upload:** a photo or file of any bill, challan or document, from any page.
+- **+ (quick add):** Money in, Money out, Sell a book, New task, Upload a bill or document. Each opens over the page you are on. (Replaces the separate Upload button.)
+- **Notifications** open as a panel over the page, not as a page of their own.
 - **(me):** my settings, language, my attendance, my pay, my leave, sign out.
 
 ### The menu
@@ -133,7 +134,7 @@ Where today's entries go:
 
 ### An event's money
 
-Today a paid booking becomes an ordinary "Other income" entry with only a note naming the event; month figures lump it into other income, refunds are separate expenses, and the event's page shows one line of paid totals by payment way. Each event gets a **Money** tab: collected (by bKash, bank, cash), waiting to be checked, refunded, and the total; Reports gets "Income by event".
+Today a paid booking becomes an ordinary "Other income" entry with only a note naming the event; month figures lump it into other income, refunds are separate expenses, and the event's page shows one line of paid totals by payment way. Each event gets a **Money** tab: collected (by bKash, bank, cash), waiting to be checked, refunded, what was spent on the event (an expense can be marked as for an event: snacks, a speaker's fee), and what the event made or lost. Room bookings show their fee the same way. Reports gets "Events: income, cost and result".
 
 ## 3. What does not change
 
@@ -147,3 +148,20 @@ Permissions, approvals, the figures, the offline behaviour, the customer events 
 4. Event money; Search everything.
 5. Overlapping and uneven elements, screen by screen.
 6. Bangla, rewritten to sound natural (already under way).
+
+## 5. Compared with the second review the owner received
+
+It reaches the same diagnosis and almost the same structure. Taken from it into this plan: the **+ quick-add** in the top bar, **notifications as a panel**, and **an event's costs and result**, not only its income.
+
+Where it is wrong or we differ:
+
+| It says | In fact |
+|---|---|
+| The menu has "32+ links" | 51 for a shareholder, 14 more on Setup |
+| Staff cannot punch in on Home | They can; the punch card is there but fifth from the top. It moves to first |
+| Every screen has "Find on this page" | Only pages with 8 or more rows and no search of their own; that coming and going is itself the problem |
+| The Bangla menu has dead links and an extra group | The dead links are only in the clickable copies (seven Bangla screens were captured); "My work" shows for anyone with a staff record |
+| Search opens with Ctrl+K | The owner chose no keyboard shortcuts (2 Dec 2026); the box is simply always in the top bar |
+| Seven groups, with Tasks inside Home and no Reports | Reports is missing from its map. This plan keeps Tasks and Reports as their own entries: both are opened many times a day |
+| Books and Café share one group | Kept apart: different people use them, and it costs only one menu entry |
+| Payroll moves into Money | Paying salaries is in Money ("Staff pay"); working out the payroll stays with People, linked both ways |
