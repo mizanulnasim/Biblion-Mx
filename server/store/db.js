@@ -112,7 +112,7 @@ export function openDb(now, { cache = false } = {}) {
   const flushed = new Set();
 
   const useCache = (table) => {
-    if (!cache || bypass.has(table)) return false;
+    if (!cache || bypass.has(table) || TABLES[table].lookup) return false;
     if (!props) props = allProps();
     return !props.CACHE_OFF;
   };

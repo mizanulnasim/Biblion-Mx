@@ -82,26 +82,38 @@ test('commit keeps the changes made so far', () => {
 
 test('a read uses the cache, and never sees a table as it was before a write', () => {
   const reader = () => openDb(new Date(), { cache: true });
-  const count = reader().all('Ops').length;
-  assert.ok(Object.keys(state.cache).some((k) => k.startsWith('T:Ops:')));
+  const setup = openDb(new Date());
+  setup.insert('Settings', { key: 'test.first', value: 1 });
+  setup.flush();
+  const count = reader().all('Settings').length;
+  assert.ok(Object.keys(state.cache).some((k) => k.startsWith('T:Settings:')));
 
   // Served from the cache: a change made behind the app's back isn't seen…
-  const sheet = opsSheet();
+  const sheet = Object.values(state.books).find((b) => b.sheets.Settings).sheets.Settings;
   sheet.cells.push(sheet.cells[sheet.cells.length - 1].slice());
-  assert.equal(reader().all('Ops').length, count);
+  assert.equal(reader().all('Settings').length, count);
   sheet.cells.pop();
 
   // …but any write through the app gives the table a new version.
   const writer = openDb(new Date());
-  writer.insert('Ops', op('kept-0003'));
+  writer.insert('Settings', { key: 'test.second', value: 2 });
   writer.flush();
-  assert.equal(reader().all('Ops').length, count + 1);
+  assert.equal(reader().all('Settings').length, count + 1);
 
   state.props.CACHE_OFF = '1';
   sheet.cells.push(sheet.cells[sheet.cells.length - 1].slice());
-  assert.equal(reader().all('Ops').length, count + 2);
+  assert.equal(reader().all('Settings').length, count + 2);
   sheet.cells.pop();
   delete state.props.CACHE_OFF;
+});
+
+test('the table of past saves is searched in the sheet, never read whole into the cache', () => {
+  const db = openDb(new Date(), { cache: true });
+  db.insert('Ops', op('find-0001'));
+  db.flush();
+  assert.equal(openDb(new Date(), { cache: true }).findOne('Ops', 'op_id', 'find-0001').action, 'test');
+  assert.equal(openDb(new Date(), { cache: true }).findOne('Ops', 'op_id', 'find-none'), null);
+  assert.ok(!Object.keys(state.cache).some((k) => k.startsWith('T:Ops:')));
 });
 
 test('text starting with "=" or an apostrophe is kept as written, never a formula', () => {

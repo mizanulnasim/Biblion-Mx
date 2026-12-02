@@ -65,6 +65,9 @@ export const TABLES = Object.freeze({
     prefix: 'OPS',
     columns: ['op_id', 'user_id', 'action', 'record_id', 'reply:j'],
     log: true,
+    // Changed by every write and only ever searched for one id: found in
+    // the sheet, never read whole or cached.
+    lookup: true,
   },
   // Business settings that differ from their defaults (shared/schema/settings.js).
   Settings: {
