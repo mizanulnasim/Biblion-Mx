@@ -1,0 +1,35 @@
+/* Design tokens of the customer pages only (built into their stylesheet,
+   not the staff app's). */
+
+/* The customer pages (events.html, <html class="pub">): Biblion's colours,
+   dark when the visitor's phone is set to dark. What is drawn to print or
+   to download (class print-look, for the moment its colours are read)
+   keeps the light ones. */
+:root.pub {
+  --pub-logo-filter: none;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root.pub:not(.print-look) {
+    --brand-ink: #ece8df;
+    --brand-sage: #8fbfa9;
+    --brand-muted: #b2afa6;
+    --brand-paper: #1d2220;
+    --brand-cream: #222826;
+    --brand-mist: #2a3a32;
+    --brand-line: #3b423e;
+    --brand-dots: #5d645f;
+    --brand-tint: #1f2b25;
+    --brand-ground: #131715;
+    --brand-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 8px 24px rgb(0 0 0 / 45%);
+    --danger: #ff8a80;
+    --brand-sage-deep: #9fcdb8;
+    --brand-warn: #f0a38f;
+    --brand-band: #3a2f14;
+    --brand-band-2: #43371a;
+    --brand-band-ink: #f0d896;
+    --brand-band-mark: #d9a93a;
+    --pub-logo-filter: invert(1);
+    color-scheme: dark;
+  }
+}

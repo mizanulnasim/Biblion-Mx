@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.preview/
+.clasp.json
+.claude/
+preview-pages/
+biblion-screens.zip

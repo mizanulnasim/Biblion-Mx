@@ -1,0 +1,162 @@
+/* Design tokens. The only file with colour values; everything else uses
+   these variables. Light and dark share every name. The accent comes from
+   the person's setting (--accent, set at start-up). */
+
+:root {
+  --accent: #0f3d34;
+  /* Light and dark writing, for filled buttons and on red. */
+  --ink-light: #ffffff;
+  --ink-dark: #111318;
+  --on-danger: var(--ink-light);
+  /* The accent as text, a line or a filled button: a shade readable on the
+     theme's surface, worked out when the look is applied (core/look.js). */
+  --accent-text: var(--accent-on-light, var(--accent));
+  --on-fill: var(--ink-light);
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --text: #16181d;
+  --text-muted: #5b6170;
+  --border: #d9dce3;
+  --border-control: #8a8f9c;
+  --focus: #0f3d34;
+
+  --ok-bg: #e3f4ea;
+  --ok-text: #14633a;
+  --warn-bg: #fff3d6;
+  --warn-text: #7a4b00;
+  --danger: #b42318;
+  --danger-bg: #fde7e5;
+  --muted-bg: #eceef2;
+  --muted-text: #4a5060;
+  --scrim: rgb(10 12 16 / 45%);
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 4px 12px rgb(16 24 40 / 8%);
+  --logo-filter: none;
+  /* Biblion Stars tiers. */
+  --gold: #9a6f00;
+  --silver: #6b6f78;
+  --bronze: #8b4a1f;
+  /* Biblion's printed look (ID cards, letterhead): the same whatever the
+     theme, as on the shop's membership cards and posters. */
+  --brand-ink: #262626;
+  --brand-sage: #5b8b77;
+  --brand-muted: #5b5b57;
+  --brand-paper: #ffffff;
+  --brand-cream: #faf8f3;
+  --brand-mist: #dcebdf;
+  --brand-shade: rgb(0 0 0 / 55%);
+  --brand-line: #d9d6cc;
+  --brand-dots: #b9b6ad;
+  --brand-tint: #f1f6f2;
+  --brand-ground: #f4f2ed;
+  --brand-lift: 0 2px 4px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 10%);
+  /* Biblion's green for small writing on white, and the red-brown of "few seats left". */
+  --brand-sage-deep: #3f6b59;
+  --brand-warn: #b4472e;
+  /* Biblion's green as a filled button under white writing (the same in both themes), and the soft shade above a bar. */
+  --brand-sage-fill: #5b8b77;
+  --brand-shade-soft: rgb(40 36 20 / 10%);
+  /* The band that says "this is not a ticket". */
+  --brand-band: #f6e7c6;
+  --brand-band-2: #f8edd4;
+  --brand-band-ink: #5c4310;
+  --brand-band-mark: #b98a1e;
+  /* A designed cover's own light: its type, and its halftone dots. */
+  --cover-ink: #faf8f3;
+  --cover-dots: rgb(250 248 243 / 55%);
+  /* The gate's answer, filling the camera's place: came, or not let in. */
+  --ok-fill: #1f7a4d;
+  --danger-fill: #b3261e;
+  --cam-ground: #1c1b19;
+  /* A QR code: dark on white in every theme, so cameras read it. */
+  --qr-dark: #1a1a1a;
+  --qr-light: #ffffff;
+
+  /* One corner everywhere (chips and badges are pills, avatars circles). */
+  --radius: 8px;
+  /* Controls (buttons, fields): one height everywhere; the compact height
+     is only for actions inside a list row or card. */
+  --control: 44px;
+  --control-compact: 36px;
+  /* The type scale: every size in the app is one of these. */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.15rem;
+  --fs-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font: Barlow, "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-bn: Barlow, "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Vrinda", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-label: "Squada One", "Anek Bangla Cond", var(--font-bn);
+  --font-card: var(--font);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent-text: var(--accent-on-dark, #8fc7b8);
+    --on-fill: var(--ink-dark);
+    --on-danger: var(--ink-dark);
+    --bg: #111318;
+    --surface: #1a1d24;
+    --surface-2: #232733;
+    --text: #e8eaf0;
+    --text-muted: #a2a8b8;
+    --border: #333847;
+    --border-control: #6f7587;
+    --focus: #a5b4fc;
+    --ok-bg: #12321f;
+    --ok-text: #8fdcaf;
+    --warn-bg: #3a2c08;
+    --warn-text: #f5cf73;
+    --danger: #ff8a80;
+    --danger-bg: #3d1714;
+    --muted-bg: #272b36;
+    --muted-text: #b8bdcb;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 30%);
+    --logo-filter: invert(1);
+  /* Biblion Stars tiers, lighter on dark. */
+  --gold: #e0b84a;
+  --silver: #b9bdc7;
+  --bronze: #d99566;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --accent-text: var(--accent-on-dark, #8fc7b8);
+  --on-fill: var(--ink-dark);
+  --on-danger: var(--ink-dark);
+  --bg: #111318;
+  --surface: #1a1d24;
+  --surface-2: #232733;
+  --text: #e8eaf0;
+  --text-muted: #a2a8b8;
+  --border: #333847;
+  --border-control: #6f7587;
+  --focus: #a5b4fc;
+  --ok-bg: #12321f;
+  --ok-text: #8fdcaf;
+  --warn-bg: #3a2c08;
+  --warn-text: #f5cf73;
+  --danger: #ff8a80;
+  --danger-bg: #3d1714;
+  --muted-bg: #272b36;
+  --muted-text: #b8bdcb;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 30%);
+  --logo-filter: invert(1);
+  /* Biblion Stars tiers, lighter on dark. */
+  --gold: #e0b84a;
+  --silver: #b9bdc7;
+  --bronze: #d99566;
+  color-scheme: dark;
+}
