@@ -74,7 +74,7 @@
   "ev.search": "ইভেন্ট, ধরন, আয়োজক বা নোট",
   "ev.none_upcoming": "সামনে কোনো বুকিং নেই।",
   "ev.none_earlier": "আগের কোনো ইভেন্ট নেই।",
-  "home.booking": "{title}: {date}, {start}–{end}",
+  "home.booking": "{title}: {date}, {hours}",
   "val.end_after_start": "শেষের সময় শুরুর সময়ের পরে হতে হবে।",
   "val.deposit_over_fee": "অগ্রিম ফির চেয়ে বেশি হতে পারে না।",
   "cust.pdf": "পিডিএফ করে প্রিন্ট করুন",

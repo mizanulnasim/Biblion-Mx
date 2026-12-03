@@ -15,7 +15,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
-import { dateShort, dateShortTime, money } from '../core/format.js';
+import { dateShort, dateShortTime, hours, money } from '../core/format.js';
 import { dataUrl, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
@@ -207,7 +207,7 @@ function aboutView(e) {
   const open = e.status === 'draft' || e.status === 'published';
   return html`
     <section class="panel"><div class="panel-head"><h2 class="section-title">${e.title}</h2>${chip(t(STATUS[e.status][0]), STATUS[e.status][1])}</div>
-      <p class="muted">${e.type} · ${dateShort(e.date)}, ${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''} · ${e.price ? money(e.price) : t('sev.free')}
+      <p class="muted">${e.type} · ${dateShort(e.date)}, ${hours(e.start, e.end)}${e.venue ? ` · ${e.venue}` : ''} · ${e.price ? money(e.price) : t('sev.free')}
         · ${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</p>
       <p>${placesLine(e)}</p>
       ${e.blurb ? html`<p><strong>${e.blurb}</strong></p>` : ''}

@@ -15,7 +15,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { dateShort, money } from '../core/format.js';
+import { dateShort, hours, money } from '../core/format.js';
 import { ROLE, STATUS, publicLink } from './event-common.js';
 
 const TABS = { upcoming: 'ev.upcoming', earlier: 'ev.earlier', participants: 'sev.participants', types: 'sev.types' };
@@ -203,7 +203,7 @@ export const shopEventsPage = {
           <a class="btn" href="#/event-print">${t('qr.button')}</a>
           ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('sev.add')}</button>` : ''}`,
         columns: [
-          { label: t('money.field.date'), cell: (e) => html`${dateShort(e.date)}<br><span class="muted">${e.start}–${e.end}</span>`, kind: 'nowrap' },
+          { label: t('money.field.date'), cell: (e) => html`${dateShort(e.date)}<br><span class="muted">${hours(e.start, e.end)}</span>`, kind: 'nowrap' },
           { label: t('ev.title'), cell: (e) => html`<strong>${e.title}</strong><br><span class="muted">${e.type}</span>` },
           { label: t('sev.price'), cell: (e) => (e.price ? money(e.price) : t('sev.free')), kind: 'nowrap' },
           { label: t('sev.places'), cell: (e) => (e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : e.taken), kind: 'nowrap' },

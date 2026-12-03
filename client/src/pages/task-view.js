@@ -13,7 +13,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, dateShortTime, today } from '../core/format.js';
+import { clock, dateShort, dateShortTime, today } from '../core/format.js';
 import { dataUrl, shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -28,7 +28,7 @@ export const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
 
 export function whenText(task) {
   const day = task.due_date === today() ? t('tasks.today') : shortDate(task.due_date);
-  return task.due_time ? t('tasks.due_at', { day, time: task.due_time }) : day;
+  return task.due_time ? t('tasks.due_at', { day, time: clock(task.due_time) }) : day;
 }
 
 export const whoText = (task) => {

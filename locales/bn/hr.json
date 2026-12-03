@@ -45,7 +45,6 @@
   "hr.source.fix": "সংশোধন",
   "hr.type.in": "ইন",
   "hr.type.out": "আউট",
-  "hr.hours": "{start}–{end}",
   "hr.no_hours": "নির্দিষ্ট সময় নেই",
   "hr.hours_label": "কাজের সময়",
   "hr.note": "নোট: {note}",

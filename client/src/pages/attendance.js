@@ -12,7 +12,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { keepInAddress } from '../core/router.js';
-import { dateShort, timeOf, today } from '../core/format.js';
+import { clock, dateShort, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { FIX_STATUS, TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
 
@@ -46,7 +46,7 @@ function checksView(checks) {
           <button type="button" class="btn btn-small" data-act="decide" data-kind="punch" data-id="${p.id}" data-decision="reject">${t('hr.reject')}</button>
         </span></li>`)}
       ${checks.fixes.map((f) => html`<li class="check-item">
-        <span><strong>${f.staff_name} · ${t('hr.fix_line', { type: t(TYPE[f.type]), time: f.time })}</strong> <span class="muted">${dateShort(`${f.date}T06:00:00Z`)}</span></span>
+        <span><strong>${f.staff_name} · ${t('hr.fix_line', { type: t(TYPE[f.type]), time: clock(f.time) })}</strong> <span class="muted">${dateShort(`${f.date}T06:00:00Z`)}</span></span>
         ${f.replaces_at ? html`<span class="muted">${t('hr.fix_replaces', { time: timeOf(f.replaces_at) })}</span>` : ''}
         <span>“${f.reason}”</span>
         <span class="check-actions">
@@ -148,7 +148,7 @@ export const attendancePage = {
       columns: [
         { label: t('money.field.date'), cell: (f) => dateShort(f.date, true), kind: 'nowrap' },
         { label: t('users.name'), cell: (f) => f.staff_name },
-        { label: t('hr.fix_what'), cell: (f) => `${t(TYPE[f.type])} ${f.time || ''}` },
+        { label: t('hr.fix_what'), cell: (f) => `${t(TYPE[f.type])} ${clock(f.time)}` },
         { label: t('hr.fix_reason'), cell: (f) => f.reason },
         { label: t('users.status'), cell: (f) => chip(t(FIX_STATUS[f.status][0]), FIX_STATUS[f.status][1]) },
       ],

@@ -13,7 +13,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, today } from '../core/format.js';
+import { dateShort, hours, today } from '../core/format.js';
 import { decideRequest } from './decide-common.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { planText } from './attendance-common.js';
@@ -26,7 +26,7 @@ const ASK = {
 };
 const KIND_TONE = { work: '', off: 'muted', leave: 'muted', holiday: 'muted' };
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
-const shiftLabel = (s) => `${s.name} ${t('hr.hours', { start: s.start, end: s.end })}`;
+const shiftLabel = (s) => `${s.name} ${hours(s.start, s.end)}`;
 
 // Short-rest warnings (never a block): [{side, date, hours}]; and notes for
 // the manager deciding: [{code, params}].
@@ -69,7 +69,7 @@ function requestText(r) {
 function outsideView(week) {
   if (!(week.outside || []).length) return '';
   return html`<section class="panel"><h2 class="section-title">${t('rota.outside_title')}</h2><p class="help">${t('rota.outside_help')}</p>
-    <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span><strong>${r.name}</strong> · ${dateShort(r.date)} ${r.start}–${r.end}</span>
+    <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span><strong>${r.name}</strong> · ${dateShort(r.date)} ${hours(r.start, r.end)}</span>
       <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;
 }
@@ -175,7 +175,7 @@ function setDay(week, staffId, date, onDone) {
     fields: [{
       name: 'value', label: t('rota.day'), type: 'select', required: true,
       options: [
-        { value: 'usual', label: t('rota.usual', { hours: row.staff.work_start ? t('hr.hours', { start: row.staff.work_start, end: row.staff.work_end }) : t('hr.no_hours') }) },
+        { value: 'usual', label: t('rota.usual', { hours: row.staff.work_start ? hours(row.staff.work_start, row.staff.work_end) : t('hr.no_hours') }) },
         { value: 'off', label: t('hr.state.off') },
         ...week.shifts.map((s) => ({ value: s.id, label: shiftLabel(s) })),
       ],

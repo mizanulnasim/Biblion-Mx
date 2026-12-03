@@ -18,7 +18,7 @@ import { errorText } from '../ui/form.js';
 import { localDigits, ownWords, t } from '../core/i18n.js';
 import { ApiError, read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money, timeOf } from '../core/format.js';
+import { clock, dateShort, money, timeOf } from '../core/format.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
 import { matcher } from '../../../shared/lib/search.js';
 import { ticketParts } from '../../../shared/lib/ticket.js';
@@ -31,7 +31,7 @@ const LOOK_MS = 250;
 const WHY = { checking: 'tkt.state.checking', unpaid: 'gate.r.unpaid_why', cancelled: 'gate.r.cancelled' };
 
 const seats = (n) => t('gate.seats', { count: n });
-const dayOf = (e) => `${dateShort(e.date)}, ${e.start}`;
+const dayOf = (e) => `${dateShort(e.date)}, ${clock(e.start)}`;
 const eventDay = (e) => `${ownWords(e, 'title')} · ${dayOf(e)}`;
 
 // What the server (or the connection) said about one ticket. It takes the

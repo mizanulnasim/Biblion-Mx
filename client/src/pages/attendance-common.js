@@ -10,7 +10,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
 import { currentPlace } from '../core/place.js';
-import { dateShort, duration, timeOf, today } from '../core/format.js';
+import { clock, dateShort, duration, hours, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { dhakaMinutes, timeMinutes, typesAfter } from '../../../shared/hr/attendance.js';
@@ -39,7 +39,7 @@ export function stateChip(state) {
 }
 
 export function hoursText(staff) {
-  return staff.work_start ? t('hr.hours', { start: staff.work_start, end: staff.work_end }) : t('hr.no_hours');
+  return staff.work_start ? hours(staff.work_start, staff.work_end) : t('hr.no_hours');
 }
 
 export function flagsText(flags) {
@@ -59,7 +59,7 @@ function punchLine(p) {
 
 // The numbers of a day: in, out, worked, late, early.
 // What a day was meant to be, in a few words: "Morning 07:00–13:00",
-// "10:00–18:00", "Day off", "On leave", "Victory Day".
+// "10:00 am – 6:00 pm", "Day off", "On leave", "Victory Day".
 export function planText(plan) {
   let named = plan.holiday ? ` · ${plan.holiday}` : '';
   if (plan.kind === 'leave') return t(plan.leave_kind === 'unpaid' ? 'hr.plan.unpaid' : 'hr.plan.leave') + named;
@@ -67,8 +67,8 @@ export function planText(plan) {
   if (plan.kind === 'holiday') return plan.holiday;
   if (plan.kind === 'off') return t('hr.state.off') + named;
   if (!plan.start) return t('hr.no_hours') + named;
-  const hours = t('hr.hours', { start: plan.start, end: plan.end });
-  return (plan.shift ? `${plan.shift} ${hours}` : hours) + named;
+  const span = hours(plan.start, plan.end);
+  return (plan.shift ? `${plan.shift} ${span}` : span) + named;
 }
 
 export function dayFacts(d) {
@@ -111,7 +111,7 @@ export function fixesView(fixes, { canWithdraw }) {
   const sorted = fixes.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return html`<section class="panel"><h2 class="section-title">${t('hr.fixes')}</h2>
     <ul class="punches">${sorted.map((f) => html`<li class="punch">
-      <span><strong>${dateShort(`${f.date}T06:00:00Z`)} · ${t(TYPE[f.type])} ${f.time}</strong></span>
+      <span><strong>${dateShort(`${f.date}T06:00:00Z`)} · ${t(TYPE[f.type])} ${clock(f.time)}</strong></span>
       ${chip(t(FIX_STATUS[f.status][0]), FIX_STATUS[f.status][1])}
       <span class="muted">“${f.reason}”</span>
       ${f.decide_note ? html`<span class="muted">${t('hr.note', { note: f.decide_note })}</span>` : ''}
@@ -190,7 +190,7 @@ async function sendPunch(payload, onDone) {
 // Right after punching out: "Which shift tomorrow?" (rulebook 16.3); the
 // choice is confirmed by a manager like any other.
 function chooseTomorrow({ date, shifts }) {
-  const dialog = formDialog(t('hr.which_tomorrow'), html`<div class="choice-list">${shifts.map((x) => html`<button type="button" class="btn" data-shift="${x.id}">${x.name} ${x.start}–${x.end}</button>`)}
+  const dialog = formDialog(t('hr.which_tomorrow'), html`<div class="choice-list">${shifts.map((x) => html`<button type="button" class="btn" data-shift="${x.id}">${x.name} ${hours(x.start, x.end)}</button>`)}
     <button type="button" class="btn" data-shift="">${t('hr.not_now')}</button></div><p class="form-error" role="alert"></p>`);
   dialog.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-shift]');
@@ -256,7 +256,7 @@ export function punchCard(todayData, { unsent = [], thin = false, extra = () => 
 export async function startPunch(button, onDone) {
   const type = button.dataset.type;
   const deviceTs = new Date().toISOString();
-  if (button.dataset.end && !(await confirmDialog({ title: t('hr.punch_out_now'), body: t('hr.shift_ends_at', { time: button.dataset.end }), ok: t('hr.punch_out') }))) return;
+  if (button.dataset.end && !(await confirmDialog({ title: t('hr.punch_out_now'), body: t('hr.shift_ends_at', { time: clock(button.dataset.end) }), ok: t('hr.punch_out') }))) return;
   await whileBusy(button, t('hr.finding_place'), async () => {
     try {
       const place = await currentPlace();

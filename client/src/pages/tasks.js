@@ -14,7 +14,7 @@ import { t } from '../core/i18n.js';
 import { queueItems, read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, dateShortTime, money, today } from '../core/format.js';
+import { clock, dateShort, dateShortTime, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { TASK_LINKS, TASK_ROLES } from '../../../shared/tasks/tasks.js';
@@ -623,7 +623,7 @@ export const repeatingTasksPage = {
         data = (await read('tasks.templates')).data;
         render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${t('tasks.add_repeating')}</button></div>
           <section class="panel">${data.items.length ? html`<ul class="punches">${data.items.map((x) => html`<li class="punch">
-            <span><strong>${x.title}</strong> <span class="muted">${whoText(x)} · ${repeatText(x)}${x.due_time ? ` · ${x.due_time}` : ''}</span></span>
+            <span><strong>${x.title}</strong> <span class="muted">${whoText(x)} · ${repeatText(x)}${x.due_time ? ` · ${clock(x.due_time)}` : ''}</span></span>
             ${chip(t(TEMPLATE_STATUS[x.status][0]), TEMPLATE_STATUS[x.status][1])}
             <button type="button" class="btn btn-small" data-act="edit" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_repeating'))}</section>
           ${teamsView(data)}`);

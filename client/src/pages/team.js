@@ -9,7 +9,7 @@ import { getLang, t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, duration } from '../core/format.js';
+import { dateShort, duration, hours } from '../core/format.js';
 import { stateChip } from './attendance-common.js';
 
 // Where people are, in the order a manager looks.
@@ -27,7 +27,7 @@ const nameOf = (p) => (getLang() === 'bn' && p.name_bn ? p.name_bn : p.name);
 // The name opens the person's page, at their attendance, for those who may.
 function personView(p) {
   return html`<li class="check-item"><span>${can('staff.view') ? html`<a href="#/staff/one?id=${p.id}&tab=attendance"><strong>${nameOf(p)}</strong></a>` : html`<strong>${nameOf(p)}</strong>`}
-    ${p.start ? html`<span class="muted"> ${t('hr.hours', { start: p.start, end: p.end })}</span>` : ''}</span>
+    ${p.start ? html`<span class="muted"> ${hours(p.start, p.end)}</span>` : ''}</span>
     <span>${stateChip(p.state)} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></li>`;
 }
 

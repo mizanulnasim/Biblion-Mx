@@ -14,7 +14,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money } from '../core/format.js';
+import { dateShort, hours, money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const STATUS = { booked: ['ev.status.booked', 'muted'], confirmed: ['ev.status.confirmed', 'ok'], done: ['ev.status.done', 'ok'], cancelled: ['ev.status.cancelled', 'muted'] };
@@ -89,7 +89,7 @@ function openBooking(b, onChanged) {
   const dialog = formDialog(b.title, html`
     <p>${chip(t(STATUS[b.status][0]), STATUS[b.status][1])} ${b.clashes.length ? chip(t('ev.clash', { numbers: b.clashes.join(', ') }), 'warn') : ''}</p>
     <dl class="details">
-      <dt>${t('money.field.date')}</dt><dd>${dateShort(b.date)}, ${b.start}–${b.end}</dd>
+      <dt>${t('money.field.date')}</dt><dd>${dateShort(b.date)}, ${hours(b.start, b.end)}</dd>
       ${b.kind ? html`<dt>${t('ev.kind')}</dt><dd>${b.kind}</dd>` : ''}
       ${b.people ? html`<dt>${t('ev.people')}</dt><dd>${b.people}</dd>` : ''}
       ${b.customer || b.organiser ? html`<dt>${t('ev.organiser')}</dt><dd>${b.customer ? html`<a href="#/customer?id=${b.customer_id}">${b.customer}</a>` : b.organiser}${b.phone ? ` · ${b.phone}` : ''}</dd>` : ''}
@@ -134,7 +134,7 @@ export const eventsPage = {
         emptySearch: t('list.no_match'),
         tools: can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('ev.add')}</button>` : '',
         columns: [
-          { label: t('money.field.date'), cell: (b) => html`${dateShort(b.date)}<br><span class="muted">${b.start}–${b.end}</span>`, kind: 'nowrap' },
+          { label: t('money.field.date'), cell: (b) => html`${dateShort(b.date)}<br><span class="muted">${hours(b.start, b.end)}</span>`, kind: 'nowrap' },
           { label: t('ev.title'), cell: (b) => html`<strong>${b.title}</strong>${b.kind ? html`<br><span class="muted">${b.kind}</span>` : ''}` },
           { label: t('ev.people'), cell: (b) => b.people || '', kind: 'num' },
           { label: t('money.field.state'), cell: (b) => html`${chip(t(STATUS[b.status][0]), STATUS[b.status][1])} ${b.clashes.length ? chip(t('ev.clash', { numbers: b.clashes.join(', ') }), 'warn') : ''}` },

@@ -16,7 +16,7 @@ import { chip, errorBox, staleNotice } from '../ui/feedback.js';
 import { errorText, tapWrite } from '../ui/form.js';
 import { queueItems, read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShort, dateShortTime, money, monthLabel, today } from '../core/format.js';
+import { clock, dateShort, dateShortTime, hours, money, monthLabel, today } from '../core/format.js';
 import { dhakaDate } from '../../../shared/hr/attendance.js';
 import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
@@ -135,8 +135,8 @@ function runningView(r) {
     r.last_night ? nightLine(r.last_night) : '',
     r.today ? soFarLine(r.today) : '',
     ...r.warnings.map((w) => html`<li class="is-warn">${w.link ? html`<a href="#${w.link}">${messageText(w.text)}</a>` : messageText(w.text)}</li>`),
-    ...r.events.flatMap((e) => [row(t('home.event_today', { title: e.title, start: e.start }), `/shop-event?id=${e.id}`), e.gate ? row(t('home.gate_today', { title: e.title }), `/gate?event=${e.id}`) : '']),
-    ...r.bookings.map((b) => row(t('home.booking', { title: b.title, date: day(b.date), start: b.start, end: b.end }), '/events')),
+    ...r.events.flatMap((e) => [row(t('home.event_today', { title: e.title, start: clock(e.start) }), `/shop-event?id=${e.id}`), e.gate ? row(t('home.gate_today', { title: e.title }), `/gate?event=${e.id}`) : '']),
+    ...r.bookings.map((b) => row(t('home.booking', { title: b.title, date: day(b.date), hours: hours(b.start, b.end) }), '/events')),
     r.bookings_week > r.bookings.length ? row(t('home.bookings_week', { count: r.bookings_week }), '/events') : '',
   ].filter(Boolean);
   return rows.length ? html`<section class="panel"><h2 class="section-title">${t('home.running')}</h2><ul class="home-lines">${rows}</ul></section>` : '';

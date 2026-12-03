@@ -45,7 +45,6 @@
   "hr.source.fix": "correction",
   "hr.type.in": "In",
   "hr.type.out": "Out",
-  "hr.hours": "{start}–{end}",
   "hr.no_hours": "No set hours",
   "hr.hours_label": "Hours",
   "hr.note": "Note: {note}",

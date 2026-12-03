@@ -74,7 +74,7 @@
   "ev.search": "Event, kind, organiser or note",
   "ev.none_upcoming": "No bookings coming up.",
   "ev.none_earlier": "No earlier events.",
-  "home.booking": "{title}: {date}, {start}–{end}",
+  "home.booking": "{title}: {date}, {hours}",
   "val.end_after_start": "The end must be after the start.",
   "val.deposit_over_fee": "The deposit can't be more than the fee.",
   "cust.pdf": "Print as PDF",

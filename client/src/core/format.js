@@ -4,6 +4,7 @@
 import { localDigits, t } from './i18n.js';
 import { groupDigits } from '../../../shared/lib/messages.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
+import { hoursText, timeText } from '../../../shared/lib/clock.js';
 
 // A typed figure as the server reads it: Bangla digits and thousands
 // commas are fine; anything else is 0.
@@ -19,6 +20,16 @@ const MONTHS = [
   'date.mon.jul', 'date.mon.aug', 'date.mon.sep', 'date.mon.oct', 'date.mon.nov', 'date.mon.dec',
 ];
 
+// "6:30 pm" or "সন্ধ্যা ৬:৩০" from a stored "HH:MM" (shared/lib/clock.js).
+export function clock(hhmm) {
+  return localDigits(timeText(t, hhmm));
+}
+
+// "9:00 am – 5:00 pm", "6:30 – 9:00 pm" from two stored times.
+export function hours(start, end) {
+  return localDigits(hoursText(t, start, end));
+}
+
 function parts(iso) {
   const d = new Date(Date.parse(iso) + DHAKA_OFFSET_MS);
   return {
@@ -26,7 +37,7 @@ function parts(iso) {
     day: d.getUTCDate(),
     mon: t(MONTHS[d.getUTCMonth()]),
     year: d.getUTCFullYear(),
-    time: localDigits(`${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`),
+    time: clock(`${d.getUTCHours()}:${d.getUTCMinutes()}`),
   };
 }
 
@@ -42,7 +53,7 @@ export function dateShortTime(iso) {
   return t('date.short_time', p);
 }
 
-// "10:02", Bangladesh time.
+// "10:02 am", Bangladesh time.
 export function timeOf(iso) {
   return iso ? parts(iso).time : '';
 }
