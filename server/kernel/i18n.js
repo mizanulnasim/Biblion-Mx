@@ -3,6 +3,7 @@
 
 import { digitsFor, formatMessage, groupDigits } from '../../shared/lib/messages.js';
 import { KINDS } from '../../shared/money/kinds.js';
+import { hoursText as hoursSaid, timeText as timeSaid } from '../../shared/lib/clock.js';
 
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
 const MONTHS = [
@@ -65,8 +66,18 @@ export function messageText(lang, message) {
   return text(lang, message.t, params);
 }
 
-// "Sat 21 Nov, 14:05" in Bangladesh time, from an ISO time.
+// "6:30 pm" or "সন্ধ্যা ৬:৩০" from a stored "HH:MM" (shared/lib/clock.js).
+export function timeText(lang, hhmm) {
+  return digitsFor(lang, timeSaid((id, params) => text(lang, id, params), hhmm));
+}
+
+// "9:00 am – 5:00 pm", "6:30 – 9:00 pm"; "সন্ধ্যা ৬:৩০ – রাত ৯:০০".
+export function hoursText(lang, start, end) {
+  return digitsFor(lang, hoursSaid((id, params) => text(lang, id, params), start, end));
+}
+
+// "Sat 21 Nov, 2:05 pm" in Bangladesh time, from an ISO time.
 export function whenText(lang, iso) {
   const local = new Date(Date.parse(iso) + 6 * 3600000).toISOString();
-  return `${dayText(lang, local.slice(0, 10))}, ${digitsFor(lang, local.slice(11, 16))}`;
+  return `${dayText(lang, local.slice(0, 10))}, ${timeText(lang, local.slice(11, 16))}`;
 }
