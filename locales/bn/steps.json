@@ -1,7 +1,7 @@
 {
   "steps.day.shift": "দৈনিক শিফট লেখা হয়েছে",
   "steps.day.cash": "ক্যাশ গোনা হয়েছে",
-  "steps.day.cafe": "দিন শেষে ক্যাফের স্টক গণনা",
+  "steps.day.cafe": "দিন শেষে ক্যাফের স্টক গোনা",
   "steps.day.deliveries": "ডেলিভারি লেখা হয়েছে",
   "steps.day.tasks": "দিনের সব কাজ হয়ে গেছে",
   "steps.month.days": "প্রতিটি দিন বন্ধ করা হয়েছে",
