@@ -571,3 +571,16 @@ How these were built, where a choice had to be made:
 - **Refunds in To pay** are for those who run events and may enter expenses; a manager's payment waits for a shareholder where her expenses do.
 - **Biblion cancels an event:** a payment never checked becomes "payment to check (event cancelled)" on the managers' list rather than a refund to send.
 
+## Events: the look (owner's choices, 4 Dec 2026)
+
+The owner approved eight mock-ups (the list, an event with its form, after registering, the ticket page, the printed sheet, the emails, sharing, the gate). The specification (13.2–13.5) marks what changed "(owner's choice, 4 Dec 2026)". Where a choice had to be made in building them:
+
+- **One set of facts:** the server writes a ticket's facts once; the screen, the email, the downloaded picture and the paper strip draw them. A ticket says how much was paid, not how.
+- **The ticket page** is opened by the same code and check as the gate's link, so there is nothing new to guess; the server gives that one ticket only. A registration still being checked has no link and no page.
+- **The QR code on paper** is on the tear-off stub, 28 mm wide with its white margin.
+- **Drawn pieces are always light:** the downloaded ticket, the pictures for sharing, the poster and the printed sheets use the light colours whatever the phone's theme.
+- **The printed sheets** are drawn at 254 dots to the inch (ten to the millimetre), so each square of a QR code is a whole number of dots, and packed in at most 256 colours; the photo is kept once in the file.
+- **The public page's script is in two parts:** the list, an event and its form load first; the ticket page, sharing, the calendar file and unsubscribing load when first needed.
+- **The email's "Add to calendar"** is a link to Google Calendar (an email can't carry a button that makes a file); the pages give a calendar file.
+- **Share:** the "event picture" is inside Share (square or tall) rather than a chip of its own.
+- **Staff:** the QR dialog became the page Print and share (poster, pictures, tickets), so the pieces are drawn in one place.

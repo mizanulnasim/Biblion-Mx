@@ -96,7 +96,7 @@ export function frame(inner, { title = '', back = false } = {}) {
   ].filter(Boolean).join('') : '';
   const about = shop && (shop.about[S.lang] || shop.about.en);
   const hours = shop && (shop.hours[S.lang] || shop.hours.en);
-  const logo = '<img class="pub-logo" src="assets/biblion-logo.png" alt="Biblion" width="120" height="144">';
+  const logo = `<img class="pub-logo" src="assets/biblion-logo.png" alt="${esc(shop ? own(shop, 'name') : 'Biblion')}" width="120" height="144">`;
   root.innerHTML = `<header class="pub-top"><a href="#/" class="pub-brand">${logo}</a>
     <nav>${back ? `<a class="pub-back" href="#/">${t('pub.back')}</a>` : ''}<button type="button" class="pub-lang" data-lang>${S.lang === 'en' ? 'বাংলা' : 'English'}</button></nav></header>
     ${inner}

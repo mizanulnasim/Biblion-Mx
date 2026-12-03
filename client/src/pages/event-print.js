@@ -25,8 +25,9 @@ import { SHEET, sheetCount, sheetMarks, stripAt } from '../../../shared/lib/tick
 import { publicLink } from './event-common.js';
 
 const MM = 72 / 25.4;
-// The sheets' writing, in dots to the inch.
-const DPI = 300;
+// The sheets' writing, in dots to the inch: ten to the millimetre, so a
+// square of the QR code is a whole number of dots and 80 tickets stay near 2 MB.
+const DPI = 254;
 
 // The code as a drawing: one path of dark squares, with the white margin a
 // reader needs around it.

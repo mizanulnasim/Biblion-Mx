@@ -74,15 +74,15 @@ export async function share(e, button) {
   return null;
 }
 
-// A ticket's QR code as a drawing: dark on white in either theme.
-function qrSvg(link) {
+// A ticket's QR code as a drawing, named by what to do with it: dark on white in either theme.
+function qrSvg(link, label) {
   const m = qrMatrix(link);
   const size = m.length + 4;
   let d = '';
   m.forEach((row, r) => row.forEach((dark, c) => {
     if (dark) d += `M${c + 2} ${r + 2}h1v1h-1z`;
   }));
-  return `<svg class="tk-qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="QR" shape-rendering="crispEdges"><rect width="${size}" height="${size}"/><path d="${d}"/></svg>`;
+  return `<svg class="tk-qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="${size}" height="${size}"/><path d="${d}"/></svg>`;
 }
 
 // A customer's ticket on the screen (view: the server's ticket facts, what
@@ -106,7 +106,7 @@ export function ticketScreen(view, fresh = false) {
         <dl class="tk-facts tk-stack">${fact(f.labels.date, esc(f.day))}${fact(f.labels.time, esc(f.hours))}${fact(f.labels.place, `${esc(f.place || f.address)}${f.place ? `<small>${esc(f.address)}</small>` : ''}`, ' tk-wide')}</dl>
         <i class="tk-rule"></i>
         <dl class="tk-facts tk-who">${fact(f.labels.name, esc(f.name), ' tk-name')}${fact(f.labels.seats, esc(f.seats))}${fact(f.labels.entry, esc(f.status), ' tk-wide tk-status')}</dl></div>
-      ${live ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.link)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
+      ${live ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.link, f.labels.show)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
       ${f.foot ? `<p class="tk-foot">${esc(f.foot)}</p>` : ''}</article>
     <div class="pub-tk-acts">${live ? `<button type="button" class="pub-btn" data-do="png">${icon('down')}${t('pub.ticket.download')}</button>` : ''}
       ${f.state === 'cancelled' || f.state === 'ended' ? '' : `<button type="button" class="pub-btn is-quiet" data-do="calendar">${icon('calendar')}${t('pub.calendar')}</button>`}</div></div></main>`, { title: f.title, back: true });
