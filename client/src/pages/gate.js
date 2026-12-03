@@ -69,7 +69,7 @@ function rowView(r) {
   // What can't come in says why, in red, and is dimmed; tapping its tick gives the full answer, and marks nothing.
   const why = r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : WHY[r.state] ? t(WHY[r.state]) : '';
   return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><br><small>${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}${r.came && r.came_at ? ` · ${t('gate.came_at', { time: timeOf(r.came_at) })}` : ''}</small>
-    ${why ? html` <small class="gate-why">${why}</small>` : ''}</span>
+    ${why ? html` <small class="gate-why${r.state === 'checking' ? ' is-wait' : ''}">${why}</small>` : ''}</span>
     ${r.state === 'cancelled' ? '' : html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`}</li>`;
 }
 
