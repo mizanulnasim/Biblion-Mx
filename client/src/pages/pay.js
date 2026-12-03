@@ -125,6 +125,9 @@ async function open(spec, onDone) {
   });
 }
 
+// A refund to send, by the way it was paid.
+const REFUND_FOR = { bkash: 'paynow.for.refund.bkash', bank: 'paynow.for.refund.bank', shop: 'paynow.for.refund.shop' };
+
 // What a line is for.
 function forText(r) {
   if (r.who === 'salary') return t('paynow.for.salary', { month: monthLabel(r.month) });
@@ -132,7 +135,7 @@ function forText(r) {
   if (r.who === 'vendor') return r.bill ? t('paynow.for.bill', { ref: r.bill, date: dateShort(r.date) }) : t(r.opening ? 'paynow.for.before' : 'paynow.for.bill_of', { date: dateShort(r.date) });
   if (r.who === 'publisher') return t('paynow.for.publisher');
   if (r.who === 'claim') return t('paynow.for.claim', { category: r.category, date: dateShort(r.date) });
-  if (r.who === 'refund') return t(`paynow.for.refund.${r.way}`, { event: r.event, to: r.to });
+  if (r.who === 'refund') return t(REFUND_FOR[r.way], { event: r.event, to: r.to });
   return t(r.part === 'salary' ? 'paynow.for.owner_salary' : 'paynow.for.profit', { month: monthLabel(r.month) });
 }
 

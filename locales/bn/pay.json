@@ -190,5 +190,9 @@
   "paynow.for.publisher": "বই বাবদ, প্রকাশকের হিসাব অনুযায়ী",
   "paynow.for.claim": "{category}, খরচ হয়েছে {date}",
   "paynow.for.owner_salary": "{month} মাসের শেয়ারহোল্ডারের বেতন",
-  "paynow.for.profit": "{month} মাসের লাভের ভাগ"
+  "paynow.for.profit": "{month} মাসের লাভের ভাগ",
+  "paynow.who.refund": "ইভেন্টের টাকা ফেরত",
+  "paynow.for.refund.bkash": "{event}-এর টাকা ফেরত: বিকাশ {to} নম্বরে",
+  "paynow.for.refund.bank": "{event}-এর টাকা ফেরত: তাঁদের ব্যাংক অ্যাকাউন্টে ({to})",
+  "paynow.for.refund.shop": "{event}-এর টাকা ফেরত: দোকানে নগদ ({to})"
 }

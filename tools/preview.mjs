@@ -79,6 +79,13 @@ function seed(server, state) {
     call(server, 'cafe.count.save', { date: day(n), lines }, token);
   }
   call(server, 'settings.shop.save', { ...call(server, 'settings.shop', {}, token).data, address: 'House 0, Sample Road, Dhaka', phone: '01700000000', email: 'preview@example.com' }, token);
+  // The customers' events pages are on, with a made-up bKash number and bank
+  // account, so both ways of paying can be tried.
+  const events = Object.fromEntries(call(server, 'settings.view', {}, token).data.areas.events.map((i) => [i.key, i.value]));
+  call(server, 'settings.events.save', {
+    ...events, 'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_name': 'Sample Bank', 'events.bank_name_bn': 'নমুনা ব্যাংক',
+    'events.bank_account_name': 'Biblion (sample)', 'events.bank_account_name_bn': 'বিবলিওন (নমুনা)', 'events.bank_account_no': '0000123456789', 'events.bank_branch': 'Sample Road', 'events.bank_branch_bn': 'নমুনা রোড',
+  }, token);
   // Staff: the three sign-ins plus one person without a sign-in (punches on
   // the shop device, PIN 1111, turned on here); the shop at the preview position; a week of
   // past days entered as corrections.

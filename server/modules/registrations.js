@@ -198,7 +198,7 @@ function cancelRegistration(ctx, input) {
     ...(refund ? { refund_state: approved ? 'approved' : 'requested', refund_amount: amount, refund_account: input.account_id, refund_by: ctx.user.id, refund_decided_by: approved ? ctx.user.id : '', refund_decided_at: approved ? db.nowIso : '' } : {}),
   });
   // An event already cancelled told them so; here only what is new is said.
-  if (refund) eventEmail(db, r, 'cancelled_refund', { amount, approved });
+  if (refund) eventEmail(db, r, 'cancelled_refund', { amount, approved, ticket });
   else eventEmail(db, r, 'cancelled', { kept, ticket, not_found: unchecked && Boolean(r.txn_id) });
   return saved(r.id, { refund: refund ? r.refund_state : '' });
 }
@@ -214,7 +214,7 @@ function decideRefund(ctx, { id, decision }) {
   const approved = decision === 'approve';
   const now = patch(db, r.id, { refund_state: approved ? 'approved' : 'refused', refund_decided_by: ctx.user.id, refund_decided_at: db.nowIso });
   notify(db, r.refund_by, { area: 'core', key: `refund_decided:${r.id}`, text: { t: approved ? 'ntf.refund_approved' : 'ntf.refund_refused', p: { name: r.name, amount: { m: r.refund_amount } } }, link: link(r) });
-  if (approved) eventEmail(db, now, 'cancelled_refund', { amount: r.refund_amount, approved: true });
+  if (approved) eventEmail(db, now, 'cancelled_refund', { amount: r.refund_amount, approved: true, ticket: Boolean(r.emailed_at) });
   else eventEmail(db, now, 'cancelled', { kept: r.amount, ticket: true });
   return saved(r.id);
 }

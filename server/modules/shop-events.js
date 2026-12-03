@@ -283,7 +283,7 @@ export function eventsInDates(db, from, to) {
 // One event's registrations for print and Excel.
 export function eventListDoc(db, e) {
   const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
-  const STATUS = { pending: 'sev.reg.pending', pay_at_shop: 'sev.reg.pay_at_shop', paid: 'sev.reg.paid', free: 'sev.reg.free', cancelled: 'sev.reg.cancelled', expired: 'sev.reg.expired', refund_due: 'sev.reg.refund_due', unchecked: 'sev.reg.unchecked' };
+  const STATUS = { pending: 'tkt.state.checking', pay_at_shop: 'tkt.state.door', paid: 'tkt.state.paid', free: 'tkt.state.free', cancelled: 'tkt.state.cancelled', expired: 'sev.reg.expired', refund_due: 'sev.reg.refund_due', unchecked: 'sev.reg.unchecked' };
   const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   // As the event's page counts them: places that hold (not lapsed ones).
@@ -293,8 +293,8 @@ export function eventListDoc(db, e) {
     sub: [{ dy: e.date }, { s: `${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''}` }],
     blocks: [{
       kind: 'table',
-      columns: [col('req.col.sl', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('sev.seats', 'count'), col('sev.how_pay'), col('sev.txn'), col('money.field.amount', 'money'), col('money.field.state'), col('sev.came')],
-      rows: regs.map((r, i) => [{ n: i + 1 }, { s: r.name }, { s: r.phone }, { s: r.email }, { n: r.seats }, { t: WAY[r.method], p: {} }, { s: r.txn_id }, r.amount, { t: STATUS[r.status], p: {} }, { s: r.came ? '✓' : '' }]),
+      columns: [col('req.col.sl', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('sev.seats', 'count'), col('sev.how_pay'), col('sev.txn'), col('money.field.amount', 'money'), col('money.field.state'), col('tkt.state.came')],
+      rows: regs.map((r, i) => [{ n: i + 1 }, { s: r.name }, { s: r.phone }, { s: r.email }, { n: r.seats }, { t: WAY[r.method], p: {} }, { s: r.txn_id }, r.amount, { t: STATUS[r.status], p: { amount: r.amount } }, { s: r.came ? '✓' : '' }]),
       total: [{ t: 'rep.col.total', p: {} }, '', '', '', { n: live.reduce((s, r) => s + r.seats, 0) }, '', '', live.filter((r) => r.status === 'paid').reduce((s, r) => s + r.amount, 0), '', { n: live.filter((r) => r.came).reduce((s, r) => s + r.seats, 0) }],
     }],
   };

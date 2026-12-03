@@ -17,7 +17,7 @@ export const CONFIRMED = new Set(['paid', 'free']);
 const HOUR_MS = 3600000;
 
 // When an event starts (ms).
-export const startsAt = (e) => Date.parse(`${e.date}T${e.start || '00:00'}:00+06:00`);
+const startsAt = (e) => Date.parse(`${e.date}T${e.start || '00:00'}:00+06:00`);
 
 // A bKash or bank registration whose payment isn't checked yet holds its
 // places only for a while (Setup → events.hold_hours, and never past the

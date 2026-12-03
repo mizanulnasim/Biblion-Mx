@@ -150,7 +150,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   .tab-more > button { display: none; }
 }
 .back-link { display: inline-flex; align-items: center; min-height: var(--control); border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-@media print { .page-top, .outlet > .page-find { display: none; } }
+@media print { .page-top { display: none; } }
 .scrim { display: none; }
 .outlet { grid-area: main; padding: var(--space-5); max-width: 1100px; width: 100%; outline: none; }
 .bottombar { display: none; }
@@ -467,7 +467,19 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .field-check label, label.field-check { display: flex; align-items: center; gap: var(--space-2); }
 .field-check label { font-weight: 600; }
 .field-check input { flex: none; width: 20px; height: 20px; min-height: 0; }
-.came-tick { min-height: var(--control); }
+/* The gate: the count, the camera with its frame, the result of a scan, and a row with a large tick for each registration. */
+.gate-count { margin: 0; font-size: var(--fs-xl); }
+.gate-cam { position: relative; max-width: 22rem; aspect-ratio: 1; margin: 0 auto var(--space-2); border-radius: var(--radius); overflow: hidden; background: var(--ink-dark); }
+.gate-cam video { width: 100%; height: 100%; object-fit: cover; }
+.gate-cam::after { content: ""; position: absolute; inset: 16%; border: 3px solid var(--ink-light); border-radius: var(--radius); }
+.gate-result { margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-size: var(--fs-lg); }
+.gate-result.is-ok { background: var(--ok-bg); color: var(--ok-text); }
+.gate-result strong { display: block; font-size: var(--fs-xl); }
+.gate-rows { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.gate-rows li { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-1) 0; border-bottom: 1px solid var(--border); }
+.gate-rows li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gate-tick { flex: none; width: 56px; height: 48px; border: 2px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: var(--border); font: inherit; font-size: var(--fs-xl); font-weight: 700; cursor: pointer; }
+.gate-tick[aria-pressed="true"] { border-color: var(--ok-text); background: var(--ok-bg); color: var(--ok-text); }
 .field textarea { resize: vertical; }
 /* A line of words with its action at the end: the words wrap, the action stays beside them. */
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -676,7 +688,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .print-only { display: none; }
 
 @media print {
-  .topbar, .sidenav, .bottombar, .scrim, .no-print, .toasts { display: none !important; }
+  .topbar, .sidenav, .bottombar, .scrim, .no-print, .toasts, .page-find { display: none !important; }
   .print-only { display: block !important; }
   .app, .outlet { display: block; margin: 0; padding: 0; }
   body, .app, .outlet { background: none; }

@@ -134,6 +134,9 @@ test('cancelling a payment never checked: recorded and refunded, or nothing was 
   const b = online('Omar', 2).record_id;
   assert.equal(code(cancel(s.owner, b, { money: 'refund', account_id: s.ids.bkash })).fields.paid_into.code, 'val.required');
   assert.equal(cancel(s.owner, b, { money: 'refund', account_id: s.ids.bkash, paid_into: s.ids.bkash }).data.data.refund, 'approved');
+  // They never had a ticket, so the email doesn't speak of one.
+  assert.match(mailsTo('Omar').at(-1).body, /Omar, your registration is cancelled\.\n/);
+  assert.doesNotMatch(mailsTo('Omar').at(-1).body, /ticket no longer works/);
   const r = reg(b);
   assert.equal(s.call(s.owner, 'money.get', { id: r.entry_id }).data.entry.amount, 400);
   assert.deepEqual(lines(s.owner).map((l) => [l.name, l.amount]), [['Omar', 400]]);

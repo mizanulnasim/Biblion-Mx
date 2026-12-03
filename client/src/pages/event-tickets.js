@@ -2,9 +2,10 @@
 // upright ticket per registration, 62 × 131 mm at 300 dpi, three across and
 // two down on an A4 page with cutting marks, saved as a PDF by the app's
 // own writer. The event's picture on top, then the event, then everything
-// about the purchase: who, places and price, how and when it was paid, the
-// reference for the door, and whether it is confirmed. Printed in Bangla,
-// the event's and the shop's Bangla words are used where written.
+// about the purchase: who, places and price, how and when it was paid, and
+// the one QR code the gate scans beside the reference code in letters.
+// Only a registration that is a ticket (paid or free) is printed. Printed
+// in Bangla, the event's and the shop's Bangla words are used where written.
 
 import { t, localDigits, ownWords } from '../core/i18n.js';
 import { dateDoc, dateShort, money } from '../core/format.js';
@@ -12,6 +13,7 @@ import { read } from '../core/api.js';
 import { getState } from '../core/state.js';
 import { A4, pdfPages } from '../ui/files.js';
 import { brandReady, cutMarks, imageOf, sheet } from '../ui/brand-print.js';
+import { qrMatrix } from '../../../shared/lib/qr.js';
 
 const MM = 72 / 25.4;
 const TICKET = { w: 62 * MM, h: 131 * MM };
@@ -24,21 +26,34 @@ const ACROSS = 3;
 const DOWN = 2;
 const GAP = { x: 4 * MM, y: 5 * MM };
 const MARK = 3 * MM;
+// The side of the QR code, in the ticket's units.
+const QR = 74;
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop' };
 
-// The state the ticket shows, and whether it is confirmed.
-function state(r) {
-  if (r.status === 'paid') return [t('tkt.confirmed'), true];
-  if (r.status === 'free') return [t('tkt.free'), true];
-  if (r.status === 'pay_at_shop') return [t('tkt.pay_door', { amount: money(r.amount) }), false];
-  return [t('tkt.checking'), false];
+// The state the ticket shows.
+const state = (r) => (r.status === 'free' ? t('tkt.state.free') : t('tkt.state.paid', { amount: r.amount }));
+
+// How it was paid: the way and the day, and the transaction ID (a bank's
+// own word for it).
+function payment(r) {
+  if (r.status === 'free') return [t('tkt.state.free')];
+  return [t('tkt.paid_on', { method: t(METHOD[r.method]), date: dateDoc(r.verified_at) }), r.txn_id ? t(r.method === 'bank' ? 'tkt.bank_ref' : 'tkt.trx', { id: r.txn_id }) : ''].filter(Boolean);
 }
 
-// How it was paid: the way and the day, and the transaction ID.
-function payment(r) {
-  if (r.status === 'free') return [t('tkt.free_entry')];
-  if (r.status !== 'paid') return [t('tkt.not_paid')];
-  return [t('tkt.paid_on', { method: t(METHOD[r.method]), date: dateDoc(r.verified_at) }), r.txn_id ? t('tkt.trx', { id: r.txn_id }) : ''].filter(Boolean);
+// The ticket's QR code (its link to the gate), its modules on whole pixels.
+function qrCode(p, link, x, y, side) {
+  const { ctx, B, k } = p;
+  const m = qrMatrix(link);
+  const modulePx = Math.max(1, Math.floor((side * k) / (m.length + 2)));
+  const sidePx = modulePx * (m.length + 2);
+  const left = Math.round(x * k + (side * k - sidePx) / 2);
+  const top = Math.round(y * k + (side * k - sidePx) / 2);
+  ctx.fillStyle = B.paper;
+  ctx.fillRect(left, top, sidePx, sidePx);
+  ctx.fillStyle = B.ink;
+  m.forEach((row, r) => row.forEach((dark, c) => {
+    if (dark) ctx.fillRect(left + (c + 1) * modulePx, top + (r + 1) * modulePx, modulePx, modulePx);
+  }));
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -101,28 +116,24 @@ function ticket(e, r, art, photo, shop) {
     lines.forEach((line, i) => p.text(line, PAD + 74, y + i * 16, { size: 13, weight: i ? 400 : 500, colour: i ? B.muted : B.ink, align: 'left', width: full - 74 }));
     y += 24 + (lines.length - 1) * 16;
   }
-  // The reference for the door, and the state.
+  // The one QR code for the gate, the reference in letters beside it, and the state.
   y += 6;
   const box = { x: PAD, y, w: full, h: 86 };
   ctx.fillStyle = B.tint;
   roundRect(ctx, box.x * k, box.y * k, box.w * k, box.h * k, 12 * k);
   ctx.fill();
-  p.text(t('tkt.reference'), W / 2, y + 20, { family: B.label, size: 12, colour: B.sage });
-  p.text(r.code.split('').join(' '), W / 2, y + 48, { size: 24, weight: 600 });
-  const [note, confirmed] = state(r);
+  qrCode(p, r.ticket, box.x + 6, y + 6, QR);
+  const mid = box.x + QR + 12 + (full - QR - 18) / 2;
+  p.text(t('tkt.reference'), mid, y + 22, { family: B.label, size: 12, colour: B.sage });
+  p.text(r.code, mid, y + 46, { size: 19, weight: 600 });
+  const note = state(r);
   const pill = { w: p.measure(note, B.label, 12) + 22, h: 18 };
-  pill.x = (W - pill.w) / 2;
+  pill.x = mid - pill.w / 2;
   pill.y = y + 58;
   roundRect(ctx, pill.x * k, pill.y * k, pill.w * k, pill.h * k, (pill.h / 2) * k);
-  if (confirmed) {
-    ctx.fillStyle = B.sage;
-    ctx.fill();
-  } else {
-    ctx.strokeStyle = B.sage;
-    ctx.lineWidth = 1.4 * k;
-    ctx.stroke();
-  }
-  p.text(note, W / 2, pill.y + 13, { family: B.label, size: 12, colour: confirmed ? B.paper : B.sage });
+  ctx.fillStyle = B.sage;
+  ctx.fill();
+  p.text(note, mid, pill.y + 13, { family: B.label, size: 12, colour: B.paper });
   // Not refundable (owner's rule), then Biblion at the foot.
   const foot = 600;
   if (r.amount) p.text(t('tkt.no_refund'), W / 2, foot - 14, { size: 10, colour: B.muted, width: full });

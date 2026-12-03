@@ -36,7 +36,7 @@ const eventDay = (e) => `${ownWords(e, 'title')} · ${dateShort(e.date)}, ${e.st
 function resultView(r) {
   const who = r.name ? [r.name, seats(r.seats)].join(' · ') : '';
   const [head, sub] = {
-    came: [t('gate.r.came'), who],
+    came: [t('tkt.state.came'), who],
     undone: [t('gate.r.undone'), r.name],
     already: [t('gate.r.already'), [r.name, t('gate.r.already_at', { time: timeOf(r.came_at) }), seats(r.seats || 0)].join(' · ')],
     unpaid: [t('gate.r.unpaid'), [t('gate.r.unpaid_why'), r.name].join(' · ')],
@@ -58,9 +58,10 @@ function found(rows, typed) {
 }
 
 function rowView(r) {
-  return html`<li><span><strong>${r.name}</strong><br><span class="muted">${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}</span></span>
-    ${r.state === 'valid' ? html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`
-    : chip(r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : t(WHY[r.state]), r.state === 'cancelled' ? 'muted' : 'warn')}</li>`;
+  // What can't come in says why under the name; tapping its tick gives the full answer, and marks nothing.
+  const why = r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : WHY[r.state] ? t(WHY[r.state]) : '';
+  return html`<li><span><strong>${r.name}</strong><br><span class="muted">${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}</span>${why ? html` ${chip(why, r.state === 'cancelled' ? 'muted' : 'warn')}` : ''}</span>
+    ${r.state === 'cancelled' ? '' : html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`}</li>`;
 }
 
 export const gatePage = {

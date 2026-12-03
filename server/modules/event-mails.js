@@ -40,7 +40,7 @@ const name = (r) => ({ name: firstName(r.name) });
 // At once for a bKash or bank registration: its details have arrived, and
 // when the ticket follows (hours: the time staff really have; 0: before the
 // event starts). Not a ticket.
-export function receivedMail(db, r, e, lang, { hours }) {
+function receivedMail(db, r, e, lang, { hours }) {
   return mail(db, r, e, lang, 'mail.received_subject', [
     text(lang, 'mail.received_hello', name(r)),
     hours ? text(lang, 'mail.received', { hours }) : text(lang, 'mail.received_before'),
@@ -54,7 +54,7 @@ export function receivedMail(db, r, e, lang, { hours }) {
 // Cancelled, nothing coming back. kept: what was paid and stays (0 when
 // nothing was ever recorded: then money isn't spoken of); ticket: whether
 // a ticket had gone out; not_found: a payment was sent and never found.
-export function cancelledMail(db, r, e, lang, { kept, ticket, not_found: notFound }) {
+function cancelledMail(db, r, e, lang, { kept, ticket, not_found: notFound }) {
   return mail(db, r, e, lang, 'mail.cancel_subject', [
     text(lang, ticket ? 'mail.cancelled' : 'mail.cancelled_plain', name(r)),
     KIND[r.cancel_kind] ? text(lang, 'mail.cancel_reason', { reason: text(lang, KIND[r.cancel_kind]) }) : null,
@@ -64,27 +64,27 @@ export function cancelledMail(db, r, e, lang, { kept, ticket, not_found: notFoun
 
 // Cancelled, with an exceptional refund: asked for (a shareholder decides)
 // or approved (it is on its way).
-export function cancelledRefundMail(db, r, e, lang, { amount, approved }) {
+function cancelledRefundMail(db, r, e, lang, { amount, approved, ticket }) {
   return mail(db, r, e, lang, 'mail.cancel_subject', [
-    text(lang, 'mail.cancelled', name(r)),
+    text(lang, ticket ? 'mail.cancelled' : 'mail.cancelled_plain', name(r)),
     KIND[r.cancel_kind] ? text(lang, 'mail.cancel_reason', { reason: text(lang, KIND[r.cancel_kind]) }) : null,
     text(lang, approved ? way(COMING, r) : 'mail.cancel_refund_asked', { amount: moneyText(lang, amount) }),
   ]);
 }
 
 // The refund has gone out (or waits at the shop, for cash).
-export function refundSentMail(db, r, e, lang, { amount }) {
+function refundSentMail(db, r, e, lang, { amount }) {
   return mail(db, r, e, lang, 'mail.refund_subject', [text(lang, way(SENT, r), { amount: moneyText(lang, amount) })]);
 }
 
 // The payment wasn't checked before the hold ran out: the seats are released.
-export function holdEndedMail(db, r, e, lang) {
+function holdEndedMail(db, r, e, lang) {
   return mail(db, r, e, lang, 'mail.hold_subject', [text(lang, 'mail.hold_ended')]);
 }
 
 // Biblion cancelled the event. owed: what comes back in full; check: a
 // payment was sent and not yet checked (it is checked first).
-export function eventCancelledMail(db, r, e, lang, { owed, check }) {
+function eventCancelledMail(db, r, e, lang, { owed, check }) {
   return mail(db, r, e, lang, 'mail.event_cancel_subject', [
     text(lang, 'mail.event_cancelled', name(r)),
     owed ? text(lang, way(COMING, r), { amount: moneyText(lang, owed) }) : check ? text(lang, 'mail.event_refund_check') : null,

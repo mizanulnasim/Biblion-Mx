@@ -22,7 +22,9 @@ const MONTHS = ['pub.mon.jan', 'pub.mon.feb', 'pub.mon.mar', 'pub.mon.apr', 'pub
 const WEEKDAYS = ['pub.wd.sun', 'pub.wd.mon', 'pub.wd.tue', 'pub.wd.wed', 'pub.wd.thu', 'pub.wd.fri', 'pub.wd.sat'];
 const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank' };
 const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank' };
-const STATUS = { pending: 'pub.status.pending', free: 'pub.status.free' };
+// The words for the payment's own number and where it was paid from: a bank's differ from bKash's.
+const TXN = { bkash: 'pub.txn', bank: 'pub.bank.txn' };
+const PAYER = { bkash: 'pub.payer', bank: 'pub.bank.payer' };
 // The server's reasons a registration can't be taken, in the customer's words.
 const ERRORS = {
   'val.mobile': 'pub.err.mobile', 'val.required': 'pub.err.required', 'val.seats_left': 'pub.err.seats_left', 'val.cant_register': 'pub.err.cant_register',
@@ -90,8 +92,9 @@ async function call(action, payload = {}, write = false) {
 }
 
 // The page: Biblion's name and the language switch at the top; the shop's
-// address, phone and email at the foot once known.
-function frame(inner) {
+// address, phone and email at the foot once known. The tab is named after
+// the event when the page is one event's.
+function frame(inner, title = '') {
   const reach = shop ? [
     shop.address && `<a href="${esc(mapLink())}" target="_blank" rel="noopener noreferrer">${t('pub.map')}</a>`,
     shop.phone && `<a href="tel:${esc(shop.phone.replace(/[^+\d]/g, ''))}">${digits(esc(shop.phone))}</a>`,
@@ -102,7 +105,7 @@ function frame(inner) {
     <main class="pub-main">${inner}</main>
     ${shop ? `<footer class="pub-foot"><img src="assets/biblion-logo.png" alt=""><p class="pub-foot-name${face(own(shop, 'name'))}">${esc(own(shop, 'name'))}</p><p>${esc(own(shop, 'address'))}</p><nav class="pub-reach">${reach}</nav></footer>` : ''}`;
   document.documentElement.lang = lang;
-  document.title = shop ? t('pub.title', { shop: own(shop, 'name') }) : t('pub.page_title');
+  document.title = title || (shop ? t('pub.title', { shop: own(shop, 'name') }) : t('pub.page_title'));
   document.querySelector('meta[name="description"]').content = t('pub.page_desc');
   document.body.classList.add('pub-page');
   document.body.classList.toggle('bn', lang === 'bn');
@@ -188,7 +191,8 @@ async function listPage() {
 function steps(method, pay, amount) {
   // Steps written in Setup, a line each, if any.
   const written = (pay.steps[method][lang] || pay.steps[method].en || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const fill = (line) => esc(line).replace(/\[number\]/g, digits(esc(pay.bkash ? pay.bkash.number : ''))).replace(/\[amount\]/g, digits(amount));
+  // [number] is the number to pay to: the bKash number, or the bank account's.
+  const fill = (line) => esc(line).replace(/\[number\]/g, digits(esc(pay[method].number))).replace(/\[amount\]/g, digits(amount));
   const list = written.length ? `<ol class="pub-steps">${written.map((l) => `<li>${fill(l)}</li>`).join('')}</ol>` : '';
   if (method === 'bkash' && list) return list;
   if (method === 'bkash') {
@@ -196,19 +200,22 @@ function steps(method, pay, amount) {
       <li>${t('pub.amount', { amount })}</li><li>${t('pub.bkash.reference')}</li><li>${t('pub.txn_step')}</li></ol>`;
   }
   const b = pay.bank;
-  return `<dl class="pub-bank"><dt>${t('pub.bank.bank')}</dt><dd>${esc(b.bank)}</dd><dt>${t('pub.bank.name')}</dt><dd>${esc(b.name)}</dd>
-    <dt>${t('pub.bank.number')}</dt><dd>${digits(esc(b.number))}</dd>${b.branch ? `<dt>${t('pub.bank.branch')}</dt><dd>${esc(b.branch)}</dd>` : ''}${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${digits(esc(b.routing))}</dd>` : ''}</dl>
-    ${list || `<ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.txn_step')}</li></ol>`}`;
+  return `<dl class="pub-bank"><dt>${t('pub.bank.bank')}</dt><dd>${esc(own(b, 'bank'))}</dd><dt>${t('pub.bank.name')}</dt><dd>${esc(own(b, 'name'))}</dd>
+    <dt>${t('pub.bank.number')}</dt><dd>${digits(esc(b.number))}</dd>${b.branch ? `<dt>${t('pub.bank.branch')}</dt><dd>${esc(own(b, 'branch'))}</dd>` : ''}${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${digits(esc(b.routing))}</dd>` : ''}</dl>
+    ${list || `<ol class="pub-steps"><li>${t('pub.amount', { amount })}</li><li>${t('pub.bank.reference')}</li><li>${t('pub.bank.txn_step')}</li></ol>`}`;
 }
 
-// After registering: the reference to show at the door, and what was booked.
+// After registering: what was booked and its reference. A free place has
+// its ticket on the way; a payment still to check is a registration
+// received, not a ticket, with when the ticket will come.
 function done(e, v, r) {
-  const paid = r.data.status === 'free' ? t('pub.free') : t('pub.amount_by', { amount: r.data.amount, method: t(METHOD[v.method]) });
-  return `<section class="pub-done" aria-live="polite"><h2 class="pub-title">${t('pub.thanks')}</h2><p>${t('pub.show_ref')}</p>
+  const free = r.data.status === 'free';
+  const paid = free ? t('pub.free') : t('pub.amount_by', { amount: r.data.amount, method: t(METHOD[v.method]) });
+  return `<section class="pub-done" aria-live="polite"><h2 class="pub-title">${t(free ? 'pub.thanks' : 'pub.received')}</h2><p>${t(free ? 'pub.ticket_sent' : 'pub.not_ticket')}</p>
     <div class="pub-ref"><small>${t('pub.reference')}</small><b>${esc(r.data.code)}</b></div>
     <dl><dt>${t('pub.event')}</dt><dd>${esc(own(e, 'title'))}</dd><dt>${t('pub.when')}</dt><dd>${day(e.date)}, ${when(e)}</dd>
       <dt>${t('pub.seats')}</dt><dd>${digits(v.seats)}</dd><dt>${t('pub.payment')}</dt><dd>${paid}</dd></dl>
-    <p class="pub-note">${t(STATUS[r.data.status], { amount: r.data.amount })}</p>
+    <p class="pub-note">${free ? t('pub.status.free') : t(r.data.hours ? 'pub.status.pending' : 'pub.status.pending_before', { amount: r.data.amount, hours: r.data.hours })}</p>
     <button type="button" class="pub-tool" data-calendar>${t('pub.calendar')}</button>
     ${r.data.amount ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</section>`;
 }
@@ -228,7 +235,7 @@ async function eventPage(id) {
   paint(e.colour || shop.colour);
   const methods = e.ways || [];
   const full = e.sold_out;
-  frame(`<a class="pub-back" href="#/">${t('pub.back')}</a>
+  const page = `<a class="pub-back" href="#/">${t('pub.back')}</a>
     <section class="pub-hero">${e.photo ? `<img data-photo="${esc(e.id)}" alt="" hidden class="pub-hero-photo">` : ''}
       <div class="pub-hero-text">${head(e, true, 'h1')}</div></section>
     <div class="pub-ticket">${stub(e.date)}<dl><dt>${t('pub.time')}</dt><dd>${when(e)}</dd>${e.venue ? `<dt>${t('pub.venue')}</dt><dd>${esc(own(e, 'venue'))}</dd>` : ''}
@@ -248,12 +255,13 @@ async function eventPage(id) {
       <label class="pub-hidden" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       ${methods.length ? `<fieldset><legend>${t('pub.how_pay')}</legend><div class="pub-pay">${methods.map((m, i) => `<label><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}>${t(METHOD[m])}<span class="pub-hint">${t(HINT[m])}</span></label>`).join('')}</div></fieldset>
         <div class="pub-steps-box"></div>
-        <div class="pub-txn"><label>${t('pub.txn')}<input name="txn_id" maxlength="40" autocomplete="off">${slot('txn_id')}</label>
-          <label>${t('pub.payer')}<input name="payer" inputmode="tel" maxlength="20"></label></div>` : ''}
+        <div class="pub-txn"><label><span data-word="txn"></span><input name="txn_id" maxlength="40" autocomplete="off">${slot('txn_id')}</label>
+          <label><span data-word="payer"></span><input name="payer" inputmode="tel" maxlength="20"></label></div>` : ''}
       <p class="pub-error" role="alert"></p>
       <button type="submit" class="pub-submit"><span>${t('pub.submit')}</span><span class="pub-total"></span></button>
       ${e.price ? `<p class="pub-hint pub-rule">${t('pub.no_refund')}</p>` : ''}</form>
-      <a class="pub-bar" href="#book" data-book><span>${e.price ? t('pub.per_person', { amount: e.price }) : t('pub.free')}</span><b>${t('pub.book_place')}</b></a>`}`);
+      <a class="pub-bar" href="#book" data-book><span>${e.price ? t('pub.per_person', { amount: e.price }) : t('pub.free')}</span><b>${t('pub.book_place')}</b></a>`}`;
+  frame(page, own(e, 'title'));
   root.querySelector('[data-calendar]').addEventListener('click', () => calendarFile(e));
   root.querySelector('[data-share]').addEventListener('click', (ev) => share(e, ev.currentTarget));
   const form = root.querySelector('form');
@@ -276,6 +284,8 @@ async function eventPage(id) {
       const m = form.elements.method ? form.elements.method.value : '';
       if (!m) return;
       root.querySelector('.pub-steps-box').innerHTML = steps(m, d.pay, amount());
+      root.querySelector('[data-word="txn"]').textContent = t(TXN[m]);
+      root.querySelector('[data-word="payer"]').textContent = t(PAYER[m]);
     };
     form.addEventListener('input', update);
     form.addEventListener('change', (ev) => {
@@ -314,7 +324,7 @@ async function eventPage(id) {
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
-        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: v.seats, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null }, true);
+        const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang, seats: v.seats, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null, site: new URL('./', location.href).href }, true);
         if (r.status !== 'saved') throw r.error;
         bar.remove();
         form.outerHTML = done(e, v, r);

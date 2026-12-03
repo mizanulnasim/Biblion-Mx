@@ -10,7 +10,7 @@ import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { errorText } from '../ui/form.js';
 import { t, localDigits, ownWords } from '../core/i18n.js';
-import { dateShort } from '../core/format.js';
+import { dateShort, money } from '../core/format.js';
 import { read } from '../core/api.js';
 import { getState } from '../core/state.js';
 import { A4, pdfPages } from '../ui/files.js';
@@ -53,7 +53,7 @@ function picture(p, photo, logo) {
   return 170;
 }
 
-async function poster({ link, type, title, lines, scan, photo, colour }) {
+async function poster({ link, type, title, lines, scan, photo, colour, paid }) {
   const art = await brandReady();
   const shop = getState().meta.shop;
   const p = sheet(PX.w, PX.h, W, colour);
@@ -83,9 +83,12 @@ async function poster({ link, type, title, lines, scan, photo, colour }) {
   }));
   y = (top + sidePx) / k + 26;
   p.text(scan, W / 2, y, { family: B.label, size: 22, colour: B.sage, width: W - 2 * pad });
-  p.text(t('qr.pay'), W / 2, y + 24, { size: 14, colour: B.muted, width: W - 2 * pad });
-  p.text(t('tkt.no_refund'), W / 2, y + 42, { size: 12, colour: B.muted, width: W - 2 * pad });
-  p.text(link, W / 2, y + 60, { size: 10, colour: B.muted, width: W - 2 * pad, min: 6 });
+  // How to pay, and that tickets aren't refunded: only for an event with a price.
+  if (paid) {
+    p.text(t('qr.pay'), W / 2, y + 24, { size: 14, colour: B.muted, width: W - 2 * pad });
+    p.text(t('tkt.no_refund'), W / 2, y + 42, { size: 12, colour: B.muted, width: W - 2 * pad });
+  }
+  p.text(link, W / 2, y + (paid ? 60 : 24), { size: 10, colour: B.muted, width: W - 2 * pad, min: 6 });
   // Biblion at the foot, with the leaves.
   p.dots(pad, A4.h - 70, W - pad, A4.h - 70, B.dots);
   p.image(art.logo, pad, A4.h - 60, 30);
@@ -96,10 +99,12 @@ async function poster({ link, type, title, lines, scan, photo, colour }) {
 
 // The QR dialog: the code large for a customer to scan, the link, and the
 // poster to print. what: { link, title, type, date, start, end, venue,
-// photo_id } for one event, or { link, all: true } for the list.
+// photo_id, price } for one event (its price, or that it is free, is on
+// the poster), or { link, all: true } for the list.
 export function showQr(what, publicOff) {
   const title = what.all ? t('qr.all_title') : what.title;
-  const when = what.all ? [t('qr.all_line')] : [dateShort(what.date, true), [`${localDigits(what.start)}–${localDigits(what.end)}`, what.venue].filter(Boolean).join(' · ')];
+  const when = what.all ? [t('qr.all_line')]
+    : [dateShort(what.date, true), [`${localDigits(what.start)}–${localDigits(what.end)}`, what.venue].filter(Boolean).join(' · '), what.price ? t('qr.price', { amount: money(what.price) }) : t('sev.free')];
   const scan = t(what.all ? 'qr.scan_all' : 'qr.scan');
   const dialog = formDialog(t('qr.title'), html`<div class="qr-box">
     ${publicOff ? html`<p class="notice notice-warn">${t('qr.public_off')}</p>` : ''}
@@ -119,7 +124,7 @@ export function showQr(what, publicOff) {
     act.setAttribute('aria-busy', 'true');
     try {
       const photo = what.photo_id ? await read('files.get', { id: what.photo_id }).then(({ data }) => imageOf(data.mime, data.data)).catch(() => null) : null;
-      const bytes = await poster({ link: what.link, type: what.all ? '' : what.type, title, lines: when, scan, photo, colour: what.colour });
+      const bytes = await poster({ link: what.link, type: what.all ? '' : what.type, title, lines: when, scan, photo, colour: what.colour, paid: Boolean(what.price) });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = what.all ? 'events-qr.pdf' : `qr-${what.title}.pdf`;

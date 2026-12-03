@@ -53,7 +53,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
-    'events: /shop-events /events',
+    'events: /shop-events /gate /events',
     'staff: /staff /attendance /rota /leave* /payroll* /reviews* /stars* /recruitment* /leaving* /hr-records* /people*',
     'documents: /uploads /documents',
     'reports: /reports',
@@ -68,7 +68,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
-    'events: /shop-events /events',
+    'events: /shop-events /gate /events',
     'staff: /staff /attendance /rota /leave* /reviews* /stars* /recruitment* /leaving* /hr-records* /people*',
     'documents: /uploads /documents',
     'reports: /reports',
@@ -82,7 +82,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'mywork: /rota /me/attendance /leave /me/pay* /reviews* /claims* /procedures* /stars* /me/leaving*',
     'books: /books /books/deliveries* /books/reqs* /books/moves*',
     'cafe: /cafe/count',
-    'events: /shop-events /events',
+    'events: /shop-events /gate /events',
     'reports: /reports',
   ]);
 });

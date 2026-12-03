@@ -542,3 +542,32 @@ After using the app the owner found it clumsy: a menu too long to find anything 
 11. **Payslip required** (3 Dec 2026): a salary is paid only when that person's payslip for that month is issued, overdue or not; the server refuses it otherwise. This replaces "an overdue salary can be paid without a payslip". Salaries already paid stay as they are. A leaver's final pay keeps the final settlement's own rule (every payslip up to the last day issued before it is confirmed).
 
 Also the owner's, the same day: in Bangla the shop is বিবলিওন and an event is ইভেন্ট; Bangla text has no English mixed in (names and technical words are written in Bangla script); a task done on its own screen has no Start button; the customer page keeps the square capitals, has no leaves behind it and no "Find my ticket".
+
+## Events: gate, tickets, refunds and email (owner's choices, 3–4 Dec 2026)
+
+After an audit of the events as a customer, a manager and gate staff would use them, the owner chose the following. Each replaces an earlier rule where they differ; the specification (13.2–13.6) marks the changed rules "(owner's choice, 4 Dec 2026)".
+
+1. **One ticket per registration**, stating its seats, with ONE QR code and the reference code in letters.
+2. **The gate:** anyone signed in may check people in. Scanning does everything by itself, with no button; under the camera a search by name, phone or code with a tick on each row. "Came" is always a tick. Gate staff see no money. This replaces "There is no ticket scanning" and "whoever runs events ticks Came".
+3. **A payment not yet checked is refused at the gate:** "Not a ticket yet. Send to the manager."
+4. **Cancelling keeps the payment** by default. An exceptional refund: a manager asks (reason, amount in full or in part), a shareholder approves; a shareholder can do it in one step. This replaces "a manager may still pay something back when cancelling".
+5. **The cancellation email** gives a reason from a pick-list (Asked by the customer / The event changed / Other); staff's free text stays internal.
+6. **Event emails come before all other emails**; sign-in codes must still always go.
+7. **"Within N hours" must be true** in the email that acknowledges a registration.
+8. **A manager's view of an event's money is unchanged.** Only the old `totals` leave the event itself (the Money tab has them).
+9. **bKash is a merchant number:** the steps say "Payment".
+10. **The photo is optional**; an event may have a short line (English and Bangla) for its card.
+11. **No separate "confirmation":** the customer sees only "Registration received" (not a ticket) or the ticket.
+
+How these were built, where a choice had to be made:
+
+- **The gate and money:** the gate's list and replies carry the name, seats, reference code, the last four digits of the mobile and the state, nothing else. The one exception is a registration to be paid at the entrance (none can be made any more; old ones may exist): the amount due is told, since the gate must send it to the manager.
+- **Undoing a tick:** those who run events at any time; whoever ticked it, within five minutes. Anyone else is told only a manager can.
+- **The count** "34 / 80 came" is places that came of places with a ticket (paid or free).
+- **Which events:** staff may work the gate of an event happening today only; those who run events also earlier ones (30 days).
+- **The mobile search** at the gate matches the last four digits, since that is all the gate is given.
+- **The ticket's link** leads to the app where it is published (the build's `--pages` address; else the address the registering page was opened at).
+- **Emails kept back:** promotions never use the day's last 20, operational emails and digests never the last 10.
+- **Refunds in To pay** are for those who run events and may enter expenses; a manager's payment waits for a shareholder where her expenses do.
+- **Biblion cancels an event:** a payment never checked becomes "payment to check (event cancelled)" on the managers' list rather than a refund to send.
+

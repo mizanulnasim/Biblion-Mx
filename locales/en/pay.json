@@ -190,5 +190,9 @@
   "paynow.for.publisher": "Books, as the publisher's account stands",
   "paynow.for.claim": "{category}, spent on {date}",
   "paynow.for.owner_salary": "Shareholder's salary for {month}",
-  "paynow.for.profit": "Share of the profit for {month}"
+  "paynow.for.profit": "Share of the profit for {month}",
+  "paynow.who.refund": "Event refunds",
+  "paynow.for.refund.bkash": "Refund for {event}: to bKash {to}",
+  "paynow.for.refund.bank": "Refund for {event}: to their bank account ({to})",
+  "paynow.for.refund.shop": "Refund for {event}: cash at the shop ({to})"
 }

@@ -22,13 +22,13 @@ function secret() {
 }
 
 // The check value of a reference code: six letters and digits.
-export function ticketCheck(code) {
+function ticketCheck(code) {
   const mac = hmacSha256(utf8Bytes(code), utf8Bytes(secret()));
   return Array.from({ length: CHECK_LENGTH }, (_, i) => LETTERS[(mac[i] & 255) % LETTERS.length]).join('');
 }
 
 // What the ticket's code holds after "t=": the reference and its check.
-export const ticketToken = (r) => `${r.code}.${ticketCheck(r.code)}`;
+const ticketToken = (r) => `${r.code}.${ticketCheck(r.code)}`;
 
 // The app's address the ticket opens: the one this build was made for;
 // where the build has none (the preview), the address the registration was
