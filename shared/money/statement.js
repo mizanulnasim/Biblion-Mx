@@ -9,7 +9,7 @@
 // two days, each used once.
 
 import { findDate } from '../intake/extract.js';
-import { latinDigits } from '../lib/search.js';
+import { latinDigits } from '../lib/digits.js';
 import { csvCells as cells } from '../intake/loyverse.js';
 
 const COLUMNS = {

@@ -9,7 +9,7 @@ import { html } from '../ui/html.js';
 import { formDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { errorText } from '../ui/form.js';
-import { t, localDigits } from '../core/i18n.js';
+import { t, localDigits, ownWords } from '../core/i18n.js';
 import { dateShort } from '../core/format.js';
 import { read } from '../core/api.js';
 import { getState } from '../core/state.js';
@@ -90,7 +90,7 @@ async function poster({ link, type, title, lines, scan, photo, colour }) {
   p.leaves(art.leaf, W - 210, A4.h - 250, 260, { alpha: 0.6 });
   p.dots(pad, A4.h - 70, W - pad, A4.h - 70, B.dots);
   p.image(art.logo, pad, A4.h - 60, 30);
-  p.text([shop.address, shop.phone].filter(Boolean).join(' · '), pad + 42, A4.h - 38, { size: 10, colour: B.muted, align: 'left', width: W - 2 * pad - 42 });
+  p.text([ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '), pad + 42, A4.h - 38, { size: 10, colour: B.muted, align: 'left', width: W - 2 * pad - 42 });
   const im = await p.jpeg();
   return pdfPages([{ images: [{ ...im, x: 0, y: 0, w: A4.w, h: A4.h }] }]);
 }

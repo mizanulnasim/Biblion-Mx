@@ -48,8 +48,13 @@ const SHOP_COLOUR = '#5b8b77';
 export const SETTINGS = Object.freeze({
   // ---- The shop ----
   'shop.name': { area: 'shop', kind: 'text', max: 80, required: true, start: 'Biblion', label: 'shop.name' },
+  // The name, description and address as customers reading Bangla see them
+  // (events page, tickets, emails); where empty, the English ones.
+  'shop.name_bn': { area: 'shop', kind: 'text', max: 80, start: 'বিবলিওন', label: 'shop.name_bn', help: 'shop.bn_help' },
   'shop.tagline': { area: 'shop', kind: 'text', max: 120, start: 'Bookstore café and cultural space', label: 'shop.tagline', help: 'shop.tagline_help' },
+  'shop.tagline_bn': { area: 'shop', kind: 'text', max: 120, start: 'বইয়ের দোকান, ক্যাফে ও সাংস্কৃতিক কেন্দ্র', label: 'shop.tagline_bn', help: 'shop.bn_help' },
   'shop.address': { area: 'shop', kind: 'long', max: 300, start: 'House# 1/2, Block# A (Ja), Avenue# 5, Section# 6, Mirpur, Dhaka 1216', label: 'shop.address' },
+  'shop.address_bn': { area: 'shop', kind: 'long', max: 300, start: '', label: 'shop.address_bn', help: 'shop.bn_help' },
   'shop.phone': { area: 'shop', kind: 'text', max: 40, start: '+880 1339-697905', label: 'shop.phone' },
   'shop.email': { area: 'shop', kind: 'email', start: 'biblion.bacc@gmail.com', label: 'shop.email' },
   // The shop's colour on customer pages, tickets, emails, posters and

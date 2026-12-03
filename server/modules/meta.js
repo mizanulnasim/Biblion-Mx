@@ -8,8 +8,9 @@ import { effectivePermissions, roleById } from '../../shared/schema/permissions.
 import { personalSettings, setting } from '../kernel/settings.js';
 import { staffOfUser } from './staff.js';
 
-// The shop's details, for the letterhead.
-const SHOP_KEYS = Object.freeze({ name: 'shop.name', tagline: 'shop.tagline', address: 'shop.address', phone: 'shop.phone', email: 'shop.email', colour: 'shop.colour' });
+// The shop's details, for the letterhead (in Bangla too, for what is
+// printed in Bangla).
+const SHOP_KEYS = Object.freeze({ name: 'shop.name', name_bn: 'shop.name_bn', tagline: 'shop.tagline', tagline_bn: 'shop.tagline_bn', address: 'shop.address', address_bn: 'shop.address_bn', phone: 'shop.phone', email: 'shop.email', colour: 'shop.colour' });
 
 export function shopDetails(db) {
   const out = {};

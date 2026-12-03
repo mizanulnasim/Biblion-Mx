@@ -1,11 +1,13 @@
 // The letterhead on letters, payslips, statements and reports, in Biblion's
 // own look (owner's choice): the logo on the left; the tagline, address,
-// phone and email on the right (Settings → Shop); a thin line under it.
+// phone and email on the right (Settings → Shop; the Bangla tagline and
+// address where the app is in Bangla); a thin line under it.
 // At a document's foot, the signature lines and a foot line with
 // Biblion's name (on paper, the page number too).
 
 import { html } from './html.js';
 import { getState } from '../core/state.js';
+import { ownWords } from '../core/i18n.js';
 
 export function letterhead() {
   const shop = getState().meta.shop;
@@ -13,8 +15,8 @@ export function letterhead() {
   return html`<header class="letterhead">
     <img class="doc-logo" src="assets/biblion-logo.png" alt="${shop.name}">
     <div class="letterhead-text">
-      ${shop.tagline ? html`<strong class="letterhead-name">${shop.tagline}</strong>` : html`<strong class="letterhead-name">${shop.name}</strong>`}
-      ${shop.address ? html`<span class="doc-address">${shop.address}</span>` : ''}
+      <strong class="letterhead-name">${ownWords(shop, shop.tagline ? 'tagline' : 'name')}</strong>
+      ${shop.address ? html`<span class="doc-address">${ownWords(shop, 'address')}</span>` : ''}
       ${contact ? html`<span>${contact}</span>` : ''}
     </div>
   </header>`;

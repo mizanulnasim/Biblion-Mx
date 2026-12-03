@@ -9,6 +9,7 @@ import { dayYearText, docDateText, moneyText, text } from '../kernel/i18n.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { shades } from '../../shared/lib/colour.js';
 import { base64ToBytes, fileBytes } from '../platform.js';
+import { eventWords, shopWords } from './event-words.js';
 
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,6 +17,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const token = (name) => (globalThis.BIBLION_TOKENS || {})[name] || 'inherit';
 const LABEL = "'Squada One','Arial Narrow',Arial,sans-serif";
 const BODY = "Barlow,'Noto Sans Bengali',Arial,Helvetica,sans-serif";
+// A title in Bangla letters is drawn by the phone's Bangla face: heavier, to
+// read as a title, with room for the marks above and below its letters.
+const BANGLA = /[\u0980-\u09ff]/;
 
 // The event's picture and the logo, as pictures inside the email.
 function pictures(db, e) {
@@ -36,15 +40,15 @@ function pictures(db, e) {
 // The ticket's facts, in words: shared by the HTML and the plain text.
 function facts(db, e, r, lang) {
   const t = (id, params) => text(lang, id, params);
-  const type = db.get('Event_Types', e.type_id);
+  const words = eventWords(db, e, lang);
   const paid = r.status === 'free'
     ? [t('tkt.free_entry')]
     : [t('tkt.paid_on', { method: t(METHOD[r.method]), date: docDateText(lang, r.verified_at || db.nowIso) }), r.txn_id ? t('tkt.trx', { id: r.txn_id }) : ''].filter(Boolean);
   return {
-    type: type ? type.name : '',
-    title: e.title,
+    type: words.type,
+    title: words.title,
     day: dayYearText(lang, e.date),
-    when: [`${digitsFor(lang, e.start)}–${digitsFor(lang, e.end)}`, e.venue].filter(Boolean).join(' · '),
+    when: [`${digitsFor(lang, e.start)}–${digitsFor(lang, e.end)}`, words.venue].filter(Boolean).join(' · '),
     rows: [
       [t('tkt.name'), [r.name]],
       [t('tkt.mobile'), [r.phone]],
@@ -73,7 +77,7 @@ function html(f, shop, images, lang, colour) {
 <table role="presentation" width="320" align="center" cellpadding="0" cellspacing="0" style="width:320px;max-width:100%;background:${paper};border-radius:18px;border-collapse:separate;overflow:hidden">
 ${images.photo ? `<tr><td><img src="cid:photo" width="320" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ''}
 <tr><td style="padding:18px 20px 14px">${label(f.type, 13, sage)}
-  <div style="font-family:${LABEL};font-size:30px;line-height:1.05;text-transform:uppercase;margin:6px 0 10px;color:${ink}">${esc(f.title)}</div>
+  <div style="font-family:${LABEL};font-size:30px;${BANGLA.test(f.title) ? 'line-height:1.3;font-weight:600' : 'line-height:1.05'};text-transform:uppercase;margin:6px 0 10px;color:${ink}">${esc(f.title)}</div>
   <div style="font-size:14px;font-weight:600">${esc(f.day)}</div><div style="font-size:14px">${esc(f.when)}</div></td></tr>
 <tr><td style="padding:0 20px"><div style="border-top:2px dotted ${dots};height:0;line-height:0">&nbsp;</div></td></tr>
 <tr><td style="padding:12px 20px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
@@ -91,14 +95,38 @@ ${f.noRefund ? `<tr><td style="padding:0 20px 8px;text-align:center;font-size:12
 export function ticketMail(db, r) {
   const e = db.get('Shop_Events', r.event_id);
   const lang = r.lang || 'en';
-  const shop = { name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') };
+  const shop = { ...shopWords(db, lang), phone: setting(db, 'shop.phone') };
   const f = { ...facts(db, e, r, lang), intro: text(lang, 'mail.show_ticket') };
   const images = pictures(db, e);
   const plain = [f.intro, '', `${f.title} · ${f.day} · ${f.when}`, ...f.rows.map(([name, lines]) => `${name}: ${lines.join(', ')}`), `${f.reference}: ${f.code} · ${f.state}`, f.noRefund].filter(Boolean).join('\n');
   return {
-    subject: text(lang, 'mail.ticket_subject', { title: e.title, date: dayYearText(lang, e.date) }),
+    subject: text(lang, 'mail.ticket_subject', { title: f.title, date: f.day }),
     body: `${plain}\n`,
     html: html(f, shop, images, lang, e.colour || setting(db, 'shop.colour')),
     images,
   };
+}
+
+// Sent at once for a bKash or bank registration: its details have arrived
+// and the ticket follows once the payment is checked. Plain words, not the
+// ticket, and nothing that says confirmed.
+export function receivedMail(db, r) {
+  const e = db.get('Shop_Events', r.event_id);
+  const lang = r.lang || 'en';
+  const t = (id, params) => text(lang, id, params);
+  const words = eventWords(db, e, lang);
+  const shop = shopWords(db, lang);
+  const date = dayYearText(lang, e.date);
+  const lines = [
+    t('mail.received', { hours: setting(db, 'events.hold_hours') }),
+    t('mail.received_not_ticket'),
+    '',
+    t('mail.received_ref', { code: r.code }),
+    t('mail.received_event', { title: words.title, date, when: `${digitsFor(lang, e.start)}–${digitsFor(lang, e.end)}` }),
+    t('mail.received_places', { seats: r.seats }),
+    t('mail.received_amount', { amount: moneyText(lang, r.amount), method: t(METHOD[r.method]), txn: r.txn_id }),
+    '',
+    [shop.name, shop.address, setting(db, 'shop.phone')].filter(Boolean).join(' · '),
+  ];
+  return { subject: t('mail.received_subject', { title: words.title, date }), body: `${lines.join('\n')}\n` };
 }

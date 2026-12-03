@@ -5,7 +5,7 @@
 // Dates are read in the order the file uses: day/month or month/day, worked
 // out from the file unless a setting says which (pos.date_order).
 
-import { latinDigits } from '../lib/search.js';
+import { latinDigits } from '../lib/digits.js';
 
 const RECEIPT_COLUMNS = {
   date: /^date$|^তারিখ$/i,

@@ -6,7 +6,7 @@
 // - Every insert and update outside the log tables is written to Audit_Log.
 // - Updates check the record's version (conflict check on every edit).
 
-import { latinDigits } from '../../shared/lib/search.js';
+import { latinDigits } from '../../shared/lib/digits.js';
 import { BASE_COLUMNS, TABLES } from './tables.js';
 import { ARCHIVED } from './archived.js';
 import { allProps, base64ToBytes, buildId, bytesToBase64, cacheGetAll, cachePutAll, createSpreadsheet, fileBytes, getProp, gunzipText, gzipText, openSpreadsheet, setProp, setProps, uuid } from '../platform.js';

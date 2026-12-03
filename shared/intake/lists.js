@@ -4,7 +4,7 @@
 // ledger (a member a line). What is read is only a start: everything is
 // checked on the check screen.
 
-import { latinDigits } from '../lib/search.js';
+import { latinDigits } from '../lib/digits.js';
 import { findDate } from './extract.js';
 
 const UNITS = 'kg|g|gm|gram|l|ltr|litre|liter|ml|pcs|pc|piece|pieces|packet|pkt|box|bottle|dozen|doz|কেজি|গ্রাম|লিটার|পিস|প্যাকেট|বোতল|ডজন|টি|টা';

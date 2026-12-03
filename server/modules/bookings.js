@@ -12,7 +12,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { record } from './money.js';
-import { mobileOf } from './customers.js';
+import { mobileOf } from '../../shared/lib/digits.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);

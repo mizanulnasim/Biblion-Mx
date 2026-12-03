@@ -52,7 +52,8 @@ test('public registration: only when on; bKash waits to be verified, which recor
   const taskOf = () => [today, shift(today, 1)].flatMap((date) => s.call(s.owner, 'tasks.list', { date }).data.items).find((t) => /^Check payment: Nadia, Tk 400 by bKash/.test(t.title));
   // The customer's reference is a random code, not the count of registrations.
   assert.match(r.data.code, /^[A-Z2-9]{8}$/);
-  assert.equal(s.state.mails.length, 0);
+  // Nothing is confirmed yet: the one email so far says the details have arrived (public-bangla.test.mjs).
+  assert.deepEqual(s.state.mails.map((m) => m.subject.replace(/: .*/, '')), ['We have your registration']);
   // A mobile already registered gets the same refusal as any other (no telling).
   assert.equal(code(reg({})).fields.phone.code, 'val.cant_register');
   assert.equal(code(reg({ phone: '01811000001', email: null })).fields.email.code, 'val.required');
@@ -68,7 +69,8 @@ test('public registration: only when on; bKash waits to be verified, which recor
   const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
   assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
   // Confirmed: the email is the ticket, with everything about the purchase.
-  const mail = s.state.mails.find((m) => m.to === 'nadia@example.com');
+  const mail = s.state.mails[1];
+  assert.equal(mail.to, 'nadia@example.com');
   assert.match(mail.subject, /^Your ticket: Pather Panchali, /);
   assert.match(mail.body, /PLACES: 2 × Tk 200 = Tk 400/);
   assert.match(mail.body, /PAYMENT: bKash, \d+ \w+ \d{4}, TrxID 8N7A6B5C4D/);
@@ -184,7 +186,7 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   const r = s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', email: 'nadia@example.com', method: 'bkash', txn_id: 'R1X2Y3', seats: 2 }).data;
   // Every ticket says so.
   s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash });
-  const ticket = s.state.mails.find((m) => m.to === 'nadia@example.com');
+  const ticket = s.state.mails.find((m) => m.to === 'nadia@example.com' && /^Your ticket/.test(m.subject));
   assert.match(ticket.body, /Tickets are not refundable, unless Biblion cancels the event\./);
   // A manager may pay back with a reason, never more than was paid.
   const big = s.call(s.manager, 'registrations.cancel', { id: r.record_id, reason: 'Asked', refund: 500, account_id: s.ids.bkash }).data;

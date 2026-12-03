@@ -14,7 +14,7 @@ import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { ownWords, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { dateShort, dateShortTime, money } from '../core/format.js';
@@ -118,6 +118,7 @@ function editEvent(event, types, onSaved) {
         { name: 'start', label: t('ev.start'), type: 'time', required: true },
         { name: 'end', label: t('ev.end'), type: 'time', required: true },
         { name: 'venue', label: t('sev.venue') },
+        { group: t('sev.in_bangla'), help: t('sev.in_bangla_help'), fields: [{ name: 'title_bn', label: t('ev.title') }, { name: 'venue_bn', label: t('sev.venue') }, { name: 'description_bn', label: t('sev.description'), type: 'textarea' }] },
         { name: 'capacity', label: t('sev.capacity'), inputmode: 'numeric', required: true, help: t('sev.capacity_help') },
         { name: 'price', label: t('sev.price'), inputmode: 'decimal', help: t('sev.price_help') },
         { name: 'listed', label: t('sev.listed'), type: 'checkbox', help: t('sev.listed_help') },
@@ -142,7 +143,7 @@ function editEvent(event, types, onSaved) {
     bindForm(form, {
       schema: {}, busyLabel: t('common.saving'),
       mapValues: (v) => ({
-        id: event ? event.id : null, version: event ? event.version : null, type_id: v.type_id, title: v.title, description: v.description || null, date: v.date, start: v.start, end: v.end,
+        id: event ? event.id : null, version: event ? event.version : null, type_id: v.type_id, title: v.title, description: v.description || null, title_bn: v.title_bn || null, venue_bn: v.venue_bn || null, description_bn: v.description_bn || null, date: v.date, start: v.start, end: v.end,
         venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), colour: v.colour, pay_methods: (v.pay_methods || []).map((method) => ({ method })),
         ...(event ? {} : { publish: Boolean(v.publish), tasks: tasksFrom(v), no_tasks: !tasksFrom(v).length, repeat_every: v.repeat_every || null, repeat_count: v.repeat_every ? num(v.repeat_count) : null }),
       }),
@@ -474,7 +475,7 @@ export const shopEventPage = {
           },
         });
       },
-      qr: () => showQr({ link: publicLink(e.id), title: e.title, type: e.type, date: e.date, start: e.start, end: e.end, venue: e.venue, photo_id: e.photo_id, colour: e.colour }, e.public_open === false),
+      qr: () => showQr({ link: publicLink(e.id), title: ownWords(e, 'title'), type: ownWords(e, 'type'), date: e.date, start: e.start, end: e.end, venue: ownWords(e, 'venue'), photo_id: e.photo_id, colour: e.colour }, e.public_open === false),
       'copy-link': async () => {
         await navigator.clipboard.writeText(publicLink(e.id));
         toast(t('sev.link_copied'));

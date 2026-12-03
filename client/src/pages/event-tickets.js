@@ -3,9 +3,10 @@
 // two down on an A4 page with cutting marks, saved as a PDF by the app's
 // own writer. The event's picture on top, then the event, then everything
 // about the purchase: who, places and price, how and when it was paid, the
-// reference for the door, and whether it is confirmed.
+// reference for the door, and whether it is confirmed. Printed in Bangla,
+// the event's and the shop's Bangla words are used where written.
 
-import { t, localDigits } from '../core/i18n.js';
+import { t, localDigits, ownWords } from '../core/i18n.js';
 import { dateDoc, dateShort, money } from '../core/format.js';
 import { read } from '../core/api.js';
 import { getState } from '../core/state.js';
@@ -78,13 +79,13 @@ function ticket(e, r, art, photo, shop) {
   picture(p, photo, art.logo);
   // The event.
   let y = PIC + 28;
-  p.text(e.type.toUpperCase(), PAD, y, { family: B.label, size: 13, colour: B.sage, align: 'left', width: full });
+  p.text(ownWords(e, 'type').toUpperCase(), PAD, y, { family: B.label, size: 13, colour: B.sage, align: 'left', width: full });
   y += 30;
-  y += (p.wrap(e.title.toUpperCase(), PAD, y, 28, { family: B.label, size: 28, align: 'left', width: full, min: 16 }) - 1) * 28;
+  y += (p.wrap(ownWords(e, 'title').toUpperCase(), PAD, y, 28, { family: B.label, size: 28, align: 'left', width: full, min: 16 }) - 1) * 28;
   y += 24;
   p.text(dateShort(e.date, true), PAD, y, { size: 13.5, weight: 600, align: 'left', width: full });
   y += 18;
-  p.text([`${localDigits(e.start)}–${localDigits(e.end)}`, e.venue].filter(Boolean).join(' · '), PAD, y, { size: 13, align: 'left', width: full });
+  p.text([`${localDigits(e.start)}–${localDigits(e.end)}`, ownWords(e, 'venue')].filter(Boolean).join(' · '), PAD, y, { size: 13, align: 'left', width: full });
   y += 22;
   p.dots(PAD, y, W - PAD, y, B.dots);
   // The purchase.
@@ -127,7 +128,7 @@ function ticket(e, r, art, photo, shop) {
   const foot = 600;
   if (r.amount) p.text(t('tkt.no_refund'), W / 2, foot - 14, { size: 10, colour: B.muted, width: full });
   p.image(art.logo, PAD, foot, 28);
-  p.wrap([shop.name, shop.address, shop.phone].filter(Boolean).join(' · '), PAD + 38, foot + 14, 14, { size: 10.5, colour: B.muted, align: 'left', width: full - 38 });
+  p.wrap([ownWords(shop, 'name'), ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '), PAD + 38, foot + 14, 14, { size: 10.5, colour: B.muted, align: 'left', width: full - 38 });
   return p.jpeg();
 }
 

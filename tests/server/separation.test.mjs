@@ -155,6 +155,8 @@ test('the shop\'s details for the letterhead: set by a shareholder, sent to ever
   // The first setup fills in Biblion's own details (rulebook S3).
   assert.deepEqual(s.call(s.staff, 'meta.get').data.shop, {
     name: 'Biblion', tagline: 'Bookstore café and cultural space', address: 'House# 1/2, Block# A (Ja), Avenue# 5, Section# 6, Mirpur, Dhaka 1216',
+    // In Bangla too, for what is printed in Bangla (no Bangla address to start with).
+    name_bn: 'বিবলিওন', tagline_bn: 'বইয়ের দোকান, ক্যাফে ও সাংস্কৃতিক কেন্দ্র', address_bn: '',
     phone: '+880 1339-697905', email: 'biblion.bacc@gmail.com', colour: '#5b8b77',
   });
   assert.equal(s.call(s.manager, 'settings.shop.save', { 'shop.name': 'x' }).error.code, 'FORBIDDEN');

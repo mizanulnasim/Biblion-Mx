@@ -14,7 +14,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
-import { latinDigits } from '../../../shared/lib/search.js';
+import { latinDigits } from '../../../shared/lib/digits.js';
 import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
 
 const forecastText = (book) => (book ? lineForecast(book.forecast) : '');

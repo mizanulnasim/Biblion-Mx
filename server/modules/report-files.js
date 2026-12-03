@@ -80,9 +80,11 @@ function pageHtml(model, lang, shop, sensitive = false) {
       + '</table>';
   }).join('\n');
   const contact = [shop.phone, shop.email].filter(Boolean).map(esc).join(' · ');
+  // The shop's Bangla tagline and address on a Bangla report, where written.
+  const own = (key) => (lang === 'bn' && shop[`${key}_bn`]) || shop[key];
   const logo = globalThis.BIBLION_LOGO ? `<img src="${globalThis.BIBLION_LOGO}" alt="">` : '';
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><style>${DOC_CSS}</style></head><body>
-<table class="lh"><tr><td>${logo}</td><td class="who"><div class="tag">${esc(shop.tagline || shop.name)}</div>${esc(shop.address)}<br>${contact}</td></tr></table>
+<table class="lh"><tr><td>${logo}</td><td class="who"><div class="tag">${esc(own(shop.tagline ? 'tagline' : 'name'))}</div>${esc(own('address'))}<br>${contact}</td></tr></table>
 ${sensitive ? `<p class="secret">${esc(words({ t: 'rep.confidential' }))}</p>` : ''}
 <h2>${esc(words(model.title))}</h2>
 ${model.sub.length ? `<div class="meta">${model.sub.map((x) => `<p>${esc(words(x))}</p>`).join('')}</div>` : ''}

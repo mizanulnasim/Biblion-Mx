@@ -112,6 +112,8 @@
   "sev.type": "Event type",
   "sev.title_help": "This occasion's own title, e.g. the film's name.",
   "sev.venue": "Where",
+  "sev.in_bangla": "In Bangla (optional)",
+  "sev.in_bangla_help": "For customers reading Bangla: on the events page, tickets and emails. Where one is empty, the English is shown.",
   "sev.capacity_help": "How many people can come.",
   "sev.price_help": "Leave empty for a free event.",
   "sev.listed": "On the public events list",

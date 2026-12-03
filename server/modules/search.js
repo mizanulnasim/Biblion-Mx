@@ -15,6 +15,7 @@ import { bookText } from './books.js';
 import { entryKey, entrySeen, entryText, lookups, view as entryView } from './money.js';
 import { supplierListed, supplierText } from './suppliers.js';
 import { eventText, eventType, eventUpcoming, registrationText } from './shop-events.js';
+import { eventBangla } from './event-words.js';
 import { bookingSeen, bookingText, bookingUpcoming } from './bookings.js';
 import { orderText } from './special-orders.js';
 import { maySeeTask, taskText } from './tasks.js';
@@ -107,7 +108,7 @@ const KINDS = {
     const on = dhakaDate(db.now.getTime());
     return {
       rows: newest(db.all('Shop_Events'), (e) => `${e.date}|${e.start}`),
-      text: (e) => eventText({ ...e, type: eventType(db, e) }),
+      text: (e) => eventText({ ...e, type: eventType(db, e), ...eventBangla(db, e) }),
       names: (e) => e.title,
       list: (e) => `/shop-events?tab=${eventUpcoming(e, on) ? 'upcoming' : 'earlier'}`,
       hit: (e) => ({ id: e.id, title: e.title, sub: join(eventType(db, e), e.venue), date: e.date, link: `/shop-event?id=${e.id}` }),

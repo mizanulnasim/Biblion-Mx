@@ -3,7 +3,7 @@
 
 import { localDigits, t } from './i18n.js';
 import { groupDigits } from '../../../shared/lib/messages.js';
-import { latinDigits } from '../../../shared/lib/search.js';
+import { latinDigits } from '../../../shared/lib/digits.js';
 
 // A typed figure as the server reads it: Bangla digits and thousands
 // commas are fine; anything else is 0.

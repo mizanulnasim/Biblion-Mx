@@ -61,9 +61,12 @@ export function fieldView(f, value) {
 }
 
 // `extra` is drawn after the fields (for example the approval notice).
+// A field that is {group, help, fields} is those fields folded away under
+// the group's name: open only when one of them is filled in.
 export function formView({ fields, values = {}, submit, extra = '' }) {
+  const one = (f) => fieldView(f, values[f.name]);
   return html`<form class="form" novalidate>
-    ${fields.map((f) => fieldView(f, values[f.name]))}
+    ${fields.map((f) => (f.group ? html`<details class="fold" ${f.fields.some((x) => values[x.name]) ? 'open' : ''}><summary>${f.group}</summary><p class="help">${f.help}</p>${f.fields.map(one)}</details>` : one(f)))}
     ${extra}
     <div class="form-error" role="alert"></div>
     <div class="form-actions"><button type="submit" class="btn btn-primary">${submit}</button></div>
@@ -85,6 +88,7 @@ function markFields(form, fields) {
       continue;
     }
     input.setAttribute('aria-invalid', 'true');
+    slot.closest('details')?.setAttribute('open', '');
     slot.textContent = t(err.code, err.params);
     first = first || input;
   }

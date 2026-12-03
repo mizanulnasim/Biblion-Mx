@@ -745,6 +745,8 @@ export const ACTIONS = Object.freeze({
     schema: {
       id: { type: 'id' }, version: { type: 'int', min: 1 }, type_id: { type: 'id', required: true }, title: { type: 'text', required: true, max: 120 },
       description: { type: 'text', max: 4000 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
+      // In Bangla, for customers reading Bangla (each optional).
+      title_bn: { type: 'text', max: 120 }, venue_bn: { type: 'text', max: 120 }, description_bn: { type: 'text', max: 4000 },
       // The places: always set beforehand.
       venue: { type: 'text', max: 120 }, capacity: { type: 'int', required: true, min: 1, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
       // The ways to pay online for this event; none chosen: every way set up.

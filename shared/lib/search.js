@@ -8,11 +8,7 @@
 //   - a comma between digits is a thousands separator: "3,250" is 3250
 //   - Bangla vowel signs are part of a word, never a separator
 
-const BN_ZERO = 0x09e6;
-
-export function latinDigits(text) {
-  return String(text).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - BN_ZERO));
-}
+import { latinDigits } from './digits.js';
 
 function normalise(text) {
   return latinDigits(text).replace(/(\d),(?=\d)/g, '$1').toLowerCase();

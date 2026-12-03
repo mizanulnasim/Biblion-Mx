@@ -15,8 +15,9 @@ import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { dayText, text } from '../kernel/i18n.js';
-import { mobileOf } from './customers.js';
+import { mobileOf } from '../../shared/lib/digits.js';
 import { mailQuota, sendMail, uuid } from '../platform.js';
+import { eventWords, shopWords } from './event-words.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -213,16 +214,17 @@ function token(db, c) {
 
 function mail(db, p, c) {
   const lang = p.lang;
-  const shop = setting(db, 'shop.name');
+  const { name: shop, address } = shopWords(db, lang);
   const e = p.event_id ? db.get('Shop_Events', p.event_id) : null;
   const lines = [text(lang, 'mail.greeting', { name: c.name }), '', p.body, ''];
   if (e) {
-    lines.push(e.title, text(lang, 'mail.event_when', { date: dayText(lang, e.date), start: e.start, end: e.end }));
-    if (e.venue) lines.push(text(lang, 'mail.event_where', { venue: e.venue }));
+    const { title, venue } = eventWords(db, e, lang);
+    lines.push(title, text(lang, 'mail.event_when', { date: dayText(lang, e.date), start: e.start, end: e.end }));
+    if (venue) lines.push(text(lang, 'mail.event_where', { venue }));
     if (e.listed && e.status === 'published') lines.push(text(lang, 'mail.promo_register', { link: `${p.site}events.html#/e/${e.id}` }));
     lines.push('');
   }
-  lines.push(text(lang, 'mail.event_contact', { shop, address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone') }), '');
+  lines.push(text(lang, 'mail.event_contact', { shop, address, phone: setting(db, 'shop.phone') }), '');
   lines.push(text(lang, 'mail.promo_why', { shop }), text(lang, 'mail.promo_unsubscribe', { link: `${p.site}events.html#/unsubscribe/${token(db, c)}` }));
   return `${lines.join('\n')}\n`;
 }
@@ -276,7 +278,7 @@ function unsubscribe(ctx, { token: t }) {
   if (!c) throw new AppError('NOT_FOUND');
   if (!c.unsubscribed) db.update('Customers', c, { unsubscribed: true });
   // Nothing about the customer goes back to the page.
-  return saved('', { shop: setting(db, 'shop.name') });
+  return saved('', { shop: setting(db, 'shop.name'), shop_bn: setting(db, 'shop.name_bn') });
 }
 
 export const PROMOTION_HANDLERS = {

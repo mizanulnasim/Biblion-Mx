@@ -29,12 +29,14 @@ import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { KINDS } from '../../shared/money/kinds.js';
 import { entrySeen, lookups, record, view as entryView } from './money.js';
-import { customerFor, mobileOf } from './customers.js';
+import { customerFor } from './customers.js';
+import { mobileOf } from '../../shared/lib/digits.js';
 import { closeSystemTask, createTask, systemTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes, sendMail, uuid } from '../platform.js';
 import { dayYearText, moneyText, text } from '../kernel/i18n.js';
-import { ticketMail } from './event-ticket-mail.js';
+import { receivedMail, ticketMail } from './event-ticket-mail.js';
+import { eventBangla, eventWords, shopBangla, shopWords } from './event-words.js';
 
 const METHOD_WORD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank' };
 const WAY_WORD = { ...METHOD_WORD, shop: 'sev.method.shop' };
@@ -102,10 +104,10 @@ export function expireHolds(db) {
 }
 
 // An event's type by name; what the list's search looks through (`type`
-// is that name); and which of its two lists an event is on (Search
+// is that name; the Bangla words too); and which of its two lists an event is on (Search
 // everything uses them too).
 export const eventType = (db, e) => (db.get('Event_Types', e.type_id) || { name: '' }).name;
-export const eventText = (e) => `${e.number} ${e.title} ${e.type} ${e.date} ${e.venue}`;
+export const eventText = (e) => [e.number, e.title, e.title_bn, e.type, e.type_bn, e.date, e.venue, e.venue_bn].filter(Boolean).join(' ');
 export const eventUpcoming = (e, on) => e.date >= on && e.status !== 'cancelled' && e.status !== 'done';
 // What a registration is found by, for those who run events.
 export const registrationText = (r) => `${r.number} ${r.code} ${r.name} ${r.phone} ${r.email}`;
@@ -114,7 +116,7 @@ function eventView(ctx, e) {
   const { db } = ctx;
   const taken = seatsTaken(db, e.id);
   return {
-    id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: eventType(db, e), title: e.title, description: e.description, date: e.date, start: e.start,
+    id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: eventType(db, e), ...eventBangla(db, e), title: e.title, description: e.description, date: e.date, start: e.start,
     end: e.end, venue: e.venue, capacity: e.capacity, price: e.price, status: e.status, listed: Boolean(e.listed), photo: Boolean(e.photo_id), series_id: e.series_id,
     taken, left: e.capacity ? Math.max(0, e.capacity - taken) : null, colour: e.colour || setting(db, 'shop.colour'),
   };
@@ -177,6 +179,7 @@ function save(ctx, input) {
   if (input.end <= input.start) throw fieldError({ end: { code: 'val.end_after_start', params: {} } });
   const values = {
     type_id: type.id, title: input.title.trim(), description: input.description || '', date: input.date, start: input.start, end: input.end, venue: input.venue || '',
+    title_bn: input.title_bn || '', venue_bn: input.venue_bn || '', description_bn: input.description_bn || '',
     capacity: input.capacity || 0, price: input.price || 0, listed: input.listed !== false,
     pay_methods: (input.pay_methods || []).map((m) => m.method),
     colour: input.colour && input.colour !== setting(db, 'shop.colour') ? input.colour : '',
@@ -248,6 +251,20 @@ function confirmationEmail(db, r) {
   }
 }
 
+// A bKash or bank registration is answered at once: its details have
+// arrived, the ticket follows when the payment is checked (owner's choice,
+// 2 Dec 2026). Not sent without an address, nor when the day's emails have
+// run out: the registration stands either way.
+function receivedEmail(db, r) {
+  if (!r.email) return;
+  const mail = receivedMail(db, r);
+  try {
+    sendMail(r.email, mail.subject, mail.body);
+  } catch {
+    // Not sent: the registration stands.
+  }
+}
+
 // A task for the managers: check this payment on the statement before its
 // hold runs out (it closes itself when checked, cancelled or expired).
 function paymentTask(db, e, r) {
@@ -265,14 +282,16 @@ function cancelEmail(db, r, { refund, eventCancelled = false }) {
   if (!r.email) return;
   const e = db.get('Shop_Events', r.event_id);
   const lang = r.lang || 'en';
+  const { title } = eventWords(db, e, lang);
+  const shop = shopWords(db, lang);
   const lines = [
-    text(lang, eventCancelled ? 'mail.event_cancelled' : 'mail.booking_cancelled', { title: e.title, date: dayYearText(lang, e.date), code: r.code }),
+    text(lang, eventCancelled ? 'mail.event_cancelled' : 'mail.booking_cancelled', { title, date: dayYearText(lang, e.date), code: r.code }),
     refund ? text(lang, 'mail.refund_coming', { amount: moneyText(lang, refund), way: text(lang, WAY_WORD[r.method] || 'sev.method.shop') }) : text(lang, 'tkt.no_refund'),
     '',
-    [setting(db, 'shop.name'), setting(db, 'shop.address'), setting(db, 'shop.phone')].filter(Boolean).join(' · '),
+    [shop.name, shop.address, setting(db, 'shop.phone')].filter(Boolean).join(' · '),
   ];
   try {
-    sendMail(r.email, text(lang, 'mail.cancel_subject', { title: e.title }), `${lines.join('\n')}\n`);
+    sendMail(r.email, text(lang, 'mail.cancel_subject', { title }), `${lines.join('\n')}\n`);
   } catch {
     // Not sent: the cancellation stands.
   }
@@ -312,7 +331,10 @@ function register(ctx, e, input, source) {
     status: free ? 'free' : method === 'shop' ? 'pay_at_shop' : 'pending', entry_id: '', verified_by: '', verified_at: '', source, note: input.note || '', cancel_reason: '',
   });
   if (free) confirmationEmail(db, row);
-  if (row.status === 'pending') db.update('Event_Registrations', row, { task_id: paymentTask(db, e, row) });
+  if (row.status === 'pending') {
+    db.update('Event_Registrations', row, { task_id: paymentTask(db, e, row) });
+    receivedEmail(db, row);
+  }
   return db.get('Event_Registrations', row.id);
 }
 
@@ -586,10 +608,9 @@ const listed = (db) => db.all('Shop_Events').filter((e) => e.status === 'publish
 const publicPlaces = (left) => ({ sold_out: left === 0, left: left !== null && left <= SHOW_LEFT_FROM ? left : null });
 
 function publicView(db, e) {
-  const type = db.get('Event_Types', e.type_id);
   const taken = seatsTaken(db, e.id);
   return {
-    id: e.id, title: e.title, type: type ? type.name : '', description: e.description, date: e.date, start: e.start, end: e.end, venue: e.venue,
+    id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), date: e.date, start: e.start, end: e.end,
     price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id), colour: e.colour || '',
   };
 }
@@ -621,8 +642,9 @@ function payment(db) {
   };
 }
 
-// The shop's public contact details, for the pages' foot.
-const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email'), colour: setting(db, 'shop.colour'), tagline: setting(db, 'shop.tagline'),
+// The shop's public contact details, for the pages' foot; its name,
+// description and address in Bangla too, where written.
+const shopContact = (db) => ({ name: setting(db, 'shop.name'), address: setting(db, 'shop.address'), ...shopBangla(db), phone: setting(db, 'shop.phone'), email: setting(db, 'shop.email'), colour: setting(db, 'shop.colour'), tagline: setting(db, 'shop.tagline'),
   about: { en: setting(db, 'shop.about'), bn: setting(db, 'shop.about_bn') }, hours: { en: setting(db, 'shop.hours'), bn: setting(db, 'shop.hours_bn') } });
 
 function publicEvents(ctx) {

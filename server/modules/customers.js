@@ -13,6 +13,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
+import { mobileOf } from '../../shared/lib/digits.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -20,13 +21,6 @@ const addYears = (date, n) => `${Number(date.slice(0, 4)) + n}${date.slice(4)}`;
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 // A card is "ending soon" within this many days of its expiry.
 const ENDING_DAYS = 30;
-
-// The 11-digit form of a Bangladeshi mobile (from +8801…, 8801…, 01…, with
-// spaces or dashes, in English or Bangla digits), or ''.
-export function mobileOf(text) {
-  const digits = String(text || '').replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6)).replace(/\D/g, '').replace(/^880/, '0');
-  return /^01\d{9}$/.test(digits) ? digits : '';
-}
 
 // The customer with this mobile (11-digit form), made if new.
 export function customerFor(db, name, mobile, email) {

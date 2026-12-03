@@ -2,7 +2,7 @@
 // sending, so most mistakes are marked at once; the server runs it again and
 // returns the same {field: {code, params}} map, so the form marks the fields.
 
-import { latinDigits } from './search.js';
+import { latinDigits } from './digits.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

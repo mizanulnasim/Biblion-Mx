@@ -14,6 +14,12 @@ export function getLang() {
   return lang;
 }
 
+// What is written in Bangla beside the English (`key`_bn: a name, a title,
+// an address), where the app is in Bangla and it is written.
+export function ownWords(of, key) {
+  return (lang === 'bn' && of[`${key}_bn`]) || of[key];
+}
+
 async function fetchJson(file) {
   const res = await fetch(file);
   if (!res.ok) throw new Error(`locale ${file}`);

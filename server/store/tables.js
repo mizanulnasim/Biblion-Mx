@@ -304,6 +304,9 @@ export const TABLES = Object.freeze({
     columns: [
       'number', 'type_id', 'title', 'description', 'date', 'start', 'end', 'venue', 'capacity:n', 'price:n', 'status', 'listed:b', 'photo_id',
       'task_ids:j', 'series_id', 'cancel_reason', 'entered_by',
+      // Its title, place and description in Bangla, for customers reading
+      // Bangla (each optional: the English is shown where empty).
+      'title_bn', 'venue_bn', 'description_bn',
       // The ways customers may pay for this event online (bkash, bank);
       // empty: every way set up in Setup.
       'pay_methods:j',
