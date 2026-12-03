@@ -175,6 +175,47 @@ test('nothing private is in any reply: salaries, identity numbers, PINs, passwor
   assert.equal(logged(), before);
 });
 
+test('a small spelling mistake in a name is forgiven, only when nothing matches exactly', () => {
+  const s = busyShop();
+  const id = (reply) => reply.data.record_id;
+  const rahman = id(s.call(s.manager, 'customers.save', { name: 'Abdur Rahman', mobile: '01814000001', status: 'active' }));
+  const group = (who, q, kind) => groupsOf(s, who, q).find((g) => g.kind === kind);
+  // Two letters swapped, one missing, one extra, one wrong.
+  for (const q of ['Rahmna', 'rahmn', 'rahmann', 'rahmen', 'abdur rahmna']) {
+    const found = group(s.owner, q, 'customers');
+    assert.deepEqual([found.close, found.items.map((r) => r.id), found.all], [true, [rahman], null], q);
+  }
+  assert.equal(group(s.owner, 'rahman', 'customers').close, false);
+  // An exact match in the kind: no close ones beside it.
+  s.call(s.manager, 'customers.save', { name: 'Rahmna Traders', mobile: '01814000002', status: 'active' });
+  assert.deepEqual(group(s.owner, 'rahmna', 'customers').items.map((r) => [r.title]), [['Rahmna Traders']]);
+  assert.equal(group(s.owner, 'rahmna', 'customers').close, false);
+  // Each kind by itself: staff, books (title and author), vendors and publishers, our events.
+  assert.deepEqual(group(s.owner, 'akther', 'staff').items.map((r) => r.id), [s.ids.sumi]);
+  assert.deepEqual(group(s.owner, 'humyaun', 'books').items.map((r) => r.id), [s.ids.book]);
+  assert.deepEqual(group(s.owner, 'nodri', 'books').items.map((r) => r.id), [s.ids.book]);
+  assert.deepEqual(group(s.owner, 'shebaa', 'suppliers').items.map((r) => r.id), [s.ids.sheba]);
+  assert.deepEqual(group(s.owner, 'pathre', 'events').items.map((r) => r.id), [s.ids.event]);
+  // Eight letters or more: two mistakes, not three; under eight, one.
+  assert.deepEqual(group(s.owner, 'pancalie', 'events').items.map((r) => r.id), [s.ids.event]);
+  assert.deepEqual(kindsOf(s, s.owner, 'pancalee'), []);
+  assert.deepEqual(kindsOf(s, s.owner, 'ptaher'), ['events']);
+  assert.deepEqual(kindsOf(s, s.owner, 'ptahre'), []);
+  // Bangla names too.
+  const bn = id(s.call(s.manager, 'customers.save', { name: 'আব্দুর রহমান', mobile: '01814000003', status: 'active' }));
+  assert.deepEqual(group(s.owner, 'রহমন', 'customers').items.map((r) => r.id), [bn]);
+  // Never a 3-letter word, a number, a mobile, an ISBN, a bill number or a date.
+  for (const q of ['smi', 'rfi', '3251', '01712345679', '9789840000002', 'BILL-7782', 'bjll-7781', '4107']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
+  // Only names: a position, a note or who booked a space is not forgiven.
+  for (const q of ['baristo', 'weekly mlik', 'kamla', 'shleve']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
+  // The same kinds as ever for each person.
+  assert.deepEqual(kindsOf(s, s.staff, 'rahmna'), []);
+  assert.deepEqual(kindsOf(s, s.staff, 'akther'), []);
+  assert.deepEqual(kindsOf(s, s.staff, 'shebaa'), []);
+  assert.deepEqual(kindsOf(s, s.staff, 'humyaun'), ['books']);
+  assert.deepEqual(kindsOf(s, s.manager, 'shebaa'), []);
+});
+
 // What one request costs: spreadsheets opened, ranges read, cache lookups
 // and Drive files read (tools/gas-shim counts them).
 function cost(s, run) {
@@ -204,6 +245,9 @@ test('a search that is too short asks nothing of the tables; a search reads each
   assert.deepEqual([warm.opens, warm.reads, warm.files], [idle.opens, idle.reads, idle.files]);
   const other = cost(s, () => search(s, s.owner, 'pather panchali'));
   assert.deepEqual([other.opens, other.reads, other.files], [warm.opens, warm.reads, warm.files]);
+  // A misspelt name costs no more: the same rows are gone through again.
+  const close = cost(s, () => search(s, s.owner, 'panchalee'));
+  assert.deepEqual([close.reply.data.groups.map((g) => g.close), close.opens, close.reads, close.cache, close.files], [[true], warm.opens, warm.reads, warm.cache, warm.files]);
   // Cold (nothing in the cache): each table once, whatever is typed.
   s.state.cache = {};
   const cold = cost(s, () => search(s, s.owner, 'milk'));

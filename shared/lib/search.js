@@ -65,3 +65,54 @@ export function matcher(query) {
     });
   };
 }
+
+// ---- Small spelling mistakes in names ----------------------------------------
+
+// A typed word of this many letters may be one mistake away from a name's
+// word; a longer one two. A mistake is a letter wrong, missing or extra, or
+// two neighbouring letters swapped. Shorter words, and anything with a
+// digit in it (numbers, dates, codes), are never forgiven.
+const CLOSE_FROM = 4;
+const CLOSER_FROM = 8;
+const LETTERS = /^[\p{L}\p{M}]+$/u;
+
+// Whether two words (arrays of code points) are within `most` mistakes.
+function within(a, b, most) {
+  if (Math.abs(a.length - b.length) > most) return false;
+  let before = null;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    let least = i;
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      let cost = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (same ? 0 : 1));
+      if (before && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cost = Math.min(cost, before[j - 2] + 1);
+      next.push(cost);
+      if (cost < least) least = cost;
+    }
+    if (least > most) return false;
+    before = row;
+    row = next;
+  }
+  return row[b.length] <= most;
+}
+
+// For when matcher() found nothing: a predicate over a name that forgives
+// a small spelling mistake in each typed word long enough ("rahmna" finds
+// Rahman). Every typed word must still be found, the others as matcher()
+// finds them. Null when no typed word can be forgiven.
+export function closeMatcher(query) {
+  const terms = words(isoDates(normalise(query || ''))).map((term) => {
+    const most = !LETTERS.test(term) ? 0 : [...term].length >= CLOSER_FROM ? 2 : [...term].length >= CLOSE_FROM ? 1 : 0;
+    return { term, most, letters: [...term] };
+  });
+  if (!terms.some((t) => t.most)) return null;
+  return (name) => {
+    const text = normalise(name);
+    const found = words(text);
+    return terms.every(({ term, most, letters }) => (term.length >= 3 ? text.includes(term) : found.includes(term))
+      || (most > 0 && found.some((word) => within(letters, [...word], most))));
+  };
+}
+

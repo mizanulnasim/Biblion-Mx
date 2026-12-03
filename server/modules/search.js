@@ -7,7 +7,7 @@
 // tasks) from the open years alone. Never looked in: sign-ins, sessions and
 // devices, the activity log, settings.
 
-import { matcher } from '../../shared/lib/search.js';
+import { closeMatcher, matcher } from '../../shared/lib/search.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { staffOfUser, staffText } from './staff.js';
 import { cardsInUse, customerText } from './customers.js';
@@ -44,10 +44,13 @@ const nameOf = (rows) => {
 //          write in the person's language, {date, amount}
 //   list   the address of the list a row is on ("See all"), when it is on one
 //   recent true when only the open years were looked in
+//   names  a row's name, where a small spelling mistake is forgiven when
+//          nothing matches exactly (never numbers, mobiles, dates or codes)
 const KINDS = {
   staff: (ctx) => ctx.can('staff.view') && {
     rows: byName(ctx.db.all('Staff')),
     text: staffText,
+    names: (s) => `${s.name} ${s.name_bn}`,
     list: () => '/staff',
     hit: (s) => ({ id: s.id, title: s.name, sub: join(s.number, s.position), link: `/staff/one?id=${s.id}` }),
   },
@@ -58,6 +61,7 @@ const KINDS = {
     return {
       rows: byName(ctx.db.all('Customers').filter((c) => c.status === 'active')),
       text: (c) => customerText(withCard(c)),
+      names: (c) => c.name,
       list: () => '/customers?tab=all',
       hit: (c) => ({ id: c.id, title: c.name, sub: join(c.mobile, (cards.get(c.id) || {}).number), link: `/customer?id=${c.id}` }),
     };
@@ -68,6 +72,7 @@ const KINDS = {
     return {
       rows: [...ctx.db.all('Books')].sort((a, b) => a.title.localeCompare(b.title)),
       text: (b) => bookText({ ...b, publisher: publisher(b.publisher_id) }),
+      names: (b) => `${b.title} ${b.author}`,
       list: () => '/books',
       hit: (b) => ({ id: b.id, title: b.title, sub: join(b.author, publisher(b.publisher_id)), link: `/books?q=${address(b.title)}&open=${b.id}` }),
     };
@@ -93,6 +98,7 @@ const KINDS = {
   suppliers: (ctx) => ctx.can('acc.view_all') && {
     rows: byName(ctx.db.all('Suppliers').filter(supplierListed)),
     text: supplierText,
+    names: (s) => s.name,
     list: (s) => `/suppliers?kind=${s.kind}`,
     hit: (s) => ({ id: s.id, title: s.name, sub: join(s.phone, s.supplies), link: `/suppliers?kind=${s.kind}&q=${address(s.name)}&open=${s.id}` }),
   },
@@ -102,6 +108,7 @@ const KINDS = {
     return {
       rows: newest(db.all('Shop_Events'), (e) => `${e.date}|${e.start}`),
       text: (e) => eventText({ ...e, type: eventType(db, e) }),
+      names: (e) => e.title,
       list: (e) => `/shop-events?tab=${eventUpcoming(e, on) ? 'upcoming' : 'earlier'}`,
       hit: (e) => ({ id: e.id, title: e.title, sub: join(eventType(db, e), e.venue), date: e.date, link: `/shop-event?id=${e.id}` }),
     };
@@ -180,22 +187,31 @@ const KINDS = {
 };
 
 // One kind's answer: its first rows, how many were found (to COUNT_TO; `more`
-// when there may be others), and the list most of them are on.
-function look(kind, found, match) {
+// when there may be others), and the list most of them are on. With
+// nothing found exactly, the same rows are gone through once more for
+// names a small spelling mistake away (`close`; no list is offered, as the
+// list's own search wouldn't find them).
+function look(kind, found, match, closeMatch) {
+  const rows = found.rows.slice(0, SCAN);
   const items = [];
   const lists = new Map();
   let total = 0;
-  for (const row of found.rows.slice(0, SCAN)) {
-    if (!match(found.text(row))) continue;
+  const count = (row) => {
     total++;
-    if (total > COUNT_TO) break;
-    if (items.length < SHOWN) items.push({ kind, ...found.hit(row) });
+    if (total <= COUNT_TO && items.length < SHOWN) items.push({ kind, ...found.hit(row) });
+    return total > COUNT_TO;
+  };
+  for (const row of rows) {
+    if (!match(found.text(row))) continue;
+    if (count(row)) break;
     const list = found.list(row);
     if (list) lists.set(list, (lists.get(list) || 0) + 1);
   }
+  const close = !total && Boolean(found.names && closeMatch);
+  if (close) rows.some((row) => closeMatch(found.names(row)) && count(row));
   const [all] = [...lists].sort((a, b) => b[1] - a[1]);
   return {
-    kind, items, total: Math.min(total, COUNT_TO), more: total > COUNT_TO || found.rows.length > SCAN, recent: Boolean(found.recent),
+    kind, items, total: Math.min(total, COUNT_TO), more: total > COUNT_TO || found.rows.length > SCAN, recent: Boolean(found.recent), close,
     all: all ? { link: all[0], total: all[1] } : null,
   };
 }
@@ -204,10 +220,11 @@ function searchAll(ctx, { q }) {
   const match = q.trim().length >= MIN_TYPED ? matcher(q) : null;
   const groups = [];
   if (!match) return { groups };
+  const closeMatch = closeMatcher(q);
   for (const [kind, of] of Object.entries(KINDS)) {
     const found = of(ctx);
     if (!found) continue;
-    const group = look(kind, found, match);
+    const group = look(kind, found, match, closeMatch);
     if (group.total) groups.push(group);
   }
   return { groups };
