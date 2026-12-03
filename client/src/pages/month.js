@@ -229,7 +229,7 @@ function accountsView(data, who) {
   const active = new Set(data.shareholders.filter((s) => s.status === 'active').map((s) => s.id));
   const rows = data.statements.slice().sort((a, b) => (b.id === data.you) - (a.id === data.you));
   return html`<ul class="waiting-list">${rows.map((r) => html`<li class="check-item">
-    <span><button type="button" class="link-btn" data-act="who" data-id="${r.id}" aria-expanded="${r.id === who}"><strong>${r.name}</strong></button>
+    <span><button type="button" class="link-btn" data-act="who" data-id="${r.id}" aria-expanded="${r.id === who}"><strong>${r.name}</strong> <span class="muted" aria-hidden="true">${r.id === who ? '▴' : '▾'}</span></button>
       ${r.id === data.you ? chip(t('sh.you'), 'ok') : ''}${r.profit_overdue ? html` ${chip(t('sh.profit_overdue', { amount: money(r.profit_overdue) }), 'danger')}` : ''}</span>
     ${r.id === who ? accountView(r, { you: r.id === data.you, active: active.has(r.id) }) : html`<span>${owesText(r.owed_to_them, r.name, r.id === data.you)}</span>`}
   </li>`)}</ul>`;

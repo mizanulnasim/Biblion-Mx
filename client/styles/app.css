@@ -619,6 +619,9 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .rota-day:hover { border-color: var(--accent-text); }
 .rota-day:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .leave-left { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
+/* A shareholder's account, opened under their name. */
+.sh-account { display: grid; gap: var(--space-2); min-width: 0; }
+.sh-account > p { margin: 0; }
 
 /* Payslips: label and amount lines, and the printable document. */
 .slip { display: grid; grid-template-columns: 1fr auto; margin: var(--space-3) 0; font-variant-numeric: tabular-nums; }

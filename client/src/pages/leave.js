@@ -249,13 +249,13 @@ async function calendarDialog(month) {
 // application and adjustment.
 function recordView(data) {
   return html`${balanceView(data.balance)}
+    ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
+    ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}
     <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>
       <th scope="col">${t('leave.adjusted')}</th><th scope="col">${t('leave.left')}</th></tr></thead>
       <tbody>${data.months.map((m) => html`<tr><td data-label="${t('leave.month')}"><span>${monthLabel(m.month)}</span></td>
         <td data-label="${t('leave.earned')}" class="num"><span>${days(m.earned)}</span></td><td data-label="${t('leave.used')}" class="num"><span>${days(m.used)}</span></td>
-        <td data-label="${t('leave.adjusted')}" class="num"><span>${m.adjusted ? days(m.adjusted) : ''}</span></td><td data-label="${t('leave.left')}" class="num"><span>${days(m.balance)}</span></td></tr>`)}</tbody></table></div>
-    ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
-    ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}`;
+        <td data-label="${t('leave.adjusted')}" class="num"><span>${m.adjusted ? days(m.adjusted) : ''}</span></td><td data-label="${t('leave.left')}" class="num"><span>${days(m.balance)}</span></td></tr>`)}</tbody></table></div>`;
 }
 
 async function historyDialog(staffId) {
@@ -277,7 +277,7 @@ function person(el, staffId) {
     try {
       const { data } = await read('leave.record', { staff_id: staffId });
       types = data.types;
-      render(el, html`<section class="panel">${recordView(data)}${data.leaves.length ? '' : emptyState(t('leave.none'))}</section>`);
+      render(el, html`<section class="panel">${recordView(data)}</section>`);
     } catch (err) {
       render(el, errorBox(errorText(err), true));
     }

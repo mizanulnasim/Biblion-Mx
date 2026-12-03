@@ -340,7 +340,7 @@
   "sh.take_out": "Take money out",
   "sh.put_in": "Put money in",
   "sh.line": "What",
-  "sh.after": "Business owes after it",
+  "sh.after": "Business owes after",
   "sh.to_return": "{amount} to give back",
   "sh.no_lines": "Nothing owed or paid yet.",
   "sh.item.buyout": "Buyout of their share",

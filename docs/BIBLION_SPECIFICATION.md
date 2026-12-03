@@ -563,6 +563,13 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - **Net to settle** = owed to him − owed by him.
 - Profit shares overdue (6.10) show against each shareholder and on Home.
 - **Payments:** owner salary paid, profit share paid, owner withdrawal, advance and salary deduction are set against what is owed.
+- **The Shareholders page shows each shareholder's account with the business** (owner's choice, 2 Dec 2026):
+  - **The signed-in shareholder's own account comes first and is marked "You"** (the shareholder his sign-in is linked to, 2.1). It is open when the page opens.
+  - **A name opens that shareholder's account** under it, and the address keeps which one is open (`#/shareholders?who=…`), so Back and a reload return to it. Anyone who may open the page (`acc.shareholders`) sees every account, as before.
+  - **The total is said in words, by who owes whom**, never as a negative figure: "The business owes you Tk 12,000" or "You owe the business Tk 5,000"; for another shareholder, "The business owes Nasim Tk 12,000" or "Nasim owes the business Tk 5,000". When he also holds shop cash or owes on advances, loans or dues, that amount and the net of the two follow, in the same words.
+  - **Every line of the account is listed, newest first:** its date, what it is (owed at the start, owner salary and profit share and interest by month, a buyout; each owner salary paid, profit share paid, withdrawal, deduction and due taken from pay), its amount (+ owed to him, − paid to him) and what the business owes him after it. The lines add up to the total above. Payments in closed years (23.4) are one line, "Paid in earlier years". A salary or profit share not fully paid keeps its status and its Pay button (6.9).
+  - **Take money out**, on his own account: the small pay form (6.9) with Owner withdrawal and himself already chosen; saving it returns to the account with the new line on it.
+  - **Put money in**, on his own account (for `acc.loans`): the money form with "Loan from shareholder" and himself chosen; it returns to the account. There is no other kind for a shareholder paying money in.
 
 ### 8.2 Dated shares
 - Share history is dated. Earlier months keep the split they had.
