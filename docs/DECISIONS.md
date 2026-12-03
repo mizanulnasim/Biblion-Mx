@@ -549,7 +549,7 @@ After an audit of the events as a customer, a manager and gate staff would use t
 
 1. **One ticket per registration**, stating its seats, with ONE QR code and the reference code in letters.
 2. **The gate:** anyone signed in may check people in. Scanning does everything by itself, with no button; under the camera a search by name, phone or code with a tick on each row. "Came" is always a tick. Gate staff see no money. This replaces "There is no ticket scanning" and "whoever runs events ticks Came".
-3. **A payment not yet checked is refused at the gate:** "Not a ticket yet. Send to the manager."
+3. **A payment not yet checked** (owner's choice, 3 Dec 2026; this replaces "refused at the gate"): the customer has a page of their own from the first minute, opened by a link in the "Registration received" email and on the screen after registering. It says "Payment being checked" and "This is not a ticket", and holds a QR code. Scanned at the gate it shows an amber panel, "Payment being checked · Send to the manager.", and marks nothing. A payment not checked in time is still refused in red.
 4. **Cancelling keeps the payment** by default. An exceptional refund: a manager asks (reason, amount in full or in part), a shareholder approves; a shareholder can do it in one step. This replaces "a manager may still pay something back when cancelling".
 5. **The cancellation email** gives a reason from a pick-list (Asked by the customer / The event changed / Other); staff's free text stays internal.
 6. **Event emails come before all other emails**; sign-in codes must still always go.

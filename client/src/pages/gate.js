@@ -27,7 +27,7 @@ import { ticketParts } from '../../../shared/lib/ticket.js';
 const SHOW_MS = 2500;
 const SAME_MS = 3000;
 const LOOK_MS = 250;
-const WHY = { unpaid: 'gate.r.unpaid_why', cancelled: 'gate.r.cancelled' };
+const WHY = { checking: 'tkt.state.checking', unpaid: 'gate.r.unpaid_why', cancelled: 'gate.r.cancelled' };
 
 const seats = (n) => t('gate.seats', { count: n });
 const dayOf = (e) => `${dateShort(e.date)}, ${e.start}`;
@@ -35,12 +35,14 @@ const eventDay = (e) => `${ownWords(e, 'title')} · ${dayOf(e)}`;
 
 // What the server (or the connection) said about one ticket. It takes the
 // camera's place for a moment: solid green with a large tick for "came",
+// solid amber for a payment still being checked (send to the manager),
 // solid red with a large cross and the reason for anything else.
 function resultView(r) {
   const [head, who, more] = {
     came: [t('tkt.state.came'), r.name],
     undone: [t('gate.r.undone'), r.name],
     already: [t('gate.r.already'), r.name, [t('gate.r.already_at', { time: timeOf(r.came_at) }), seats(r.seats || 0)].join(' · ')],
+    checking: [t('tkt.state.checking'), r.name, t('gate.r.checking')],
     unpaid: [t('gate.r.unpaid_why'), r.name, t('gate.r.unpaid')],
     door: [t('gate.r.door', { amount: money(r.due || 0) }), r.name],
     cancelled: [t('gate.r.cancelled'), r.name],
@@ -50,7 +52,8 @@ function resultView(r) {
     error: [r.text],
   }[r.result];
   const ok = r.result === 'came';
-  return html`<div class="gate-result ${ok ? 'is-ok' : 'is-no'}"><span class="gate-mark" aria-hidden="true">${ok ? '✓' : '✕'}</span><strong>${head}</strong>
+  const wait = r.result === 'checking';
+  return html`<div class="gate-result ${ok ? 'is-ok' : wait ? 'is-wait' : 'is-no'}"><span class="gate-mark" aria-hidden="true">${ok ? '✓' : wait ? '!' : '✕'}</span><strong>${head}</strong>
     ${who ? html`<span class="gate-who">${who}</span>` : ''}${ok && r.seats ? html`<span class="gate-chip">${seats(r.seats)}</span>` : ''}${more ? html`<small>${more}</small>` : ''}</div>`;
 }
 

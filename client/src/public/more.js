@@ -106,7 +106,7 @@ export function ticketScreen(view, fresh = false) {
         <dl class="tk-facts tk-stack">${fact(f.labels.date, esc(f.day))}${fact(f.labels.time, esc(f.hours))}${fact(f.labels.place, `${esc(f.place || f.address)}${f.place ? `<small>${esc(f.address)}</small>` : ''}`, ' tk-wide')}</dl>
         <i class="tk-rule"></i>
         <dl class="tk-facts tk-who">${fact(f.labels.name, esc(f.name), ' tk-name')}${fact(f.labels.seats, esc(f.seats))}${fact(f.labels.entry, esc(f.status), ' tk-wide tk-status')}</dl></div>
-      ${live ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.link, f.labels.show)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
+      ${f.scan ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.scan, f.labels.show)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
       ${f.foot ? `<p class="tk-foot">${esc(f.foot)}</p>` : ''}</article>
     <div class="pub-tk-acts">${live ? `<button type="button" class="pub-btn" data-do="png">${icon('down')}${t('pub.ticket.download')}</button>` : ''}
       ${f.state === 'cancelled' || f.state === 'ended' ? '' : `<button type="button" class="pub-btn is-quiet" data-do="calendar">${icon('calendar')}${t('pub.calendar')}</button>`}</div></div></main>`, { title: f.title, back: true });

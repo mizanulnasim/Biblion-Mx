@@ -115,6 +115,7 @@ function received(e, v, r) {
         <li><b>${t('pub.tl.ticket')}</b><span>${t('pub.tl.by_email', { email: esc(v.email) })}</span></li></ol>
       <dl class="pub-sum">${row('pub.event', esc(own(e, 'title')))}${row('pub.day', dayLong(e.date))}${row('pub.seats', t('pub.n_seats', { count: v.seats }))}
         ${row('pub.payment', `${t(METHOD[v.method])} · ${t('pub.price', { amount: r.data.amount })}`)}${row(TXN[v.method], esc(v.txn_id))}${row('pub.reference', esc(r.data.code).replace(/^(.{4})/, '$1 '), ' class="pub-code"')}</dl></div></div>
+    <a class="pub-btn is-quiet" href="${esc(r.data.page)}">${t('pub.received_open')}</a>
     ${S.shop.phone ? `<p class="pub-fine">${t('pub.trouble', { phone: digits(esc(S.shop.phone)) })}</p>` : ''}</main>`;
 }
 

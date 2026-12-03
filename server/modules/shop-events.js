@@ -30,7 +30,7 @@ import { createTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
-import { ticketCode } from './event-ticket.js';
+import { ticketCode, ticketPageOf } from './event-ticket.js';
 import { EVENT_MONTHS, eventFacts, eventHours, ticketFacts } from './event-facts.js';
 import { CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds, lapsed, payment, placesOf, seatsTaken, today, waysFor } from './event-rules.js';
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
@@ -454,7 +454,7 @@ function publicRegister(ctx, input) {
     throw err;
   }
   // A free registration is a ticket at once: the ticket comes back with it.
-  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: row.status === 'pending' ? holdHours(db, row) : 0, ...(row.status === 'free' ? { ticket: ticketView(db, row, input.lang) } : {}) });
+  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: row.status === 'pending' ? holdHours(db, row) : 0, ...(row.status === 'pending' ? { page: ticketPageOf(row) } : {}), ...(row.status === 'free' ? { ticket: ticketView(db, row, input.lang) } : {}) });
 }
 
 export const SHOP_EVENT_HANDLERS = {

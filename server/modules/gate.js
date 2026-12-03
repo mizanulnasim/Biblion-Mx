@@ -3,7 +3,9 @@
 // any day). Scanning a ticket's QR code marks its registration as came at
 // once (came, when, by whom) and says so; a ticket that can't come in is
 // refused with why, and nothing is marked: already came, cancelled, payment
-// not checked yet, another event's ticket, an unknown code. The list for
+// not checked in time, another event's ticket, an unknown code. A payment
+// still being checked isn't refused: the gate is told to send the person to
+// the manager (owner's choice, 3 Dec 2026). The list for
 // searching by name, the end of the mobile number or the reference code is
 // fetched once. Gate staff see no money: nothing here gives an amount, a
 // payment detail, an email or a whole mobile number. The one exception is a
@@ -27,7 +29,8 @@ const OTHER_DAYS = 30;
 function stateOf(r) {
   if (CONFIRMED.has(r.status)) return 'valid';
   if (r.status === 'pay_at_shop') return 'door';
-  return r.status === 'pending' || r.status === 'expired' ? 'unpaid' : 'cancelled';
+  if (r.status === 'pending') return 'checking';
+  return r.status === 'expired' ? 'unpaid' : 'cancelled';
 }
 
 const regsOf = (db, e) => db.all('Event_Registrations').filter((r) => r.event_id === e.id);

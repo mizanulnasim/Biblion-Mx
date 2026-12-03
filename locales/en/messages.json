@@ -70,6 +70,7 @@
   "mail.ticket_subject": "Your ticket: {title}, {date}",
   "mail.received_subject": "Registration received: {title} (not a ticket)",
   "mail.received": "We check the payment and email your ticket within {hours, plural, one {# hour} other {# hours}}.",
+  "mail.received_open": "Open your registration",
   "val.txn_short": "A transaction ID has at least {min} letters and digits. Check it.",
   "val.txn_used": "This transaction ID is already used for another registration.",
   "val.refund_max": "At most {max} can be paid back.",

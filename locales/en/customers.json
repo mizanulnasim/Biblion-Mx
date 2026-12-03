@@ -308,6 +308,7 @@
   "gate.r.already": "Already came",
   "gate.r.already_at": "Came in at {time}",
   "gate.r.unpaid": "Not a ticket yet. Send to the manager.",
+  "gate.r.checking": "Send to the manager.",
   "gate.r.unpaid_why": "Payment not checked",
   "gate.r.door": "Not paid yet: {amount} to pay. Send to the manager.",
   "gate.r.cancelled": "Ticket cancelled",

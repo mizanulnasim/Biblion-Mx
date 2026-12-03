@@ -71,7 +71,7 @@ test('a customer\'s own ticket page: the right check gives that ticket only; a w
   assert.equal(JSON.stringify(row(mine)), before);
 });
 
-test('a cancelled ticket\'s page says Cancelled and holds no QR link; a registration still being checked has no ticket page', () => {
+test('a cancelled ticket\'s page says Cancelled and holds no QR link; a registration still being checked has its own page, not a ticket', () => {
   const { s, ev, online, paid, row, token, page } = look();
   const gone = paid('en');
   const t = token(gone);
@@ -81,11 +81,15 @@ test('a cancelled ticket\'s page says Cancelled and holds no QR link; a registra
     const ticket = page(t, lang).data.ticket;
     assert.deepEqual([ticket.state, ticket.status, ticket.link], ['cancelled', line, '']);
   }
-  // Until the payment is checked there is no ticket: no link is made, and the email received has none.
+  // Until the payment is checked there is no ticket. The email received opens the registration's own page,
+  // which says the payment is being checked and holds a code the gate can read (it lets nobody in).
   const waiting = online(ev, 'en');
   assert.equal(row(waiting).ticket, '');
   const received = s.state.mails.findLast((m) => m.to === row(waiting).email);
-  assert.doesNotMatch(received.body + received.htmlBody, /#\/t\/|#\/gate/);
+  assert.doesNotMatch(received.body + received.htmlBody, /#\/gate/);
+  const own = /Open your registration: \S+#\/t\/(\S+)/.exec(received.body)[1];
+  const { ticket } = page(own, 'en').data;
+  assert.deepEqual([ticket.state, ticket.status, ticket.link, ticket.scan.endsWith(own)], ['checking', 'Payment being checked', '', true]);
 });
 
 test('one status line for each state, in English and in Bangla', () => {

@@ -13,6 +13,7 @@ import { eventFacts } from './event-facts.js';
 import { codeShown } from '../../shared/lib/ticket.js';
 import { eventMailLook, pictures } from './event-mail-look.js';
 import { firstName, ticketMail } from './event-ticket-mail.js';
+import { ticketPageOf } from './event-ticket.js';
 
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop' };
 // The reason a customer is told, from the short list (nothing for "other").
@@ -29,11 +30,11 @@ const name = (r) => ({ name: firstName(r.name) });
 // One of them: the opening sentence, then the card with the event, what
 // was registered (and `more` rows), its state where it has one (with the
 // reason it was cancelled, where `reason` asks), and the closing line.
-function mail(db, r, e, lang, { subject, opening, more = [], state, reason, note, band, faded }) {
+function mail(db, r, e, lang, { subject, opening, more = [], state, reason, note, band, faded, page }) {
   const f = eventFacts(db, e, lang);
   const t = (id, params) => text(lang, id, params);
   const look = eventMailLook(db, lang, {
-    opening, event: f, images: pictures(db, e), band, faded, note,
+    opening, event: f, images: pictures(db, e), band, faded, note, buttons: page ? [{ label: t('mail.received_open'), href: ticketPageOf(r), quiet: true }] : [],
     rows: [[f.labels.date, f.day], [f.labels.seats, t('gate.seats', { count: r.seats })], ...more, [t('tkt.reference'), codeShown(r.code), { strong: true }], ...(state ? [[t('tkt.l.status'), state, { tone: 'warn' }]] : []),
       ...(reason && KIND[r.cancel_kind] ? [[t('tkt.l.reason'), t(KIND[r.cancel_kind])]] : [])],
   });
@@ -48,7 +49,7 @@ function receivedMail(db, r, e, lang, { hours }) {
   return mail(db, r, e, lang, {
     subject: 'mail.received_subject', opening: text(lang, 'mail.received_hello', name(r)), band: text(lang, 'tkt.not_ticket'),
     more: [[text(lang, 'tkt.l.payment'), text(lang, 'tkt.paid_by', { method: text(lang, METHOD[r.method]), amount: moneyText(lang, r.amount) })], [text(lang, r.method === 'bank' ? 'tkt.l.bank_ref' : 'tkt.l.txn'), r.txn_id]],
-    note: hours ? text(lang, 'mail.received', { hours }) : text(lang, 'mail.received_before'),
+    note: hours ? text(lang, 'mail.received', { hours }) : text(lang, 'mail.received_before'), page: true,
   });
 }
 

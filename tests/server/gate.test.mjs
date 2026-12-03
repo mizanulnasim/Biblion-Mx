@@ -23,7 +23,13 @@ function gateDay() {
   const ev = event('Poetry night', today);
   const later = event('Next week', shift(today, 7));
   const add = (event_id, name, phone, more = {}) => s.call(s.manager, 'registrations.add', { event_id, name, phone, email: `${phone}@example.com`, method: 'shop', site: SITE, ...more }).data.record_id;
-  const online = (name, phone, txn) => s.call(null, 'public.register', { event_id: ev, name, phone, email: `${phone}@example.com`, method: 'bkash', txn_id: txn, seats: 1, site: SITE }).data.record_id;
+  // What the customer is given at once: the page of a registration still being checked.
+  let unpaidPage = '';
+  const online = (name, phone, txn) => {
+    const reply = s.call(null, 'public.register', { event_id: ev, name, phone, email: `${phone}@example.com`, method: 'bkash', txn_id: txn, seats: 1, site: SITE }).data;
+    unpaidPage = reply.data.page;
+    return reply.record_id;
+  };
   const regs = {
     paid: add(ev, 'Arif Hossain', '01811000001', { seats: 2, account_id: s.ids.cash }),
     second: add(ev, 'Bina Das', '01811000002', { account_id: s.ids.cash }),
@@ -36,7 +42,7 @@ function gateDay() {
   // The ticket Dipu still holds after his registration is cancelled.
   const old = token(regs.gone);
   s.call(s.manager, 'registrations.cancel', { id: regs.gone, cancel_kind: 'customer', money: 'keep' });
-  return { s, ev, later, regs, token, view, old };
+  return { s, ev, later, regs, token, view, old, unpaidPage };
 }
 
 test('the ticket check: made on the server from a kept secret; a changed code or check is no ticket', () => {
@@ -61,7 +67,7 @@ test('the ticket check: made on the server from a kept secret; a changed code or
 });
 
 test('scanning marks came at once, with when and by whom; each ticket that can\'t come in is refused and nothing is marked', () => {
-  const { s, ev, later, regs, token, view, old } = gateDay();
+  const { s, ev, later, regs, token, view, old, unpaidPage } = gateDay();
   const check = (t, event_id = ev, who = s.staff) => s.call(who, 'gate.check', { event_id, t }).data.data;
   const first = check(token(regs.paid));
   assert.deepEqual([first.result, first.name, first.seats, first.event.came, first.event.of], ['came', 'Arif Hossain', 2, 2, 3]);
@@ -78,10 +84,13 @@ test('scanning marks came at once, with when and by whom; each ticket that can\'
   assert.deepEqual([other.result, other.event.title, other.event.date, other.name], ['other', 'Next week', shift(today, 7), undefined]);
   assert.equal(view(ev).filter((r) => r.came).length, 1);
   assert.equal(view(later).filter((r) => r.came).length, 0);
-  // A payment not yet checked has no ticket link at all; its tick says "not a ticket yet".
-  assert.equal(view(ev).find((r) => r.id === regs.unpaid).ticket, '');
+  // A payment not yet checked: its tick and its scan say so (send to the manager), and mark nothing.
   const unpaid = s.call(s.staff, 'gate.came', { id: regs.unpaid, came: true }).data.data;
-  assert.deepEqual([unpaid.result, unpaid.event.came], ['unpaid', 2]);
+  assert.deepEqual([unpaid.result, unpaid.event.came], ['checking', 2]);
+  const waiting = ticketParts(unpaidPage).token;
+  assert.equal(s.call(null, 'public.ticket', { t: waiting }).data.ticket.scan.includes(waiting), true);
+  assert.deepEqual([check(waiting).result, Boolean(view(ev).find((r) => r.id === regs.unpaid).came)], ['checking', false]);
+  assert.match(s.state.mails.find((m) => /Chitra|01811000003/.test(`${m.to}`)).body, /Open your registration: \S+#\/t\//);
   // Once the manager checks the payment it is a ticket.
   s.call(s.manager, 'registrations.paid', { id: regs.unpaid, account_id: s.ids.bkash });
   assert.equal(check(token(regs.unpaid)).result, 'came');
@@ -101,7 +110,7 @@ test('the gate by role: everyone signed in for today\'s event, other days only t
     assert.deepEqual([got.today.map((e) => e.title), got.event.title, got.event.came, got.event.of], [['Poetry night'], 'Poetry night', 0, 3], who);
     assert.deepEqual(Object.keys(got.rows[0]).sort(), ['came', 'came_at', 'code', 'id', 'name', 'phone4', 'seats', 'state'], who);
     assert.deepEqual(got.rows.map((r) => [r.name, r.phone4, r.state]), [
-      ['Arif Hossain', '0001', 'valid'], ['Bina Das', '0002', 'valid'], ['Chitra Roy', '0003', 'unpaid'], ['Dipu Khan', '0004', 'cancelled'],
+      ['Arif Hossain', '0001', 'valid'], ['Bina Das', '0002', 'valid'], ['Chitra Roy', '0003', 'checking'], ['Dipu Khan', '0004', 'cancelled'],
     ], who);
     // Nothing of the money, the emails, the whole numbers or the transaction.
     assert.doesNotMatch(JSON.stringify(got), /example\.com|018110000|TXN0|amount|method|"price"|entry|payer/, who);

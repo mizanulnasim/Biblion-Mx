@@ -51,12 +51,14 @@ export function eventFacts(db, e, lang) {
 // entrance), checking, ended (not checked in time; `ended` says a hold has
 // just run out) or cancelled. `link` (what the QR code holds) is there only
 // while the ticket lets someone in: paid, free, or to pay at the entrance.
+// `scan` is what the gate can read: the same, and while the payment is
+// being checked too (owner's choice, 3 Dec 2026), so the gate can tell.
 export function ticketFacts(db, r, e, lang, ended = false) {
   const state = ended ? 'ended' : STATE[r.status] || 'cancelled';
   const live = state === 'paid' || state === 'free' || state === 'door';
   return {
     ...eventFacts(db, e, lang), state, name: r.name, seats: text(lang, 'gate.seats', { count: r.seats }), status: text(lang, LINE[state], { amount: r.amount }),
-    code: codeShown(r.code), link: live ? ticketLinkOf(r) : '', page: ticketPageOf(r),
+    code: codeShown(r.code), link: live ? ticketLinkOf(r) : '', scan: live || state === 'checking' ? ticketLinkOf(r) : '', page: ticketPageOf(r),
     foot: r.amount ? [text(lang, 'tkt.no_refund'), digitsFor(lang, setting(db, 'shop.phone'))].filter(Boolean).join(' ') : '',
   };
 }
