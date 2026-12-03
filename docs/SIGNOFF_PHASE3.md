@@ -105,3 +105,7 @@ Follow [TRY_ON_GOOGLE.md](TRY_ON_GOOGLE.md). In short:
 3. Part 2: set the repository variable `BIBLION_API_URL` to the web app's `/exec` address; the Publish action builds, runs every check and publishes the app to GitHub Pages. Build once more with both addresses and push again.
 4. Part 3: open the app, type the setup code, make the first shareholder account and follow Getting started.
 5. Try the list in section 6 above and Part 4 of the guide before staff use it.
+
+## After this sign-off (note of 3 Dec 2026)
+
+The figures above are those of 2 Dec 2026. Since then the menu and screens were redone by subject, Search was added, the events were rebuilt (customers' pages, ticket, gate, refunds, email queue) and times went to a 12-hour clock. The last full run on this computer: `./install.sh` passed the hygiene check and **579 of 579 tests**. The newer work was used in a browser as shareholder, manager, staff and customer, in English and Bangla, at phone and computer widths; it has not had this document's screen-by-screen pass again. Still unverified, as in section 6, and added to it: a phone camera reading a ticket's QR code, the event emails in real mail apps, printed ticket sheets, and the phone's own share sheet.

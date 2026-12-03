@@ -150,12 +150,12 @@ function actionView(r, queued) {
 
 function listView(rows, queued) {
   if (!rows.length) return emptyState(t('paynow.nothing'));
-  return html`<div class="list-body"><table class="table">
+  return html`<div class="list-body"><table class="table pay-rows">
     <thead><tr><th scope="col">${t('paynow.col.who')}</th><th scope="col">${t('paynow.col.due')}</th><th scope="col">${t('paynow.col.owed')}</th><th scope="col"></th></tr></thead>
     <tbody>${rows.map((r) => html`<tr>
       <td data-label="${t('paynow.col.who')}"><span>${(r.who === 'salary' || r.who === 'food') && can('staff.view') ? html`<a href="#/staff/one?id=${r.pay.party_id}&tab=pay"><strong>${r.name}</strong></a>` : html`<strong>${r.name}</strong>`}<br><span class="muted">${forText(r)}</span></span></td>
-      <td data-label="${t('paynow.col.due')}" class="nowrap"><span>${r.due_by ? dateShort(r.due_by) : '–'}${r.overdue ? html` ${chip(t('paynow.overdue'), 'danger')}` : ''}</span></td>
-      <td data-label="${t('paynow.col.owed')}" class="num nowrap"><span>${r.unissued ? '–' : money(r.amount)}</span></td>
+      <td data-label="${t('paynow.col.due')}" class="nowrap${r.due_by ? '' : ' is-none'}"><span>${r.due_by ? dateShort(r.due_by) : '–'}${r.overdue ? html` ${chip(t('paynow.overdue'), 'danger')}` : ''}</span></td>
+      <td data-label="${t('paynow.col.owed')}" class="num nowrap${r.unissued ? ' is-none' : ''}"><span>${r.unissued ? '–' : money(r.amount)}</span></td>
       <td><span class="check-actions">${actionView(r, queued)}</span></td></tr>`)}</tbody></table></div>`;
 }
 

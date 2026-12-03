@@ -190,10 +190,10 @@ function waitingView(v, always) {
 function tasksView(tasks, shop) {
   if (tasks && tasks.error) return errorBox(tasks.error);
   const due = tasks ? tasks.items.filter((x) => x.status === 'open' && x.due_date <= tasks.today) : [];
-  const counts = shop ? [['home.shop_tasks_open', shop.open], ['home.shop_tasks_overdue', shop.overdue], ['home.shop_tasks_check', shop.to_check]] : [];
+  const counts = shop ? [['home.shop_tasks_open', shop.open, '?show=open'], ['home.shop_tasks_overdue', shop.overdue, '?show=overdue'], ['home.shop_tasks_check', shop.to_check, '']] : [];
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.tasks')}</h2><a href="#/tasks">${t('home.all_tasks')}</a></div>
     ${due.length ? html`<ul class="home-list">${due.map((x) => taskItem(x, { mine: true, brief: true }))}</ul>` : html`<p class="muted">${t('home.no_tasks')}</p>`}
-    ${counts.length ? html`<p class="home-counts">${counts.map(([id, count]) => html`<a href="#/tasks">${t(id, { count })}</a>`)}</p>` : ''}
+    ${counts.length ? html`<p class="home-counts">${counts.map(([id, count, show]) => html`<a href="#/tasks${show}">${t(id, { count })}</a>`)}</p>` : ''}
   </section>`;
 }
 

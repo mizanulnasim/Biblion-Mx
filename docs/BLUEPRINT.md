@@ -17,6 +17,13 @@ Hard constraints carried over from the owner:
 - Tests are never reported as passed unless they were run.
 - No existing requirement is changed without the owner's approval.
 
+**Since this was written (note of 3 Dec 2026).** This blueprint describes v1 and what v2 had to keep; it is kept as the record of that starting point and is not rewritten. v2 is built. Where it now differs, the owner's later choices decide, each recorded with its date in [DECISIONS.md](DECISIONS.md) and written into [BIBLION_SPECIFICATION.md](BIBLION_SPECIFICATION.md):
+- **The menu and screens** were redone by subject (Home, Tasks, My work, Money, Books, Café, Customers, Events, Staff, Documents, Reports, Setup, each with tabs inside), with one Search for pages, settings and records. The plan and what users found are in [MIND_MAP.md](MIND_MAP.md) and [AUDIT_USERS.md](AUDIT_USERS.md). Page names in sections 1.4–1.6 below are v1's.
+- **What is owed** is one page, To pay, whose total is the figure on Home.
+- **Events** have customers' pages in English and Bangla, one ticket with a QR code, a gate that checks people in by scanning, refunds only in exceptional cases, and one email queue with priorities.
+- **Times** are shown on a 12-hour clock everywhere; stored values are unchanged.
+- **Free services:** GitHub Pages does not allow an online shop, so a public website that sells would need another host. The app itself is unaffected.
+
 ---
 
 ## 1. Core Workflows & Operational Guardrails

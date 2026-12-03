@@ -1,6 +1,6 @@
 # Biblion: what exists, and what it should be
 
-2 Dec 2026. Written from the user's side, at the owner's request. Nothing here is built yet; it is the plan to agree before rebuilding the menu and screens. Section 2 is the second version of the plan, revised after five reviewers used the app as its users and a sixth attacked the first version ([AUDIT_USERS.md](AUDIT_USERS.md)).
+2 Dec 2026. Written from the user's side, at the owner's request. It was the plan agreed before rebuilding the menu and screens; **section 2 has since been built** (owner's choices in [DECISIONS.md](DECISIONS.md), "Redesign by subject"). Section 1 describes the app as it was before. Section 2 is the second version of the plan, revised after five reviewers used the app as its users and a sixth attacked the first version ([AUDIT_USERS.md](AUDIT_USERS.md)).
 
 ## 1. What exists today (a shareholder's menu)
 

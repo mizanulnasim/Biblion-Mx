@@ -394,6 +394,12 @@ export const tasksPage = {
     let history = null;
     // Opened from the + menu: the give-a-task form opens once the lists are here.
     let giving = query.give === '1' && can('tasks.create');
+    // From Home's counts: only the shop's open tasks of today, or the overdue ones.
+    const SHOWN = {
+      open: ['home.shop_tasks_open', (x) => x.status === 'open' && x.due_date === date],
+      overdue: ['home.shop_tasks_overdue', (x) => x.status === 'open' && x.due_date < date],
+    };
+    const shown = SHOWN[query.show];
     // From Search: the task to open once the lists are here.
     let wanted = query.task;
     const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
@@ -447,7 +453,8 @@ export const tasksPage = {
               <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
               ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}
             </div>
-            ${section(t('tasks.everyone', { date: shortDate(date) }), all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
+            ${shown ? html`<p class="links"><a href="#/tasks">${t('home.see_all', { count: all.items.length })}</a></p>` : ''}
+            ${section(shown ? t(shown[0], { count: all.items.filter(shown[1]).length }) : t('tasks.everyone', { date: shortDate(date) }), shown ? all.items.filter(shown[1]) : all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
         const asked = wanted && find(wanted);
         wanted = '';
