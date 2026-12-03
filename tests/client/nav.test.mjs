@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { roleById } from '../../shared/schema/permissions.js';
-import { addFor, bottomFor, findPages, linksUnder, parentOf, setupLinks, subjectsFor, usualPlaces } from '../../client/src/pages/nav.js';
+import { addFor, bottomFor, findPages, linksUnder, parentOf, setupLinks, subjectsFor } from '../../client/src/pages/nav.js';
 
 // A role's `can`: its permissions, and 'self.staff' for someone with a staff record.
 const person = (roleId, hasRecord, { grant = [], deny = [] } = {}) => {
@@ -196,9 +196,4 @@ test('"Go to" finds tabs, Setup pages and pages off the menu by name, those name
   assert.deepEqual(paths('leave').slice(0, 2), ['/leave', '/settings/leave']);
   assert.deepEqual(paths('day-off', PEOPLE.staff), ['/rota']);
   assert.deepEqual(paths('  '), []);
-});
-
-test('Usual places are pages the person may open, their role\'s first', () => {
-  assert.deepEqual(usualPlaces(PEOPLE.shareholder, 3, {}).map((p) => p.path), ['/dashboard', '/money', '/reports', '/team']);
-  assert.deepEqual(usualPlaces(PEOPLE.staff, 1, { '/books': 3, '/': 9, '/money': 5 }).map((p) => p.path), ['/books', '/tasks', '/me/attendance', '/rota']);
 });

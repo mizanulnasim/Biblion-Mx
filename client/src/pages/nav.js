@@ -237,19 +237,3 @@ export function findPages(can, typed, t) {
   return [...named, ...rest];
 }
 
-// A person's usual places for Home: the pages they open most on this
-// device, first those their role starts with.
-const STARTING = {
-  staff: ['/tasks', '/me/attendance', '/rota', '/cafe/count'],
-  manager: ['/daily', '/money', '/cafe/count', '/closing'],
-  owner: ['/dashboard', '/money', '/reports', '/team'],
-};
-const PLACES = 4;
-const NOT_PLACES = ['/', '/setup', '/me'];
-
-export function usualPlaces(can, level, visits) {
-  const start = STARTING[level >= 3 ? 'owner' : level === 2 ? 'manager' : 'staff'];
-  const rank = (item) => (visits[item.path] || 0) * 100 + (start.includes(item.path) ? PLACES - start.indexOf(item.path) : 0);
-  return placesFor(can).filter((item) => !NOT_PLACES.includes(item.path) && rank(item) > 0)
-    .sort((a, b) => rank(b) - rank(a)).slice(0, PLACES);
-}
