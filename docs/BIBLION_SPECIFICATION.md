@@ -236,7 +236,7 @@ Home is the first page after sign-in. It is the person's day, by role (owner's c
 Each person can hide "New for you", "Waiting for you" and the Getting started line in My settings (`home.hidden`), and choose their colour and reminders there. Tasks and announcements cannot be hidden.
 
 ### 5.2 Dashboard (owners and managers)
-- **Not in the menu** (owner's choice, 2 Dec 2026): the page keeps its address (`#/dashboard`) and is found by name in "Go to…" and Search. A shareholder's Home opens it as "All figures".
+- **Not in the menu** (owner's choice, 2 Dec 2026): the page keeps its address (`#/dashboard`) and is found by name in Search. A shareholder's Home opens it as "All figures".
 - **What needs doing now**, most urgent first, each with who it waits on:
   - approvals and flags;
   - missing daily shifts and days not closed;
@@ -1307,7 +1307,7 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 - **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Announcements are with Tasks for everyone; My work shows only to someone with a staff record.
 - **Closing** is the day's closing. Links at its top open the Daily shift and, for those allowed, Month closing. For someone who enters the shift but may not close the day, the tab opens the Daily shift.
 - **Pages off the menu** keep their addresses and open from their tab's page: Today's team from Staff → Attendance; Former employees and Contact detail changes from Staff → Everyone; Record a delivery from Deliveries; Take a customer order from the Book list, Customer orders and the + menu; Upload a document from To check and the + menu.
-- **"Go to…"** at the top of the menu finds any page the person may open by its name or what it is for: subjects' tabs, Setup's pages and the pages off the menu (type "leave" or "ছুটি"). Enter opens the first one found.
+- **No "Go to…" box** (owner's choice, 2 Dec 2026): the menu is twelve entries, and Search finds any page by its name (20.2b).
 - **The foot of the menu:** the person's name and role, then My settings, the language switch (on a phone) and Sign out.
 - "Saved on this phone" opens from the connection light on the top bar.
 - Every old address still opens.
@@ -1325,11 +1325,40 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - A page's links to pages that are not tabs are a row of links at its top, never buttons.
 
 ### 20.2 Top bar and bottom bar (owner's choice, 2 Dec 2026)
-- **A phone's top bar:** the page title on one line · Search · Refresh · Notifications · the connection light.
-- **A computer's top bar:** the page title · Search · + · Refresh · Language · Notifications · the connection light. The menu is always open at the side.
+- **A phone's top bar:** the page title on one line · Search (an icon) · Refresh · Notifications · the connection light.
+- **A computer's top bar:** the page title · Search (a box, "Search everything") · + · Refresh · Language · Notifications · the connection light. The menu is always open at the side.
 - **A phone's bottom bar:** Home · Tasks · + · the person's daily job · Menu. The daily job is the Café count for staff (the Rota without it), the Daily shift for a manager and Money for a shareholder. Someone who may not open theirs gets the first they may of Daily shift, Café count, Money, Rota, Reports. Tasks is left out for someone without tasks.
 - **+** offers only what the person may do: Money out, Money in, Upload a paper, Take a customer order, New task. Someone who may do none of them has no +. It closes by choosing, by Escape and by a tap outside.
-- **Search** opens a page with one box. For now it finds pages, tabs and Setup pages by name and by what they are for. Records are found from each list's own search.
+
+### 20.2b Search everything (owner's choice, 2 Dec 2026)
+One Search finds anything: a page, a setting, a bill, an event, a person. It replaces the menu's "Go to…" box.
+- **Where:** an icon in a phone's top bar; on a computer a box in the top bar, "Search everything". Typing the first character there opens the Search page with it, and the typing goes on in the page's own box. There is no keyboard shortcut.
+- **The page** has one box, ready to type in. What is typed is kept in the address (`#/search?q=…`), so Back from a result returns to the same results.
+- **Pages and settings** come first and at once, also offline: every page, tab and Setup page the person may open, by its name or what it is for (type "leave" or "ছুটি"), and every setting they may change, by its name or its explanation ("opening days" finds "Days the shop is open"). A setting opens Setup with it found.
+- **Records** come from the server after a pause of a third of a second in typing, from 2 characters. "Searching…" shows meanwhile. The same words are never asked for twice in a row, and a slow earlier answer never replaces a newer one.
+- **What is looked through**, each kind by the same words as its own list's search, and each only for someone who may open that list today:
+
+| Kind | Found by | A result opens |
+|---|---|---|
+| Staff | name, number, phone, position | the person's page |
+| Customers & cards | name, mobile, email, member card number, note | the customer's page |
+| Book list | title, author, ISBN, other names, publisher | the book, on the Book list |
+| Money entries | amount, party, category, account, note, bill number, date, who entered it | the entry, on Money in & out |
+| Vendors & publishers | name, contact, phone, email, what they supply | their statement, on Vendors & publishers |
+| Our events | number, title, type, date, venue | the event's page |
+| Space bookings | number, title, kind, date; who booked it, for those who may see that | the booking |
+| Event registrations | name, mobile, email, registration number, reference code (for those who run events) | the event's page, at that registration |
+| Customer orders | number, customer, phone, title, publisher | the order |
+| Tasks | title, who it is for, due date, state (one's own, those one gave, or everyone's for those who see them) | the task |
+| All documents | name, title, number, amount, what it is filed on, the words read from it (only files the person may open) | the document |
+| Announcements and procedures | title and words (only those addressed to the person) | Announcements, or My job & procedures |
+
+- **A person never sees** a result, a count or a group of a kind they may not list: staff get no money entries, staff records, customers, vendors, registrations, customer orders or documents; a manager finds only the money entries they entered and no vendors or publishers. Never looked through: sign-ins and passwords, PINs, devices, the activity log, settings' values, salaries and identity numbers.
+- **Each kind** shows its name, how many were found (up to 50, then "50+"), up to 5 rows (the name, and a second line: date, amount, details), and "See all N in …", which opens that kind's list with the search already typed. Order is the list's own: A to Z, or newest first.
+- **Money entries and tasks** are looked for in the open years: "Looking in the current year. For older entries use the list's own search." shows once a year has been closed. At most the 2,000 newest of a kind are looked through.
+- **Offline:** pages and settings are still found; in place of records: "Records can't be searched without a connection."
+- **Nothing found:** "Nothing found for "…". Try fewer or different words."
+- **A list opened from Search** shows the search typed in its box with every filter off; the address then drops it, so Back and a reload keep what the person does next.
 
 ### 20.3 States every page and list has
 - **Loading:** the current content stays while reloading. Only the newest request may draw, so a slow earlier reply can't overwrite a newer one.
@@ -1350,11 +1379,11 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 ### 20.4 Long lists
 - **The page bar:** "Page X of Y · N entries", First / Previous / a box to jump to a page / Next / Last, and 25, 50 or 100 a page: 25 to start on a phone, 50 on a computer; the choice is remembered on the device. The bar appears only when a list is longer than one page.
 - **The server sends one page at a time**, newest first. Members stay in number order and customers A–Z.
-- **The search box** looks through **every** entry, not only the page on screen. A new search or filter goes back to page 1. Every typed word must be found; words of 3 or more characters match anywhere (for example part of a mobile number); shorter words match whole words only ("bill 3" is not bill 30); dates can be typed as shown (5 Nov 2026) or as 2026-11-05; Bangla digits are read as numbers.
+- **The search box** looks through **every** entry, not only the page on screen. A new search or filter goes back to page 1. Every typed word must be found; words of 3 or more characters match anywhere (for example part of a mobile number); shorter words match whole words only ("bill 3" is not bill 30); dates can be typed as shown (5 Nov 2026, or Thu 5 Nov for that day of any year; ৫ নভে ২০২৬ too) or as 2026-11-05; Bangla digits are read as numbers.
 - **Back** returns to the same page, rows per page and search.
 - **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, requisitions, stock changes, book stock; café orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
 - **Not paged:** short or fixed lists, fill-in screens and reports. Notifications keep "Load more".
-- **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box that hides the rows without what is typed. On a computer it is in the top bar beside the title. On a phone it is the first thing in the page, full width, and the title keeps its place (owner's choice, 2 Dec 2026).
+- **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box that hides the rows without what is typed. On a computer it is in the top bar beside the title. On a phone it is the first thing in the page, full width, and the title keeps its place (owner's choice, 2 Dec 2026). It stays as it is beside Search everything (20.2b): Search finds records, pages and settings; Find narrows the rows already on the page.
 
 ### 20.4b Buttons and actions (owner's rule)
 - **Three weights:** one filled green button per screen for its main action; others outlined; quiet text for the rest. Red text for removing or cancelling; a filled red button only inside a confirmation.
