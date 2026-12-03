@@ -17,7 +17,7 @@ import { currentPlace } from '../core/place.js';
 import { letterhead } from '../ui/letterhead.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS, SETTING_AREAS, settingRule } from '../../../shared/schema/settings.js';
-import { setupLinks } from './nav.js';
+import { finder, setupLinks } from './nav.js';
 
 // Saved rates plus empty rows for new ones.
 const SPARE_RATES = 2;
@@ -158,20 +158,14 @@ function linksView() {
 }
 
 // Shows only the sections, settings and links whose words contain every
-// typed word, in any order. A typed word also finds the shorter word it
-// grows from ("opening" finds "open").
-const STEM_MIN = 4;
+// typed word, in any order (nav.js finder).
 function search(el, text) {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (node) => {
-    const body = node.textContent.toLowerCase();
-    const stems = body.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
-    return words.every((w) => body.includes(w) || stems.some((s) => s.length >= STEM_MIN && w.startsWith(s)));
-  };
+  const has = finder(text);
+  const hit = (node) => has(node.textContent);
   let any = false;
   for (const section of el.querySelectorAll('[data-area]')) {
     const title = section.querySelector('.section-title');
-    const whole = !words.length || hit(title);
+    const whole = hit(title);
     let some = whole;
     for (const item of section.querySelectorAll('.field, .setup-link, .own-values')) {
       const show = whole || hit(item);
@@ -258,9 +252,14 @@ export const setupPage = {
         ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}
         ${linksView()}`);
       for (const area of Object.keys(data.areas)) bind(area);
-      // Opened at one section (Getting started's policies).
+      // Opened at one section (Getting started's policies), or from
+      // Search with what to find already typed.
       const at = query.area && el.querySelector(`[data-area="${query.area}"]`);
       if (at) at.scrollIntoView();
+      if (query.find) {
+        el.querySelector('.setup-search').value = query.find;
+        search(el, query.find);
+      }
     }).catch((err) => render(el, errorBox(errorText(err), true)));
     return () => {
       offClick();

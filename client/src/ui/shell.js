@@ -1,8 +1,8 @@
-// The frame around every page: top bar (search, +, refresh, language,
-// notifications and the connection dot with the number of entries saved on
-// this phone), the menu of subjects (side bar on wide screens, a drawer on
-// phones) with its "Go to…" box, a subject's tabs above the page, and the
-// bottom bar on phones.
+// The frame around every page: top bar (search: a box on a computer, an
+// icon on a phone; +, refresh, language, notifications and the connection
+// dot with the number of entries saved on this phone), the menu of subjects
+// (side bar on wide screens, a drawer on phones), a subject's tabs above
+// the page, and the bottom bar on phones.
 
 import { pageFind } from './find.js';
 import { cameFrom, openedFromMenu, reloadPage } from '../core/router.js';
@@ -15,7 +15,7 @@ import { can, device, getState, subscribe } from '../core/state.js';
 import { write } from '../core/api.js';
 import { toast } from './toast.js';
 import { roleById } from '../../../shared/schema/permissions.js';
-import { addFor, bottomFor, findPages, linksUnder, parentOf, subjectsFor } from '../pages/nav.js';
+import { addFor, bottomFor, linksUnder, parentOf, subjectsFor } from '../pages/nav.js';
 
 function connection(state) {
   const label = state.online
@@ -56,9 +56,7 @@ function navView(path, state) {
       <img class="nav-logo" src="assets/biblion-logo.png" alt="Biblion">
       <button class="icon-btn nav-close" data-act="close-menu" aria-label="${t('shell.close_menu')}">${icon('close')}</button>
     </div>
-    <div class="nav-find">${icon('search')}<input type="search" class="nav-find-input" placeholder="${t('shell.go_to')}" aria-label="${t('shell.go_to')}" autocomplete="off"></div>
-    <ul class="nav-list nav-subjects">${subjectsFor(can).map(subject)}</ul>
-    <ul class="nav-list nav-found" hidden></ul>
+    <ul class="nav-list">${subjectsFor(can).map(subject)}</ul>
     <div class="nav-foot">
       <div class="nav-user">
         <span class="avatar" aria-hidden="true">${user.display_name.slice(0, 1).toUpperCase()}</span>
@@ -70,11 +68,6 @@ function navView(path, state) {
         <button class="nav-link" data-act="sign-out">${icon('signout')}<span>${t('shell.sign_out')}</span></button>
       </div>
     </div>`;
-}
-
-// The pages "Go to…" found, as menu links.
-function foundView(typed) {
-  return findPages(can, typed, t).map((p) => html`<li><a href="#${p.path}" class="nav-link">${icon(p.icon)}<span>${t(p.title)}</span></a></li>`);
 }
 
 function bottomView(path, level) {
@@ -141,14 +134,6 @@ function dropAnywhere(app) {
   };
 }
 
-// What is typed in "Go to…" swaps the subjects for the pages found.
-function findInMenu(nav, typed) {
-  const found = nav.querySelector('.nav-found');
-  render(found, foundView(typed));
-  found.hidden = !typed.trim();
-  nav.querySelector('.nav-subjects').hidden = !found.hidden;
-}
-
 // The open small menu shuts; with `focus`, its button is focused again.
 function closePop(focus) {
   const open = document.querySelector('.pop.is-open');
@@ -182,6 +167,7 @@ export function mountShell(root, { onSignOut }) {
       <header class="topbar">
         <h1 class="page-title"></h1>
         <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
+        <label class="top-search"><span class="visually-hidden">${t('search.all')}</span><input type="search" placeholder="${t('search.all')}" autocomplete="off"></label>
         <a class="icon-btn" href="#/search" aria-label="${t('nav.search')}" title="${t('nav.search')}">${icon('search')}</a>
         ${addView('icon-btn', 'visually-hidden')}
         <button class="icon-btn" data-act="refresh" aria-label="${t('shell.refresh')}" title="${t('shell.refresh')}">${icon('refresh')}</button>
@@ -202,6 +188,7 @@ export function mountShell(root, { onSignOut }) {
   const conn = root.querySelector('.conn-slot');
   const bell = root.querySelector('.bell-count');
   const findBox = root.querySelector('.page-find');
+  const searchBox = root.querySelector('.top-search');
   let path = '/';
   const finder = pageFind(outlet, findBox);
   // Drawn again only when it changed, so an open menu or what is typed
@@ -288,23 +275,14 @@ export function mountShell(root, { onSignOut }) {
       reloadPage();
     },
   });
-  nav.addEventListener('input', (e) => {
-    if (e.target.matches('.nav-find-input')) findInMenu(nav, e.target.value);
+  // A computer's Search box: the first character typed opens Search with
+  // it, and the typing goes on in the page's own box.
+  searchBox.addEventListener('input', (e) => {
+    location.hash = `#/search?q=${encodeURIComponent(e.target.value)}`;
   });
-  // Enter opens the first page found.
-  nav.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !e.target.matches('.nav-find-input')) return;
-    const first = nav.querySelector('.nav-found a');
-    // Enter is used up here: focus moves to the Menu button, which it must not press.
-    e.preventDefault();
-    if (first) first.click();
-  });
-  // Choosing a page shuts the drawer and empties "Go to…".
+  // Choosing a page shuts the drawer.
   nav.addEventListener('click', (e) => {
-    if (!e.target.closest('a')) return;
-    nav.querySelector('.nav-find-input').value = '';
-    findInMenu(nav, '');
-    setMenu(false);
+    if (e.target.closest('a')) setMenu(false);
   });
 
   return {
@@ -318,6 +296,9 @@ export function mountShell(root, { onSignOut }) {
       title.textContent = t(page.title);
       document.title = `${t(page.title)} · Biblion`;
       finder.reset();
+      // On Search the page's own box is the one.
+      searchBox.hidden = nextPath === '/search';
+      searchBox.querySelector('input').value = '';
       draw();
       const parent = parentOf(nextPath, can);
       const at = parent ? parent.path : nextPath;

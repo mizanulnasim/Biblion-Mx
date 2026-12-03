@@ -341,7 +341,7 @@ function eventView(e) {
       ${Object.keys(e.totals).length ? html`<p>${Object.entries(e.totals).map(([m, amount]) => `${t(METHOD[m])}: ${money(amount)}`).join(' · ')}</p>` : ''}
       ${e.registrations.length ? html`<div class="list-body"><table class="table"><thead><tr>
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th><th scope="col"></th></tr></thead>
-        <tbody>${e.registrations.map((r) => html`<tr>
+        <tbody>${e.registrations.map((r) => html`<tr data-reg="${r.id}">
           <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code>${r.emailed_at ? html` ${chip(t('sev.emailed'), 'muted')}` : ''}<br><span class="muted">${r.phone}${r.email ? ` · ${r.email}` : ''}</span></span></td>
           <td data-label="${t('sev.seats')}" class="num"><span>${r.seats}</span></td>
           <td data-label="${t('sev.how_pay')}"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
@@ -359,10 +359,15 @@ export const shopEventPage = {
   title: 'nav.shop_event',
   mount(el, { query }) {
     let e = null;
+    // From Search: the registration to show, once.
+    let wanted = query.reg;
     async function load() {
       try {
         e = (await read('shop_events.get', { id: query.id })).data;
         render(el, eventView(e));
+        const row = wanted && el.querySelector(`[data-reg="${wanted}"]`);
+        wanted = '';
+        if (row) row.scrollIntoView({ block: 'center' });
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }

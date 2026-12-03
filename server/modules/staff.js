@@ -92,12 +92,15 @@ export function probationEnd(db, s) {
   return addMonths(s.joined_on, setting(db, 'leave.probation_months') + extra);
 }
 
+// What the list's search looks through (Search everything uses it too).
+export const staffText = (s) => `${s.number} ${s.name} ${s.name_bn} ${s.phone} ${s.position}`;
+
 function list(ctx, query) {
   const users = new Map(ctx.db.all('Users').map((u) => [u.id, u]));
   let rows = ctx.db.all('Staff');
   if (query.status) rows = rows.filter((s) => s.status === query.status);
   const items = rows.map((s) => ({ ...staffView(ctx, s, users), _row: s._row, created_at: s.created_at }));
-  const result = page(items, query, (s) => `${s.number} ${s.name} ${s.name_bn} ${s.phone} ${s.position}`, (s) => s.name.toLowerCase(), true);
+  const result = page(items, query, staffText, (s) => s.name.toLowerCase(), true);
   const linked = new Set(ctx.db.all('Staff').filter((s) => s.user_id).map((s) => s.user_id));
   // Showing NID or family details is opening sensitive records: logged.
   const sensitive = ['staff.identity', 'staff.family'].filter((p) => ctx.can(p));

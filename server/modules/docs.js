@@ -39,10 +39,18 @@ function docView(doc, read) {
 
 // What this person should read: announcements (active, newest first) and
 // their job descriptions and procedures.
+// The documents this person may read (Search everything looks in them too).
+export function docsFor(ctx) {
+  const staff = staffOfUser(ctx.db, ctx.user.id);
+  return ctx.db.all('Docs').filter((d) => d.status === 'active' && addressedTo(d, ctx.user, staff));
+}
+
+// What a search of documents looks through.
+export const docText = (d) => `${d.title} ${d.body} ${d.audience} ${(d.published_at || '').slice(0, 10)}`;
+
 function mine(ctx) {
   const { db } = ctx;
-  const staff = staffOfUser(db, ctx.user.id);
-  const docs = db.all('Docs').filter((d) => d.status === 'active' && addressedTo(d, ctx.user, staff))
+  const docs = docsFor(ctx)
     .sort((a, b) => (a.published_at < b.published_at ? 1 : -1))
     .map((d) => docView(d, readOf(db, d, ctx.user.id)));
   return { announcements: docs.filter((d) => d.kind === 'announcement'), procedures: docs.filter((d) => d.kind !== 'announcement') };
@@ -82,7 +90,7 @@ function manage(ctx, { kind, ...query }) {
   const users = db.all('Users').filter((u) => u.status === 'active');
   const staffOf = new Map(db.all('Staff').filter((s) => s.user_id).map((s) => [s.user_id, s]));
   const kinds = kind === 'announcement' ? ['announcement'] : ['jd', 'sop'];
-  const result = page(db.all('Docs').filter((d) => kinds.includes(d.kind)), query, (d) => `${d.title} ${d.body} ${d.audience} ${(d.published_at || '').slice(0, 10)}`, (d) => d.published_at || '');
+  const result = page(db.all('Docs').filter((d) => kinds.includes(d.kind)), query, docText, (d) => d.published_at || '');
   const items = result.items.map((d) => {
     const people = users.filter((u) => addressedTo(d, u, staffOf.get(u.id) || null)).map((u) => {
       const r = readOf(db, d, u.id);

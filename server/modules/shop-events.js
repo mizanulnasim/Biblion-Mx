@@ -93,12 +93,20 @@ export function expireHolds(db) {
   return gone.length;
 }
 
+// An event's type by name; what the list's search looks through (`type`
+// is that name); and which of its two lists an event is on (Search
+// everything uses them too).
+export const eventType = (db, e) => (db.get('Event_Types', e.type_id) || { name: '' }).name;
+export const eventText = (e) => `${e.number} ${e.title} ${e.type} ${e.date} ${e.venue}`;
+export const eventUpcoming = (e, on) => e.date >= on && e.status !== 'cancelled' && e.status !== 'done';
+// What a registration is found by, for those who run events.
+export const registrationText = (r) => `${r.number} ${r.code} ${r.name} ${r.phone} ${r.email}`;
+
 function eventView(ctx, e) {
   const { db } = ctx;
-  const type = db.get('Event_Types', e.type_id);
   const taken = seatsTaken(db, e.id);
   return {
-    id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: type ? type.name : '', title: e.title, description: e.description, date: e.date, start: e.start,
+    id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: eventType(db, e), title: e.title, description: e.description, date: e.date, start: e.start,
     end: e.end, venue: e.venue, capacity: e.capacity, price: e.price, status: e.status, listed: Boolean(e.listed), photo: Boolean(e.photo_id), series_id: e.series_id,
     taken, left: e.capacity ? Math.max(0, e.capacity - taken) : null, colour: e.colour || setting(db, 'shop.colour'),
   };
@@ -108,9 +116,9 @@ function list(ctx, query) {
   const { db } = ctx;
   const on = today(db);
   const upcoming = query.when !== 'earlier';
-  const rows = db.all('Shop_Events').filter((e) => (upcoming ? e.date >= on && e.status !== 'cancelled' && e.status !== 'done' : e.date < on || e.status === 'cancelled' || e.status === 'done'))
+  const rows = db.all('Shop_Events').filter((e) => eventUpcoming(e, on) === upcoming)
     .map((e) => ({ ...eventView(ctx, e), _row: e._row }));
-  const result = page(rows, query, (e) => `${e.number} ${e.title} ${e.type} ${e.venue}`, (e) => `${e.date}|${e.start}`, upcoming);
+  const result = page(rows, query, eventText, (e) => `${e.date}|${e.start}`, upcoming);
   return { ...result, items: result.items.map(({ _row, ...e }) => e) };
 }
 

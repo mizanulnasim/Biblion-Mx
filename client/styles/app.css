@@ -108,10 +108,6 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   border-radius: 50%; background: var(--accent-text); color: var(--on-fill); font-weight: 700;
 }
 .nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.nav-find { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 var(--space-2); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); }
-.nav-find input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: inherit; padding: 0; }
-.nav-find input:focus { outline: none; }
-.nav-find:focus-within { border-color: var(--accent-text); }
 .nav-link {
   display: flex; align-items: center; gap: var(--space-3); width: 100%;
   min-height: var(--control); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius);
@@ -148,6 +144,8 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 :where(.pop-menu) a { display: flex; align-items: center; min-height: var(--control); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--text); text-decoration: none; }
 .pop-menu a:hover { background: var(--surface-2); }
 @media (min-width: 861px) {
+  /* A computer's top bar has the Search box; the icon is the phone's. */
+  .top-search + .icon-btn { display: none; }
   .tab-more, .tab-more > .pop-menu { display: contents; }
   .tab-more > button { display: none; }
 }
@@ -163,7 +161,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   .topbar { padding: var(--space-2); gap: 0; }
   /* The title keeps one line, in a smaller size; the language switch and + are in the menu and the bottom bar. */
   .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-sm), 4.1vw, var(--fs-lg)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lang-btn, .topbar .add { display: none; }
+  .lang-btn, .topbar .add, .top-search { display: none; }
   .nav-lang { display: flex; }
   .outlet > .page-find { display: block; margin-bottom: var(--space-3); }
   /* Three tabs and "More" share the line; "More" keeps to the right and shortens first. */
@@ -719,10 +717,15 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .prm-preview { white-space: pre-wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 
 /* Find on this page (ui/find.js): beside the title, giving way first so
-   the title is never crushed; on a phone the first thing in the page. */
-.page-find { flex: 0 9999 16rem; min-width: 0; }
-.page-find input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
+   the title is never crushed; on a phone the first thing in the page.
+   A computer's Search box (ui/shell.js) sits beside it, the same. */
+.page-find, .top-search { flex: 0 9999 16rem; min-width: 0; }
+:is(.page-find, .top-search) input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
 .find-hidden { display: none !important; }
+/* Search (pages/search.js): a result is one link, its name over a quieter line. */
+.found a { display: block; min-height: var(--control); padding: var(--space-1) 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.found strong { color: var(--accent-text); }
+.found .muted { display: block; font-size: var(--fs-sm); }
 
 /* A Loyverse line on the check screen: what the file says | its title. */
 .lv-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-3); align-items: center; }

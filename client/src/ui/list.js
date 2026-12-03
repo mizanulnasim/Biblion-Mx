@@ -3,6 +3,9 @@
 // "Page X of Y · N entries" with First / Previous / jump / Next / Last and
 // 25, 50 or 100 a page. The server sends one page at a time, newest first.
 // The page and search are remembered for this tab, so Back returns to them.
+// A link may hand the list a search (?q=…, as "See all" in Search does):
+// it takes the remembered one's place, with every filter off; with
+// ?open=<id> too, that row opens once the rows are here.
 // When the list's area changes on the server it redraws (live.js waits
 // until the person is idle).
 
@@ -13,6 +16,7 @@ import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { device, tab } from '../core/state.js';
 import { onArea } from '../core/live.js';
+import { takeFromAddress } from '../core/router.js';
 import { PAGE_SIZES } from '../../../shared/contract/actions.js';
 
 function tableView(columns, rows) {
@@ -60,8 +64,10 @@ function filterView(f, value) {
 //           fixed: {name: value} sent with every query (a page's own tabs)}
 // A filter's empty choice shows everything; chosen values are sent with the query.
 export function mountList(el, options) {
-  const saved = tab.get(`page:${options.key}`) || {};
+  const [asked, open] = takeFromAddress('q', 'open');
+  const saved = asked ? { q: asked } : tab.get(`page:${options.key}`) || {};
   const filters = options.filters || [];
+  let wanted = open;
   const query = {
     q: saved.q || '',
     offset: saved.offset || 0,
@@ -69,7 +75,7 @@ export function mountList(el, options) {
     limit: PAGE_SIZES.includes(device.get('pageSize')) ? device.get('pageSize') : PAGE_SIZES[matchMedia('(min-width: 861px)').matches ? 1 : 0],
   };
   for (const f of filters) {
-    const value = (options.initial || {})[f.name] || (saved.filters || {})[f.name];
+    const value = asked ? '' : (options.initial || {})[f.name] || (saved.filters || {})[f.name];
     if (value) query[f.name] = value;
   }
   Object.assign(query, options.fixed || {});
@@ -112,6 +118,9 @@ export function mountList(el, options) {
         }
         render(body, tableView(options.columns, rows));
         render(pager, pagerView(data));
+        const row = wanted && rows.find((r) => r.id === wanted);
+        wanted = '';
+        if (row) options.onRow(row);
       },
       // On error the current rows stay and the message sits above them.
       (err) => render(notice, errorBox(errorText(err), true)),

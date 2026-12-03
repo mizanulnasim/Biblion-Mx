@@ -1,27 +1,137 @@
-// Search: for now the pages, tabs and Setup pages a person may open, found
-// by name or by what they are for. Records come in a later step.
+// Search everything: one box. Pages and settings are found on the phone as
+// the person types (also offline); records come from the server
+// (search.all) after a pause in typing, a kind at a time: up to five rows
+// and "See all" in that kind's own list. What is typed stays in the
+// address, so Back from a result returns to the same results.
 
 import { html, render } from '../ui/html.js';
-import { emptyState } from '../ui/feedback.js';
-import { t } from '../core/i18n.js';
+import { emptyState, errorBox, latestOnly } from '../ui/feedback.js';
+import { errorText } from '../ui/form.js';
+import { localDigits, t } from '../core/i18n.js';
+import { read } from '../core/api.js';
 import { can } from '../core/state.js';
-import { findPages } from './nav.js';
+import { keepInAddress } from '../core/router.js';
+import { dateShort, money } from '../core/format.js';
+import { SETTINGS, SETTING_AREAS } from '../../../shared/schema/settings.js';
+import { findPages, finder } from './nav.js';
+
+// What a kind of record is called.
+const KINDS = {
+  staff: 'nav.staff', customers: 'nav.customers', books: 'nav.books', money: 'search.kind.money', suppliers: 'nav.suppliers',
+  events: 'nav.shop_events', bookings: 'nav.events', registrations: 'search.kind.registrations', orders: 'nav.orders', tasks: 'nav.tasks',
+  documents: 'nav.documents', notices: 'search.kind.notices',
+};
+// The server is asked after this pause in typing, from this many characters.
+const PAUSE_MS = 350;
+const MIN_TYPED = 2;
+// Pages and settings shown; the rest of the settings are one tap away in Setup.
+const PAGES = 8;
+const SETTINGS_SHOWN = 5;
+// Back within this time shows the same results without asking again.
+const KEPT_MS = 120000;
+let kept = { q: '', groups: [], at: 0 };
+
+// The settings whose name or explanation has every typed word, for those
+// who may change them: each opens Setup with it found.
+function findSettings(typed) {
+  if (!typed) return [];
+  const has = finder(typed);
+  return Object.values(SETTINGS).filter((s) => s.area && can(SETTING_AREAS[s.area].perm) && has(`${t(s.label)} ${s.help ? t(s.help) : ''}`)).map((s) => {
+    const area = t(SETTING_AREAS[s.area].title);
+    // Dated rates have no box of their own name: their section is opened.
+    return { title: t(s.label), sub: t('search.in_setup', { area }), href: `#/setup?find=${encodeURIComponent(s.kind === 'rates' ? area : t(s.label))}` };
+  });
+}
+
+const row = (r) => html`<li><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${r.sub}</span>` : ''}</a></li>`;
+const count = (n, more) => `${localDigits(String(n))}${more ? '+' : ''}`;
+
+function groupView(title, total, rows, more = '') {
+  return html`<section class="panel"><h2 class="section-title">${title} <span class="muted">${total}</span></h2>
+    <ul class="setup-links found">${rows.map(row)}</ul>${more}</section>`;
+}
+
+function hereView(typed) {
+  const pages = findPages(can, typed, t);
+  const settings = findSettings(typed);
+  if (!pages.length && !settings.length) return '';
+  const rows = [
+    ...pages.slice(0, PAGES).map((p) => ({ title: t(p.title), sub: p.hint ? t(p.hint) : '', href: `#${p.path}` })),
+    ...settings.slice(0, SETTINGS_SHOWN),
+  ];
+  return groupView(t('search.pages'), count(Math.min(pages.length, PAGES) + settings.length), rows, settings.length > SETTINGS_SHOWN
+    ? html`<p><a href="#/setup?find=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(settings.length), list: t('nav.setup') })}</a></p>` : '');
+}
+
+function recordsView(groups, typed) {
+  return groups.map((g) => {
+    const name = t(KINDS[g.kind]);
+    const rows = g.items.map((r) => ({
+      title: r.title, href: `#${r.link}`,
+      sub: [r.date ? dateShort(r.date) : '', r.amount ? money(r.amount) : '', r.sub].filter(Boolean).join(' · '),
+    }));
+    const all = g.all && g.total > g.items.length
+      ? html`<p><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
+    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`);
+  });
+}
 
 export const searchPage = {
   path: '/search',
   title: 'nav.search',
-  mount(el) {
-    render(el, html`<div class="list-bar"><label class="search"><span class="sr-only">${t('nav.search')}</span>
-        <input type="search" placeholder="${t('search.pages')}" autocomplete="off"></label></div>
-      <p class="muted">${t('search.records')}</p>
-      <div class="search-found" aria-live="polite"></div>`);
+  mount(el, { query }) {
+    render(el, html`<div class="list-bar"><label class="search"><span class="sr-only">${t('search.all')}</span>
+        <input type="search" value="${query.q || ''}" placeholder="${t('search.all')}" autocomplete="off"></label></div>
+      <div class="search-here"></div>
+      <div class="search-records" aria-live="polite"></div>`);
     const input = el.querySelector('input');
-    input.addEventListener('input', () => {
-      const found = findPages(can, input.value, t);
-      render(el.querySelector('.search-found'), found.length
-        ? html`<ul class="setup-links">${found.map((p) => html`<li><a href="#${p.path}"><strong>${t(p.title)}</strong></a> <span class="muted">${p.hint ? t(p.hint) : ''}</span></li>`)}</ul>`
-        : input.value.trim() ? emptyState(t('list.no_match')) : '');
-    });
+    const here = el.querySelector('.search-here');
+    const records = el.querySelector('.search-records');
+    const load = latestOnly(records);
+    let timer = null;
+    // What the records shown (or being fetched) were asked for.
+    let asked = '';
+    const typedNow = () => input.value.trim();
+    // With nothing found on the phone either, the page says so.
+    const found = (groups, typed) => (groups.length ? recordsView(groups, typed) : here.childElementCount ? '' : emptyState(t('search.none', { typed })));
+    // Drawn in place of whatever was being fetched.
+    const show = (view) => load(async () => view, (v) => render(records, v));
+    const ask = (typed) => {
+      if (typed === asked) return;
+      asked = typed;
+      if (typed.length < MIN_TYPED) show('');
+      else if (typed === kept.q && Date.now() - kept.at < KEPT_MS) show(found(kept.groups, typed));
+      else if (!navigator.onLine) show(html`<p class="muted">${t('search.offline')}</p>`);
+      else fromServer(typed);
+    };
+    const fromServer = (typed) => {
+      render(records, html`<p class="muted" role="status">${t('search.searching')}</p>`);
+      load(
+        () => read('search.all', { q: typed }),
+        ({ data }) => {
+          kept = { q: typed, groups: data.groups, at: Date.now() };
+          render(records, found(data.groups, typed));
+        },
+        (err) => {
+          // Typed again, it is asked again.
+          asked = '';
+          render(records, err.code === 'NETWORK' ? html`<p class="muted">${t('search.offline')}</p>` : errorBox(errorText(err)));
+        },
+      );
+    };
+    const onInput = () => {
+      const typed = typedNow();
+      keepInAddress('q', typed);
+      render(here, hereView(typed));
+      clearTimeout(timer);
+      timer = setTimeout(() => ask(typedNow()), PAUSE_MS);
+    };
+    input.addEventListener('input', onInput);
     input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    // Opened with something typed (the top bar's box, or Back from a result).
+    render(here, hereView(typedNow()));
+    ask(typedNow());
+    return () => clearTimeout(timer);
   },
 };

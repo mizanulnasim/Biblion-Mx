@@ -107,12 +107,17 @@ function pick(s, owed) {
   };
 }
 
+// What the list's search looks through (Search everything uses it too).
+export const supplierText = (s) => `${s.name} ${s.contact || ''} ${s.phone || ''} ${s.email || ''} ${s.supplies || ''}`;
+// The vendors and publishers the list shows.
+export const supplierListed = (s) => s.status !== 'deleted';
+
 // Every vendor and publisher A–Z with what is owed; with a kind, that kind
 // a page at a time, searched (rulebook 20.4).
 function list(ctx, query = {}) {
   const owed = supplierBalances(ctx.db);
-  const rows = ctx.db.all('Suppliers').filter((s) => s.status !== 'deleted' && (!query.kind || s.kind === query.kind));
-  const paged = query.kind ? page(rows, query, (s) => `${s.name} ${s.contact || ''} ${s.phone || ''} ${s.email || ''} ${s.supplies || ''}`, (s) => s.name.toLowerCase(), true) : null;
+  const rows = ctx.db.all('Suppliers').filter((s) => supplierListed(s) && (!query.kind || s.kind === query.kind));
+  const paged = query.kind ? page(rows, query, supplierText, (s) => s.name.toLowerCase(), true) : null;
   return {
     ...(paged || {}),
     items: (paged ? paged.items : rows.sort((a, b) => a.name.localeCompare(b.name))).map((s) => pick(s, owed)), can_delete: ctx.level === 3,

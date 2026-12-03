@@ -208,18 +208,30 @@ export function setupLinks(can) {
   return SETUP.filter((item) => shown(item, can));
 }
 
+// Whether a text has every typed word, in any order (Search, and Setup's
+// "Find a setting"). A typed word also finds the shorter word it grows
+// from ("opening" finds "open").
+const STEM_MIN = 4;
+export function finder(typed) {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  return (text) => {
+    const body = text.toLowerCase();
+    const stems = body.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    return words.every((w) => body.includes(w) || stems.some((s) => s.length >= STEM_MIN && w.startsWith(s)));
+  };
+}
+
 // The pages whose name, or else whose subject, hint or address, has every
 // typed word; those found by name first. `t` gives a message's text.
 export function findPages(can, typed, t) {
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const has = (text) => words.every((w) => text.includes(w));
+  if (!typed.trim()) return [];
+  const has = finder(typed);
   const named = [];
   const rest = [];
   for (const p of placesFor(can)) {
-    const name = `${t(p.title)} ${p.tab ? t(p.tab) : ''}`.toLowerCase();
+    const name = `${t(p.title)} ${p.tab ? t(p.tab) : ''}`;
     if (has(name)) named.push(p);
-    else if (has(`${name} ${p.subject ? t(p.subject) : ''} ${p.hint ? t(p.hint) : ''} ${p.path.replace(/[/-]/g, ' ')}`.toLowerCase())) rest.push(p);
+    else if (has(`${name} ${p.subject ? t(p.subject) : ''} ${p.hint ? t(p.hint) : ''} ${p.path.replace(/[/-]/g, ' ')}`)) rest.push(p);
   }
   return [...named, ...rest];
 }

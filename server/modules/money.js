@@ -186,27 +186,32 @@ const STATE_FILTERS = {
   cancelled: (e) => e.status !== 'active',
 };
 
+// What the list's search looks through, and its order: newest first by the
+// entry's date, then by when it was saved (Search everything uses both).
+export const entryText = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' ');
+export const entryKey = (e) => `${e.date}|${e.created_at}`;
+
+// Which entries the person sees: without acc.view_all only what they
+// entered; staff only the last 7 days of it.
+export function entrySeen(ctx) {
+  const since = new Date(ctx.db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
+  return (e) => (ctx.can('acc.view_all') || e.entered_by === ctx.user.id) && (ctx.level >= 2 || e.date >= since);
+}
+
 function list(ctx, query) {
   const { db } = ctx;
   const names = lookups(db);
-  const textOf = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' ');
-  const keyOf = (e) => `${e.date}|${e.created_at}`;
   // The whole list's first pages needn't read closed years (kernel/paging.js).
   if (ctx.can('acc.view_all') && ctx.level >= 2 && !query.kind && !query.state) {
-    const recent = recentPage(db, 'Transactions', query, (e) => ({ ...view(e, names), _row: e._row }), keyOf, (e) => e.date);
+    const recent = recentPage(db, 'Transactions', query, (e) => ({ ...view(e, names), _row: e._row }), entryKey, (e) => e.date);
     if (recent) return { ...recent, items: recent.items.map(({ _row, ...e }) => e) };
   }
   const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
-  // Without acc.view_all, a person sees only what they entered; staff only
-  // the last 7 days of it.
-  let rows = ctx.level < 2 ? db.since('Transactions', since) : db.all('Transactions');
-  if (!ctx.can('acc.view_all')) rows = rows.filter((e) => e.entered_by === ctx.user.id);
-  if (ctx.level < 2) rows = rows.filter((e) => e.date >= since);
+  let rows = (ctx.level < 2 ? db.since('Transactions', since) : db.all('Transactions')).filter(entrySeen(ctx));
   if (query.kind) rows = rows.filter((e) => e.kind === query.kind);
   if (query.state) rows = rows.filter(STATE_FILTERS[query.state]);
   const items = rows.map((e) => ({ ...view(e, names), _row: e._row }));
-  // Newest first by the entry's date, then by when it was saved.
-  const result = page(items, query, textOf, keyOf);
+  const result = page(items, query, entryText, entryKey);
   return { ...result, items: result.items.map(({ _row, ...e }) => e) };
 }
 

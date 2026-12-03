@@ -394,6 +394,8 @@ export const tasksPage = {
     let history = null;
     // Opened from the + menu: the give-a-task form opens once the lists are here.
     let giving = query.give === '1' && can('tasks.create');
+    // From Search: the task to open once the lists are here.
+    let wanted = query.task;
     const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
     render(page, html`<div class="tasks-main"></div>
       <section class="panel"><h2 class="section-title">${t('tasks.history')}</h2><div class="tab-slot">${bar()}</div><div class="history-slot"></div></section>`);
@@ -447,6 +449,9 @@ export const tasksPage = {
             </div>
             ${section(t('tasks.everyone', { date: shortDate(date) }), all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
+        const asked = wanted && find(wanted);
+        wanted = '';
+        if (asked) openTask(asked, { onDone: load });
         if (giving && all) {
           giving = false;
           keepInAddress('give', '');

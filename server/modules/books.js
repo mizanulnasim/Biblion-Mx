@@ -138,6 +138,10 @@ function boot(ctx) {
   };
 }
 
+// What the list's search looks through (Search everything uses it too):
+// `publisher` is the publisher's name.
+export const bookText = (b) => `${b.title} ${b.author} ${b.isbn} ${b.aliases} ${b.publisher}`;
+
 function list(ctx, query) {
   const { db } = ctx;
   const pubs = publishers(db);
@@ -162,7 +166,7 @@ function list(ctx, query) {
   }
   const items = rows.map((b) => ({ ...bookView(b, pubs, onHand, costs, shop), _row: b._row, created_at: b.created_at }));
   // The catalogue reads A to Z.
-  const result = page(items, query, (b) => `${b.title} ${b.author} ${b.isbn} ${b.aliases} ${b.publisher}`, (b) => b.title.toLowerCase(), true);
+  const result = page(items, query, bookText, (b) => b.title.toLowerCase(), true);
   return { ...result, items: result.items.map(({ _row, created_at: _created, ...b }) => b) };
 }
 

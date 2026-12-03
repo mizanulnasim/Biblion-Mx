@@ -38,6 +38,10 @@ function save(ctx, input) {
   return saved(row.id, { number: row.number });
 }
 
+// What the list's search looks through (Search everything uses it too):
+// `publisher` is the publisher's name.
+export const orderText = (o) => `${o.number} ${o.customer_name} ${o.phone} ${o.title} ${o.publisher}`;
+
 function list(ctx, query) {
   const { db } = ctx;
   const pubs = new Map(db.all('Suppliers').map((s) => [s.id, s.name]));
@@ -49,7 +53,7 @@ function list(ctx, query) {
     advance: o.advance, note: o.note, status: o.status, publisher: pubs.get(o.publisher_id) || '', requisition: reqs.get(o.requisition_id) || '',
     arrived_at: o.arrived_at, told_at: o.told_at, cancel_reason: o.cancel_reason, _row: o._row, created_at: o.created_at,
   }));
-  const result = page(items, query, (o) => `${o.number} ${o.customer_name} ${o.phone} ${o.title} ${o.publisher}`);
+  const result = page(items, query, orderText);
   return { ...result, items: result.items.map(({ _row, ...o }) => o) };
 }
 

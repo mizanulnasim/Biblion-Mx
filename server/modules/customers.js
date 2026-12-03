@@ -35,8 +35,15 @@ export function customerFor(db, name, mobile, email) {
   return db.insert('Customers', { name, mobile, email: email || '', note: '', status: 'active' }).id;
 }
 
-const activeCard = (db, customerId) => db.all('Member_Cards').filter((c) => c.customer_id === customerId && c.status === 'active')
-  .sort((a, b) => (a.expires_on < b.expires_on ? 1 : -1))[0] || null;
+// Each customer's card in use (the one that runs longest), by customer.
+export function cardsInUse(db) {
+  const cards = new Map();
+  for (const c of db.all('Member_Cards')) {
+    if (c.status === 'active' && !(cards.has(c.customer_id) && cards.get(c.customer_id).expires_on >= c.expires_on)) cards.set(c.customer_id, c);
+  }
+  return cards;
+}
+const activeCard = (db, customerId) => cardsInUse(db).get(customerId) || null;
 
 function cardState(card, on) {
   if (!card) return '';
@@ -58,6 +65,10 @@ function row(db, c, on) {
   };
 }
 
+// What the list's search looks through (Search everything uses it too):
+// `member` is the customer's card in use, when there is one.
+export const customerText = (c) => `${c.name} ${c.mobile} ${c.email} ${c.member ? c.member.number : ''} ${c.note}`;
+
 // The list: tabs (members, loyalty, all) with counts, search by any detail
 // (name, any part of the mobile, email, member number, note), and the
 // member card's state.
@@ -70,7 +81,7 @@ function list(ctx, query) {
   if (query.tab === 'members') rows = rows.filter((c) => c.member);
   if (query.tab === 'loyalty') rows = rows.filter((c) => c.loyalty.free);
   if (query.state) rows = rows.filter((c) => c.member && c.member.state === query.state);
-  const result = page(rows, query, (c) => `${c.name} ${c.mobile} ${c.email} ${c.member ? c.member.number : ''} ${c.note}`, (c) => c.name.toLowerCase(), true);
+  const result = page(rows, query, customerText, (c) => c.name.toLowerCase(), true);
   return { ...result, counts, items: result.items.map(({ _row, created_at: _c, ...c }) => c) };
 }
 

@@ -59,6 +59,7 @@ import { DASHBOARD_HANDLERS } from './dashboard.js';
 import { CLAIM_HANDLERS } from './claims.js';
 import { CHECK_HANDLERS } from './checks.js';
 import { SHARE_CHANGE_HANDLERS } from './share-changes.js';
+import { SEARCH_HANDLERS } from './search.js';
 
 export const HANDLERS = Object.freeze({
   ...BACKUP_HANDLERS,
@@ -117,5 +118,6 @@ export const HANDLERS = Object.freeze({
   ...RECRUITMENT_HANDLERS,
   ...HR_RECORD_HANDLERS,
   ...PEOPLE_HANDLERS,
+  ...SEARCH_HANDLERS,
   'sync.version': () => ({ areas: areaVersions() }),
 });

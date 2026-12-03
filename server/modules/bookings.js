@@ -26,9 +26,11 @@ function clashes(db, b) {
   return db.all('Bookings').filter((x) => x.id !== b.id && x.status !== 'cancelled' && b.status !== 'cancelled' && overlaps(x, b)).map((x) => x.number);
 }
 
-function view(ctx, b) {
+// A booking as the person may see it (who booked only for those who run
+// events or see customers), without its clashes.
+export function bookingSeen(ctx, b) {
   const { db } = ctx;
-  const out = { id: b.id, version: b.version, number: b.number, date: b.date, start: b.start, end: b.end, title: b.title, kind: b.kind, people: b.people, status: b.status, clashes: clashes(db, b) };
+  const out = { id: b.id, version: b.version, number: b.number, date: b.date, start: b.start, end: b.end, title: b.title, kind: b.kind, people: b.people, status: b.status };
   if (!ctx.can('events.manage') && !ctx.can('customers.view')) return out;
   const customer = b.customer_id ? db.get('Customers', b.customer_id) : null;
   return {
@@ -38,15 +40,22 @@ function view(ctx, b) {
   };
 }
 
+const view = (ctx, b) => ({ ...bookingSeen(ctx, b), clashes: clashes(ctx.db, b) });
+
+// What the list's search looks through, of a booking as the person may see
+// it; and which of its two lists a booking is on (Search everything uses both).
+export const bookingText = (b) => [b.number, b.title, b.kind, b.date, b.organiser, b.customer, b.phone, b.note].filter(Boolean).join(' ');
+export const bookingUpcoming = (b, on) => b.date >= on && b.status !== 'cancelled' && b.status !== 'done';
+
 // Upcoming (from today, soonest first) or earlier (newest first, paged).
 // Search uses only what the person may see.
 function list(ctx, query) {
   const { db } = ctx;
   const on = today(db);
   const upcoming = query.when !== 'earlier';
-  const rows = db.all('Bookings').filter((b) => (upcoming ? b.date >= on && b.status !== 'cancelled' && b.status !== 'done' : b.date < on || b.status === 'cancelled' || b.status === 'done'))
+  const rows = db.all('Bookings').filter((b) => bookingUpcoming(b, on) === upcoming)
     .map((b) => ({ ...view(ctx, b), _row: b._row }));
-  const result = page(rows, query, (b) => [b.number, b.title, b.kind, b.organiser, b.customer, b.phone, b.note].filter(Boolean).join(' '), (b) => `${b.date}|${b.start}`, upcoming);
+  const result = page(rows, query, bookingText, (b) => `${b.date}|${b.start}`, upcoming);
   return { ...result, items: result.items.map(({ _row, ...b }) => b) };
 }
 

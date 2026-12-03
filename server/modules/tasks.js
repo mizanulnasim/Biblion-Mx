@@ -291,6 +291,10 @@ function list(ctx, input) {
   };
 }
 
+// What the earlier tasks' search looks through (Search everything uses it
+// too): `n` is names().
+export const taskText = (db, n = names(db)) => (t) => `${t.title} ${n.get(t.staff_id) || n.get(t.user_id) || ''} ${teamName(db, t)} ${t.due_date} ${t.status}`;
+
 // Tasks a page at a time, newest first, searched (rulebook 20.4): which =
 // done (finished; one's own unless one sees everyone's), given (by me) or
 // team (given to a team: one's own teams unless one sees everyone's).
@@ -306,7 +310,7 @@ function history(ctx, query) {
     given: (t) => t.created_by === ctx.user.id,
     team: (t) => t.team_id && (all || myTeams.has(t.team_id)),
   }[query.which];
-  const result = page(db.all('Tasks').filter(keep), query, (t) => `${t.title} ${n.get(t.staff_id) || n.get(t.user_id) || ''} ${teamName(db, t)} ${t.due_date} ${t.status}`, (t) => `${t.due_date} ${t.due_time || ''}`);
+  const result = page(db.all('Tasks').filter(keep), query, taskText(db, n), (t) => `${t.due_date} ${t.due_time || ''}`);
   return { ...result, items: result.items.map((t) => taskView(db, t, n)) };
 }
 

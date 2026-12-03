@@ -18,7 +18,7 @@ const unsigned = (bytes) => Buffer.from(typeof bytes === 'string' ? Buffer.from(
 const maxRows = (sheet) => sheet.rows ?? Math.max(1000, sheet.cells.length);
 const maxCols = (sheet) => sheet.cols ?? Math.max(26, ...sheet.cells.map((line) => (line || []).length));
 
-function makeRange(sheet, row, col, rows, cols) {
+function makeRange(sheet, row, col, rows, cols, tally) {
   // Like Sheets: a range outside the grid can't be had.
   if (row < 1 || col < 1 || row + rows - 1 > maxRows(sheet) || col + cols - 1 > maxCols(sheet)) {
     throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
@@ -27,6 +27,7 @@ function makeRange(sheet, row, col, rows, cols) {
   const range = {
     getRow: () => row,
     getValues() {
+      tally('reads');
       const out = [];
       for (let r = 0; r < rows; r++) {
         const line = cells[row - 1 + r] || [];
@@ -79,7 +80,7 @@ function makeRange(sheet, row, col, rows, cols) {
           for (let r = 0; r < values.length; r++) {
             for (let c = 0; c < values[r].length; c++) {
               const v = String(values[r][c]);
-              if (whole ? v === text : v.includes(text)) return makeRange(sheet, row + r, col + c, 1, 1);
+              if (whole ? v === text : v.includes(text)) return makeRange(sheet, row + r, col + c, 1, 1, tally);
             }
           }
           return null;
@@ -91,7 +92,7 @@ function makeRange(sheet, row, col, rows, cols) {
   return range;
 }
 
-function makeSheet(sheet) {
+function makeSheet(sheet, tally) {
   return {
     getLastRow() {
       for (let r = sheet.cells.length; r > 0; r--) {
@@ -102,13 +103,13 @@ function makeSheet(sheet) {
     getLastColumn() {
       return sheet.cells.reduce((max, line) => Math.max(max, (line || []).length), 0);
     },
-    getRange: (row, col, rows = 1, cols = 1) => makeRange(sheet, row, col, rows, cols),
+    getRange: (row, col, rows = 1, cols = 1) => makeRange(sheet, row, col, rows, cols, tally),
     getDataRange() {
-      const self = makeSheet(sheet);
-      return makeRange(sheet, 1, 1, Math.max(self.getLastRow(), 1), Math.max(self.getLastColumn(), 1));
+      const self = makeSheet(sheet, tally);
+      return makeRange(sheet, 1, 1, Math.max(self.getLastRow(), 1), Math.max(self.getLastColumn(), 1), tally);
     },
     deleteRow(row) {
-      makeSheet(sheet).deleteRows(row, 1);
+      makeSheet(sheet, tally).deleteRows(row, 1);
     },
     getName: () => sheet.name,
     getMaxRows: () => maxRows(sheet),
@@ -138,15 +139,15 @@ function makeSheet(sheet) {
   };
 }
 
-function makeSpreadsheet(id, book) {
+function makeSpreadsheet(id, book, tally) {
   return {
     getId: () => id,
-    getSheetByName: (name) => (book.sheets[name] ? makeSheet(book.sheets[name]) : null),
+    getSheetByName: (name) => (book.sheets[name] ? makeSheet(book.sheets[name], tally) : null),
     insertSheet(name) {
       book.sheets[name] = { name, cells: [], formats: [], rows: 1000, cols: 26 };
-      return makeSheet(book.sheets[name]);
+      return makeSheet(book.sheets[name], tally);
     },
-    getSheets: () => Object.entries(book.sheets).map(([name, sheet]) => makeSheet(Object.assign(sheet, { name }))),
+    getSheets: () => Object.entries(book.sheets).map(([name, sheet]) => makeSheet(Object.assign(sheet, { name }), tally)),
   };
 }
 
@@ -171,7 +172,7 @@ function blob(bytes, mime, name) {
   };
 }
 
-function driveServices(state) {
+function driveServices(state, tally) {
   state.files = state.files || {};
   state.ocr = state.ocr || {};
   state.fetch = state.fetch || {};
@@ -185,7 +186,10 @@ function driveServices(state) {
       getId: () => id,
       isTrashed: () => Boolean(f.trashed),
       getSize: () => Buffer.from(f.data, 'base64').length,
-      getBlob: () => blob(signed(Buffer.from(f.data, 'base64')), f.mime, f.name),
+      getBlob: () => {
+        tally('files');
+        return blob(signed(Buffer.from(f.data, 'base64')), f.mime, f.name);
+      },
       setTrashed: (v) => { f.trashed = v; },
       setName: (name) => { f.name = name; },
       moveTo: (to) => { f.folder = to.getId(); },
@@ -246,7 +250,13 @@ function clockOf(state) {
   };
 }
 
+// state.counts: when a test sets it ({}), the calls made to Google are
+// counted there: spreadsheets opened (opens), ranges read (reads), cache
+// lookups (cache) and Drive files read (files).
 export function gasGlobals(state) {
+  const tally = (what) => {
+    if (state.counts) state.counts[what] = (state.counts[what] || 0) + 1;
+  };
   return {
     Date: clockOf(state),
     PropertiesService: {
@@ -265,7 +275,10 @@ export function gasGlobals(state) {
       getScriptCache: () => {
         const store = (state.cache ||= {});
         return {
-          getAll: (keys) => Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]])),
+          getAll: (keys) => {
+            tally('cache');
+            return Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]]));
+          },
           putAll: (values) => { Object.assign(store, values); },
         };
       },
@@ -297,12 +310,13 @@ export function gasGlobals(state) {
     SpreadsheetApp: {
       openById(id) {
         if (!state.books[id]) throw new Error(`No spreadsheet ${id}`);
-        return makeSpreadsheet(id, state.books[id]);
+        tally('opens');
+        return makeSpreadsheet(id, state.books[id], tally);
       },
       create(name) {
         const id = `SS-${crypto.randomUUID()}`;
         state.books[id] = { name, sheets: {} };
-        return makeSpreadsheet(id, state.books[id]);
+        return makeSpreadsheet(id, state.books[id], tally);
       },
     },
     Utilities: {
@@ -324,7 +338,7 @@ export function gasGlobals(state) {
         return out;
       },
     },
-    ...driveServices(state),
+    ...driveServices(state, tally),
     console,
   };
 }

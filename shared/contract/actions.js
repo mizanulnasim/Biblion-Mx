@@ -177,6 +177,9 @@ export const ACTIONS = Object.freeze({
     },
   },
   'sync.version': {},
+  // Search everything: the records found, by kind (the pages and settings
+  // are found on the phone).
+  'search.all': { schema: { q: { type: 'text', required: true, max: 100 } } },
   // Email on or off and the address, muted parts and task reminders.
   'me.notify': {
     write: true, area: 'core',

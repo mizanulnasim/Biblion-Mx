@@ -96,6 +96,21 @@ export function keepInAddress(key, value) {
   lastHash = `#${path}?${new URLSearchParams({ ...query, [key]: value })}`;
   history.replaceState(null, '', lastHash);
 }
+// Choices a link hands to a page once (a search, a row to open): read from
+// the address and taken out of it, so Back and a reload don't hand them
+// over again.
+export function takeFromAddress(...keys) {
+  const { path, query } = parse(location.hash);
+  const taken = keys.map((key) => query[key] || '');
+  if (taken.some(Boolean)) {
+    for (const key of keys) delete query[key];
+    const rest = String(new URLSearchParams(query));
+    lastHash = `#${path}${rest ? `?${rest}` : ''}`;
+    history.replaceState(null, '', lastHash);
+  }
+  return taken;
+}
+
 // Where the page now shown was opened from: an address, or '' when it was
 // opened directly (the menu, a reload in a new tab, a link from outside).
 export function cameFrom() {
