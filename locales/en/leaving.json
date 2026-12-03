@@ -41,7 +41,7 @@
   "leaving.handover_go": "Hand over",
   "leaving.handed_over": "Handed over.",
   "leaving.settlement": "Final settlement",
-  "leaving.issue_first": "Issue the payslips for {months} first (Payroll).",
+  "leaving.issue_first": "Issue the payslips for {months} first (Salaries & payslips).",
   "leaving.line.owed": "The shop owes them now",
   "leaving.line.leave": "Unused leave paid: {days} of {unused} days at {rate} a day",
   "leaving.line.notice": "Notice short: {given} days given of {expected}, {short} short",

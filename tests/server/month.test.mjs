@@ -154,7 +154,7 @@ test('closing keeps the month\'s reports as PDF and Excel, listed on the closing
   assert.deepEqual(files.map((f) => f.name), [
     `Monthly report ${month}.pdf`, `Monthly report ${month}.xlsx`, `Shareholders' monthly report ${month}.pdf`,
     `Shareholders' monthly report ${month}.xlsx`, `Monthly salary report ${month}.pdf`, `Monthly salary report ${month}.xlsx`,
-    `Payroll ${month}.pdf`, `Payroll ${month}.xlsx`,
+    `Salaries & payslips ${month}.pdf`, `Salaries & payslips ${month}.xlsx`,
   ]);
   // The PDF is the report on the letterhead, with the tokens' colours put in.
   const pdf = Buffer.from(s.call(s.owner, 'files.get', { id: files[0].id }).data.data, 'base64').toString('utf8');

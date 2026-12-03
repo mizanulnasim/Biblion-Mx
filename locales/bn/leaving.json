@@ -41,7 +41,7 @@
   "leaving.handover_go": "বুঝিয়ে দিন",
   "leaving.handed_over": "বুঝিয়ে দেওয়া হয়েছে।",
   "leaving.settlement": "চূড়ান্ত পাওনা",
-  "leaving.issue_first": "আগে {months}-এর পে-স্লিপ তৈরি করুন (বেতন পাতায়)।",
+  "leaving.issue_first": "আগে {months}-এর পে-স্লিপ তৈরি করুন (“বেতন ও পে-স্লিপ” পাতায়)।",
   "leaving.line.owed": "দোকানের কাছে এখন তাঁর পাওনা",
   "leaving.line.leave": "বাকি ছুটির টাকা: {unused} দিনের মধ্যে {days} দিন, দিনে {rate} করে",
   "leaving.line.notice": "নোটিশ কম: {expected} দিনের জায়গায় {given} দিন দিয়েছেন, {short} দিন কম",

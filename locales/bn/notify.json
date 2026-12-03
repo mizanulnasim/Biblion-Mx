@@ -1,7 +1,7 @@
 {
   "nav.notifications": "নোটিফিকেশন",
   "ntf.money_waiting": "{name}-এর {amount}-এর {kind} আপনার অনুমোদনের অপেক্ষায়",
-  "ntf.cafe_order": "{name}-এর ক্যাফে অর্ডার {number} আপনার অনুমোদনের অপেক্ষায়",
+  "ntf.cafe_order": "{name}-এর ক্যাফের বাজারের অর্ডার {number} আপনার অনুমোদনের অপেক্ষায়",
   "ntf.punch_check": "{date}-এ {name}-এর হাজিরা যাচাইয়ের অপেক্ষায়",
   "ntf.fix_waiting": "{name} {date}-এর হাজিরা সংশোধন করতে চান",
   "ntf.leave_waiting": "{name} ছুটি চেয়েছেন, {from} থেকে {to}",

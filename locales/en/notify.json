@@ -1,7 +1,7 @@
 {
   "nav.notifications": "Notifications",
   "ntf.money_waiting": "{name}'s {kind} of {amount} waits for you",
-  "ntf.cafe_order": "Café order {number} by {name} waits for you",
+  "ntf.cafe_order": "Café supply order {number} by {name} waits for you",
   "ntf.punch_check": "{name}'s punch on {date} waits for a check",
   "ntf.fix_waiting": "{name} asks to correct attendance on {date}",
   "ntf.leave_waiting": "{name} asks for leave, {from} to {to}",
@@ -18,7 +18,7 @@
   "ntf.area.accounts": "Accounts",
   "ntf.area.books": "Books",
   "ntf.area.cafe": "Café",
-  "ntf.area.hr": "People",
+  "ntf.area.hr": "Staff",
   "ntf.area.tasks": "Tasks",
   "ntf.none": "Nothing here. New notifications show up here and on the bell.",
   "ntf.mark_read": "Mark read",

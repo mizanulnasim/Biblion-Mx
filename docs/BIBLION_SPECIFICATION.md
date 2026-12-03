@@ -1,6 +1,6 @@
 # Biblion Management — specification
 
-Biblion Management is the one app that runs Biblion, a bookstore café in Mirpur, Dhaka. It covers accounts, books, the café, customers, events, documents and people (HR).
+Biblion Management is the one app that runs Biblion, a bookstore café in Mirpur, Dhaka. It covers accounts, books, the café, customers, events, documents and staff (HR).
 
 This is the app's rulebook. It lists everything the app does and every rule it follows: features, business rules, permissions, data, settings, offline behaviour, screens, languages, security and hosting. It describes the app as it is meant to be, not how or when it was built. Where a figure is a setting, the starting value is given and the setting key is in brackets; every setting is in table S1. A rule changes only when the owners change it, and then this document changes with it.
 
@@ -23,7 +23,7 @@ This is the app's rulebook. It lists everything the app does and every rule it f
 13. Events: space bookings and the shop's own events
 14. Upload a document
 15. Document library
-16. People (HR)
+16. Staff (HR)
 17. Reports and downloads
 18. Offline use, caching and sync
 19. Live updates
@@ -69,8 +69,8 @@ Every user has one role. Each role has a level:
 
 | Role | Level | What it is for |
 |---|---|---|
-| Staff | 1 | Their own attendance (punch, breaks), schedule and shift choice, swaps, tasks, leave, announcements, profile and documents; the café closing count; customer special orders. **No money.** |
-| Manager | 2 | HR operations, the daily shift, vendor purchases, expenses and transfers (with limits), book requisitions, deliveries, sales and stock, café orders and counts, day closing. |
+| Staff | 1 | Their own attendance (punch, breaks), schedule and shift choice, swaps, tasks, leave, announcements, profile and documents; the café closing count; customer orders (owner's choice, 2 Dec 2026). **No money.** |
+| Manager | 2 | HR operations, the daily shift, vendor purchases, expenses and transfers (with limits), orders to publishers, deliveries, sales and stock, café supply orders and counts, day closing. |
 | Owner / shareholder | 3 | Everything: money, shareholders, settings, users and passwords, overrides, the activity log and sensitive records. |
 
 - **Custom roles** can be made at level 1 or 2, with their own permissions (for example "Senior barista" = Staff plus café orders).
@@ -268,7 +268,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
   - their leave or rota request decided; their contact-detail change decided;
   - their payslip issued, and their salary paid;
   - a delivery's payment they may make (when the person receiving couldn't);
-  - a special order arrived (the person who took it).
+  - a customer order (owner's choice, 2 Dec 2026) arrived (the person who took it).
 - **History**: 12 months, newest first, grouped by day. Search by any word, filter by part of the app (Accounts, Books, Café, HR, Tasks), show only unread. "Load more" brings older ones. "Mark all read" clears the bell. Each can also be dismissed.
 - **Personal preferences** (My settings): mute kinds of notification (`notify.muted`; approvals and urgent alerts always arrive); how many hours before a task's due time to remind (`tasks.remind_hours`, 24); email on or off and the address (`notify.email_enabled`, `notify.email`).
 - **The owner alert address** receives urgent system alerts: a failed backup or restore test, an override (`notify.owner_email`).
@@ -318,7 +318,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - Daily checklists are tasks too, so each completed checklist is checked.
 
 **Forms inside tasks**
-- A task can carry a form: an expense, a vendor or publisher payment, a vendor purchase or delivery, a utility bill, the daily shift, the café count, a café order, a requisition, a stock count, Day closing, Month closing, or printing a report.
+- A task can carry a form: an expense, a vendor or publisher payment, a vendor purchase or delivery, a utility bill, the daily shift, the café count, a café supply order, an order to a publisher, a stock count, Day closing, Month closing, or printing a report.
 - The form opens from inside the task and saves into the main records, so nothing is typed twice. The task is tied to that exact record and shows ✓.
 - The task can't be marked done until its record exists, and, for payments, deliveries and bills, its receipt or bill is attached (it is filed on the money entry too).
 - A manager can let it be done without the form by giving a reason, which is logged.
@@ -408,7 +408,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - **Unpaid salary** stays owed until paid. It is overdue 7 days after its month ends (`payroll.overdue_days`), issued or not.
 - **Payslip first** (owner's choice, 3 Dec 2026): a salary can be paid only when that person's payslip for that month is issued, overdue or not. The server refuses the payment wherever it comes from (the pay form, the money screen, an uploaded paper, an entry kept on a phone when it is sent): "Issue Sumi's payslip for 2026-11 first." A salary paid before this rule stays as it is, and may still be corrected. A leaver's final pay follows the final settlement, which is confirmed only once every payslip up to the last day is issued (16.11, step 2).
 - **Settling payments.** A payment that names its month settles that month first. The rest settles the oldest open item.
-- **Opening amounts.** What the shop owed each person, and their advance, as at the start (Payroll → openings). An opening advance is recovered like any advance.
+- **Opening amounts.** What the shop owed each person, and their advance, as at the start (Salaries & payslips → openings; the name is the owner's choice, 2 Dec 2026). An opening advance is recovered like any advance.
 - **Bonus paid** is handed over at once and isn't on the payslip. **Salary adjustment** (+ or −) is added to what is owed and paid with the salary.
 
 ### 6.8 Food allowance
@@ -540,7 +540,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
   - the data check clean.
 - Shares must add up to 100% for the month, and months close in order.
 - Only owners may close a month, and may go ahead without a step by giving a reason, which is kept.
-- **Closing** keeps the month's figures as they were, locks the month everywhere (section 4.4), and saves the month-end reports as PDF and Excel in Drive (Monthly reports, by year): the monthly accounts, shareholders, salary and payroll reports. They are listed on the closing and emailed to shareholders who have an email address set. The files are made before the month closes, so a failure closes nothing.
+- **Closing** keeps the month's figures as they were, locks the month everywhere (section 4.4), and saves the month-end reports as PDF and Excel in Drive (Monthly reports, by year): the monthly accounts, shareholders, salary, and salaries & payslips reports (the last named by the owner's choice, 2 Dec 2026). They are listed on the closing and emailed to shareholders who have an email address set. The files are made before the month closes, so a failure closes nothing.
 - Profit shares are **provisional** until the month is closed, and final after.
 - Reopening: only the latest closed month, by an owner, with a reason and their password.
 - Month closing can be a task with the form inside.
@@ -606,7 +606,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - **Vendor statements and the vendor tracker** show bills, payments, balance, and when payment is due or overdue.
 
 ### 9.2 Publishers
-- **Publisher details:** contact person, phone, email (for sending requisitions), address; usual discount (commission) %; shop discount to customers %; payment schedule (9.3); terms note, credit limit; opening amount owed, and since when; status.
+- **Publisher details:** contact person, phone, email (for sending orders), address; usual discount (commission) %; shop discount to customers %; payment schedule (9.3); terms note, credit limit; opening amount owed, and since when; status.
 - **When we owe a publisher** is set per publisher:
   - **when copies sell** (the starting value): the cost of each copy sold;
   - **when copies arrive:** the cost of each delivery received, less returns.
@@ -618,7 +618,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
   - **Refund from publisher** increases what we owe back.
   - **Advance written off** increases it back, and counts as book cost.
 - **Payment to a publisher:** shows what is owed now and what is settled so far, and suggests "Covers sales up to": the latest sales date this amount fully settles. The person can change it.
-- **Late sales.** A newly entered sale is "late" if its date is already settled by a payment or already covered by a sent requisition. Such sales are flagged, so the same sales are never paid for or ordered twice.
+- **Late sales.** A newly entered sale is "late" if its date is already settled by a payment or already covered by a sent order to the publisher (owner's choice, 2 Dec 2026). Such sales are flagged, so the same sales are never paid for or ordered twice.
 - **Terms** can be read from an uploaded terms letter or challan: payment schedule, credit limit, usual discount, returns. Saving terms needs the Accounts setup permission.
 - **Reports:** publisher statements and the publisher tracker show schedules, what is due, and overdue flags.
 
@@ -652,7 +652,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - **Customer discount on a sale line** is recorded and reduces the sale amount.
 - **Other names.** Titles have other names: Bangla spellings, romanised titles, names on memos. When someone corrects a match on an upload, a list or a customer bill, that name is kept, so the next one matches by itself.
 - **Web look-ups.** Open Library and Google Books (free; the Google Books key is optional) only fill empty author and ISBN fields, marked "from the web", to confirm. Most Bangla titles aren't found, and the app says so. Biblion's own book list and the Loyverse item list are matched first. A setting turns look-ups off (`intake.web_lookup`).
-- **Barcodes.** An ISBN barcode can be scanned with the phone's camera wherever a title is picked: sales, deliveries, stock-take and customer orders.
+- **Barcodes.** An ISBN barcode can be scanned with the phone's camera wherever a title is picked: sales, deliveries, stock count and customer orders.
 - **Who sees what:** staff and managers see the book list and stock; costs and what publishers are owed are for people who see money.
 
 ### 10.2 Book sales
@@ -669,30 +669,30 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - The Loyverse item list (Items → Export) is imported on Book stock → Loyverse upload.
 - Titles whose Loyverse price differs from the price they should sell at by more than 2% (`books.price_check_pct`) are listed as "change in Loyverse".
 
-### 10.4 Requisitions (orders to publishers)
-- **Contents.** Publisher by publisher; each line has title, author, ISBN, quantity and unit price. Each requisition has a unique number (RQ-…).
+### 10.4 Orders to publishers (owner's choice, 2 Dec 2026)
+- **Contents.** Publisher by publisher; each line has title, author, ISBN, quantity and unit price. Each order has a unique number (RQ-…).
 - **Statuses:** draft, sent, part received, received, closed, cancelled.
-- **Drafts can be edited.** A sent requisition is cancelled and remade, not edited.
+- **Drafts can be edited.** A sent order is cancelled and remade, not edited.
 - **Making one:**
-  - Choose the publisher and the sales period (a first requisition looks back 30 days, `books.req_days`).
+  - Choose the publisher and the sales period (a first order to a publisher looks back 30 days, `books.req_days`).
   - Each title shows the suggested quantity, with its reason, from the forecast (10.8); titles the forecast says to reorder within a week are added even if none sold in the period.
-  - Customers' open special orders for that publisher are added.
+  - Customers' open orders for that publisher are added.
   - Change the copies, add titles, then send.
 - **Sending.** By email, if the publisher has one. The PDF and an Excel copy are kept in Documents, and both are attached to the email.
-- **The printed requisition** shows SL, title, author, quantity and ISBN. Prices stay in the app.
-- **Automatic drafts** (Setup → Books, `books.req_auto`: off, weekly, every two weeks or monthly): a draft per publisher with sales since its last requisition and any customer orders. A manager checks the copies and sends it. Any period can still be chosen by hand.
-- **Our own order list** sent to a publisher outside the app can be uploaded. It is recorded as a sent requisition (lines may be title-only), and later deliveries are matched to it title by title.
-- **Closing.** The rest of a requisition can be closed with a reason (what is left becomes "not coming", and its special orders wait for the next requisition). Lines can be cancelled with a note.
-- **Reports:** outstanding requisitions; requisitions ordered against received.
+- **The printed order** shows SL, title, author, quantity and ISBN. Prices stay in the app.
+- **Automatic drafts** (Setup → Books, `books.req_auto`: off, weekly, every two weeks or monthly): a draft per publisher with sales since the last order to it and any customer orders. A manager checks the copies and sends it. Any period can still be chosen by hand.
+- **Our own order list** sent to a publisher outside the app can be uploaded. It is recorded as a sent order to the publisher (lines may be title-only), and later deliveries are matched to it title by title.
+- **Closing.** The rest of an order can be closed with a reason (what is left becomes "not coming", and its customer orders wait for the next order to the publisher). Lines can be cancelled with a note.
+- **Reports:** outstanding orders to publishers; orders to publishers, ordered against received.
 
 ### 10.5 Deliveries (receiving)
-- **A delivery has** its challan or receipt number and date; its titles and ISBNs, quantities and unit prices; the requisition it answers, if any.
-- **Several and partial deliveries** are allowed against one requisition. **Direct purchases** (no requisition) are recorded the same way.
+- **A delivery has** its challan or receipt number and date; its titles and ISBNs, quantities and unit prices; the order to the publisher it answers, if any.
+- **Several and partial deliveries** are allowed against one order. **Direct purchases** (no order to the publisher) are recorded the same way.
 - **Duplicates.** A challan number already entered for that publisher is blocked, with a link to the earlier delivery.
-- **Checking a delivery** against its requisition: full or partial; outstanding; excess, unexpected or missing titles; title or ISBN mismatch; price differences. Each must be decided (accept, reject or note) by an authorised person before the delivery is approved. A delivery is never approved automatically; the approval switch (3.2) decides when a manager's is final.
+- **Checking a delivery** against its order: full or partial; outstanding; excess, unexpected or missing titles; title or ISBN mismatch; price differences. Each must be decided (accept, reject or note) by an authorised person before the delivery is approved. A delivery is never approved automatically; the approval switch (3.2) decides when a manager's is final.
 - **Damaged copies** are sent back, kept at full cost, or kept at a lower cost.
 - **Extra copies** are kept or sent back.
-- **Short copies** are still expected, or not coming (taken off the requisition).
+- **Short copies** are still expected, or not coming (taken off the order).
 - **Payment on delivery and the delivery charge** are handled (a publisher payment, and a delivery charge as an expense or a delivery service's bill). A payment the person may not enter goes to the to-do list of those who can, and they are told.
 - **Opening stock** is recorded as a delivery of its own kind, dated the start date, approved like any delivery, and can be done in parts: one shelf or one publisher at a time.
 - **The publisher's price** is found from the challan, in this order:
@@ -704,33 +704,33 @@ Accounts → Data check finds broken links (for example a payment naming a missi
   6. otherwise, the publisher's usual discount.
 
   Each title shows "x% off" (marked "this book" when it has its own discount), and the check screen says where the discount came from. "Discount on all titles" applies one % to every title except those with their own. A discount more than 2% from the publisher's usual one is shown as a difference to accept.
-- Customers' special orders for a title are marked arrived when the delivery is approved (oldest first).
+- Customers' orders for a title are marked arrived when the delivery is approved (oldest first).
 
-### 10.6 Customer special orders
+### 10.6 Customer orders (owner's choice, 2 Dec 2026)
 - A customer asks for a book Biblion doesn't have: name, mobile, the book (or a typed title), publisher, quantity, and any advance. Staff can take them.
-- It goes into the next requisition to that publisher by itself.
+- It goes into the next order to that publisher by itself.
 - When the delivery is approved, the order shows **Arrived** and the person who took it is told.
 - "Tell on WhatsApp" opens a ready message and marks the order told; then **Collected**, or cancelled with a reason.
 - An advance on an order is noted on it; the money counts in that day's sales through the daily shift.
 - The list (names and phones) is for managers and shareholders. Customer orders can be saved offline.
 
-### 10.7 Stock-take
-- **Start:** all books, or one publisher's. One stock-take is open at a time.
+### 10.7 Stock count (owner's choice, 2 Dec 2026)
+- **Start:** all books, or one publisher's. One stock count is open at a time.
 - **Counting.** Type (or scan) what is on the shelf for each title. Each count saves by itself, one row per title and price, and several people can count at once. Counts are **blind**: counters don't see the expected number.
 - **Finish and correct stock** turns the differences into count corrections, approved as usual (3.2). Titles not counted are treated as missing (0) or left as they are, chosen when finishing.
-- **Records.** A finished stock-take keeps the titles that differed. A stock-take can be cancelled with a reason.
+- **Records.** A finished stock count keeps the titles that differed. A stock count can be cancelled with a reason.
 
 ### 10.8 Book forecast
 - Uses the Croston weekly method, for slow sellers, over 12 weeks (`books.forecast_weeks`).
 - Delivery takes 7 days (`books.lead_days`). Orders aim to cover 30 days besides that (`books.order_cover_days`).
 - No suggestion without 4 weeks of sales. The reason is shown, and the usual stock level is used instead.
 - A title's selling strength (speed, trend, how fast the last order sold, how recently it sold) is shown over 30, 90, 180, 365 or 730 days (`books.rating_days`, 180).
-- **Shown where it is needed:** on the book list and each title (copies a week, how long the stock lasts, the day to order by), beside each line of a requisition with its reason, and on the sales screen when a title is picked. It works for slow sellers too (a copy or two a month).
+- **Shown where it is needed:** on the book list and each title (copies a week, how long the stock lasts, the day to order by), beside each line of an order to a publisher with its reason, and on the sales screen when a title is picked. It works for slow sellers too (a copy or two a month).
 
 ### 10.9 Books reports
 - current stock, by publisher and by title, with its value at cost;
-- outstanding requisitions; requisitions ordered against received;
-- discrepancies (deliveries and stock-takes); stock movements;
+- outstanding orders to publishers; orders to publishers, ordered against received;
+- discrepancies (deliveries and stock counts); stock movements;
 - low stock and out of stock, with the forecast's suggestion;
 - monthly book sales (the books monthly report);
 - publisher statements, the publisher tracker.
@@ -744,7 +744,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - **Two kinds:**
   - **Café stock** (cakes, brownies, milk …): counted at closing every day.
   - **Supplies** (sugar, tissues, cups, cleaning things): "on hand" is typed when ordering.
-- **One item picker** everywhere items are chosen (café orders, vendor bills, uploaded bills, shopping lists): type a few letters in English, Bangla or an other name and tap the item; "+ Add … as a new item" adds one in place; a similar name ("Suger" while "Sugar" exists) is offered first.
+- **One item picker** everywhere items are chosen (café supply orders (owner's choice, 2 Dec 2026), vendor bills, uploaded bills, shopping lists): type a few letters in English, Bangla or an other name and tap the item; "+ Add … as a new item" adds one in place; a similar name ("Suger" while "Sugar" exists) is offered first.
 - **Other names** are learnt when someone corrects a match. A typed bill name that is an item's other name is linked at once.
 - **Bought whole, sold in pieces** (for example a cake cut into 8 slices): the pieces per whole are fixed on the item. Bills and orders are in wholes; stock, counts, waste, cost per piece and the forecast are in pieces, and an order suggests wholes with the pieces needed.
 - **Common items:** a checklist of 38 common café items (19 stock, 19 supplies) with Bangla names, units, shelf life and usual cover. Nothing is added until it is ticked.
@@ -789,7 +789,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 
 ### 12.1 Customers
 - **Each customer is kept once:** name, mobile (matched on its 11-digit form 01XXXXXXXXX), email, note. **Every customer has a mobile**; it is how a customer is recognised everywhere (members, loyalty, event registrations, bills), so nobody is kept twice. An email another customer already has is asked about ("a different person?") before saving.
-- **Where customers are picked:** customer orders, event bookings and bills to customers.
+- **Where customers are picked:** customer orders (owner's choice, 2 Dec 2026), space bookings and bills to customers.
 - **The customer page** shows what each person ordered, booked and bought, and each card's history and photo.
 - **Search** finds a customer by any detail: name, any part of the mobile, email, member number or note.
 - **Access:** all customer and card data, card photos and exported lists are for **managers and shareholders only**, enforced on the server. Staff can type a customer on a customer order, but can't look customers up.
@@ -823,7 +823,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 
 ### 12.7 Promotional emails
 - **What:** an email to customers about an event, an offer or an announcement, written in English or Bangla (Customers → Promotional emails).
-- **Who it goes to:** all customers; members (card in date, ending within 30 days, or expired); loyalty customers; the people at one event or at a kind of event; customers with special orders; or customers found and picked by hand. A live count shows how many it goes to.
+- **Who it goes to:** all customers; members (card in date, ending within 30 days, or expired); loyalty customers; the people at one event or at a kind of event; customers with orders; or customers found and picked by hand. A live count shows how many it goes to.
 - **Everyone with an email** gets it, each address once, except customers who unsubscribed. Every email starts with the customer's name and ends with the shop's address and the customer's own **unsubscribe link** (a random code). The link opens a page on the public events site that asks before unsubscribing (so a mail scanner opening it changes nothing). Registration confirmations still come after unsubscribing.
 - **It can promote an event:** its date, place and the link to register are added.
 - **Approval:** a manager writes it and sends it for approval; a shareholder sees it in notifications, may change the subject and words (not who gets it), then approves or sends it back with a reason. A shareholder's own goes out at once. It can be dropped, or stopped while sending.
@@ -851,8 +851,8 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **An event has:** type, title, description, photo, date, start and end, place, **places (always set beforehand)**, price (free if none) and the **ways to pay online** it takes (owner's request): bKash, bank transfer or both, from those set up; none ticked means all. The public page offers only those, and the server refuses any other. Statuses: draft, open for registration, done, cancelled (with a reason).
 - **Repeating events** (each week or month, up to 26 times): each occasion has its own title and details (a different film each week) and its own fresh tasks.
 - **Never oversold:** registrations stop at the places set, for staff and customers alike. A registration waiting for its payment to be verified holds its places **only for a while** (owner's rule): `events.hold_hours` (24 to start), and never past the event's start. Then it lets them go and is marked "not checked in time" (shown at once, and marked by the hourly job). Checking it later still works if its places are free. Staff see until when each one is held.
-- **Tickets are not refundable** (owner's rule), **unless Biblion cancels the event**; this is said on every ticket, the ticket email, the event page by the Register button, the page after registering, and the QR poster. A manager may still pay something back when cancelling a booking, with the reason, never more than was paid (an expense under Customer refunds). The customer is emailed that the booking is cancelled, and what (if anything) comes back.
-- **Biblion cancels an event:** every standing booking is cancelled with it and every customer emailed. Money paid (or sent and not yet checked) is owed back in full: the booking shows "refund to send" and the managers get a high-priority "Send refund" task (name, amount, way, the number to send to). "Send refund" on the booking records the money out of the chosen account and closes the task.
+- **Tickets are not refundable** (owner's rule), **unless Biblion cancels the event**; this is said on every ticket, the ticket email, the event page by the Register button, the page after registering, and the QR poster. A manager may still pay something back when cancelling a registration (owner's choice, 2 Dec 2026), with the reason, never more than was paid (an expense under Customer refunds). The customer is emailed that the registration is cancelled, and what (if anything) comes back.
+- **Biblion cancels an event:** every standing registration is cancelled with it and every customer emailed. Money paid (or sent and not yet checked) is owed back in full: the registration shows "refund to send" and the managers get a high-priority "Send refund" task (name, amount, way, the number to send to). "Send refund" on the registration records the money out of the chosen account and closes the task.
 - **A transaction ID pays once:** the same bKash or bank transaction ID (any letter case) can't be used for a second registration that is still standing.
 
 ### 13.3 Registering and paying
@@ -860,7 +860,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **How to pay** (Setup → Event pages and payments; only what is filled in is offered):
   - **bKash:** with the bKash app's **Payment** option to Biblion's merchant number, step by step; the customer types the transaction ID.
   - **Bank transfer:** the account details shown; the customer types the transaction ID.
-  - **At the shop (cash):** only at the counter, by staff, and **a place is booked only with its money** (owner's rule): the registration is saved together with the cash taken, into the account chosen, and the ticket is emailed (or printed) at once. The public page offers only bKash and bank transfer.
+  - **At the shop (cash):** only at the counter, by staff, and **a registration counts only with its money** (owner's rule): the registration is saved together with the cash taken, into the account chosen, and the ticket is emailed (or printed) at once. The public page offers only bKash and bank transfer.
 - **Verified by hand:** a bKash or bank registration waits until a manager checks the statement and verifies it, which records the money as other income. **It is a task** (owner's request): each one puts "Check payment: name, amount, way · event" (with the transaction ID, mobile and reference) on the managers' Tasks list, high priority, due when its hold runs out; it closes itself when the payment is verified (done), the registration is cancelled, or the hold runs out (skipped). Once verified, the customer gets the ticket email. A free event needs no payment. Cancelling can refund (an expense under Customer refunds). Totals by bKash, bank and shop. Payments to verify appear in notifications.
 - **The payment steps can be written** (owner's request) in Setup → Event pages and payments, in English and Bangla (`events.bkash_steps`, `events.bank_steps` and their `_bn`): one step a line; [number] becomes the bKash number and [amount] what to pay. Left blank, the standard steps show.
 - The event page tells staff which ways customers can pay, and why bank or bKash is missing.
@@ -868,16 +868,16 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 
 ### 13.4 The public events pages
 - **Behind a Setup switch** (off to start): a list of upcoming events and a page for each with its photo, description, price and registration; English and Bangla; their own small page, so customers don't download the staff app.
-- **Look:** Biblion's own (its cards and posters), as tickets: each event in the list is a ticket with a date stub (month, day, weekday), its type, title, time, price, place, and how many places are left when only a few are. An event's page shows its photo with the title on it, a ticket with the time, place and entry price, the description, and the registration form (places with − and +, the ways to pay as choices, and each way's steps). After registering, the page shows the reference to show at the door and what was booked and paid. Every page ends with the shop's address, phone and email (Settings → Shop).
+- **Look:** Biblion's own (its cards and posters), as tickets: each event in the list is a ticket with a date stub (month, day, weekday), its type, title, time, price, place, and how many places are left when only a few are. An event's page shows its photo with the title on it, a ticket with the time, place and entry price, the description, and the registration form (places with − and +, the ways to pay as choices, and each way's steps). After registering, the page shows the reference to show at the door and what was registered and paid. Every page ends with the shop's address, phone and email (Settings → Shop).
 - **Light or dark** (owner's choice): the customer pages follow the phone's own setting, in Biblion's colours.
-- **Layout** (owner's request, 2 Dec 2026): the soonest event is a large ticket saying how far off it is (Today, Tomorrow, In N days) with "Book a place"; later events sit under their month. An event's page has "All events" at the top, then Add to calendar (a calendar file), Share (the phone's share sheet, or the link copied) and Open in Maps. On a phone a bar at the foot shows the price and "Book a place" until the form is well into view. The − and + stop at one and at the places left. The foot of every page has the shop's name and address with map, call and email buttons. No leaves or other decoration behind the page.
+- **Layout** (owner's request, 2 Dec 2026): the soonest event is a large ticket saying how far off it is (Today, Tomorrow, In N days) with "Register"; later events sit under their month. An event's page has "All events" at the top, then Add to calendar (a calendar file), Share (the phone's share sheet, or the link copied) and Open in Maps. On a phone a bar at the foot shows the price and "Book a place" until the form is well into view. The − and + stop at one and at the places left. The foot of every page has the shop's name and address with map, call and email buttons. No leaves or other decoration behind the page.
 - **Mobile numbers** may be typed as 01711222333, 01711-222333, 01711 222 333, +8801711222333 or 8801711222333, in English or Bangla digits; they are kept as 11 digits starting 01.
 - **About the shop:** a few lines about the shop and its opening hours, in English and Bangla, written in Setup → The shop. They show under the events only when written.
 - **The title stays readable on any picture** (owner's request), light or dark: white letters over a soft shade at the foot of the picture, in both themes.
 - **Places:** customers see nothing about places while more than 10 are left, then "Only N places left", then **"Sold out"** with no registration form. Asking for more places than are left doesn't reveal how many are, while that is private. Staff always see places taken and left.
 - **Privacy and safety:** only events and how to pay are shown, never customers, money or staff details; draft and unlisted events aren't there at all; the customer's reference is a random code (not a count); a mobile already registered gets the same answer as any other refusal, so numbers can't be checked; a hidden field robots fill; one registration per mobile per event; at most 60 public registrations an hour; everything typed is kept as plain text and shown escaped.
 
-- **QR codes** (owner's request): customers book and pay on their **own phone** (staff phones are never used for a customer's payment). Each published event's page has a **QR code** button, and the events list has one for the list of all events. It shows the code large on screen for a customer at the counter to scan with their phone's camera, with "Copy the link", and **prints an A4 poster** in Biblion's look: the event's picture (cropped to fit, never stretched), type, title, date, time and place, the code, "Scan to book your places", "Pay by bKash or bank transfer on your own phone", the link, and Biblion's address and phone. The codes are made by the app itself (standard QR, error correction M). A note shows when the public pages are switched off.
+- **QR codes** (owner's request): customers register and pay on their **own phone** (staff phones are never used for a customer's payment). Each published event's page has a **QR code** button, and the events list has one for the list of all events. It shows the code large on screen for a customer at the counter to scan with their phone's camera, with "Copy the link", and **prints an A4 poster** in Biblion's look: the event's picture (cropped to fit, never stretched), type, title, date, time and place, the code, "Scan to book your places", "Pay by bKash or bank transfer on your own phone", the link, and Biblion's address and phone. The codes are made by the app itself (standard QR, error correction M). A note shows when the public pages are switched off.
 
 ### 13.5 Participants
 - Everyone who registered, once each, with how many events and the last one; members and loyalty customers marked (each registration is tied to a customer by mobile, made if new).
@@ -917,7 +917,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 4. **Confirmed**, set aside (**discarded**, with a reason), or **removed**.
 
 **How the kind is chosen**
-- The kind is worked out from the text, and from what is open in the app: requisitions, café orders, unpaid bills, leave requests, entries already saved. The app also works out **why** the document was uploaded.
+- The kind is worked out from the text, and from what is open in the app: orders to publishers (owner's choice, 2 Dec 2026), café supply orders, unpaid bills, leave requests, entries already saved. The app also works out **why** the document was uploaded.
 
 **The check screen**
 - The scan is shown beside the prepared entries. A yellow box lists what the app was unsure of. Everything can be corrected. Each new entry shows the approval rule it will fall under.
@@ -931,8 +931,8 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ### 14.4 Kinds
 | Kind | What Confirm does |
 |---|---|
-| Book delivery or purchase from a publisher (challan) | The delivery against the requisition (or a direct purchase), with extra, short and damaged copies, commission, payment on delivery and delivery charge; new titles added. Each line shows its % off the printed price; a title or ISBN read differently from the chosen title, or a price off the usual commission, must be ticked as checked, and is shown to whoever approves the delivery |
-| Café or vendor bill | The vendor purchase (on credit, or paid on the spot when marked "COD" or "Received") with its items going into café stock; linked to a café order if one matches |
+| Book delivery or purchase from a publisher (challan) | The delivery against the order to the publisher (or a direct purchase), with extra, short and damaged copies, commission, payment on delivery and delivery charge; new titles added. Each line shows its % off the printed price; a title or ISBN read differently from the chosen title, or a price off the usual commission, must be ticked as checked, and is shown to whoever approves the delivery |
+| Café or vendor bill | The vendor purchase (on credit, or paid on the spot when marked "COD" or "Received") with its items going into café stock; linked to a café supply order if one matches |
 | Utility bill | The expense with the bill details |
 | Other expense (cash memo, rent, repairs …) | An expense |
 | Money receipt for a payment we made | Attached to, or creates, the payment |
@@ -946,7 +946,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 | NID, passport or certificate of an employee | Filed as a sensitive staff document |
 | Other staff document | Filed on the staff record |
 | Bank, bKash or Nagad account statement | Opens Match a statement with the file |
-| Our order list sent to a publisher | A sent requisition, matched title by title on delivery |
+| Our order list sent to a publisher | A sent order to the publisher, matched title by title on delivery |
 | Our bill to a customer (book sale) | Book sales with the customer's discount, only if not also in Loyverse |
 | Terms or agreement | Payment schedule, credit limit, discount and returns saved on the supplier |
 | Quotation | Kept as a quotation, with an optional task for the owners |
@@ -989,7 +989,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 
 ## 15. Document library
 
-- **What can carry documents.** Any entry: money entries, the daily shift, vendor and publisher entries, deliveries, requisitions, tasks. HR documents (staff documents, claims, payslips) appear in the same library, under the same permissions.
+- **What can carry documents.** Any entry: money entries, the daily shift, vendor and publisher entries, deliveries, orders to publishers (owner's choice, 2 Dec 2026), tasks. HR documents (staff documents, claims, payslips) appear in the same library, under the same permissions.
 - **Kinds of document:** receipts, bills, memos, challans, bank and bKash slips, statements, agreements, signed salary receipts, quotations, and anything else.
 - **One index of every file:** type, date, number, party, amount, note, record, uploader, and the text read from the scan. Text is read hourly, 12 files a run. Sensitive HR files are never read. Reading can be switched off (`files.read_text`).
 - **Search** by party, number, amount or any word on the scan, with filters.
@@ -1006,7 +1006,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Expiry.** Files can have an expiry date, with reminders before it (30 days, `docs.expiry_warn_days`).
 
 ---
-## 16. People (HR)
+## 16. Staff (HR) (owner's choice, 2 Dec 2026)
 
 ### 16.1 Staff records
 - **Register an existing employee**, or hire through recruitment.
@@ -1112,7 +1112,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Leave calendar**, and each person's **overall leave record** (every application, decision, adjustment and balance).
 - **Effect of approved leave:** it moves one-person tasks to the working day before (section 5.5).
 
-### 16.6 Payroll
+### 16.6 Salaries & payslips (owner's choice, 2 Dec 2026)
 - **The month** is the accounting month (section 4.4).
 - **Salary structure:** parts (basic, allowances by name), a food allowance rate of the person's own (optional), overtime (on or off for the person, with an hourly rate), the payment method and account (cash, bKash, Nagad, bank), each change effective from a date. A salary change made by a manager waits for a shareholder.
 - **Overtime** can be paid only when the shop allows it (`payroll.overtime_paid`, off) and it is on for the person; the hours to pay are chosen when issuing.
@@ -1158,10 +1158,10 @@ All optional:
 - **Expense claims:** paid through an expense (section 6.4).
 - **Management notes** about a staff member (sensitive, owners).
 
-### 16.10 People overview and reports
-- **People overview:** headcount, who is in today, probation dates, leave, birthdays and alerts.
+### 16.10 Staff overview and reports
+- **Staff overview:** headcount, who is in today, probation dates, leave, birthdays and alerts.
 - **Former employees:** everyone who left, with their whole history and documents.
-- **HR reports:** daily attendance; working hours, hours short and overtime; leave balances and transactions; weekly holidays and day-off moves; schedules; tasks; performance; payroll; staff list; employment (joins, leavers, headcount). They are on the Reports page (permission `reports.view`, managers and shareholders to start), each on the letterhead, printed or saved as PDF, and downloaded as Excel; payroll is the payroll report (payroll permission). Schedules show at most 31 days at a time.
+- **HR reports:** daily attendance; working hours, hours short and overtime; leave balances and transactions; weekly holidays and day-off moves; schedules; tasks; performance; salaries & payslips; staff list; employment (joins, leavers, headcount). They are on the Reports page (permission `reports.view`, managers and shareholders to start), each on the letterhead, printed or saved as PDF, and downloaded as Excel; payroll is the payroll report (payroll permission). Schedules show at most 31 days at a time.
 - **HR report filters:** besides the person and the dates, every HR report can be narrowed by department, designation, and current or former staff. The filters chosen are named in the report's title, on screen, in Excel and in PDF.
 
 ### 16.11 When a staff member leaves
@@ -1200,7 +1200,7 @@ One Reports page, with tabs. Each person sees only the reports their permissions
 
 - **Accounts:**
   - daily report; monthly accounts (with profit by area and break-even);
-  - shareholders' monthly report; salary; payroll; loan register; due and advance list;
+  - shareholders' monthly report; salary; salaries & payslips (owner's choice, 2 Dec 2026); loan register; due and advance list;
   - all money in and out (every movement, with totals by account, kind and area; entries waiting for approval included and marked);
   - payables reconciliation (section 6.10);
   - Match a statement (section 6.14).
@@ -1214,11 +1214,11 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 ### 17.2 One report, three ways
 - Each report is built once on the server, as one model, and the screen, print, PDF and Excel all show that same model: the same columns, figures and totals.
 - **One Download button everywhere**, which asks **PDF or Excel**. Excel keeps numbers as numbers (so they can be added up and filtered) and totals in bold; it is made by the app's own small writer, with no library.
-- **Excel is offered for** every report and statement, requisitions, payslips, month-end reports and settlement statements. Letters, job descriptions and CVs stay PDF only.
+- **Excel is offered for** every report and statement, orders to publishers, payslips, month-end reports and settlement statements. Letters, job descriptions and CVs stay PDF only.
 - **PDFs** are made on the server from HTML, on the A4 letterhead in Biblion's own look (owner's choice): the logo on the left; the tagline in square capitals, the address, phone and email on the right (Setup → Business); a thin line under it; the title in square capitals; the document's details (person, reference, date) in a pale green box; table headings in square capitals over a dotted line, totals on pale green; signature lines where a document needs them; a thin foot line with "Biblion" (and, on printed pages, the page number). The app's own printed documents (letters, payslips, statements, the staff file) use the same letterhead. They use Bangla-capable fonts, keep column alignment, include totals rows, mark waiting entries with "*" and a footnote, and carry a marker on sensitive exports ("Confidential: for Biblion's managers and shareholders only" under the head of the PDF and at the top of the Excel: customer lists and event registrations). Their colours come from the app's design tokens.
 - **Printing** opens a new tab and prints. If pop-ups are blocked, the app says how to allow them (the icon in the address bar) and saves the file instead. Printing from a report-printing task records the print, and the task can then be done.
 - **Every printable is A4** (owner's request): letters, payslips, reports, tickets, posters, ID cards and every page printed from the browser.
-- **Email.** Requisitions, library files, documents and reports can be emailed from the app.
+- **Email.** Orders to publishers, library files, documents and reports can be emailed from the app.
 - **WhatsApp** sharing is text only: café orders, customer "book arrived" messages.
 - **CSV safety.** CSV exports put an apostrophe before cells that start with `=`, `+`, `-` or `@`.
 
@@ -1264,7 +1264,7 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - On first launch after an update, pending items are sent or exported before stores are cleared.
 
 ### 18.6b Drafts: nothing typed is lost (owner's choice, 2 Dec 2026)
-- The long forms keep what is typed on the phone while the person types: the money entry, a delivery, book sales, a customer order, a requisition's draft, a café supply order's draft, the café count and the daily shift. A draft belongs to one person, one form and what that form is about (its kind and the figures it was opened with, its day, its task, its record). It is never sent to the server.
+- The long forms keep what is typed on the phone while the person types: the money entry, a delivery, book sales, a customer order, the draft of an order to a publisher, a café supply order's draft, the café count and the daily shift. A draft belongs to one person, one form and what that form is about (its kind and the figures it was opened with, its day, its task, its record). It is never sent to the server.
 - **Opening the form again** shows what was typed, with a line at the top: "Carried on from where you left off (kept on this phone, <day and time>)" and **Start again**, which throws the draft away.
 - **Leaving such a form** with something typed asks nothing: it leaves, and a message says "Kept on this phone. Open the form again to carry on." A reload, or the phone closing the page, keeps it too. Other forms (dialogs, Setup pages) still ask before leaving.
 - **A draft is removed** when the form is saved (or saved on this phone to send later), when Start again is tapped, when the person signs out (with the rest of what the phone kept for them), and after 7 days.
@@ -1301,7 +1301,7 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 | Staff | Everyone · Attendance · Rota \| Leave · Salaries & payslips · Reviews · Biblion Stars · Hiring · Leaving · Incidents, training & assets · Overview |
 | Documents | To check · All documents |
 | Reports | |
-| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, payroll, books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages. |
+| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, salaries & payslips (owner's choice, 2 Dec 2026), books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages. |
 
 - **Who sees what:** a person sees a subject when one of its tabs is theirs. The subject opens the first tab they may open. Nobody is shown a link to a page they may not open.
 - **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Announcements are with Tasks for everyone; My work shows only to someone with a staff record.
@@ -1383,7 +1383,7 @@ One Search finds anything: a page, a setting, a bill, an event, a person. It rep
 - **The server sends one page at a time**, newest first. Members stay in number order and customers A–Z.
 - **The search box** looks through **every** entry, not only the page on screen. A new search or filter goes back to page 1. Every typed word must be found; words of 3 or more characters match anywhere (for example part of a mobile number); shorter words match whole words only ("bill 3" is not bill 30); dates can be typed as shown (5 Nov 2026, or Thu 5 Nov for that day of any year; ৫ নভে ২০২৬ too) or as 2026-11-05; Bangla digits are read as numbers.
 - **Back** returns to the same page, rows per page and search.
-- **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, requisitions, stock changes, book stock; café orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
+- **Paged lists:** activity log, money in & out, vendor bills, daily shifts; pay staff and owners, publishers; book sales, deliveries, orders to publishers, stock changes, book stock; café supply orders, documents; customers & cards; recent uploads, customer orders, earlier events; tasks (done, given by me, team); leave applications, attendance corrections, closed applicants, announcements.
 - **Not paged:** short or fixed lists, fill-in screens and reports. Notifications keep "Load more".
 - **Find on this page:** a page with 8 or more rows and no search of its own (event types, the Stars board, the café count, waiting lists …) shows a Find box that hides the rows without what is typed. On a computer it is in the top bar beside the title. On a phone it is the first thing in the page, full width, and the title keeps its place (owner's choice, 2 Dec 2026). It stays as it is beside Search everything (20.2b): Search finds records, pages and settings; Find narrows the rows already on the page.
 
@@ -1458,7 +1458,7 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 - recurring expense reminders;
 - holiday exchanges; shift-choice reminders (23:30);
 - payroll drafts recalculated; salaries kept in step with salary changes;
-- automatic requisitions;
+- automatic drafts of orders to publishers (the name is the owner's choice, 2 Dec 2026);
 - the shareholders' daily warnings email (after closing) with the managers' finals;
 - the weekly owner digest (Saturday morning);
 - the forecasts (café and books), at about 03:00;
@@ -1522,7 +1522,7 @@ Once a night, between 03:00 and 06:00 and after the night's backup, the app clea
 | Ended sign-ins and forgotten devices | 30 days after they were signed out, revoked or ran out | `cleanup.signins` |
 | The entries the app prepared from an uploaded paper | The day the paper was confirmed, filed on a record or discarded is closed. A discarded paper's text goes too (it is read again if the paper is brought back). A kept paper's text stays: the document library is searched by it | `cleanup.upload_text` |
 | Read notifications | Older than 90 days. Never an unread one; never one whose matter is still open (an approval not yet decided, a task still open, a paper still about to expire) | `cleanup.notifications` |
-| A stock-take's counting figures | The stock-take is applied, and its day and the day it was applied are closed. Its result and the stock changes stay | `cleanup.stock_counts` |
+| A stock count's counting figures (the name is the owner's choice, 2 Dec 2026) | The stock count is applied, and its day and the day it was applied are closed. Its result and the stock changes stay | `cleanup.stock_counts` |
 | The nightly check's results | Older than 60 days (the last one always stays) | `cleanup.night_checks` |
 | Ticks on a day's closing checklist | The day is closed and its month is closed. The closing keeps the checklist as it was, and the day's page shows it from there. Month, onboarding, clearance and Getting started ticks stay | `cleanup.day_ticks` |
 | The files of a downloaded customer list | 30 days after the download: the PDF and Excel go to Drive's bin. The note of who downloaded a list, and when, stays | `cleanup.exports` |
@@ -1577,7 +1577,7 @@ Once a night, between 03:00 and 06:00 and after the night's backup, the app clea
   - **Logs:** sign-ins, the request record, notifications, backup runs, the activity log.
 - **Whole Taka only** (owner's choice, 2 Dec 2026): every amount of money is rounded to whole Taka when it is entered and when it is worked out. A quantity and a price for one unit (a book's cost per copy, a rate per litre) keep their decimals; the line's total is rounded. A total that is split (the profit among shareholders) gives the last part the remainder, so the parts add up.
 - **Nothing divides by zero:** a rate, average, share or forecast with nothing to divide by shows no figure ("–"), never an error or an endless number.
-- **Big records** (a full stock-take) are stored one row per title and price, so they never pass the 50,000-character cell limit.
+- **Big records** (a full stock count; the name is the owner's choice, 2 Dec 2026) are stored one row per title and price, so they never pass the 50,000-character cell limit.
 - **Speed on Google Sheets:** each table is read once per request; tables are cached for up to 10 minutes between requests (switchable), and a change never reads from the cache. A large table is kept compressed in the cache, so a year or two of the busiest table is still read from there and not from the sheet. A closed year's archive is kept in the cache too, and is not read at all for lists of what is waiting, to check or owed (the archive always leaves those rows live). Figures for closed months are frozen, so they aren't recalculated from all records. Closed years move to archive sheets. Balances (accounts, dues, loans, salaries, what vendors and publishers are owed, book and café stock) are running totals: each closed year's sums are worked out once and kept, and only the open years' rows are added on top, so an everyday screen doesn't open a closed year. A long list's first pages come from the open years; a report or a search reaching back into a closed year opens only the years it needs. The totals are checked to be the same as adding every record.
 - **Moving to another database later** (for example PostgreSQL): the data layer is the only part that touches Sheets, and backups are plain table data.
 
@@ -1693,6 +1693,8 @@ Left out by the owners:
 ---
 ## 32. Reference tables
 
+Names in these tables follow the names people see: Customer orders, Orders to publishers, Café supply orders, Stock count, Space bookings, Salaries & payslips (owner's choice, 2 Dec 2026).
+
 ### S1. Settings, with starting values
 "Personal" settings have a starting value for everyone and can be set for one person (section 20.9). Settings marked † are made with their real values at the first setup.
 
@@ -1804,8 +1806,8 @@ Left out by the owners:
 
 | Key | Setting | Start | Choices / notes |
 |---|---|---|---|
-| books.req_auto | Automatic requisition drafts | off | off / weekly / every two weeks / monthly |
-| books.req_days | A first requisition looks back (days) | 30 | |
+| books.req_auto | Draft orders to publishers automatically | off | off / weekly / every two weeks / monthly |
+| books.req_days | First order to a publisher looks back (days) | 30 | |
 | books.lead_days | Publishers take to deliver (days) | 7 | |
 | books.order_cover_days | Order enough for (days) | 30 | |
 | books.forecast_weeks | Weeks of sales for the forecast | 12 | |
@@ -1919,7 +1921,7 @@ Left out by the owners:
 | leave.adjust | Adjust leave balances | HR | edit | | |
 | performance.manage | Reviews | HR | manage | | ✓ |
 | performance.sensitive | Sensitive performance and disciplinary records | HR | manage | | |
-| payroll.view | Payroll (sensitive) | HR | view | | |
+| payroll.view | Salaries & payslips (sensitive) | HR | view | | |
 | payroll.manage | Payslips, adjustments, openings | HR | manage | | |
 | announcements.manage | Announcements | HR | manage | | ✓ |
 | reports.view | HR reports | HR | view | | ✓ |
@@ -1947,14 +1949,14 @@ Left out by the owners:
 | closing.day | Day closing (skip a step with a reason) | Closing | manage | | ✓ |
 | closing.month | Close and reopen months | Closing | manage | | |
 | books.view | Book list and stock (no costs) | Books | view | ✓ | ✓ |
-| books.order | Take a customer's special order | Books | create | ✓ | ✓ |
-| books.orders | The special orders list | Books | view | | ✓ |
+| books.order | Take a customer order | Books | create | ✓ | ✓ |
+| books.orders | The customer orders list | Books | view | | ✓ |
 | books.catalog | Add and edit titles | Books | edit | | ✓ |
 | books.sell | Book sales and customer returns | Books | create | | ✓ |
-| books.requisition | Requisitions | Books | create | | ✓ |
+| books.requisition | Orders to publishers | Books | create | | ✓ |
 | books.receive | Deliveries | Books | create | | ✓ |
 | books.approve | Approve deliveries, discrepancies and stock changes | Books | approve | | ✓ |
-| books.adjust | Stock changes and stock-takes | Books | edit | | ✓ |
+| books.adjust | Stock changes and stock counts | Books | edit | | ✓ |
 | books.import | Loyverse uploads | Books | create | | ✓ |
 | books.reports | Books reports | Books | view | | ✓ |
 | cafe.view | Café stock, expiry, forecasts | Café | view | | ✓ |
@@ -1964,7 +1966,7 @@ Left out by the owners:
 | cafe.receive | Receive café items | Café | create | | ✓ |
 | cafe.setup | Café items | Café | manage | | |
 | customers.manage | Customers, cards, bookings lists | Customers | manage | | ✓ |
-| events.manage | Event bookings | Customers | manage | | ✓ |
+| events.manage | Space bookings | Customers | manage | | ✓ |
 | intake.upload | Upload a document | Administration | create | | ✓ |
 | settings.manage | Setup: business | Administration | manage | | |
 | me.password | Change their own password | Administration | edit | | |
@@ -2049,7 +2051,7 @@ Every person also works with their own items without a permission: their tasks, 
 **Onboarding steps:** copy of NID received; appointment letter signed; sign-in made and linked to the staff record; punch PIN set; job description and procedures read; shown around the shop and the café; first week working beside a colleague.
 
 **States:**
-- Requisitions: draft, sent, part received, received, closed, cancelled.
+- Orders to publishers: draft, sent, part received, received, closed, cancelled.
 - Café orders: draft, approved, part bought, bought, cancelled.
 - Uploads: reading, needs kind, ready, confirmed, discarded, removed.
 - Offline items: waiting, sending, needs input, failed, done.
