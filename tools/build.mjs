@@ -143,13 +143,16 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     });
 
     // The public events pages: their own script and their messages.
-    const pub = bundle('client/src/public/main.js', 'web');
-    const pubJs = emit('public', 'js', pub.code);
+    // In two files: what every visitor needs, and what is fetched when asked
+    // for (the ticket, sharing, the calendar: client/src/public/more.js).
+    const pub = bundleApp('client/src/public/main.js', ['client/src/public/more.js']);
+    const pubJs = emit('public', 'js', pub.core.code);
+    const pubMore = emit('public-more', 'js', pub.chunks[0].code);
     const pubStrings = Object.fromEntries(LANGS.map((lang) => {
       const all = loadLocale(lang);
       return [lang, Object.fromEntries(Object.keys(all).filter((k) => k.startsWith('pub.')).map((k) => [k, all[k]]))];
     }));
-    client.modules.push(...pub.modules);
+    client.modules.push(...pub.core.modules, ...pub.chunks[0].modules);
 
     const assets = fs.readdirSync(path.join(ROOT, 'assets')).sort().map((f) => {
       fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(web, 'assets', f));
@@ -169,7 +172,7 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
       .replace('{{THEME_COLOR}}', BRAND_ACCENT)
       .replace('{{CSS}}', pubCss)
       .replace('{{JS}}', pubJs)
-      .replace('{{STRINGS}}', JSON.stringify(pubStrings).replace(/</g, '\\u003c')));
+      .replace('{{STRINGS}}', JSON.stringify({ ...pubStrings, more: pubMore }).replace(/</g, '\\u003c')));
     fs.writeFileSync(path.join(web, 'config.js'), `window.BIBLION_CONFIG = ${JSON.stringify({ API_URL: apiUrl })};\n`);
     fs.writeFileSync(path.join(web, 'manifest.webmanifest'), manifest());
 
@@ -179,7 +182,7 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest'];
     const START_ASSETS = ['assets/barlow-regular.woff2', 'assets/barlow-semibold.woff2', 'assets/squada-one.woff2', 'assets/biblion-logo.png', 'assets/icon-192.png'];
     const start = [...shell, js, css, ...Object.values(locales), ...START_ASSETS];
-    const kept = [...hashed.filter((f) => !f.startsWith('public.')), ...assets.filter((a) => !/icon-(maskable-)?512|apple-touch|leaves/.test(a))];
+    const kept = [...hashed.filter((f) => !f.startsWith('public')), ...assets.filter((a) => !/icon-(maskable-)?512|apple-touch|leaves/.test(a))];
     fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, start, kept })};\n${read('client/sw.js')}`);
 
     // The messages, for the emails the server writes (server/kernel/i18n.js).

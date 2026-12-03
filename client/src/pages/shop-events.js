@@ -13,7 +13,6 @@ import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { pageAt } from '../core/pages.js';
 import { can, getState } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { dateShort, money } from '../core/format.js';
@@ -201,7 +200,7 @@ export const shopEventsPage = {
         key: `shop-events-${tab}`, action: 'shop_events.list', area: 'core', fixed: { when: tab }, searchLabel: t('sev.search'),
         empty: t(tab === 'upcoming' ? 'sev.none_upcoming' : 'ev.none_earlier'), emptySearch: t('list.no_match'),
         tools: html`<a class="btn" href="${publicLink()}" target="_blank" rel="noopener noreferrer">${t('sev.public_page')}</a>
-          <button type="button" class="btn" data-act="tool" data-tool="qr">${t('qr.button')}</button>
+          <a class="btn" href="#/event-print">${t('qr.button')}</a>
           ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('sev.add')}</button>` : ''}`,
         columns: [
           { label: t('money.field.date'), cell: (e) => html`${dateShort(e.date)}<br><span class="muted">${e.start}–${e.end}</span>`, kind: 'nowrap' },
@@ -213,9 +212,9 @@ export const shopEventsPage = {
         onRow: (e) => {
           location.hash = `#/shop-event?id=${e.id}`;
         },
-        onTool: (tool) => (tool === 'qr' ? pageAt('/shop-event').then((page) => page.qr({ link: publicLink(), all: true })) : loadTypes().then(() => editEvent(null, types, (id) => {
+        onTool: () => loadTypes().then(() => editEvent(null, types, (id) => {
           location.hash = `#/shop-event?id=${id}`;
-        })).catch((err) => toast(errorText(err), 'error'))),
+        })).catch((err) => toast(errorText(err), 'error')),
       });
       return null;
     }

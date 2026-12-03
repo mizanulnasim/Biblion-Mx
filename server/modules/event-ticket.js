@@ -1,12 +1,13 @@
 // A registration's ticket: its link (the reference code and a check value
-// only this server can work out), and the link as a QR code. The check
+// only this server can work out), the link as a QR code, and the address
+// of the customer's own page of it. The check
 // comes from a secret kept in Script Properties, made on first use: without
 // it a reference code alone opens nothing at the gate, so codes can't be
 // tried one after another.
 
 import { hmacSha256, getProp, setProp, utf8Bytes, uuid } from '../platform.js';
 import { qrMatrix } from '../../shared/lib/qr.js';
-import { ticketLink, ticketParts } from '../../shared/lib/ticket.js';
+import { ticketLink, ticketPage, ticketParts } from '../../shared/lib/ticket.js';
 
 const SECRET = 'TICKET_SECRET';
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -40,6 +41,10 @@ function siteOf(r) {
 
 // The ONE place a registration's ticket link is made.
 export const ticketLinkOf = (r) => ticketLink(siteOf(r), ticketToken(r));
+
+// The customer's own page of the ticket: opened by the same code and check
+// as the gate's link, so nothing new can be guessed.
+export const ticketPageOf = (r) => ticketPage(siteOf(r), ticketToken(r));
 
 // The ticket's QR code: its link, and the code as rows of true (dark) and
 // false, for whoever draws it (an email, a page).

@@ -53,6 +53,11 @@ function checkModules(result) {
   }
   // A page declared for the router is used: the build's route list loads it.
   for (const r of result.routes) imported.add(`${path.join(ROOT, r.module)}#${r.name}`);
+  // The customer pages' second file is fetched when asked for: what their
+  // first file asks of it by name is used.
+  const more = path.join(ROOT, 'client', 'src', 'public', 'more.js');
+  const first = fs.readFileSync(path.join(ROOT, 'client', 'src', 'public', 'main.js'), 'utf8');
+  for (const mod of shipped) if (mod.file === more) for (const name of mod.exports) if (new RegExp(`\\b${name}\\b`).test(first)) imported.add(`${more}#${name}`);
   const entries = new Set([path.join(ROOT, 'server', 'main.js')]);
   const seen = new Set();
   for (const mod of shipped) {
@@ -178,6 +183,7 @@ const BUDGETS = [
   [/^locales\//, 50000, 'language file'],
   [/^pages\//, 15000, 'page'],
   [/^public\./, 12000, 'public events script'],
+  [/^public-more\./, 12000, 'public events second script'],
 ];
 
 // A name imported but never used (dead code).

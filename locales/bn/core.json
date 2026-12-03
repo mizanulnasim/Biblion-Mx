@@ -294,5 +294,22 @@
   "draft.start_again": "নতুন করে শুরু করুন",
   "draft.kept": "এই ফোনে রাখা আছে। ফর্মটা আবার খুললেই বাকিটা করতে পারবেন।",
   "err.mail_limit": "আজকের ইমেইলের সীমা শেষ, তাই সাইন-ইন কোড পাঠানো যাচ্ছে না। আগে ব্যবহার করা কোনো ডিভাইস থেকে সাইন ইন করুন, নয়তো কাল আবার চেষ্টা করুন।",
-  "home.gate_today": "গেট খুলুন: {title}"
+  "home.gate_today": "গেট খুলুন: {title}",
+  "time.late": "রাত",
+  "time.dawn": "ভোর",
+  "time.morning": "সকাল",
+  "time.noon": "দুপুর",
+  "time.midday": "দুপুর",
+  "time.afternoon": "বিকেল",
+  "time.evening": "সন্ধ্যা",
+  "time.night": "রাত",
+  "time.range": "{a} {from} – {b} {to}",
+  "time.range_same": "{a} {from} – {to}",
+  "date.wdl.sun": "রবিবার",
+  "date.wdl.mon": "সোমবার",
+  "date.wdl.tue": "মঙ্গলবার",
+  "date.wdl.wed": "বুধবার",
+  "date.wdl.thu": "বৃহস্পতিবার",
+  "date.wdl.fri": "শুক্রবার",
+  "date.wdl.sat": "শনিবার"
 }

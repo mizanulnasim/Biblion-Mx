@@ -775,6 +775,9 @@ export const ACTIONS = Object.freeze({
   'shop_events.money': { perm: 'events.manage', schema: { id: { type: 'id', required: true } } },
   'shop_events.export': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
   'shop_events.photo': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD } },
+  'shop_events.photo_remove': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
+  // An event's words for its poster and picture for sharing, and its tickets to print.
+  'shop_events.print': { schema: { id: { type: 'id', required: true }, lang: { type: 'enum', values: ['en', 'bn'] } } },
   'registrations.add': {
     write: true, perm: 'events.manage', area: 'core',
     schema: {
@@ -817,7 +820,9 @@ export const ACTIONS = Object.freeze({
   // The public events pages (no sign-in, when Setup turns them on).
   'public.events': { public: true },
   'public.event': { public: true, schema: { id: { type: 'id', required: true } } },
-  'public.photo': { public: true, schema: { id: { type: 'id', required: true } } },
+  'public.photo': { public: true, schema: { id: { type: 'id', required: true }, t: { type: 'text', max: 20 } } },
+  // A customer's own ticket, by its code and check (shared/lib/ticket.js).
+  'public.ticket': { public: true, schema: { t: { type: 'text', required: true, max: 20 }, lang: { type: 'enum', values: ['en', 'bn'] } } },
   'public.register': {
     public: true, write: true, replay: false, area: 'core',
     schema: {

@@ -48,7 +48,7 @@ test('cancelling keeps the payment by rule; the email gives the reason from the 
   assert.match(mail.subject, /^Registration cancelled: Poetry night/);
   assert.match(mail.body, /Nadia, your registration is cancelled\. This ticket no longer works\./);
   assert.match(mail.body, /Reason: You asked us to cancel\./);
-  assert.match(mail.body, /Ticket money is not refunded, so we cannot return the Tk 400\./);
+  assert.match(mail.body, /Tickets aren't refundable, so the Tk 400 stays with Biblion\./);
   assert.doesNotMatch(mail.body + mail.htmlBody, /Rude|refund is on its way|will send/);
   // Nothing is owed, nothing waits for anyone; the money stays collected.
   assert.deepEqual(lines(s.owner), []);
@@ -110,7 +110,7 @@ test('a refund refused stays cancelled with the payment kept; a shareholder canc
   assert.equal(s.call(s.owner, 'registrations.refund_decide', { id, decision: 'refuse' }).data.status, 'saved');
   assert.deepEqual([reg(id).status, reg(id).refund_state, lines(s.owner)], ['cancelled', 'refused', []]);
   assert.deepEqual(unreadOf(s, s.manager).filter((n) => n.text.t === 'ntf.refund_refused').length, 1);
-  assert.match(mailsTo('Nadia').at(-1).body, /Ticket money is not refunded, so we cannot return the Tk 400\./);
+  assert.match(mailsTo('Nadia').at(-1).body, /Tickets aren't refundable, so the Tk 400 stays with Biblion\./);
   // The owner's own: approved at once, to a bank account in the bank's words.
   const bank = paid('Omar', 2, { method: 'bank' });
   const one = cancel(s.owner, bank, { money: 'refund', amount: 100, account_id: s.ids.bkash }).data;
@@ -195,7 +195,8 @@ test('the hours promised are true: the hold, or "before the event starts"; a rem
   assert.deepEqual([reg(a.record_id).status, s.call(null, 'public.event', { id: ev }).data.event.left], ['expired', 4]);
   const mail = mailsTo('Nadia').at(-1);
   assert.match(mail.subject, /^We couldn't confirm your payment: Poetry night/);
-  assert.match(mail.body, /We couldn't confirm your payment in time, so your seats are released\. If you did pay, reply to this email or call us with your transaction ID and we'll sort it out\./);
+  assert.match(mail.body, /Nadia, we couldn't confirm your payment in time, so your seats are released\./);
+  assert.match(mail.body, /If you did pay, reply to this email or call us with your transaction ID and we'll sort it out\./);
   assert.equal(told('ntf.hold_ended').length, 1);
   assert.notEqual(task().status, 'open');
   // Told once.

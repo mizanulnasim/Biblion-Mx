@@ -10,18 +10,16 @@ import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { ownWords, t } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { dateShort, dateShortTime, money } from '../core/format.js';
-import { shrinkPhoto, toBase64 } from '../ui/files.js';
+import { dataUrl, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
 import { openStoredFile } from '../ui/open-file.js';
-import { ticketsPdf } from './event-tickets.js';
-import { showQr } from './event-qr.js';
 import { openEntry } from './money-entry.js';
 import { details, payLink } from './money-common.js';
 import { ROLE, STATUS, appSite, publicLink } from './event-common.js';
@@ -86,12 +84,12 @@ function cancelStep(reg, onDone) {
     const waits = unchecked(reg) && reg.amount > 0;
     const paid = reg.status === 'paid';
     let values = { money: paid ? 'keep' : waits ? 'none' : '', paid_into: accountsFor(data.accounts, reg.method).value };
-    const dialog = formDialog(`${t('sev.cancel_reg')} · ${reg.name}`, html`<div class="cancel-form"></div>`);
+    const dialog = formDialog(`${t('sev.cancel_reg_do')} · ${reg.name}`, html`<div class="cancel-form"></div>`);
     const draw = () => {
       const refund = values.money === 'refund';
       render(dialog.querySelector('.cancel-form'), html`${waits ? html`<p class="notice notice-warn">${t('sev.cancel.unchecked', { amount: money(reg.amount), txn: reg.txn_id })}</p>` : ''}
         ${formView({
-    submit: t('sev.cancel_reg'), values,
+    submit: t('sev.cancel_reg_do'), values,
     fields: [
       {
         name: 'cancel_kind', label: t('sev.cancel.kind'), type: 'select', required: true, placeholder: choose, help: t('sev.cancel.kind_help'),
@@ -163,16 +161,42 @@ function addRegistration(ev, onDone) {
   }).catch((err) => toast(errorText(err), 'error'));
 }
 
-// Printed tickets for these registrations, as a PDF download.
-async function downloadTickets(e, regs) {
-  try {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([await ticketsPdf(e, regs)], { type: 'application/pdf' }));
-    a.download = regs.length === 1 ? `ticket-${regs[0].code}.pdf` : `tickets-${e.number || e.id}.pdf`;
-    a.click();
-  } catch (err) {
-    toast(errorText(err), 'error');
-  }
+// An event's photo is 3 wide by 2 high (1500 × 1000 or larger is best). The
+// picture chosen is shown in that shape; whoever adds it drags it to the
+// part to keep, and it is cut to that (never stretched) before it is saved.
+async function cropPhoto(file, onSave) {
+  const bitmap = await createImageBitmap(file);
+  const at = { x: 50, y: 50 };
+  const dialog = formDialog(t('sev.photo_crop'), html`<div class="crop"><img src="${URL.createObjectURL(file)}" alt="" draggable="false" width="1500" height="1000"></div>
+    <p class="help">${t('sev.photo_drag')}</p><div class="form-actions"><button type="button" class="btn btn-primary" data-act="save">${t('common.save')}</button></div>`);
+  const img = dialog.querySelector('.crop img');
+  let from = null;
+  img.addEventListener('pointerdown', (ev) => {
+    from = { x: ev.clientX, y: ev.clientY, ax: at.x, ay: at.y };
+    img.setPointerCapture(ev.pointerId);
+  });
+  img.addEventListener('pointerup', () => { from = null; });
+  img.addEventListener('pointermove', (ev) => {
+    if (!from) return;
+    // How far the picture can slide inside its frame, each way.
+    const box = img.getBoundingClientRect();
+    const scale = Math.max(box.width / bitmap.width, box.height / bitmap.height);
+    const slide = (start, moved, slack) => (slack > 1 ? Math.min(100, Math.max(0, start - (moved / slack) * 100)) : 50);
+    at.x = slide(from.ax, ev.clientX - from.x, bitmap.width * scale - box.width);
+    at.y = slide(from.ay, ev.clientY - from.y, bitmap.height * scale - box.height);
+    img.style.objectPosition = `${at.x}% ${at.y}%`;
+  });
+  dialog.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    const w = Math.min(bitmap.width, bitmap.height * 1.5);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(1500, Math.round(w));
+    canvas.height = Math.round(canvas.width / 1.5);
+    canvas.getContext('2d').drawImage(bitmap, ((bitmap.width - w) * at.x) / 100, ((bitmap.height - w / 1.5) * at.y) / 100, w, w / 1.5, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    dialog.close();
+    onSave(new Uint8Array(await blob.arrayBuffer()));
+  });
 }
 
 // How many places are registered and have a ticket, and from its day how many came.
@@ -192,11 +216,13 @@ function aboutView(e) {
         ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
       ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener noreferrer">${t('sev.public_link')}</a>
         <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button>
-        <button type="button" class="btn btn-small" data-act="qr">${t('qr.button')}</button></p>` : ''}
+        <a class="btn btn-small" href="#/event-print?id=${e.id}">${t('nav.event_print')}</a></p>` : ''}
       ${e.came_open && e.status !== 'draft' && e.status !== 'cancelled' ? html`<p><a href="#/gate?event=${e.id}">${t('nav.gate')}</a></p>` : ''}
-      ${manage && open ? html`<div class="form-actions">
+      ${e.photo ? html`<img class="event-photo" data-role="event-photo" alt="" width="1500" height="1000" hidden>` : ''}
+      ${manage && open ? html`<p class="help">${t('sev.photo_help')}</p><div class="form-actions">
         <button type="button" class="btn" data-act="edit">${t('common.edit')}</button>
         <label class="btn">${t(e.photo ? 'sev.change_photo' : 'sev.add_photo')}<input type="file" accept="image/*" data-role="photo" hidden></label>
+        ${e.photo ? html`<button type="button" class="btn" data-act="photo-remove">${t('sev.photo_remove')}</button>` : ''}
         ${e.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="status" data-status="published">${t('sev.publish')}</button>`
     : html`<button type="button" class="btn" data-act="status" data-status="draft">${t('sev.unpublish')}</button>
           <button type="button" class="btn" data-act="status" data-status="done">${t('sev.mark_done')}</button>`}
@@ -229,7 +255,7 @@ function regsView(e) {
   const tickets = e.registrations.filter(confirmed);
   const left = e.registrations.filter((r) => r.status === 'pending' || r.status === 'pay_at_shop').length;
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
-        <span class="form-actions">${tickets.length ? html`<button type="button" class="btn btn-small" data-act="tickets">${t('tkt.print_all')}</button>` : ''}
+        <span class="form-actions">${tickets.length ? html`<a class="btn btn-small" href="#/event-print?id=${e.id}">${t('tkt.print_all')}</a>` : ''}
           ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
           <button type="button" class="btn btn-small" data-act="download" data-kind="xlsx">${t('rep.download')}</button>` : ''}
         ${e.came_open && tickets.some((r) => !r.came) ? html`<button type="button" class="btn btn-small" data-act="all-came">${t('sev.all_came')}</button>` : ''}
@@ -251,7 +277,7 @@ function regsView(e) {
             title="${r.came ? t('sev.came_by', { time: dateShortTime(r.came_at), name: r.came_by_name }) : ''}">✓</button>` : ''}</span></td>` : ''}
           <td><span class="check-actions">${['pending', 'pay_at_shop', 'expired', 'unchecked'].includes(r.status) ? html`<button type="button" class="btn btn-small" data-act="paid" data-id="${r.id}">${t(r.status === 'pay_at_shop' ? 'sev.take_payment' : 'sev.verify')}</button>` : ''}
             ${r.status === 'refund_due' ? html`<button type="button" class="btn btn-small btn-primary" data-act="refund" data-id="${r.id}">${t('sev.send_refund')}</button>` : ''}
-            ${confirmed(r) ? html`<button type="button" class="btn btn-small" data-act="ticket" data-id="${r.id}">${t('tkt.print')}</button>` : ''}
+            ${confirmed(r) ? html`<a class="btn btn-small" href="#/event-print?id=${e.id}&ticket=${r.id}">${t('tkt.print')}</a>` : ''}
             ${!['cancelled', 'expired', 'refund_due'].includes(r.status) ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-reg" data-id="${r.id}">${t('sev.cancel_reg')}</button>` : ''}</span></td></tr>`)}</tbody></table></div>`
     : emptyState(t('sev.no_registrations'))}</section>`;
 }
@@ -291,8 +317,6 @@ const VIEWS = { about: 'sev.tab.about', regs: 'sev.registrations', money: 'sev.t
 export const shopEventPage = {
   path: '/shop-event',
   title: 'nav.shop_event',
-  // The QR dialog, for the events list too.
-  qr: showQr,
   mount(el, { query }) {
     let e = null;
     let m = null;
@@ -313,6 +337,8 @@ export const shopEventPage = {
         m = view === 'money' ? (await read('shop_events.money', { id: query.id })).data : null;
         render(el, html`${views.length ? html`<nav class="tabs">${views.map((k) => html`<button type="button" class="tab ${k === view ? 'is-active' : ''}" data-act="view" data-view="${k}" aria-pressed="${k === view}">${t(VIEWS[k])}</button>`)}</nav>` : ''}
           ${view === 'money' ? moneyView(e, m) : view === 'regs' ? regsView(e) : aboutView(e)}`);
+        const shown = el.querySelector('[data-role="event-photo"]');
+        if (shown) read('files.get', { id: e.photo_id }).then(({ data }) => { shown.src = dataUrl(data.mime, data.data); shown.hidden = false; }).catch(() => {});
         const find = el.querySelector('[data-role="find"]');
         if (find) find.value = filter.find;
         const notCame = el.querySelector('[data-role="not-came"]');
@@ -338,10 +364,10 @@ export const shopEventPage = {
       }
       if (ev.target.dataset.role !== 'photo' || !ev.target.files[0]) return null;
       try {
-        const photo = await shrinkPhoto(ev.target.files[0]);
-        await write('shop_events.photo', { id: e.id, name: 'event.jpg', mime: 'image/jpeg', data: toBase64(photo.bytes) });
-        toast(t('sev.photo_saved'));
-        load();
+        await cropPhoto(ev.target.files[0], (bytes) => write('shop_events.photo', { id: e.id, name: 'event.jpg', mime: 'image/jpeg', data: toBase64(bytes) }).then(() => {
+          toast(t('sev.photo_saved'));
+          load();
+        }).catch((err) => toast(errorText(err), 'error')));
       } catch (err) {
         toast(errorText(err), 'error');
       }
@@ -387,7 +413,7 @@ export const shopEventPage = {
           },
         });
       },
-      qr: () => showQr({ link: publicLink(e.id), title: ownWords(e, 'title'), type: ownWords(e, 'type'), date: e.date, start: e.start, end: e.end, venue: ownWords(e, 'venue'), photo_id: e.photo_id, colour: e.colour, price: e.price }, e.public_open === false),
+      'photo-remove': (ev, btn) => tapWrite(btn, () => write('shop_events.photo_remove', { id: e.id })).then(load),
       'copy-link': async () => {
         await navigator.clipboard.writeText(publicLink(e.id));
         toast(t('sev.link_copied'));
@@ -398,9 +424,6 @@ export const shopEventPage = {
       paid: (ev, btn) => moneyStep('registrations.paid', reg(btn), load),
       'cancel-reg': (ev, btn) => cancelStep(reg(btn), load),
       refund: (ev, btn) => moneyStep('registrations.refund', reg(btn), load),
-      // Only what is a ticket is printed: a payment still to check is left out.
-      tickets: (ev, btn) => whileBusy(btn, t('tkt.making'), () => downloadTickets(e, e.registrations.filter(confirmed))),
-      ticket: (ev, btn) => whileBusy(btn, t('tkt.making'), () => downloadTickets(e, [reg(btn)])),
     });
     render(el, html`<div aria-busy="true"></div>`);
     load();

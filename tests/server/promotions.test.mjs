@@ -113,5 +113,5 @@ test('an event\'s participants, and an email promoting an event links to its pub
   const body = s.state.mails.find((m) => m.subject === 'Next reading').body;
   assert.match(body, /Tagore evening/);
   assert.match(body, /events\.html#\/e\//);
-  assert.match(body, /এ ধরনের ইমেইল আর পেতে না চাইলে/);
+  assert.match(body, /আর পেতে না চাইলে এখানে ক্লিক করুন: .*events\.html#\/unsubscribe\/[0-9a-f]{64}/);
 });

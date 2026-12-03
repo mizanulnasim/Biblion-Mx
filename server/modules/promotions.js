@@ -14,11 +14,13 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
-import { dayYearText, text } from '../kernel/i18n.js';
+import { moneyText, text } from '../kernel/i18n.js';
 import { mobileOf } from '../../shared/lib/digits.js';
 import { uuid } from '../platform.js';
 import { mailNow, mailRoom } from '../kernel/mail.js';
-import { eventWords, shopWords } from './event-words.js';
+import { shopWords } from './event-words.js';
+import { eventFacts } from './event-facts.js';
+import { eventMailLook, pictures } from './event-mail-look.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
@@ -211,22 +213,21 @@ function token(db, c) {
   return fresh;
 }
 
-// A promotional email's words for one customer (its look is changed here alone).
-function promotionMail(db, p, c) {
+// A promotional email for one customer (its look is changed here alone):
+// the sender's words, then the linked event as a card with the way to
+// register, and at the foot why they get it and their own unsubscribe link.
+function promotionMail(db, p, c, images) {
   const lang = p.lang;
-  const { name: shop, address } = shopWords(db, lang);
   const e = p.event_id ? db.get('Shop_Events', p.event_id) : null;
-  const lines = [text(lang, 'mail.greeting', { name: c.name }), '', p.body, ''];
-  if (e) {
-    const { title, venue } = eventWords(db, e, lang);
-    lines.push(title, text(lang, 'mail.event_when', { date: dayYearText(lang, e.date), start: e.start, end: e.end }));
-    if (venue) lines.push(text(lang, 'mail.event_where', { venue }));
-    if (e.listed && e.status === 'published') lines.push(text(lang, 'mail.promo_register', { link: `${p.site}events.html#/e/${e.id}` }));
-    lines.push('');
-  }
-  lines.push(text(lang, 'mail.event_contact', { shop, address, phone: setting(db, 'shop.phone') }), '');
-  lines.push(text(lang, 'mail.promo_why', { shop }), text(lang, 'mail.promo_unsubscribe', { link: `${p.site}events.html#/unsubscribe/${token(db, c)}` }));
-  return `${lines.join('\n')}\n`;
+  const f = e ? eventFacts(db, e, lang) : null;
+  const open = e && e.listed && e.status === 'published';
+  return eventMailLook(db, lang, {
+    opening: `${text(lang, 'mail.greeting', { name: c.name })}\n\n${p.body}`, event: f, images: e ? images : { logo: images.logo }, inside: true,
+    rows: f ? [[f.labels.date, f.day], [f.labels.time, f.hours], [f.labels.place, f.place || f.address, { small: f.place ? f.address : '' }],
+      [f.labels.entry, e.price ? text(lang, 'tkt.per_seat', { amount: moneyText(lang, e.price) }) : text(lang, 'tkt.state.free')]] : null,
+    buttons: open ? [{ label: text(lang, 'tkt.register'), href: `${p.site}events.html#/e/${e.id}` }] : [],
+    last: { text: text(lang, 'mail.promo_why', { shop: shopWords(db, lang).name }), label: text(lang, 'mail.promo_unsubscribe'), href: `${p.site}events.html#/unsubscribe/${token(db, c)}` },
+  });
 }
 
 // Sends the next ones, within today's limit. Returns how many went.
@@ -234,12 +235,14 @@ function sendSome(db, p, most) {
   let room = Math.min(most, mailRoom('promotion'));
   let sent = p.sent || 0;
   let mailed = 0;
+  // The event's photo and the logo are read once for the whole run.
+  const images = pictures(db, p.event_id ? db.get('Shop_Events', p.event_id) : null);
   while (room > 0 && sent < p.queue.length) {
     const c = db.get('Customers', p.queue[sent]);
     sent++;
     // Unsubscribed since, removed or without an email now: skipped.
     if (!c || c.status !== 'active' || c.unsubscribed || !c.email) continue;
-    const went = mailNow('promotion', { to: c.email, subject: p.subject, body: promotionMail(db, p, c) });
+    const went = mailNow('promotion', { to: c.email, subject: p.subject, ...promotionMail(db, p, c, images) });
     // A bad address: skipped. No allowance left for promotions: tried again
     // next hour.
     if (went === 'later') {

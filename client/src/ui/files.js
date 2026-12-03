@@ -37,8 +37,10 @@ export async function thumbOf(file) {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
-// A4 pages (in points) holding JPEG pictures, each at {x, y, w, h}, and
-// thin lines [x1, y1, x2, y2] (cutting marks); the app's own small writer.
+// A4 pages (in points) holding pictures, each at {x, y, w, h}, and thin
+// lines [x1, y1, x2, y2] (cutting marks); the app's own small writer. A
+// picture is a JPEG, or what its `kind` says (the PDF words for its colours
+// and packing); the same picture placed many times is kept once.
 export function pdfPages(pages) {
   const enc = new TextEncoder();
   const parts = [];
@@ -61,29 +63,26 @@ export function pdfPages(pages) {
   };
   const f = (n) => n.toFixed(2);
   push('%PDF-1.4\n');
-  // Each page: its page object, its contents, then one object per picture.
-  const first = [];
-  let next = 3;
-  for (const page of pages) {
-    first.push(next);
-    next += 2 + page.images.length;
-  }
+  // Each page: its page object and its contents; then every picture, once.
+  const pictures = new Map();
+  for (const im of pages.flatMap((page) => page.images)) if (!pictures.has(im.bytes)) pictures.set(im.bytes, { im, n: 3 + 2 * pages.length + pictures.size });
+  const next = 3 + 2 * pages.length + pictures.size;
   object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, `<< /Type /Pages /Kids [${first.map((n) => `${n} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  object(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   pages.forEach((page, i) => {
-    const n = first[i];
-    const names = page.images.map((_, j) => `/Im${j} ${n + 2 + j} 0 R`).join(' ');
+    const n = 3 + 2 * i;
+    const used = [...new Set(page.images.map((im) => pictures.get(im.bytes).n))];
     const draw = [
-      ...page.images.map((im, j) => `q ${f(im.w)} 0 0 ${f(im.h)} ${f(im.x)} ${f(im.y)} cm /Im${j} Do Q`),
+      ...page.images.map((im) => `q ${f(im.w)} 0 0 ${f(im.h)} ${f(im.x)} ${f(im.y)} cm /Im${pictures.get(im.bytes).n} Do Q`),
       ...(page.lines || []).map(([x1, y1, x2, y2]) => `0.3 w ${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`),
     ].join('\n');
     const content = enc.encode(draw);
-    object(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /XObject << ${names} >> >> /Contents ${n + 1} 0 R >>`);
+    object(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /XObject << ${used.map((x) => `/Im${x} ${x} 0 R`).join(' ')} >> >> /Contents ${n + 1} 0 R >>`);
     object(n + 1, `<< /Length ${content.length} >>`, content);
-    page.images.forEach((im, j) => {
-      object(n + 2 + j, `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>`, im.bytes);
-    });
   });
+  for (const { im, n } of pictures.values()) {
+    object(n, `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} ${im.kind || '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode'} /Length ${im.bytes.length} >>`, im.bytes);
+  }
   const xref = length;
   push(`xref\n0 ${next}\n0000000000 65535 f \n`);
   for (let n = 1; n < next; n++) push(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);

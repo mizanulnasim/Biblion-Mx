@@ -11,10 +11,10 @@
 
 import { takeFromAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { errorText } from '../ui/form.js';
-import { ownWords, t } from '../core/i18n.js';
+import { localDigits, ownWords, t } from '../core/i18n.js';
 import { ApiError, read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, timeOf } from '../core/format.js';
@@ -30,24 +30,28 @@ const LOOK_MS = 250;
 const WHY = { unpaid: 'gate.r.unpaid_why', cancelled: 'gate.r.cancelled' };
 
 const seats = (n) => t('gate.seats', { count: n });
-const eventDay = (e) => `${ownWords(e, 'title')} · ${dateShort(e.date)}, ${e.start}`;
+const dayOf = (e) => `${dateShort(e.date)}, ${e.start}`;
+const eventDay = (e) => `${ownWords(e, 'title')} · ${dayOf(e)}`;
 
-// What the server (or the connection) said about one ticket, as the panel shows it.
+// What the server (or the connection) said about one ticket. It takes the
+// camera's place for a moment: solid green with a large tick for "came",
+// solid red with a large cross and the reason for anything else.
 function resultView(r) {
-  const who = r.name ? [r.name, seats(r.seats)].join(' · ') : '';
-  const [head, sub] = {
-    came: [t('tkt.state.came'), who],
+  const [head, who, more] = {
+    came: [t('tkt.state.came'), r.name],
     undone: [t('gate.r.undone'), r.name],
-    already: [t('gate.r.already'), [r.name, t('gate.r.already_at', { time: timeOf(r.came_at) }), seats(r.seats || 0)].join(' · ')],
-    unpaid: [t('gate.r.unpaid'), [t('gate.r.unpaid_why'), r.name].join(' · ')],
-    door: [t('gate.r.door', { amount: money(r.due || 0) }), who],
-    cancelled: [t('gate.r.cancelled'), who],
-    other: [t('gate.r.other'), r.event ? eventDay(r.event) : ''],
-    unknown: [t('gate.r.unknown'), ''],
-    offline: [t('gate.r.offline'), ''],
-    error: [r.text, ''],
+    already: [t('gate.r.already'), r.name, [t('gate.r.already_at', { time: timeOf(r.came_at) }), seats(r.seats || 0)].join(' · ')],
+    unpaid: [t('gate.r.unpaid_why'), r.name, t('gate.r.unpaid')],
+    door: [t('gate.r.door', { amount: money(r.due || 0) }), r.name],
+    cancelled: [t('gate.r.cancelled'), r.name],
+    other: [t('gate.r.other'), r.event ? ownWords(r.event, 'title') : '', r.event ? dayOf(r.event) : ''],
+    unknown: [t('gate.r.unknown')],
+    offline: [t('gate.r.offline')],
+    error: [r.text],
   }[r.result];
-  return html`<div class="gate-result ${r.result === 'came' ? 'is-ok' : 'is-no'}"><strong>${head}</strong>${sub}</div>`;
+  const ok = r.result === 'came';
+  return html`<div class="gate-result ${ok ? 'is-ok' : 'is-no'}"><span class="gate-mark" aria-hidden="true">${ok ? '✓' : '✕'}</span><strong>${head}</strong>
+    ${who ? html`<span class="gate-who">${who}</span>` : ''}${ok && r.seats ? html`<span class="gate-chip">${seats(r.seats)}</span>` : ''}${more ? html`<small>${more}</small>` : ''}</div>`;
 }
 
 // The registrations that match what is typed: a name, the reference code,
@@ -58,9 +62,10 @@ function found(rows, typed) {
 }
 
 function rowView(r) {
-  // What can't come in says why under the name; tapping its tick gives the full answer, and marks nothing.
+  // What can't come in says why, in red, and is dimmed; tapping its tick gives the full answer, and marks nothing.
   const why = r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : WHY[r.state] ? t(WHY[r.state]) : '';
-  return html`<li><span><strong>${r.name}</strong><br><span class="muted">${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}</span>${why ? html` ${chip(why, r.state === 'cancelled' ? 'muted' : 'warn')}` : ''}</span>
+  return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><br><small>${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}${r.came && r.came_at ? ` · ${t('gate.came_at', { time: timeOf(r.came_at) })}` : ''}</small>
+    ${why ? html` <small class="gate-why">${why}</small>` : ''}</span>
     ${r.state === 'cancelled' ? '' : html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`}</li>`;
 }
 
@@ -83,7 +88,8 @@ export const gatePage = {
     let gone = false;
 
     const slot = (name) => el.querySelector(`[data-slot="${name}"]`);
-    const drawCount = () => render(slot('count'), html`<strong>${event.came} / ${event.of}</strong> ${t('gate.count')}`);
+    // How many came of how many seats, large, over a thin line that fills.
+    const drawCount = () => render(slot('count'), html`<p class="gate-count"><strong>${localDigits(`${event.came} / ${event.of}`)}</strong>${t('gate.count')}</p><progress class="gate-bar" max="${event.of || 1}" value="${event.came}"></progress>`);
     const drawRows = () => {
       const list = found(rows, typed);
       render(slot('rows'), list.length ? html`<ul class="gate-rows">${list.map(rowView)}</ul>` : emptyState(t(rows.length ? 'list.no_match' : 'sev.no_registrations')));
@@ -165,7 +171,7 @@ export const gatePage = {
         const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (gone) return stopCamera();
-        render(box, html`<div class="gate-cam"><video muted playsinline aria-label="${t('gate.frame')}"></video></div><p class="help">${t('gate.frame')}</p>`);
+        render(box, html`<div class="gate-cam"><video muted playsinline aria-label="${t('gate.frame')}"></video><p>${t('gate.frame')}</p></div>`);
         const video = box.querySelector('video');
         video.srcObject = stream;
         await video.play();
@@ -186,7 +192,7 @@ export const gatePage = {
     // No event open: today's to choose from; for those who run events,
     // earlier ones too.
     function drawPicker(data) {
-      render(el, html`<div data-slot="result" role="status" aria-live="assertive"></div>
+      render(el, html`<div class="gate-stage" data-slot="result" role="status" aria-live="assertive"></div>
         <section class="panel"><h2 class="section-title">${t('gate.pick')}</h2>
           ${data.today.length ? eventLinks(data.today) : emptyState(t('gate.none_today'))}
           ${data.others.length ? html`<h3 class="section-title">${t('gate.other_days')}</h3>${eventLinks(data.others)}` : ''}</section>`);
@@ -197,9 +203,8 @@ export const gatePage = {
       rows = data.rows;
       const more = data.today.length > 1 || data.others.length;
       render(el, html`<p class="alert" data-slot="offline" ${navigator.onLine ? 'hidden' : ''}>${t('gate.offline')}</p>
-        <div class="panel-head"><h2 class="section-title">${ownWords(event, 'title')}</h2><p class="gate-count" data-slot="count"></p></div>
-        <div data-slot="result" role="status" aria-live="assertive"></div>
-        <div data-slot="camera"></div>
+        <div class="gate-head"><div><h2 class="section-title">${ownWords(event, 'title')}</h2><small class="muted">${t('nav.gate')} · ${dayOf(event)}</small></div><div data-slot="count"></div></div>
+        <div class="gate-stage"><div data-slot="camera"></div><div data-slot="result" role="status" aria-live="assertive"></div></div>
         <label class="search"><span class="visually-hidden">${t('gate.search')}</span><input type="search" placeholder="${t('gate.search')}" autocomplete="off" data-role="find"></label>
         <div data-slot="rows"></div>
         <p class="links">${more ? html`<a href="#/gate?pick=1">${t('gate.change')}</a>` : ''}
@@ -212,7 +217,7 @@ export const gatePage = {
     async function load() {
       // Opened from a ticket's own link: checked in first, then its gate.
       const [token] = takeFromAddress('t');
-      render(el, html`<div data-slot="result" role="status" aria-live="assertive"></div><div aria-busy="true"></div>`);
+      render(el, html`<div class="gate-stage" data-slot="result" role="status" aria-live="assertive"></div><div aria-busy="true"></div>`);
       const first = token ? await send('gate.check', { t: token }, true) : null;
       const wanted = first && first.result !== 'other' && first.event ? first.event.id : query.event;
       try {
@@ -222,7 +227,7 @@ export const gatePage = {
         else drawPicker(data);
       } catch (err) {
         if (gone) return;
-        render(el, html`<div data-slot="result" role="status"></div>${errorBox(errorText(err), true)}`);
+        render(el, html`<div class="gate-stage" data-slot="result" role="status"></div>${errorBox(errorText(err), true)}`);
       }
       // The pages drawn since took the result's place: it is put back.
       if (token && shown && !gone) render(slot('result'), resultView(shown));

@@ -74,13 +74,15 @@ test('public registration: only when on; bKash waits to be verified, which recor
   const mail = s.state.mails[1];
   assert.equal(mail.to, 'nadia@example.com');
   assert.match(mail.subject, /^Your ticket: Pather Panchali, /);
-  assert.match(mail.body, /PLACES: 2 × Tk 200 = Tk 400/);
-  assert.match(mail.body, /PAYMENT: bKash, \d+ \w+ \d{4}, TrxID 8N7A6B5C4D/);
-  assert.match(mail.body, new RegExp(`REFERENCE: ${r.data.code} · Paid · Tk 400`));
+  // Each fact once, and one status line (owner's choice, 4 Dec 2026).
+  assert.match(mail.body, /Seats: 2 seats\nEntry: Paid · Tk 400\n/);
+  assert.match(mail.body, new RegExp(`Show this at the entrance: ${r.data.code.slice(0, 4)} ${r.data.code.slice(4)}`));
+  assert.doesNotMatch(mail.body, /8N7A6B5C4D|01711222333/);
   assert.doesNotMatch(mail.body + mail.htmlBody, /confirm/i);
-  assert.match(mail.htmlBody, new RegExp(r.data.code));
+  assert.match(mail.htmlBody, new RegExp(`${r.data.code.slice(0, 4)} ${r.data.code.slice(4)}`));
   assert.match(mail.htmlBody, /NADIA|Nadia/);
-  assert.ok(mail.body.split('\n').length <= 10);
+  // Short: the opening, the facts once each, the closing line, the two links and the foot.
+  assert.ok(mail.body.split('\n').length <= 20);
 });
 
 test('places: never more sold than set; customers see the number only for the last 10, then "sold out"; staff always see it', () => {

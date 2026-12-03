@@ -40,7 +40,9 @@ test('a bank transfer end to end, in the bank\'s words and the shop\'s Bangla', 
   assert.deepEqual(s.call(s.manager, 'money.boot').data.accounts.filter((a) => a.kind === 'bank'), []);
   assert.equal(s.call(s.owner, 'registrations.paid', { id: r.record_id, account_id: bankAccount }).data.status, 'saved');
   const ticket = s.state.mails.at(-1);
-  assert.match(ticket.body, /PAYMENT: Bank transfer, \d+ \w+ \d{4}, Reference no\. FT26338XYZ/);
+  // The ticket says each fact once, with one status line (owner's choice, 4 Dec 2026): how it was paid is not on it.
+  assert.match(ticket.body, /Entry: Paid · Tk 200/);
+  assert.doesNotMatch(ticket.body + ticket.htmlBody, /FT26338XYZ|Bank transfer/);
   assert.doesNotMatch(ticket.body + ticket.htmlBody, /TrxID|confirm/i);
   // A refund goes back to the bank account, in those words.
   s.call(s.owner, 'registrations.cancel', { id: r.record_id, cancel_kind: 'event_changed', money: 'refund', account_id: bankAccount });
@@ -102,7 +104,8 @@ test('a promotion for an event gives its date with the year, and Bangla endings 
     assert.equal(s.call(s.owner, 'promotions.decide', { id, decision: 'approve', site: 'https://example.org/app/index.html' }).data.status, 'saved');
     return s.state.mails.at(-1).body;
   };
-  assert.match(send('en'), new RegExp(`When: .*\\b${year}, 18:00–20:00`));
+  const en = send('en');
+  assert.match(en, new RegExp(`Date: \\w+ \\d+ \\w+ ${year}\\nTime: 6:00 – 8:00 pm`));
   const bn = send('bn');
   assert.match(bn, new RegExp(bnDigits(year)));
   assert.match(bn, /কবিতার সন্ধ্যা/);

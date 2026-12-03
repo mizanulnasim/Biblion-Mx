@@ -22,14 +22,17 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
+import { moneyText, text } from '../kernel/i18n.js';
+import { digitsFor } from '../../shared/lib/messages.js';
 import { KINDS } from '../../shared/money/kinds.js';
 import { entrySeen, lookups, view as entryView } from './money.js';
 import { createTask } from './tasks.js';
 import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
-import { ticketLinkOf } from './event-ticket.js';
-import { addDays, cameOpen, fieldError, holdHours, holds, lapsed, payment, placesOf, seatsTaken, today, waysFor } from './event-rules.js';
+import { ticketCode } from './event-ticket.js';
+import { EVENT_MONTHS, eventFacts, eventHours, ticketFacts } from './event-facts.js';
+import { CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds, lapsed, payment, placesOf, seatsTaken, today, waysFor } from './event-rules.js';
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
 import { GATE_HANDLERS } from './gate.js';
 
@@ -185,6 +188,41 @@ function setPhoto(ctx, input) {
   return saved(e.id, { file_id: file.id });
 }
 
+function removePhoto(ctx, { id }) {
+  const { db } = ctx;
+  const e = db.get('Shop_Events', id);
+  if (!e) throw new AppError('NOT_FOUND');
+  db.update('Shop_Events', e, { photo_id: '' });
+  return saved(e.id);
+}
+
+// ---- What is printed and shared ---------------------------------------------------
+
+const WEEKDAYS = ['date.wdl.sun', 'date.wdl.mon', 'date.wdl.tue', 'date.wdl.wed', 'date.wdl.thu', 'date.wdl.fri', 'date.wdl.sat'];
+
+// An event's words for its poster and its picture for sharing, in English
+// and in Bangla (whoever prints chooses), and, for those who run events,
+// every ticket to print: each in its registration's language (`lang`, the
+// printer's own, where it has none). Only a registration that is a ticket
+// (paid or free) is printed.
+function printView(ctx, { id, lang }) {
+  const { db } = ctx;
+  const e = db.get('Shop_Events', id);
+  if (!e) throw new AppError('NOT_FOUND');
+  const d = new Date(`${e.date}T00:00:00Z`);
+  const words = (l) => ({
+    ...eventFacts(db, e, l), mon: text(l, EVENT_MONTHS[d.getUTCMonth()]), date: digitsFor(l, d.getUTCDate()), wd: text(l, WEEKDAYS[d.getUTCDay()]),
+    price: e.price ? text(l, 'tkt.per_seat', { amount: moneyText(l, e.price) }) : text(l, 'tkt.state.free'), free: !e.price,
+    hold: text(l, 'tkt.share.hold'), register: text(l, 'tkt.share.register'), scan: text(l, 'qr.scan'), pay: e.price ? text(l, 'qr.pay') : '', no_refund: e.price ? text(l, 'tkt.no_refund') : '',
+    phone: digitsFor(l, setting(db, 'shop.phone')),
+  });
+  const mine = ctx.can('events.manage') ? db.all('Event_Registrations').filter((r) => r.event_id === id && CONFIRMED.has(r.status)).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  return {
+    id: e.id, title: e.title, photo_id: e.photo_id || '', public_open: Boolean(setting(db, 'events.public')), en: words('en'), bn: words('bn'),
+    tickets: mine.map((r) => ({ id: r.id, ...ticketFacts(db, r, e, r.lang || (lang === 'bn' ? 'bn' : 'en')) })),
+  };
+}
+
 // ---- An event's money -------------------------------------------------------------------
 
 // The money of each of these events, in one pass over the registrations and
@@ -335,7 +373,7 @@ const publicPlaces = (left) => ({ sold_out: left === 0, left: left !== null && l
 function publicView(db, e) {
   const taken = seatsTaken(db, e.id);
   return {
-    id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '', date: e.date, start: e.start, end: e.end,
+    id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '', date: e.date, start: e.start, end: e.end, hours: { en: eventHours('en', e.start, e.end), bn: eventHours('bn', e.start, e.end) },
     price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id), colour: e.colour || '',
   };
 }
@@ -365,9 +403,33 @@ function publicEvent(ctx, { id }) {
   return { event: { ...publicView(db, e), ways: waysFor(db, e) }, pay: payment(db), shop: shopContact(db) };
 }
 
-function publicPhoto(ctx, { id }) {
+// A registration by its ticket's code and check (the whole link, or what
+// follows "t="); nothing when the check is wrong.
+function ticketHolder(db, t) {
+  const code = ticketCode(t);
+  return code ? db.all('Event_Registrations').find((r) => r.code === code) : null;
+}
+
+// A customer's own ticket, opened by its code and check: that
+// registration's ticket facts and nothing else of it (no mobile, email or
+// payment detail), with what the page needs of its event (for the
+// calendar and the photo) and the shop's foot. Cancelled, it has no QR link.
+function ticketView(db, r, lang) {
+  const e = db.get('Shop_Events', r.event_id);
+  return { ticket: ticketFacts(db, r, e, lang === 'bn' ? 'bn' : 'en', lapsed(db, r)), event: { id: e.id, date: e.date, start: e.start, end: e.end, photo: Boolean(e.photo_id) }, shop: shopContact(db) };
+}
+
+function publicTicket(ctx, { t, lang }) {
+  const r = ticketHolder(ctx.db, t);
+  if (!r) throw new AppError('NOT_FOUND');
+  return ticketView(ctx.db, r, lang);
+}
+
+// An event's photo: of a listed event, or of the event a ticket (t) is for.
+function publicPhoto(ctx, { id, t }) {
   const { db } = ctx;
-  const e = setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
+  const held = t ? ticketHolder(db, t) : null;
+  const e = held && held.event_id === id ? db.get('Shop_Events', id) : setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
   const f = e && e.photo_id ? db.get('Files', e.photo_id) : null;
   if (!f) throw new AppError('NOT_FOUND');
   return { mime: f.mime, data: bytesToBase64(fileBytes(f.drive_id)) };
@@ -391,8 +453,8 @@ function publicRegister(ctx, input) {
     if (seats && seats.code === 'val.seats_left' && seats.params.left > SHOW_LEFT_FROM) seats.params.left = null;
     throw err;
   }
-  // A free registration is a ticket at once: its own link comes back with it.
-  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: row.status === 'pending' ? holdHours(db, row) : 0, ...(row.status === 'free' ? { ticket: ticketLinkOf(row) } : {}) });
+  // A free registration is a ticket at once: the ticket comes back with it.
+  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: row.status === 'pending' ? holdHours(db, row) : 0, ...(row.status === 'free' ? { ticket: ticketView(db, row, input.lang) } : {}) });
 }
 
 export const SHOP_EVENT_HANDLERS = {
@@ -406,9 +468,12 @@ export const SHOP_EVENT_HANDLERS = {
   'shop_events.save': save,
   'shop_events.status': setStatus,
   'shop_events.photo': setPhoto,
+  'shop_events.photo_remove': removePhoto,
+  'shop_events.print': printView,
   'participants.list': participants,
   'public.events': publicEvents,
   'public.event': publicEvent,
   'public.photo': publicPhoto,
+  'public.ticket': publicTicket,
   'public.register': publicRegister,
 };

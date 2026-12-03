@@ -2,22 +2,15 @@
    not the staff app's). */
 
 /* The customer pages (events.html, <html class="pub">): Biblion's colours,
-   dark when the visitor's phone is set to dark. The printed look of the
-   staff app's documents keeps the light ones. */
+   dark when the visitor's phone is set to dark. What is drawn to print or
+   to download (class print-look, for the moment its colours are read)
+   keeps the light ones. */
 :root.pub {
   --pub-logo-filter: none;
-  /* Text over an event's picture: light in both themes. */
-  --pub-on-photo: #ffffff;
-  --pub-on-photo-soft: #dcebdf;
-  /* The shade rising behind it, and a faint glow on the letters, so it
-     reads on a white, black or busy picture alike. */
-  --pub-photo-mid: rgb(0 0 0 / 30%);
-  --pub-photo-end: rgb(0 0 0 / 78%);
-  --pub-photo-glow: 0 1px 2px rgb(0 0 0 / 55%), 0 0 18px rgb(0 0 0 / 35%);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root.pub {
+  :root.pub:not(.print-look) {
     --brand-ink: #ece8df;
     --brand-sage: #8fbfa9;
     --brand-muted: #b2afa6;
@@ -30,12 +23,13 @@
     --brand-ground: #131715;
     --brand-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 8px 24px rgb(0 0 0 / 45%);
     --danger: #ff8a80;
+    --brand-sage-deep: #9fcdb8;
+    --brand-warn: #f0a38f;
+    --brand-band: #3a2f14;
+    --brand-band-2: #43371a;
+    --brand-band-ink: #f0d896;
+    --brand-band-mark: #d9a93a;
     --pub-logo-filter: invert(1);
     color-scheme: dark;
   }
 }
-
-/* The colour of the shop or the event, washed into the paper (the plain
-   tint where a browser can't mix colours). */
-:root.pub body { --pub-wash: var(--brand-tint); }
-@supports (background: color-mix(in srgb, red, blue)) { :root.pub body { --pub-wash: color-mix(in srgb, var(--brand-sage) 12%, var(--brand-paper)); } }

@@ -294,5 +294,22 @@
   "draft.start_again": "Start again",
   "draft.kept": "Kept on this phone. Open the form again to carry on.",
   "err.mail_limit": "Today's emails are used up, so the sign-in code can't be sent. Sign in on a device you have used before, or try again tomorrow.",
-  "home.gate_today": "Open the gate: {title}"
+  "home.gate_today": "Open the gate: {title}",
+  "time.late": "am",
+  "time.dawn": "am",
+  "time.morning": "am",
+  "time.noon": "noon",
+  "time.midday": "pm",
+  "time.afternoon": "pm",
+  "time.evening": "pm",
+  "time.night": "pm",
+  "time.range": "{from} {a} – {to} {b}",
+  "time.range_same": "{from} – {to} {a}",
+  "date.wdl.sun": "Sunday",
+  "date.wdl.mon": "Monday",
+  "date.wdl.tue": "Tuesday",
+  "date.wdl.wed": "Wednesday",
+  "date.wdl.thu": "Thursday",
+  "date.wdl.fri": "Friday",
+  "date.wdl.sat": "Saturday"
 }

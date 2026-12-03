@@ -10,19 +10,26 @@ const loadImage = (src) => new Promise((resolve, reject) => {
   img.src = src;
 });
 
+// The printed look is the light one, whatever the screen's theme (the
+// customer pages go dark; a ticket or a picture to share does not).
 function brand() {
-  const css = getComputedStyle(document.documentElement);
+  const root = document.documentElement;
+  root.classList.add('print-look');
+  const css = getComputedStyle(root);
   const v = (name) => css.getPropertyValue(name).trim();
-  return {
-    ink: v('--brand-ink'), sage: v('--brand-sage'), muted: v('--brand-muted'), paper: v('--brand-paper'), tint: v('--brand-tint'), dots: v('--brand-dots'),
-    label: v('--font-label'), body: v('--font-card'),
+  const B = {
+    ink: v('--brand-ink'), sage: v('--brand-sage'), sageDeep: v('--brand-sage-deep'), muted: v('--brand-muted'), paper: v('--brand-paper'), cream: v('--brand-cream'), ground: v('--brand-ground'),
+    tint: v('--brand-tint'), dots: v('--brand-dots'), warn: v('--brand-warn'), coverInk: v('--cover-ink'), qr: v('--qr-dark'), label: v('--font-label'), body: v('--font-card'),
   };
+  root.classList.remove('print-look');
+  return B;
 }
 
-// The type and the logo, ready before anything is drawn.
-export async function brandReady() {
+// The type (for these words: Bangla letters bring their own files) and the
+// logo, ready before anything is drawn.
+export async function brandReady(words = '') {
   const B = brand();
-  await Promise.all([`20px ${B.label}`, `20px ${B.body}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
+  await Promise.all([`20px ${B.label}`, `20px ${B.body}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f, `A${words}`)));
   return { logo: await loadImage('assets/biblion-logo.png').catch(() => null) };
 }
 
