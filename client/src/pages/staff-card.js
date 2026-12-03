@@ -55,7 +55,6 @@ function arch(ctx, x, y, w, h, bottom) {
 function front(s, art, photo) {
   const p = sheet(PX.w, PX.h, W);
   const { ctx, B, k } = p;
-  p.leaves(art.leaf, 165, 170, 410);
   title(p, t('card.title'), 59);
   // The photo in its arch: an ink ring, a white edge, then the picture.
   const box = { x: (W - 196) / 2, y: 86, w: 196, h: 240 };
@@ -101,7 +100,6 @@ function front(s, art, photo) {
 function back(s, art, shop) {
   const p = sheet(PX.w, PX.h, W);
   const { B } = p;
-  p.leaves(art.leaf, -190, 250, 400, { mirror: true });
   p.image(art.logo, (W - 52) / 2, 24, 52);
   title(p, t('card.details'), 135);
   const em = (s.emergency || []).find((e) => e.phone);

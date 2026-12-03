@@ -89,7 +89,6 @@ function ticket(e, r, art, photo, shop) {
   y += 22;
   p.dots(PAD, y, W - PAD, y, B.dots);
   // The purchase.
-  p.leaves(art.leaf, 150, y + 40, 220, { alpha: 0.5 });
   y += 28;
   const rows = [
     [t('tkt.name'), [r.name]],

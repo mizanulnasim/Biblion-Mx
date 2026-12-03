@@ -19,15 +19,11 @@ function brand() {
   };
 }
 
-// The type, the logo and the leaves, ready before anything is drawn.
+// The type and the logo, ready before anything is drawn.
 export async function brandReady() {
   const B = brand();
   await Promise.all([`20px ${B.label}`, `20px ${B.body}`, `500 20px ${B.body}`, `600 20px ${B.body}`].map((f) => document.fonts.load(f)));
-  const [logo, leaf] = await Promise.all([
-    loadImage('assets/biblion-logo.png').catch(() => null),
-    loadImage('assets/leaves.webp').catch(() => null),
-  ]);
-  return { logo, leaf };
+  return { logo: await loadImage('assets/biblion-logo.png').catch(() => null) };
 }
 
 export const imageOf = (mime, data) => loadImage(`data:${mime};base64,${data}`);
@@ -90,19 +86,6 @@ export function sheet(w, h, units, colour) {
       ctx.moveTo(x1 * k, y1 * k);
       ctx.lineTo(x2 * k, y2 * k);
       ctx.stroke();
-      ctx.restore();
-    },
-    // Biblion's eucalyptus branch, as on its membership cards.
-    leaves(leaf, x, y, width, { mirror = false, alpha = 1 } = {}) {
-      if (!leaf) return;
-      const height = (width * leaf.height) / leaf.width;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      if (mirror) {
-        ctx.translate((x + width) * k, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(leaf, 0, y * k, width * k, height * k);
-      } else ctx.drawImage(leaf, x * k, y * k, width * k, height * k);
       ctx.restore();
     },
     image(img, x, y, width) {

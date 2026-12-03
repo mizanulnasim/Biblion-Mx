@@ -87,7 +87,6 @@ async function poster({ link, type, title, lines, scan, photo, colour }) {
   p.text(t('tkt.no_refund'), W / 2, y + 42, { size: 12, colour: B.muted, width: W - 2 * pad });
   p.text(link, W / 2, y + 60, { size: 10, colour: B.muted, width: W - 2 * pad, min: 6 });
   // Biblion at the foot, with the leaves.
-  p.leaves(art.leaf, W - 210, A4.h - 250, 260, { alpha: 0.6 });
   p.dots(pad, A4.h - 70, W - pad, A4.h - 70, B.dots);
   p.image(art.logo, pad, A4.h - 60, 30);
   p.text([ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '), pad + 42, A4.h - 38, { size: 10, colour: B.muted, align: 'left', width: W - 2 * pad - 42 });
