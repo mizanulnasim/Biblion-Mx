@@ -4,11 +4,12 @@
 import { html } from '../ui/html.js';
 import { t } from '../core/i18n.js';
 import { chip } from '../ui/feedback.js';
-import { dateShort, dateShortTime, monthLabel, money } from '../core/format.js';
+import { clock, dateShort, dateShortTime, monthLabel, money } from '../core/format.js';
 import { kindLabel } from './money-common.js';
+import { TIME } from '../../../shared/lib/clock.js';
 
-// A stored message's words: dates, amounts, months and money kinds in the
-// person's language.
+// A stored message's words: dates, amounts, months, money kinds and times
+// of day (stored "18:30") in the person's language.
 export function messageText(text) {
   const params = {};
   for (const [k, v] of Object.entries(text.p || {})) {
@@ -18,7 +19,7 @@ export function messageText(text) {
       else if ('mo' in v) params[k] = v.mo ? monthLabel(v.mo) : '';
       else params[k] = kindLabel(v.k);
     } else {
-      params[k] = v;
+      params[k] = TIME.test(v) ? clock(v) : v;
     }
   }
   return t(text.t, params);

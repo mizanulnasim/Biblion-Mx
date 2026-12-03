@@ -63,8 +63,8 @@ function attendanceDay(db, f) {
     const [day] = attendanceMonth(db, x, { from: f.date, to: f.date }).days;
     if (!day) return null;
     const plan = day.plan || {};
-    const planned = plan.kind === 'work' && plan.start ? s(`${plan.start}–${plan.end}`) : t(STATE[plan.kind] || 'hr.state.off');
-    const time = (iso) => (iso ? s(new Date(Date.parse(iso) + 6 * 3600000).toISOString().slice(11, 16)) : s('–'));
+    const planned = plan.kind === 'work' && plan.start ? { h: [plan.start, plan.end] } : t(STATE[plan.kind] || 'hr.state.off');
+    const time = (iso) => (iso ? { ti: new Date(Date.parse(iso) + 6 * 3600000).toISOString().slice(11, 16) } : s('–'));
     return [who(x), planned, time(day.first_in), time(day.last_out), hours(day.worked_min), hours(day.late_min), t(STATE[day.state] || 'hr.state.off')];
   }).filter(Boolean);
   return {
@@ -144,7 +144,7 @@ function scheduleReport(db, f) {
   for (const x of people(db, f)) {
     for (const date of dates.filter((day) => day >= joinedOn(x) && (!x.left_on || day <= x.left_on))) {
       const plan = p.plan(x, date);
-      rows.push([who(x), d(date), plan.kind === 'work' ? s(`${plan.start}–${plan.end}${plan.half_leave ? ' ½' : ''}`) : t(STATE[plan.kind] || 'hr.state.off')]);
+      rows.push([who(x), d(date), plan.kind === 'work' ? { h: [plan.start, plan.end], half: Boolean(plan.half_leave) } : t(STATE[plan.kind] || 'hr.state.off')]);
     }
   }
   return {

@@ -196,6 +196,8 @@ test('a task is reminded the chosen hours before it is due; a late one tells the
   s.server.job();
   s.server.job();
   assert.deepEqual(told(s.staff, 'msg.task_due').map((m) => m.text.p.title), ['Dust the shelves']);
+  // The time is kept as stored; whoever shows it writes "3:00 pm".
+  assert.equal(told(s.staff, 'msg.task_due')[0].text.p.time, '15:00');
   // Done: the reminder closes.
   s.call(s.staff, 'tasks.complete', { id });
   s.server.job();

@@ -6,6 +6,9 @@
 // in the reader's language, and whoever shows it writes the digits. Stored
 // times stay "HH:MM" (24 hours).
 
+// A stored time of day.
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 const PART = { late: 'time.late', dawn: 'time.dawn', morning: 'time.morning', midday: 'time.midday', afternoon: 'time.afternoon', evening: 'time.evening', night: 'time.night' };
 
 // The part of the day of "HH:MM" (its word), and the time on a 12-hour clock.

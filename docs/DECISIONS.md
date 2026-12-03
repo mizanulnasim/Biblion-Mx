@@ -585,3 +585,14 @@ The owner approved eight mock-ups (the list, an event with its form, after regis
 - **The email's "Add to calendar"** is a link to Google Calendar (an email can't carry a button that makes a file); the pages give a calendar file.
 - **Share:** the "event picture" is inside Share (square or tall) rather than a chip of its own.
 - **Staff:** the QR dialog became the page Print and share (poster, pictures, tickets), so the pieces are drawn in one place.
+
+## Times on a 12-hour clock (owner's choice, 3 Dec 2026)
+
+The owner asked for 12-hour times across the app. Where a choice had to be made in building it:
+
+- **One rule, one place:** `shared/lib/clock.js` writes a time ("6:30 pm", "সন্ধ্যা ৬:৩০") and hours ("9:00 am – 5:00 pm", "6:30 – 9:00 pm"); the pages, emails, reports, letters and tickets all use it. The Bangla words for the part of the day are the ones the customers' pages already had.
+- **Noon is "12:00 pm"**, on tickets and the customers' pages too (they said "12:00 noon"); midnight is "12:00 am".
+- **Nothing stored changes:** times stay "HH:MM" (24 hours) in the tables, in backups and exports, in the calendar file and in what a form sends; lists are still sorted by the stored value. A time is typed in the browser's own time box.
+- **Notifications** keep the stored time in their text and it is written out when shown, so reminders made earlier read the new way too.
+- **The punch that is refused** ("already punched in since 9:02 am") says the time in the language of the person punching, also at the shop's device.
+

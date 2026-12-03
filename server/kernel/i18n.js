@@ -3,7 +3,7 @@
 
 import { digitsFor, formatMessage, groupDigits } from '../../shared/lib/messages.js';
 import { KINDS } from '../../shared/money/kinds.js';
-import { hoursText as hoursSaid, timeText as timeSaid } from '../../shared/lib/clock.js';
+import { TIME, hoursText as hoursSaid, timeText as timeSaid } from '../../shared/lib/clock.js';
 
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
 const MONTHS = [
@@ -52,7 +52,8 @@ export function monthText(lang, month) {
 }
 
 // A stored message ({t, p}) in a language: a param {d: date}, {m: amount},
-// {mo: month} or {k: money kind} is written out.
+// {mo: month} or {k: money kind} is written out, and a stored time of day
+// ("18:30") is said on a 12-hour clock.
 export function messageText(lang, message) {
   const params = {};
   for (const [k, v] of Object.entries(message.p || {})) {
@@ -61,7 +62,7 @@ export function messageText(lang, message) {
       else if ('m' in v) params[k] = moneyText(lang, v.m);
       else if ('mo' in v) params[k] = v.mo ? monthText(lang, v.mo) : '';
       else params[k] = text(lang, KINDS[v.k].label);
-    } else params[k] = v;
+    } else params[k] = TIME.test(v) ? timeText(lang, v) : v;
   }
   return text(lang, message.t, params);
 }

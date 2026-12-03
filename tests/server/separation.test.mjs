@@ -139,7 +139,7 @@ test('letters are filled from the record and kept as issued; templates refuse un
   const letter = s.call(s.staff, 'letters.get', { id }).data;
   assert.equal(letter.title, 'Offer of employment');
   assert.ok(letter.paragraphs.some((p) => p.includes('Café assistant') && p.includes('Tk 12,000')));
-  assert.ok(letter.paragraphs.some((p) => p.includes('10:00 to 18:00')));
+  assert.ok(letter.paragraphs.some((p) => p.includes('10:00 am – 6:00 pm')));
   assert.equal(s.call(s.manager, 'letters.issue', { staff_id: s.ids.sumi, kind: 'release' }).data.error.fields.kind.code, 'val.no_last_day');
   const settings = s.call(s.owner, 'settings.letters').data;
   const bad = s.call(s.owner, 'settings.letters.save', { ...settings, offer: 'Offer\n\nDear {{nmae}}' }).data;

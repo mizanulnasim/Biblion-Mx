@@ -22,7 +22,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
-import { moneyText, text } from '../kernel/i18n.js';
+import { hoursText, moneyText, text } from '../kernel/i18n.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { KINDS } from '../../shared/money/kinds.js';
 import { entrySeen, lookups, view as entryView } from './money.js';
@@ -31,7 +31,7 @@ import { storeFile } from './files.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
 import { ticketCode, ticketPageOf } from './event-ticket.js';
-import { EVENT_MONTHS, eventFacts, eventHours, ticketFacts } from './event-facts.js';
+import { EVENT_MONTHS, eventFacts, ticketFacts } from './event-facts.js';
 import { CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds, lapsed, payment, placesOf, seatsTaken, today, waysFor } from './event-rules.js';
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
 import { GATE_HANDLERS } from './gate.js';
@@ -328,7 +328,7 @@ export function eventListDoc(db, e) {
   const live = regs.filter((r) => holds(db, r));
   return {
     title: { t: 'sev.list_title', p: { title: e.title } },
-    sub: [{ dy: e.date }, { s: `${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''}` }],
+    sub: [{ dy: e.date }, { h: [e.start, e.end] }, ...(e.venue ? [{ s: e.venue }] : [])],
     blocks: [{
       kind: 'table',
       columns: [col('req.col.sl', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('sev.seats', 'count'), col('sev.how_pay'), col('sev.txn'), col('money.field.amount', 'money'), col('money.field.state'), col('tkt.state.came')],
@@ -373,7 +373,7 @@ const publicPlaces = (left) => ({ sold_out: left === 0, left: left !== null && l
 function publicView(db, e) {
   const taken = seatsTaken(db, e.id);
   return {
-    id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '', date: e.date, start: e.start, end: e.end, hours: { en: eventHours('en', e.start, e.end), bn: eventHours('bn', e.start, e.end) },
+    id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '', date: e.date, start: e.start, end: e.end, hours: { en: hoursText('en', e.start, e.end), bn: hoursText('bn', e.start, e.end) },
     price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id), colour: e.colour || '',
   };
 }

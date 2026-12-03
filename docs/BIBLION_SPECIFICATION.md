@@ -49,6 +49,7 @@ These rules come from the owners and apply to everything:
 
 - **Free only.** Google Apps Script, Google Sheets, Google Drive, GitHub (code and GitHub Pages), and an optional free Gemini key. Nothing paid.
 - **English and Bangla everywhere**, with a switch on a computer's top bar and, on a phone, at the foot of the menu (owner's choice, 2 Dec 2026).
+- **Times are shown on a 12-hour clock** (owner's choice, 3 Dec 2026): "6:30 pm", "9:00 am – 5:00 pm"; in Bangla with the part of the day ("সন্ধ্যা ৬:৩০"). Times are typed in the browser's own time box and stored as "HH:MM" (24 hours).
 - **Permissions are enforced on the server**, not only by hiding menus or buttons.
 - **No dummy data** in the real database. The first setup creates only real setup data (section 28).
 - **Customer data is for managers and shareholders only.**
@@ -162,7 +163,7 @@ The amount limit and the categories below apply on top of these switches.
 
 ### 3.5 Once decided
 - When one approver decides an entry (approve, send back or reject), it leaves every other approver's list, and their notifications are closed ("Done: approved by X").
-- A second decision is refused, saying who decided it and when ("Already approved by Karim at 14:05").
+- A second decision is refused, saying who decided it and when ("Already approved by Karim at 2:05 pm").
 
 ---
 
@@ -209,8 +210,8 @@ Home is the first page after sign-in. It is the person's day, by role (owner's c
 
 **Then, for anyone with a staff record (managers, staff): the punch card.** Its buttons are the first on the page.
 - **Two buttons that switch** (owner's request, 3 Dec 2026): the first is **Punch in** until the person is in, then **Punch out**; the second is **Take a break**, and **Back from break** while on one. The next sensible one is filled: Punch in; then Take a break while the shift runs and no break was taken, else Punch out; on a break, Back from break. Take a break is greyed until the person is in. After punching out, Punch in is an ordinary button again.
-- Punching out before the shift's end asks "Punch out now? Your shift ends at 18:00." After the end it does not ask.
-- The card says what happened and since when ("In since 10:02", "On a break since 13:15").
+- Punching out before the shift's end asks "Punch out now? Your shift ends at 6:00 pm." After the end it does not ask.
+- The card says what happened and since when ("In since 10:02 am", "On a break since 1:15 pm").
 - Under the buttons: today's shift and tomorrow's, "Working with you today" with the names of those on the rota today, and, for a day in the last seven with a punch in and no punch out, a line with **Fix** that opens the correction form for that day.
 - For a manager who is in and not on a break the card is one thin line with small buttons.
 - It works offline as before: the punch is kept on the phone with the time it was pressed, the card moves on and says "Saved on this phone, will be sent".

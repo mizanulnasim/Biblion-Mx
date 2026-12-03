@@ -6,7 +6,7 @@
 // columns: [{label, type}], rows: [[cell]], total: [cell]}, a note
 // {kind: 'note', text}, or signature lines {kind: 'sign', labels}.
 // A text is a plain string, {s: plain string}, {t: message id, p: params}
-// {d: date} or {mo: month}; a cell is a text or a number (money unless its column says
+// {d: date}, {mo: month}, {ti: time of day} or {h: [start, end]} (hours); a cell is a text or a number (money unless its column says
 // 'percent'), and {n: a count} is a number that isn't money. Titles, headings and labels are given here as message ids,
 // or as {s: a name}. Figures follow the same rules as the screens they
 // come from.

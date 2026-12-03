@@ -90,6 +90,9 @@ test('the registrations list to print has who came and the year in its date', ()
   const pdf = Buffer.from(s.call(s.manager, 'files.get', { id: files.pdf }).data.data, 'base64').toString('utf8');
   assert.match(pdf, new RegExp(`\\b${today.slice(0, 4)}\\b`));
   assert.match(pdf, /<th[^>]*>Came<\/th>/);
+  // Its hours on a 12-hour clock, never "18:00–20:00".
+  assert.match(pdf, /<p>6:00 – 8:00 pm<\/p>/);
+  assert.doesNotMatch(pdf, /18:00|20:00/);
   assert.equal((pdf.match(/✓/g) || []).length, 1);
   assert.match(pdf, /Paid · Tk 200/);
 });

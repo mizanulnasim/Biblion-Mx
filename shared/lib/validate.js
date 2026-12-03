@@ -3,6 +3,7 @@
 // returns the same {field: {code, params}} map, so the form marks the fields.
 
 import { latinDigits } from './digits.js';
+import { TIME } from './clock.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,7 +11,6 @@ const USERNAME = /^[a-z0-9._-]+$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const RECORD_ID = /^[A-Z]{3}-[A-Z0-9]{4,20}$/;
 const MAX_AMOUNT = 1000000000;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PIN = /^\d{4,6}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;

@@ -8,7 +8,7 @@ import { xlsx } from '../../shared/lib/xlsx.js';
 import { reportSheets } from '../../shared/reports/sheets.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { dayText, dayYearText, figureText, monthText, moneyText, text } from '../kernel/i18n.js';
+import { dayText, dayYearText, figureText, hoursText, monthText, moneyText, text, timeText } from '../kernel/i18n.js';
 import { personalSettings } from '../kernel/settings.js';
 import { folderFor, htmlToPdf, saveFile, sha256Hex } from '../platform.js';
 import { queueMail } from '../kernel/mail.js';
@@ -57,6 +57,8 @@ function textOf(lang) {
     if ('d' in x) return x.d ? dayText(lang, x.d) : '';
     if ('dy' in x) return dayYearText(lang, x.dy);
     if ('mo' in x) return monthText(lang, x.mo);
+    if ('ti' in x) return timeText(lang, x.ti);
+    if ('h' in x) return hoursText(lang, x.h[0], x.h[1]) + (x.half ? ' ½' : '');
     return text(lang, x.t, Object.fromEntries(Object.entries(x.p || {}).map(([k, v]) => [k, v && typeof v === 'object' ? words(v) : v])));
   };
   return words;

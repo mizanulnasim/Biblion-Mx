@@ -15,7 +15,8 @@ import { saved } from '../../shared/contract/reply.js';
 import {
   COUNTED, OFFLINE_AFTER_MS, daySummary, dhakaDate, dhakaIso, dhakaMinutes, distanceM, nextTypes, outsideHours, punchMoment, punchText, timeMinutes,
 } from '../../shared/hr/attendance.js';
-import { setting } from '../kernel/settings.js';
+import { personalSettings, setting } from '../kernel/settings.js';
+import { timeText } from '../kernel/i18n.js';
 import { tell } from '../kernel/notify.js';
 import { newToken, sameHex, signHex } from '../kernel/crypto.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
@@ -32,9 +33,10 @@ const OVERNIGHT_MS = 16 * 3600000;
 const DEVICE_READ_MS = 10 * MINUTE_MS;
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
-const hhmm = (ms) => {
+// A punch's time ("9:02 am") in the words of the person who punched.
+const timeSaid = (db, staff, ms) => {
   const m = dhakaMinutes(ms);
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return timeText(personalSettings(db, staff.user_id ? db.get('Users', staff.user_id) : null).lang, `${Math.floor(m / 60)}:${m % 60}`);
 };
 
 function attendanceRules(db) {
@@ -95,8 +97,8 @@ function recordPunch(ctx, staff, p, source, deviceId) {
     const day = mine.filter((x) => x.date === date).map(asMoment).sort((a, b) => a.at - b.at);
     const last = day[day.length - 1];
     if (!nextTypes(day).includes(p.type)) {
-      if (last && last.type === 'break') throw new AppError('ON_BREAK', { time: hhmm(last.at) });
-      if (p.type === 'in') throw new AppError('SEQUENCE', { time: hhmm(last.at) });
+      if (last && last.type === 'break') throw new AppError('ON_BREAK', { time: timeSaid(db, staff, last.at) });
+      if (p.type === 'in') throw new AppError('SEQUENCE', { time: timeSaid(db, staff, last.at) });
       throw new AppError(p.type === 'back' ? 'NOT_ON_BREAK' : 'NOT_IN');
     }
   }

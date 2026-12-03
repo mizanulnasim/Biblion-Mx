@@ -5,7 +5,7 @@
 import { html } from './html.js';
 import { letterhead, signatures } from './letterhead.js';
 import { t, localDigits } from '../core/i18n.js';
-import { dateShort, figure, monthLabel, money } from '../core/format.js';
+import { clock, dateShort, figure, hours, monthLabel, money } from '../core/format.js';
 import { reportSheets } from '../../../shared/reports/sheets.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
@@ -19,6 +19,8 @@ function textOf(x) {
   if ('n' in x) return localDigits(String(x.n));
   if ('d' in x) return x.d ? day(x.d) : '';
   if ('mo' in x) return monthLabel(x.mo);
+  if ('ti' in x) return clock(x.ti);
+  if ('h' in x) return hours(x.h[0], x.h[1]) + (x.half ? ' ½' : '');
   return t(x.t, Object.fromEntries(Object.entries(x.p || {}).map(([k, v]) => [k, v && typeof v === 'object' ? textOf(v) : v])));
 }
 

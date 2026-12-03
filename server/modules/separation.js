@@ -16,6 +16,7 @@
 // leave paid out and the notice cut then join their pay account, and the
 // money is paid with the usual staff pay kinds.
 
+import { hoursText } from '../kernel/i18n.js';
 import { addMonths } from '../../shared/money/terms.js';
 import { dueEffect } from '../../shared/money/kinds.js';
 import { AppError } from '../../shared/contract/errors.js';
@@ -349,7 +350,7 @@ function mine(ctx) {
 // ---- Letters ------------------------------------------------------------------
 
 function letterValues(db, staff) {
-  const hours = staff.work_start ? `${staff.work_start} to ${staff.work_end}` : '';
+  const hours = staff.work_start ? hoursText('en', staff.work_start, staff.work_end) : '';
   return {
     today: letterDate(today(db)), staff_no: staff.number || '', name: staff.name, name_bn: staff.name_bn, position: staff.position, phone: staff.phone, address: staff.address,
     joined_on: letterDate(joinedOn(staff)), left_on: letterDate(staff.left_on), salary: staff.salary ? taka(staff.salary) : '', hours,

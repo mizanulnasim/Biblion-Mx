@@ -74,7 +74,7 @@ test('a second "in" outside the double-tap window says since when you are in', (
   assert.equal(punch(s, s.staff, { device_ts: ago(1.5) }).data.status, 'ok');
   const again = punch(s, s.staff, {});
   assert.equal(again.error.code, 'SEQUENCE');
-  assert.match(again.error.params.time, /^\d{2}:\d{2}$/);
+  assert.match(again.error.params.time, /^\d{1,2}:\d{2} [ap]m$/);
 });
 
 test('in, out, then in again moments later is a new punch, not a double tap', () => {
