@@ -12,6 +12,7 @@
 import { takeFromAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
+import { icon } from '../ui/icons.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { errorText } from '../ui/form.js';
 import { localDigits, ownWords, t } from '../core/i18n.js';
@@ -205,8 +206,12 @@ export const gatePage = {
       event = data.event;
       rows = data.rows;
       const more = data.today.length > 1 || data.others.length;
+      // An open gate takes the whole screen (owner's choice, 3 Dec 2026):
+      // the app's bars and menus are put away, and Close brings them back.
+      document.body.classList.add('at-gate');
       render(el, html`<p class="alert" data-slot="offline" ${navigator.onLine ? 'hidden' : ''}>${t('gate.offline')}</p>
-        <div class="gate-head"><div><h2 class="section-title">${ownWords(event, 'title')}</h2><small class="muted">${t('nav.gate')} · ${dayOf(event)}</small></div><div data-slot="count"></div></div>
+        <div class="gate-head"><div><h2 class="section-title">${ownWords(event, 'title')}</h2><small class="muted">${t('nav.gate')} · ${dayOf(event)}</small></div><div data-slot="count"></div>
+          <a class="icon-btn" href="#${can('events.manage') ? `/shop-event?id=${event.id}` : '/'}" aria-label="${t('common.close')}" title="${t('common.close')}">${icon('close')}</a></div>
         <div class="gate-stage"><div data-slot="camera"></div><div data-slot="result" role="status" aria-live="assertive"></div></div>
         <label class="search"><span class="visually-hidden">${t('gate.search')}</span><input type="search" placeholder="${t('gate.search')}" autocomplete="off" data-role="find"></label>
         <div data-slot="rows"></div>
@@ -262,6 +267,7 @@ export const gatePage = {
     load();
     return () => {
       gone = true;
+      document.body.classList.remove('at-gate');
       off();
       stopCamera();
       clearTimeout(hideTimer);
