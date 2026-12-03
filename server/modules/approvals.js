@@ -55,7 +55,7 @@ const SOURCES = [
     key: `Deliveries:${d.id}:pay`, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
   })),
   (ctx) => registrationsToVerify(ctx).map((r) => ({
-    key: `Event_Registrations:${r.id}`, area: 'accounts', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}`,
+    key: `Event_Registrations:${r.id}`, area: 'accounts', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
   })),
   (ctx, name) => salaryChangesWaiting(ctx).map((c) => ({
     key: `Salary_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.salary_change', p: { name: name.user(c.entered_by), staff: name.staff(c.staff_id), amount: { m: c.total } } }, link: `/staff/one?id=${c.staff_id}`,

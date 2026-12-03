@@ -26,6 +26,14 @@ function clashes(db, b) {
   return db.all('Bookings').filter((x) => x.id !== b.id && x.status !== 'cancelled' && b.status !== 'cancelled' && overlaps(x, b)).map((x) => x.number);
 }
 
+// What has come in for a booking (its deposit, then the rest of its fee,
+// each once its entry is made), and what is still due while it stands.
+function feeOf(b) {
+  const deposit = b.deposit_entry ? b.deposit : 0;
+  const received = deposit + (b.fee_entry ? b.fee - deposit : 0);
+  return { received, due: b.status === 'booked' || b.status === 'confirmed' ? b.fee - received : 0 };
+}
+
 // A booking as the person may see it (who booked only for those who run
 // events or see customers), without its clashes.
 export function bookingSeen(ctx, b) {
@@ -35,7 +43,7 @@ export function bookingSeen(ctx, b) {
   const customer = b.customer_id ? db.get('Customers', b.customer_id) : null;
   return {
     ...out, customer_id: b.customer_id, customer: customer ? customer.name : '', organiser: b.organiser, phone: b.phone, email: b.email,
-    fee: b.fee, deposit: b.deposit, note: b.note, refund: b.refund, cancel_reason: b.cancel_reason,
+    fee: b.fee, deposit: b.deposit, ...feeOf(b), note: b.note, refund: b.refund, cancel_reason: b.cancel_reason,
     entries: [b.deposit_entry, b.fee_entry, b.refund_entry].filter(Boolean),
   };
 }

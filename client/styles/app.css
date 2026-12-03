@@ -464,6 +464,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 .field-check label, label.field-check { display: flex; align-items: center; gap: var(--space-2); }
 .field-check label { font-weight: 600; }
 .field-check input { flex: none; width: 20px; height: 20px; min-height: 0; }
+.came-tick { min-height: var(--control); }
 .field textarea { resize: vertical; }
 /* A line of words with its action at the end: the words wrap, the action stays beside them. */
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

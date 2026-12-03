@@ -3,7 +3,9 @@
 // for a shareholder, and why. A duplicate warning opens a dialog that shows
 // the earlier entries, offers each fix, and asks for a reason; answering
 // sends the same entry again with the same op_id, so it is saved once.
-// Also used to correct an entry (#/money/new?replaces=ID).
+// Also used to correct an entry (#/money/new?replaces=ID). A cost (an
+// expense, a vendor's bill) or other income can be marked "For event":
+// one of the shop's recent or upcoming events.
 
 import { html, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
@@ -16,7 +18,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
-import { money, num, today } from '../core/format.js';
+import { dateShort, money, num, today } from '../core/format.js';
 import { handOver, isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
@@ -25,7 +27,7 @@ import { BOUGHT_WITH_CASH, approvalNotice, fieldsFor, publisherHint, sendMoney }
 import { matchItem, similarItem } from '../../../shared/cafe/match.js';
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
-  'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id'];
+  'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id', 'event_id'];
 // Sent beside the fields when it was opened to pay a claim.
 const KEPT = ['claim_id'];
 
@@ -114,6 +116,17 @@ function deliveryView(values, boot) {
   </section>`;
 }
 
+// "For event", the last line of a cost or an income: the recent and
+// upcoming events, and the one already chosen (`kept`) when it is older.
+function eventField(kind, boot, kept) {
+  if (!KINDS[kind].event) return [];
+  const older = kept && !boot.events.some((x) => x.id === kept.id) ? [{ value: kept.id, label: kept.title }] : [];
+  return [{
+    name: 'event_id', label: t('money.field.event'), type: 'select', placeholder: t('money.no_event'), help: t('money.event_help'),
+    options: [...boot.events.map((x) => ({ value: x.id, label: `${x.title} · ${dateShort(x.date)}` })), ...older],
+  }];
+}
+
 function fromEntry(e) {
   const values = {};
   for (const f of FIELDS) values[f] = e[f] ?? '';
@@ -146,6 +159,8 @@ export const moneyFormPage = {
     // (a saved entry being changed keeps its own).
     let opId = crypto.randomUUID();
     let editing = null;
+    // The event of the entry being corrected, to keep offering it.
+    let keptEvent = null;
     const draft = formDraft(el, '/money/new', query);
 
     function current() {
@@ -245,7 +260,7 @@ export const moneyFormPage = {
           <input type="file" accept="image/*,application/pdf" capture="environment" data-role="bill-photo" hidden></label>
           <span class="muted">${t('money.bill_photo_help')}</span></div>` : ''}
         <section class="panel">${formView({
-          fields: fieldsFor(values.kind, boot, { links: true, values }),
+          fields: [...fieldsFor(values.kind, boot, { links: true, values }), ...eventField(values.kind, boot, keptEvent)],
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
           extra: html`${KINDS[values.kind].bill ? html`${linesView(lines, boot)}${deliveryView(values, boot)}` : ''}<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
@@ -351,6 +366,7 @@ export const moneyFormPage = {
         if (replaces) {
           const { data } = await read('money.get', { id: replaces });
           values = fromEntry(data.entry);
+          if (data.entry.event_id) keptEvent = { id: data.entry.event_id, title: data.entry.event };
           lines = ((data.entry.details || {}).items || []).map((l) => ({ ...blankLine(), ...l, qty: String(l.qty), rate: String(l.rate) }));
         }
         // What was typed here before and never saved.

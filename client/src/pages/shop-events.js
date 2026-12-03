@@ -2,9 +2,10 @@
 // and loyalty customers marked), and event types with the preparation tasks
 // their events start with. A new event takes its type's tasks (changeable
 // for this event) and can repeat each week or month. One event's page: its
-// photo, publishing, the public link, its tasks, and its registrations with
-// their payments (verify bKash or bank, take payment at the counter,
-// cancel with a refund), totals by how people paid.
+// photo, publishing, the public link and its tasks; for those who run
+// events, its registrations with their payments (verify bKash or bank, take
+// payment at the counter, cancel with a refund) and who came, and its money:
+// collected, waiting, refunded, what was spent on it and what it made or lost.
 
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
@@ -22,6 +23,8 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ticketsPdf } from './event-tickets.js';
 import { showQr } from './event-qr.js';
+import { openEntry } from './money-entry.js';
+import { details, payLink } from './money-common.js';
 
 const STATUS = { draft: ['sev.status.draft', 'muted'], published: ['sev.status.published', 'ok'], done: ['sev.status.done', 'ok'], cancelled: ['sev.status.cancelled', 'muted'] };
 const REG = { pending: ['sev.reg.pending', 'warn'], pay_at_shop: ['sev.reg.pay_at_shop', 'warn'], paid: ['sev.reg.paid', 'ok'], free: ['sev.reg.free', 'ok'], cancelled: ['sev.reg.cancelled', 'muted'], expired: ['sev.reg.expired', 'muted'], refund_due: ['sev.reg.refund_due', 'warn'] };
@@ -310,13 +313,17 @@ async function downloadTickets(e, regs) {
   }
 }
 
-function eventView(e) {
+// How many places are registered and confirmed, and from its day how many came.
+const placesLine = (e) => t(e.came_open ? 'sev.places_came' : 'sev.places_line', e.places);
+
+function aboutView(e) {
   const manage = can('events.manage');
   const open = e.status === 'draft' || e.status === 'published';
   return html`
     <section class="panel"><div class="panel-head"><h2 class="section-title">${e.title}</h2>${chip(t(STATUS[e.status][0]), STATUS[e.status][1])}</div>
       <p class="muted">${e.type} · ${dateShort(e.date)}, ${e.start}–${e.end}${e.venue ? ` · ${e.venue}` : ''} · ${e.price ? money(e.price) : t('sev.free')}
         · ${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</p>
+      <p>${placesLine(e)}</p>
       ${e.description ? html`<p>${e.description}</p>` : ''}
       ${e.pay_methods ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${e.price ? t('sev.pay_methods', { methods: e.pay_methods.map((m) => t(METHOD[m])).join(', ') }) : ''}
         ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
@@ -332,13 +339,21 @@ function eventView(e) {
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-event">${t('sev.cancel_event')}</button></div>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('sev.tasks')}</h2>
       ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
-        <span class="muted">${dateShort(x.due_date)} · ${ROLE[x.who] ? t(ROLE[x.who]) : x.who} ${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>
-    ${e.registrations ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
+        <span class="muted">${dateShort(x.due_date)} · ${ROLE[x.who] ? t(ROLE[x.who]) : x.who} ${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
+}
+
+// The registrations with their payments; from the event's day, a tick for
+// each confirmed one that came.
+function regsView(e) {
+  const open = e.status === 'draft' || e.status === 'published';
+  const confirmed = (r) => r.status === 'paid' || r.status === 'free';
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
         <span class="form-actions">${e.registrations.some((r) => r.status !== 'cancelled' && r.status !== 'expired') ? html`<button type="button" class="btn btn-small" data-act="tickets">${t('tkt.print_all')}</button>` : ''}
           ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
           <button type="button" class="btn btn-small" data-act="download" data-kind="xlsx">${t('rep.download')}</button>` : ''}
+        ${e.came_open && e.registrations.some((r) => confirmed(r) && !r.came) ? html`<button type="button" class="btn btn-small" data-act="all-came">${t('sev.all_came')}</button>` : ''}
         ${open ? html`<button type="button" class="btn btn-small" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</span></div>
-      ${Object.keys(e.totals).length ? html`<p>${Object.entries(e.totals).map(([m, amount]) => `${t(METHOD[m])}: ${money(amount)}`).join(' · ')}</p>` : ''}
+      <p>${placesLine(e)}</p>
       ${e.registrations.length ? html`<div class="list-body"><table class="table"><thead><tr>
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th><th scope="col"></th></tr></thead>
         <tbody>${e.registrations.map((r) => html`<tr data-reg="${r.id}">
@@ -346,25 +361,64 @@ function eventView(e) {
           <td data-label="${t('sev.seats')}" class="num"><span>${r.seats}</span></td>
           <td data-label="${t('sev.how_pay')}"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${r.amount ? money(r.amount) : ''}</span></td>
-          <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0]), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}</span></td>
+          <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0]), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}
+            ${e.came_open && confirmed(r) ? html`<label class="field-check came-tick"><input type="checkbox" data-role="came" data-id="${r.id}" ${r.came ? 'checked' : ''}> ${t('sev.came')}</label>` : ''}</span></td>
           <td><span class="check-actions">${['pending', 'pay_at_shop', 'expired'].includes(r.status) ? html`<button type="button" class="btn btn-small" data-act="paid" data-id="${r.id}">${t(r.status === 'pay_at_shop' ? 'sev.take_payment' : 'sev.verify')}</button>` : ''}
             ${r.status === 'refund_due' ? html`<button type="button" class="btn btn-small btn-primary" data-act="refund" data-id="${r.id}">${t('sev.send_refund')}</button>` : ''}
             ${!['cancelled', 'expired', 'refund_due'].includes(r.status) ? html`<button type="button" class="btn btn-small" data-act="ticket" data-id="${r.id}">${t('tkt.print')}</button>
               <button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-reg" data-id="${r.id}">${t('sev.cancel_reg')}</button>` : ''}</span></td></tr>`)}</tbody></table></div>`
-    : emptyState(t('sev.no_registrations'))}</section>` : ''}`;
+    : emptyState(t('sev.no_registrations'))}</section>`;
 }
+
+// The event's money: collected (by way of paying), waiting, refunded, what
+// was spent on it (the entries marked "For event") and what it made or lost.
+const WAY = { shop: 'sev.money.cash', bkash: 'sev.method.bkash', bank: 'sev.money.bank' };
+const entryLine = (x) => html`<li><span><button type="button" class="link-btn" data-act="entry" data-id="${x.id}">${dateShort(x.date)} · ${[details(x), x.note].filter(Boolean).join(' · ')}</button>
+  <br><span class="muted">${t('money.by_name', { name: x.entered_by_name })}</span></span><span class="amount">${money(x.amount)}</span></li>`;
+const line = (label, value, sub = '') => html`<dt>${label}</dt><dd><span class="amount">${value}</span>${sub ? html`<br><span class="muted">${sub}</span>` : ''}</dd>`;
+
+function moneyView(e, m) {
+  const ways = Object.keys(WAY).filter((w) => m.collected[w]).map((w) => `${t(WAY[w])} ${money(m.collected[w])}`).join(' · ');
+  const some = (x) => t('sev.money.count_amount', { count: x.count, amount: money(x.amount) });
+  return html`<section class="panel"><h2 class="section-title">${t('sev.money.title', { title: e.title })}</h2>
+      <dl class="details">
+        ${line(t('sev.money.collected'), money(m.collected_total), ways)}
+        ${line(t('sev.money.waiting'), m.waiting.count ? some(m.waiting) : t('sev.money.none'))}
+        ${line(t('sev.money.refunded'), money(m.refunded))}
+        ${m.to_refund.count ? line(t('sev.money.to_refund'), some(m.to_refund)) : ''}
+        ${m.free ? line(t('sev.money.free'), m.free) : ''}
+        ${m.other.length ? line(t('sev.money.other'), money(m.other_total)) : ''}
+        ${line(t(m.all ? 'sev.money.spent' : 'sev.money.spent_mine'), money(m.spent))}
+      </dl>
+      ${m.all ? html`<p class="${m.result < 0 ? 'alert' : 'approval approval-final'}"><strong>${t(m.result < 0 ? 'sev.money.lost' : 'sev.money.made', { amount: money(Math.abs(m.result)) })}</strong></p>`
+    : html`<p class="help">${t('sev.money.partial')}</p>`}
+      <p>${placesLine(e)}</p></section>
+    <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.money.spent')}</h2>
+        ${m.can_add ? html`<a class="btn btn-primary" href="${payLink({ kind: 'expense', event_id: e.id })}">${t('sev.money.add_cost')}</a>` : ''}</div>
+      ${m.costs.length ? html`<ul class="moves">${m.costs.map(entryLine)}</ul>` : emptyState(t('sev.money.no_costs'))}
+      ${m.other.length ? html`<h3 class="section-title">${t('sev.money.other')}</h3><ul class="moves">${m.other.map(entryLine)}</ul>` : ''}
+      ${m.all ? html`<p><a href="#/reports?report=events_result">${t('rep.title.events_result')}</a></p>` : ''}</section>`;
+}
+
+const VIEWS = { about: 'sev.tab.about', regs: 'sev.registrations', money: 'sev.tab.money' };
 
 export const shopEventPage = {
   path: '/shop-event',
   title: 'nav.shop_event',
   mount(el, { query }) {
     let e = null;
-    // From Search: the registration to show, once.
+    let m = null;
+    // Those who run events get its registrations and its money, each on its own tab.
+    const views = can('events.manage') ? Object.keys(VIEWS) : [];
+    // From Search or a payment to check: the registration to show, once.
     let wanted = query.reg;
+    let view = wanted ? 'regs' : views.includes(query.tab) ? query.tab : 'about';
     async function load() {
       try {
         e = (await read('shop_events.get', { id: query.id })).data;
-        render(el, eventView(e));
+        m = view === 'money' ? (await read('shop_events.money', { id: query.id })).data : null;
+        render(el, html`${views.length ? html`<nav class="tabs">${views.map((k) => html`<button type="button" class="tab ${k === view ? 'is-active' : ''}" data-act="view" data-view="${k}" aria-pressed="${k === view}">${t(VIEWS[k])}</button>`)}</nav>` : ''}
+          ${view === 'money' ? moneyView(e, m) : view === 'regs' ? regsView(e) : aboutView(e)}`);
         const row = wanted && el.querySelector(`[data-reg="${wanted}"]`);
         wanted = '';
         if (row) row.scrollIntoView({ block: 'center' });
@@ -374,7 +428,16 @@ export const shopEventPage = {
     }
     const reg = (btn) => e.registrations.find((r) => r.id === btn.dataset.id);
     const onChange = async (ev) => {
-      if (ev.target.dataset.role !== 'photo' || !ev.target.files[0]) return;
+      // A tick: this registration came (or didn't).
+      if (ev.target.dataset.role === 'came') {
+        try {
+          await write('registrations.came', { id: ev.target.dataset.id, came: ev.target.checked });
+        } catch (err) {
+          toast(errorText(err), 'error');
+        }
+        return load();
+      }
+      if (ev.target.dataset.role !== 'photo' || !ev.target.files[0]) return null;
       try {
         const photo = await shrinkPhoto(ev.target.files[0]);
         await write('shop_events.photo', { id: e.id, name: 'event.jpg', mime: 'image/jpeg', data: toBase64(photo.bytes) });
@@ -383,9 +446,17 @@ export const shopEventPage = {
       } catch (err) {
         toast(errorText(err), 'error');
       }
+      return null;
     };
     el.addEventListener('change', onChange);
     const off = on(el, 'click', {
+      view: (ev, btn) => {
+        view = btn.dataset.view;
+        keepInAddress('tab', view);
+        load();
+      },
+      'all-came': (ev, btn) => tapWrite(btn, () => write('registrations.came', { event_id: e.id, came: true }), load),
+      entry: (ev, btn) => openEntry(btn.dataset.id, load),
       edit: () => read('event_types.list').then(({ data }) => editEvent(e, data.items, load)),
       status: (ev, btn) => tapWrite(btn, () => write('shop_events.status', { id: e.id, status: btn.dataset.status, reason: null }), () => {
         toast(t('setup.saved'));

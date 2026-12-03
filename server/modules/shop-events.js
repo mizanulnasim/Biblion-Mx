@@ -12,6 +12,10 @@
 // participants list shows members and loyalty customers, each once.
 // Once Biblion confirms a registration (payment verified, paid at the shop,
 // or a free event) the customer gets a short confirmation email.
+// An event's money (eventsMoney): what its registrations paid, by way of
+// paying, as those entries stand now; what waits to be checked; what was
+// paid back; and the money entries marked "For event" (its costs, and other
+// money it brought in). On or after its day, who came is ticked.
 // The public pages show only events and how to pay: no customer, money or
 // staff details. A registration's reference is a random code (not a count
 // that would show how many registered), and a mobile already registered
@@ -23,7 +27,8 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
-import { record } from './money.js';
+import { KINDS } from '../../shared/money/kinds.js';
+import { entrySeen, lookups, record, view as entryView } from './money.js';
 import { customerFor, mobileOf } from './customers.js';
 import { closeSystemTask, createTask, systemTask } from './tasks.js';
 import { storeFile } from './files.js';
@@ -39,6 +44,9 @@ const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().sli
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const plain = { to_account_id: '', category_id: '', party_id: '', direction: '', covers_up_to: '' };
 const ACTIVE = new Set(['pending', 'pay_at_shop', 'paid', 'free']);
+const CONFIRMED = new Set(['paid', 'free']);
+// An event's costs are looked for from this many days before its day.
+const COST_DAYS_BACK = 366;
 // Customers see how many places are left only from this many (staff always).
 const SHOW_LEFT_FROM = 10;
 // A transaction ID has at least this many letters and digits.
@@ -122,8 +130,9 @@ function list(ctx, query) {
   return { ...result, items: result.items.map(({ _row, ...e }) => e) };
 }
 
-// One event: its details, its tasks and how they stand, and (for those who
-// run events) its registrations with totals by how they pay.
+// One event: its details, its tasks and how they stand, its places
+// (registered, confirmed, came), and (for those who run events) its
+// registrations with totals by how they pay.
 function get(ctx, { id }) {
   const { db } = ctx;
   const e = db.get('Shop_Events', id);
@@ -131,7 +140,8 @@ function get(ctx, { id }) {
   const staff = new Map(db.all('Staff').map((s) => [s.id, s.name]));
   const tasks = (e.task_ids || []).map((tid) => db.get('Tasks', tid)).filter(Boolean)
     .map((x) => ({ id: x.id, title: x.title, due_date: x.due_date, status: x.status, who: x.staff_id ? staff.get(x.staff_id) || '' : x.role }));
-  const out = { ...eventView(ctx, e), tasks };
+  const mine = db.all('Event_Registrations').filter((r) => r.event_id === id);
+  const out = { ...eventView(ctx, e), tasks, places: placesOf(db, mine), came_open: cameOpen(db, e) };
   if (!ctx.can('events.manage')) return out;
   // How customers can pay on the public page now (bank only once set up).
   const pay = payment(db);
@@ -141,7 +151,7 @@ function get(ctx, { id }) {
   out.public_open = Boolean(setting(db, 'events.public'));
   // The photo, for the printed tickets.
   out.photo_id = e.photo_id || '';
-  const regs = db.all('Event_Registrations').filter((r) => r.event_id === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  const regs = mine.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   const totals = {};
   for (const r of regs.filter((x) => x.status === 'paid')) totals[r.method] = (totals[r.method] || 0) + r.amount;
   return { ...out, registrations: regs.map((r) => ({ ...r, _row: undefined, status: lapsed(db, r) ? 'expired' : r.status, hold_until: r.status === 'pending' ? new Date(holdEnds(db, r)).toISOString() : '' })), totals };
@@ -331,7 +341,7 @@ function markPaid(ctx, { id, account_id: accountId }) {
     throw fieldError({ seats: { code: 'val.seats_left', params: { left: Math.max(0, e.capacity - seatsTaken(db, e.id)) } } });
   }
   const entry = record(ctx, {
-    ...plain, kind: 'income', date: today(db), amount: r.amount, account_id: accountId, note: `Event ${e.number}: ${e.title} · ${r.name}`, ref: r.txn_id || r.number,
+    ...plain, kind: 'income', date: today(db), amount: r.amount, account_id: accountId, note: `Event ${e.number}: ${e.title} · ${r.name}`, ref: r.txn_id || r.number, event_id: e.id,
   }, {}, { checkDuplicates: false }).record_id;
   db.update('Event_Registrations', r, { status: 'paid', entry_id: entry, verified_by: ctx.user.id, verified_at: db.nowIso });
   closeSystemTask(db, r.task_id, { done: true, by: ctx.user.id });
@@ -353,7 +363,7 @@ function cancelRegistration(ctx, { id, reason, refund, account_id: accountId }) 
     if (!category) throw fieldError({ refund: { code: 'val.no_refund_category', params: {} } });
     if (!accountId) throw fieldError({ account_id: { code: 'val.required', params: {} } });
     record(ctx, {
-      ...plain, kind: 'expense', date: today(db), amount: refund, account_id: accountId, category_id: category.id, note: `Refund: ${r.name}`, ref: r.number,
+      ...plain, kind: 'expense', date: today(db), amount: refund, account_id: accountId, category_id: category.id, note: `Refund: ${r.name}`, ref: r.number, event_id: r.event_id,
       category_needs_shareholder: Boolean(category.needs_shareholder),
     }, {}, { checkDuplicates: false });
   }
@@ -394,12 +404,128 @@ function sendRefund(ctx, { id, account_id: accountId }) {
   const category = db.all('Expense_Categories').find((c) => c.status === 'active' && c.name === 'Customer refunds');
   if (!category) throw fieldError({ account_id: { code: 'val.no_refund_category', params: {} } });
   record(ctx, {
-    ...plain, kind: 'expense', date: today(db), amount: r.amount, account_id: accountId, category_id: category.id, note: `Refund: ${r.name}`, ref: r.number,
+    ...plain, kind: 'expense', date: today(db), amount: r.amount, account_id: accountId, category_id: category.id, note: `Refund: ${r.name}`, ref: r.number, event_id: r.event_id,
     category_needs_shareholder: Boolean(category.needs_shareholder),
   }, {}, { checkDuplicates: false });
   db.update('Event_Registrations', r, { status: 'cancelled' });
   closeSystemTask(db, r.task_id, { done: true, by: ctx.user.id });
   return saved(r.id);
+}
+
+// ---- An event's money, and who came ---------------------------------------------------
+
+// Places: registered (holding a place now), confirmed (paid or free), came.
+function placesOf(db, regs) {
+  const seats = (rows) => rows.reduce((s, r) => s + r.seats, 0);
+  const confirmed = regs.filter((r) => CONFIRMED.has(r.status));
+  return { registered: seats(regs.filter((r) => holds(db, r))), confirmed: seats(confirmed), came: seats(confirmed.filter((r) => r.came)) };
+}
+
+// Who came is ticked from the event's day on (not for a cancelled event).
+const cameOpen = (db, e) => e.status !== 'cancelled' && e.date <= today(db);
+
+// One registration (id) came or didn't; or every confirmed one of an event.
+function setCame(ctx, { id, event_id: eventId, came }) {
+  const { db } = ctx;
+  const one = id ? db.get('Event_Registrations', id) : null;
+  const e = db.get('Shop_Events', one ? one.event_id : eventId);
+  if (!e || (id && !one)) throw new AppError('NOT_FOUND');
+  if (!cameOpen(db, e)) throw fieldError({ came: { code: 'val.event_not_yet', params: {} } });
+  if (one && !CONFIRMED.has(one.status)) throw new AppError('CONFLICT', { by: '' });
+  const rows = one ? [one] : db.all('Event_Registrations').filter((r) => r.event_id === e.id && CONFIRMED.has(r.status));
+  for (const r of rows.filter((x) => Boolean(x.came) !== came)) db.update('Event_Registrations', r, { came });
+  return saved(e.id);
+}
+
+// The money of each of these events, in one pass over the registrations and
+// the money entries (from a year before the earliest of them):
+//   collected  what each paid registration's entry stands at now (a
+//              correction's new amount; nothing for a cancelled entry), by
+//              way of paying. Counted from the registrations, so their
+//              entries are never also counted as "For event" income;
+//   waiting    payments sent and not yet checked; to_refund: owed back
+//              after the event was cancelled;
+//   refunded   expenses whose reference is one of its registrations' numbers;
+//   costs, other  the other entries marked "For event", by their kind.
+function eventsMoney(db, events) {
+  const of = new Map(events.map((e) => [e.id, {
+    collected: {}, collected_total: 0, waiting: { count: 0, amount: 0 }, to_refund: { count: 0, amount: 0 }, refunded: 0, free: 0, costs: [], other: [], regs: [],
+  }]));
+  if (!events.length) return of;
+  const from = addDays(events.reduce((d, e) => (e.date < d ? e.date : d), events[0].date), -COST_DAYS_BACK);
+  const entries = new Map(db.since('Transactions', from).map((x) => [x.id, x]));
+  const byNumber = new Map();
+  const paidBy = new Set();
+  for (const r of db.all('Event_Registrations')) {
+    const m = of.get(r.event_id);
+    if (!m) continue;
+    m.regs.push(r);
+    byNumber.set(r.number, m);
+    if (r.status === 'free') m.free += r.seats;
+    if (r.status === 'pending' && !lapsed(db, r)) m.waiting = { count: m.waiting.count + 1, amount: m.waiting.amount + r.amount };
+    if (r.status === 'refund_due') m.to_refund = { count: m.to_refund.count + 1, amount: m.to_refund.amount + r.amount };
+    if (!r.entry_id) continue;
+    // Its entry as it stands: through its corrections to the one that counts.
+    let entry = entries.get(r.entry_id);
+    let amount = r.amount;
+    while (entry) {
+      paidBy.add(entry.id);
+      amount = entry.status === 'active' ? entry.amount : 0;
+      entry = entry.status === 'replaced' ? entries.get(entry.replaced_by) : null;
+    }
+    m.collected[r.method] = (m.collected[r.method] || 0) + amount;
+    m.collected_total += amount;
+  }
+  for (const x of entries.values()) {
+    if (x.status !== 'active' || paidBy.has(x.id)) continue;
+    const refundOf = x.kind === 'expense' ? byNumber.get(x.ref) : null;
+    const m = refundOf || of.get(x.event_id);
+    if (refundOf) m.refunded += x.amount;
+    else if (m && KINDS[x.kind].event) (KINDS[x.kind].event === 'cost' ? m.costs : m.other).push(x);
+  }
+  return of;
+}
+
+const total = (rows) => rows.reduce((s, x) => s + x.amount, 0);
+
+// What an event made or lost: collected and other money in, less refunds and costs.
+const eventResult = (m) => m.collected_total + total(m.other) - m.refunded - total(m.costs);
+
+// One event's money, for those who run events (they see its registrations'
+// payments already). The entries marked "For event" follow the money
+// screen's rule: someone who doesn't see every entry gets only their own,
+// and then no result (it would leave out costs they may not see).
+function money(ctx, { id }) {
+  const { db } = ctx;
+  const e = db.get('Shop_Events', id);
+  if (!e) throw new AppError('NOT_FOUND');
+  const m = eventsMoney(db, [e]).get(id);
+  const all = ctx.can('acc.view_all');
+  const seen = entrySeen(ctx);
+  const names = m.costs.length || m.other.length ? lookups(db) : null;
+  const shown = (rows) => rows.filter(seen).sort((a, b) => (a.date < b.date ? -1 : 1)).map((x) => entryView(x, names));
+  const costs = shown(m.costs);
+  const other = shown(m.other);
+  return {
+    collected: m.collected, collected_total: m.collected_total, waiting: m.waiting, to_refund: m.to_refund, refunded: m.refunded, free: m.free,
+    costs, spent: total(costs), other, other_total: total(other), all, result: all ? eventResult(m) : null,
+    can_add: ctx.can('acc.entry') && e.status !== 'cancelled',
+  };
+}
+
+// The events of these dates for the report "Events: income, cost and
+// result": each with its places and money. A cancelled one only if money
+// moved for it.
+export function eventsInDates(db, from, to) {
+  const events = db.all('Shop_Events').filter((e) => e.date >= from && e.date <= to).sort((a, b) => (`${a.date}${a.start}` < `${b.date}${b.start}` ? -1 : 1));
+  const of = eventsMoney(db, events);
+  return events.map((e) => {
+    const m = of.get(e.id);
+    return {
+      date: e.date, title: e.title, type: eventType(db, e), cancelled: e.status === 'cancelled', places: placesOf(db, m.regs),
+      collected: m.collected_total, other: total(m.other), refunded: m.refunded, spent: total(m.costs), result: eventResult(m),
+    };
+  }).filter((x) => !x.cancelled || x.collected || x.other || x.refunded || x.spent);
 }
 
 // Registrations waiting for a manager: online payments to verify.
@@ -553,6 +679,7 @@ export const SHOP_EVENT_HANDLERS = {
   'event_types.save': saveType,
   'shop_events.list': list,
   'shop_events.get': get,
+  'shop_events.money': money,
   'shop_events.save': save,
   'shop_events.status': setStatus,
   'shop_events.photo': setPhoto,
@@ -560,6 +687,7 @@ export const SHOP_EVENT_HANDLERS = {
   'registrations.paid': markPaid,
   'registrations.cancel': cancelRegistration,
   'registrations.refund': sendRefund,
+  'registrations.came': setCame,
   'participants.list': participants,
   'public.events': publicEvents,
   'public.event': publicEvent,

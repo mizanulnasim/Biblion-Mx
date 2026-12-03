@@ -393,5 +393,18 @@
   "rep.hr.person_col": "Person",
   "rep.confidential": "Confidential: for Biblion's managers and shareholders only",
   "rep.starred": "{text} *",
-  "rep.star_note": "* Waiting for a shareholder's approval: counted, and may still change."
+  "rep.star_note": "* Waiting for a shareholder's approval: counted, and may still change.",
+  "rep.title.events_result": "Events: income, cost and result",
+  "rep.col.event": "Event",
+  "rep.col.event_type": "Type",
+  "rep.col.registered": "Places registered",
+  "rep.col.confirmed": "Confirmed",
+  "rep.col.came": "Came",
+  "rep.col.collected": "Collected",
+  "rep.col.other_in": "Other money in",
+  "rep.col.refunded": "Refunded",
+  "rep.col.spent": "Spent on it",
+  "rep.col.result": "Made (a loss is a minus)",
+  "rep.events_note": "Collected is what registrations paid, as checked. Costs and other money in are the money entries marked \"For event\".",
+  "rep.no_events": "No events in these dates."
 }

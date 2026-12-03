@@ -358,6 +358,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - **Publisher and vendor payments are never Expenses.** Book cost is counted as copies sell (or arrive, by the publisher's setting); a vendor's cost is counted when the goods arrive. A payment only pays off what is owed. Entered as an Expense, the cost would count twice.
 - To pay, Vendors & publishers and Shareholders are **views**: balances, statements and lists. Their Pay buttons open the small pay form over the page (6.9), which saves the same money entry this screen would; anything else they offer opens this screen with the kind chosen and the figures filled in.
 - **After saving** (owner's choice, 2 Dec 2026): the person goes back to the page the form was opened from, with a message saying what happened (Saved, Waiting for a shareholder, or Saved on this phone). Opened from the menu or from a link outside the app, it goes to Money in & out; opened from a task, to where the task was opened. This replaces "saving always lands on the Money list".
+- **"For event"** (owner's choice, 2 Dec 2026): a cost (an Expense, a vendor's Purchase on credit or Purchase paid on the spot) or an Other income may name one of the shop's own events: one optional line, the last on the form. It offers the events from 60 days back onward, the nearest day first; an entry being corrected keeps offering its event even when that is older. The server checks that the event exists; other kinds never keep one. The entry shows its event, and is found by the event's title in the money list and in Search. A correction keeps the event unless it is taken off. The entries a registration makes (its payment, its refund) name their event themselves. The small pay forms (To pay, claims) don't offer it. Entries from before this have no event.
 - Everyone with money access sees every kind except staff pay and owner pay. A kind outside a person's permissions says "sent for approval" and is saved as a request (section 3.3).
 - **Smart defaults:** the form remembers each person's usual choices (for example Rafi's milk bill opens with "Milk" and "Cash drawer"), and "Repeat last entry" copies the last one.
 - **Bulk entry:** several expenses can be entered in one table and saved together, each checked as usual.
@@ -842,6 +843,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
   - **Done** after the event (the rest of the fee goes in as Other income);
   - or **Cancel** with any refund (the refund is an Expense under "Customer refunds").
 - **Rules:** these money entries follow the normal approval rules and month lock; two bookings at the same time are flagged; there is one events space (no room field).
+- **Its fee** (owner's choice, 2 Dec 2026): a booking shows the fee charged, what has been received (the deposit once confirmed, the rest once done), any refund, and what is still due (nothing once it is done or cancelled). Only those who run events or see customers see these.
 - **Who:** managers and owners add bookings. Everyone sees today's bookings on Home, and how many there are this week.
 - **Lists.** Earlier events are listed, newest first, with paging. Search uses only the fields each person may see.
 - Planned events can raise café demand (11.4).
@@ -854,6 +856,16 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **Tickets are not refundable** (owner's rule), **unless Biblion cancels the event**; this is said on every ticket, the ticket email, the event page by the Register button, the page after registering, and the QR poster. A manager may still pay something back when cancelling a registration (owner's choice, 2 Dec 2026), with the reason, never more than was paid (an expense under Customer refunds). The customer is emailed that the registration is cancelled, and what (if anything) comes back.
 - **Biblion cancels an event:** every standing registration is cancelled with it and every customer emailed. Money paid (or sent and not yet checked) is owed back in full: the registration shows "refund to send" and the managers get a high-priority "Send refund" task (name, amount, way, the number to send to). "Send refund" on the registration records the money out of the chosen account and closes the task.
 - **A transaction ID pays once:** the same bKash or bank transaction ID (any letter case) can't be used for a second registration that is still standing.
+- **The event's page** has three tabs for those who run events (owner's choice, 2 Dec 2026): **Event** (details, photo, publishing, tasks), **Registrations** and **Money**. Everyone else sees the Event tab only. A link from Search or from a payment to check opens Registrations at that registration.
+- **How many came** (owner's choice, 2 Dec 2026): the page shows places registered (holding a place now), confirmed (paid or free) and, from the event's day, how many came. From the event's day on (not for a cancelled event), whoever runs events ticks **Came** on each confirmed registration, or **Everyone came**; a tick counts all of that registration's places. A tick can be taken off. There is no ticket scanning.
+- **An event's money** (owner's choice, 2 Dec 2026), on the Money tab:
+  - **Collected**, split by cash, bKash and bank: what each registration's payment entry stands at now (a corrected entry counts at its new amount, a cancelled one as nothing). A registration cancelled after paying still counts as collected; what was paid back shows under Refunded.
+  - **Waiting to be checked:** how many payments, and how much (holds that ran out are not counted).
+  - **Refunded:** the expenses recorded for its registrations' refunds. **Still to send back** shows while refunds are owed after Biblion cancelled the event. **Free places** shows for a free event.
+  - **Spent on it:** the money entries marked "For event" that are costs (6.2), listed with date, what, who and amount; **Add a cost** opens the money form with the event filled in and comes back here after saving. **Other money in:** the Other income entries marked for it (a sponsor, say).
+  - **Result:** collected + other money in − refunded − spent, in words: "Made Tk 4,200" or "Lost Tk 1,150".
+  - A registration's own payment and refund entries are counted once, as collected and refunded, never again as "For event" entries.
+  - **Who sees what:** staff see none of it. Those who run events see collected, waiting and refunded (they see the registrations' payments already). The "For event" entries follow the money screen's rule (2.3): someone who doesn't see every entry sees only the costs they entered themselves, and then no result is shown, since it would leave out costs they may not see. Those who see all money see everything.
 
 ### 13.3 Registering and paying
 - **At the shop** (staff) or on the **public events page** (customers): name, mobile, email (required online), places.
@@ -1207,6 +1219,7 @@ One Reports page, with tabs. Each person sees only the reports their permissions
 - **Books:** section 10.9.
 - **Vendors and publishers:** vendor statement, vendor tracker, vendor purchases (9.1); publisher statement, publisher tracker (9.2).
 - **Utility bills:** section 6.4.
+- **Events: income, cost and result** (owner's choice, 2 Dec 2026): one row for each of the shop's own events whose day is in the dates: date, title, type; places registered, confirmed and came; collected, other money in, refunded, spent, and the result (a loss is a minus); with totals. The figures are the same as on each event's Money tab (13.2). A cancelled event is listed only if money moved for it. For those who see all money.
 - **HR:** section 16.10.
 
 Reports stay whole, not paged, for printing and download. Every report can be a report-printing task.

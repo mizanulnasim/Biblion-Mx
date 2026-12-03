@@ -93,9 +93,12 @@ function openBooking(b, onChanged) {
       ${b.kind ? html`<dt>${t('ev.kind')}</dt><dd>${b.kind}</dd>` : ''}
       ${b.people ? html`<dt>${t('ev.people')}</dt><dd>${b.people}</dd>` : ''}
       ${b.customer || b.organiser ? html`<dt>${t('ev.organiser')}</dt><dd>${b.customer ? html`<a href="#/customer?id=${b.customer_id}">${b.customer}</a>` : b.organiser}${b.phone ? ` · ${b.phone}` : ''}</dd>` : ''}
-      ${b.fee !== undefined ? html`<dt>${t('ev.fee')}</dt><dd>${money(b.fee)} (${t('ev.deposit')}: ${money(b.deposit)})</dd>` : ''}
+      ${b.fee !== undefined ? html`<dt>${t('ev.fee')}</dt><dd>${money(b.fee)} (${t('ev.deposit')}: ${money(b.deposit)})</dd>
+        <dt>${t('ev.received')}</dt><dd>${money(b.received)}</dd>
+        ${b.refund ? html`<dt>${t('ev.refunded')}</dt><dd>${money(b.refund)}</dd>` : ''}
+        <dt>${t('ev.still_due')}</dt><dd>${money(b.due)}</dd>` : ''}
       ${b.note ? html`<dt>${t('money.field.note')}</dt><dd>${b.note}</dd>` : ''}
-      ${b.cancel_reason ? html`<dt>${t('books.reason')}</dt><dd>${b.cancel_reason}${b.refund ? ` · ${t('ev.refund')}: ${money(b.refund)}` : ''}</dd>` : ''}
+      ${b.cancel_reason ? html`<dt>${t('books.reason')}</dt><dd>${b.cancel_reason}</dd>` : ''}
     </dl>
     ${manage && open ? html`<div class="form-actions">
       <button type="button" class="btn" data-act="edit">${t('common.edit')}</button>

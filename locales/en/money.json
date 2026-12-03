@@ -421,5 +421,8 @@
   "warn.date_ahead": "This date is {days} days ahead.",
   "money.bill_photo": "Take photo of the bill",
   "money.bill_photo_help": "It is read and fills the entry for you to check.",
-  "warn.rate": "{name} at {rate} a {unit} is far from the usual {usual}."
+  "warn.rate": "{name} at {rate} a {unit} is far from the usual {usual}.",
+  "money.field.event": "For event",
+  "money.no_event": "Not for an event",
+  "money.event_help": "Choose one if this is for one of our events. It then counts on that event's Money tab."
 }

@@ -29,6 +29,7 @@ import { payrollMonth, salaryReport, staffPayFigures } from './payroll.js';
 import { bookCostOf, bookCosts, publisherDue, supplierLines, vendorBills } from './suppliers.js';
 import { planner } from './rota.js';
 import { HR_BUILD, hrChoices } from './hr-reports.js';
+import { eventsInDates } from './shop-events.js';
 
 // Money, in whole Taka (owner's choice).
 const r2 = (n) => Math.round(n);
@@ -624,6 +625,27 @@ function utilities(db, { from, to }) {
   };
 }
 
+// Events: income, cost and result. One row for each of the shop's events in
+// the dates (by the event's day), as its own page counts it: places
+// registered, confirmed and came; collected from registrations, other
+// money in and costs marked "For event", refunds; and what it made (a loss
+// is a minus).
+function eventsResult(db, { from, to }) {
+  const rows = eventsInDates(db, from, to);
+  const cells = (x) => [x.collected, x.other, x.refunded, x.spent, x.result];
+  const places = (x) => [n(x.places.registered), n(x.places.confirmed), n(x.places.came)];
+  const all = { places: { registered: sum(rows, (x) => x.places.registered), confirmed: sum(rows, (x) => x.places.confirmed), came: sum(rows, (x) => x.places.came) },
+    collected: sum(rows, (x) => x.collected), other: sum(rows, (x) => x.other), refunded: sum(rows, (x) => x.refunded), spent: sum(rows, (x) => x.spent), result: sum(rows, (x) => x.result) };
+  return {
+    title: 'rep.title.events_result',
+    sub: [rangeText(from, to)],
+    blocks: rows.length ? [table([['rep.col.date'], ['rep.col.event'], ['rep.col.event_type'], ['rep.col.registered', 'count'], ['rep.col.confirmed', 'count'], ['rep.col.came', 'count'],
+      ['rep.col.collected', 'money'], ['rep.col.other_in', 'money'], ['rep.col.refunded', 'money'], ['rep.col.spent', 'money'], ['rep.col.result', 'money']],
+    rows.map((x) => [d(x.date), s(x.title), s(x.type), ...places(x), ...cells(x)]), [t('rep.col.total'), '', '', ...places(all), ...cells(all)]),
+    note(t('rep.events_note'))] : [note(t('rep.no_events'))],
+  };
+}
+
 // ---- Books (rulebook M71) and requisitions (M65) ----------------------------
 
 const MOVE = {
@@ -785,7 +807,7 @@ function requisitions(db, { from, to }) {
 
 const BUILD = {
   daily, monthly, shareholders, salary, payroll, loans, dues, all_money: allMoney, books_monthly: booksMonthly, publisher_statement: publisherStatement,
-  tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities,
+  tracker, vendor_tracker: vendorTracker, vendor_purchases: vendorPurchases, vendors, vendor_statement: vendorStatement, payables, utilities, events_result: eventsResult,
   book_stock: bookStock, book_selling: bookSelling, book_discrepancies: bookDiscrepancies, book_movements: bookMovements, book_low: bookLow, requisitions,
   ...HR_BUILD,
 };

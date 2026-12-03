@@ -39,6 +39,7 @@ function detailsView({ entry: e, history, can }) {
       ${row(t('money.field.details'), details(e))}
       ${e.details && e.details.utility ? utilityRows(e.details.utility) : ''}
       ${e.kind === 'salary_adjustment' ? row(t('money.field.adjust'), t(ADJUST[e.direction])) : row(t('money.field.direction'), e.direction ? t(DIRECTIONS[e.direction]) : '')}
+      ${row(t('money.field.event'), e.event)}
       ${row(t('money.field.note'), e.note)}
       ${row(t('money.field.ref'), e.ref)}
       ${e.covers_up_to ? row(t('money.field.covers_up_to'), dateShort(e.covers_up_to)) : ''}

@@ -16,7 +16,7 @@ import { xlsx } from '../../../shared/lib/xlsx.js';
 const TITLES = {
   daily: 'rep.title.daily', monthly: 'month.report', shareholders: 'rep.title.shareholders', salary: 'rep.title.salary',
   loans: 'rep.title.loans', dues: 'rep.title.dues', all_money: 'rep.title.all_money', books_monthly: 'rep.title.books_monthly',
-  publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities',
+  publisher_statement: 'rep.title.publisher_statement', tracker: 'rep.title.tracker', vendors: 'rep.title.vendors', vendor_tracker: 'rep.title.vendor_tracker', vendor_purchases: 'rep.title.vendor_purchases', payroll: 'rep.title.payroll', utilities: 'rep.title.utilities', events_result: 'rep.title.events_result',
   vendor_statement: 'rep.title.vendor_statement', payables: 'rep.title.payables',
   book_stock: 'rep.title.book_stock', book_selling: 'rep.title.book_selling', book_discrepancies: 'rep.title.book_discrepancies', book_movements: 'rep.title.book_movements', book_low: 'rep.title.book_low', requisitions: 'rep.title.requisitions',
   hr_attendance: 'rep.title.hr_attendance', hr_hours: 'rep.title.hr_hours', hr_leave: 'rep.title.hr_leave', hr_weekly: 'rep.title.hr_weekly', hr_schedule: 'rep.title.hr_schedule',
