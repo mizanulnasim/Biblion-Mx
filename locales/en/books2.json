@@ -80,7 +80,7 @@
   "order.filter.arrived": "Book arrived",
   "order.filter.done": "Collected or cancelled",
   "order.state.open": "Waiting",
-  "order.state.requested": "Ordered from the publisher",
+  "order.state.requested": "In an order to the publisher",
   "order.state.arrived": "Arrived",
   "order.state.told": "Customer told",
   "order.state.collected": "Collected",

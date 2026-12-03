@@ -80,7 +80,7 @@
   "order.filter.arrived": "বই এসেছে",
   "order.filter.done": "নিয়ে গেছেন বা বাতিল",
   "order.state.open": "অপেক্ষায়",
-  "order.state.requested": "প্রকাশকের কাছে অর্ডার হয়েছে",
+  "order.state.requested": "প্রকাশকের কাছে অর্ডারে আছে",
   "order.state.arrived": "এসেছে",
   "order.state.told": "গ্রাহককে জানানো হয়েছে",
   "order.state.collected": "নিয়ে গেছেন",
