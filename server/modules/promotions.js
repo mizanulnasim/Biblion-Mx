@@ -14,15 +14,14 @@ import { saved } from '../../shared/contract/reply.js';
 import { nextNumber } from '../store/db.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
-import { dayText, text } from '../kernel/i18n.js';
+import { dayYearText, text } from '../kernel/i18n.js';
 import { mobileOf } from '../../shared/lib/digits.js';
-import { mailQuota, sendMail, uuid } from '../platform.js';
+import { uuid } from '../platform.js';
+import { mailNow, mailRoom } from '../kernel/mail.js';
 import { eventWords, shopWords } from './event-words.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 const today = (db) => new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 10);
-// Emails kept back each day for confirmations and the shop's own warnings.
-const KEEP_FOR_OTHERS = 20;
 // At most this many in one go (an approval, or one hour's run).
 const PER_RUN = { approve: 30, job: 80 };
 const OPEN = new Set(['draft', 'waiting']);
@@ -212,14 +211,15 @@ function token(db, c) {
   return fresh;
 }
 
-function mail(db, p, c) {
+// A promotional email's words for one customer (its look is changed here alone).
+function promotionMail(db, p, c) {
   const lang = p.lang;
   const { name: shop, address } = shopWords(db, lang);
   const e = p.event_id ? db.get('Shop_Events', p.event_id) : null;
   const lines = [text(lang, 'mail.greeting', { name: c.name }), '', p.body, ''];
   if (e) {
     const { title, venue } = eventWords(db, e, lang);
-    lines.push(title, text(lang, 'mail.event_when', { date: dayText(lang, e.date), start: e.start, end: e.end }));
+    lines.push(title, text(lang, 'mail.event_when', { date: dayYearText(lang, e.date), start: e.start, end: e.end }));
     if (venue) lines.push(text(lang, 'mail.event_where', { venue }));
     if (e.listed && e.status === 'published') lines.push(text(lang, 'mail.promo_register', { link: `${p.site}events.html#/e/${e.id}` }));
     lines.push('');
@@ -231,7 +231,7 @@ function mail(db, p, c) {
 
 // Sends the next ones, within today's limit. Returns how many went.
 function sendSome(db, p, most) {
-  let room = Math.min(most, mailQuota() - KEEP_FOR_OTHERS);
+  let room = Math.min(most, mailRoom('promotion'));
   let sent = p.sent || 0;
   let mailed = 0;
   while (room > 0 && sent < p.queue.length) {
@@ -239,16 +239,16 @@ function sendSome(db, p, most) {
     sent++;
     // Unsubscribed since, removed or without an email now: skipped.
     if (!c || c.status !== 'active' || c.unsubscribed || !c.email) continue;
-    try {
-      sendMail(c.email, p.subject, mail(db, p, c));
+    const went = mailNow('promotion', { to: c.email, subject: p.subject, body: promotionMail(db, p, c) });
+    // A bad address: skipped. No allowance left for promotions: tried again
+    // next hour.
+    if (went === 'later') {
+      sent--;
+      break;
+    }
+    if (went === 'sent') {
       room--;
       mailed++;
-    } catch {
-      // A bad address: skipped. Out of quota: tried again next hour.
-      if (mailQuota() <= KEEP_FOR_OTHERS) {
-        sent--;
-        break;
-      }
     }
   }
   const done = sent >= p.queue.length;

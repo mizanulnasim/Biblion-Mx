@@ -105,5 +105,9 @@
   "set.events.bkash_steps_bn": "bKash payment steps (Bangla)",
   "set.events.bank_steps": "Bank payment steps",
   "set.events.bank_steps_bn": "Bank payment steps (Bangla)",
-  "set.events.steps_help": "One step a line. [number] becomes the bKash number and [amount] what to pay. Left blank, the standard steps show."
+  "set.events.steps_help": "One step a line. [number] becomes the bKash number and [amount] what to pay. Left blank, the standard steps show.",
+  "set.events.bank_name_bn": "Bank (Bangla)",
+  "set.events.bank_account_name_bn": "Account name (Bangla)",
+  "set.events.bank_branch_bn": "Branch (Bangla)",
+  "set.events.bank_steps_help": "One step a line. [number] becomes the bank account number and [amount] what to pay. Left blank, the standard steps show."
 }

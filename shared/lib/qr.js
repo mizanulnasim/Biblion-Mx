@@ -229,8 +229,22 @@ function penalty({ size, dark }) {
   return score;
 }
 
+// The text as UTF-8 bytes, worked out here: the server (Apps Script) has no
+// TextEncoder.
+function utf8(text) {
+  const bytes = [];
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return bytes;
+}
+
 export function qrMatrix(text) {
-  const bytes = [...new TextEncoder().encode(text)];
+  const bytes = utf8(text);
   const version = VERSIONS.findIndex((v) => v && v.blocks.reduce((s, b) => s + b, 0) * 8 >= 4 + (bytes.length > 255 ? 16 : 8) + bytes.length * 8);
   if (version < 1) throw new Error('QR: text too long');
   const data = codewords(bytes, version);

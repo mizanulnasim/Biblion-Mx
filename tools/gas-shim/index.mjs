@@ -283,9 +283,11 @@ export function gasGlobals(state) {
         };
       },
     },
-    // Emails are kept, not sent. state.quota: a test's own daily limit (used up as sent).
+    // Emails are kept, not sent. state.quota: a test's own daily limit (used
+    // up as sent); state.badMail: addresses Gmail refuses.
     MailApp: {
       sendEmail: (mail) => {
+        if ((state.badMail || []).includes(mail.to)) throw new Error(`Invalid email: ${mail.to}`);
         if (state.quota !== undefined) {
           if (state.quota <= 0) throw new Error('Service invoked too many times for one day: email.');
           state.quota--;

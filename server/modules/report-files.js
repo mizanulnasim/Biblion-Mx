@@ -8,9 +8,10 @@ import { xlsx } from '../../shared/lib/xlsx.js';
 import { reportSheets } from '../../shared/reports/sheets.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { roleById } from '../../shared/schema/permissions.js';
-import { dayText, figureText, monthText, moneyText, text } from '../kernel/i18n.js';
+import { dayText, dayYearText, figureText, monthText, moneyText, text } from '../kernel/i18n.js';
 import { personalSettings } from '../kernel/settings.js';
-import { folderFor, htmlToPdf, saveFile, sendMail, sha256Hex } from '../platform.js';
+import { folderFor, htmlToPdf, saveFile, sha256Hex } from '../platform.js';
+import { queueMail } from '../kernel/mail.js';
 import { shopDetails } from './meta.js';
 import { monthReport } from './reports.js';
 import { closeMonth } from './month.js';
@@ -54,6 +55,7 @@ function textOf(lang) {
     if ('s' in x) return x.s;
     if ('n' in x) return digitsFor(lang, x.n);
     if ('d' in x) return x.d ? dayText(lang, x.d) : '';
+    if ('dy' in x) return dayYearText(lang, x.dy);
     if ('mo' in x) return monthText(lang, x.mo);
     return text(lang, x.t, Object.fromEntries(Object.entries(x.p || {}).map(([k, v]) => [k, v && typeof v === 'object' ? words(v) : v])));
   };
@@ -135,7 +137,7 @@ function keepFiles(ctx, model, folderPath, base, lang, recordIds, { sheets = nul
       drive_id: saveFile(folder, f.name, f.mime, f.bytes), name: f.name, mime: f.mime, size: f.bytes.length, checksum: sha256Hex(f.bytes),
       sensitive, uploaded_by: ctx.user.id, status: 'active', record_ids: recordIds,
     });
-    return { ...f, id: row.id };
+    return { ...f, id: row.id, drive_id: row.drive_id };
   });
 }
 
@@ -151,10 +153,14 @@ function emailRequisition(ctx, { id }) {
   const lang = (ctx.user.settings || {}).lang || 'en';
   const shop = shopDetails(db).name;
   const files = keepFiles(ctx, requisitionDoc(db, r), `Requisitions/${r.date.slice(0, 4)}`, `${r.number} ${publisher.name}`, lang, [r.id]);
-  sendMail(publisher.email, text(lang, 'mail.req_subject', { shop, number: r.number }),
-    `${text(lang, 'mail.greeting', { name: publisher.name })}\n\n${text(lang, 'mail.req_body', { number: r.number })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files);
+  // With the day's email allowance spent it waits in the outbox and goes
+  // within the hour it returns.
+  const mail = queueMail(db, 'operational', {
+    to: publisher.email, subject: text(lang, 'mail.req_subject', { shop, number: r.number }),
+    body: `${text(lang, 'mail.greeting', { name: publisher.name })}\n\n${text(lang, 'mail.req_body', { number: r.number })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files,
+  });
   db.update('Requisitions', r, { file_ids: [...(r.file_ids || []), ...files.map((f) => f.id)], emailed_at: db.nowIso });
-  return saved(r.id, { to: publisher.email });
+  return saved(r.id, { to: publisher.email, mail });
 }
 
 // Customers & cards as a letterhead PDF and Excel (a sheet for members and
@@ -196,13 +202,13 @@ function sendMonthFiles(db, month, files) {
     if (user.status !== 'active' || roleById(user.role_id).level < 3 || !settings['notify.email_enabled'] || !settings['notify.email']) continue;
     const { lang } = settings;
     const shop = shopDetails(db).name;
-    try {
-      sendMail(settings['notify.email'], text(lang, 'mail.month_subject', { shop, month }),
-        `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${text(lang, 'mail.month_body', { month })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files);
-      sent++;
-    } catch {
-      // Not sent; the files are still in Drive and on the closing page.
-    }
+    // One that can't go now waits in the outbox; the files are in Drive
+    // and on the closing page either way.
+    queueMail(db, 'digest', {
+      to: settings['notify.email'], subject: text(lang, 'mail.month_subject', { shop, month }),
+      body: `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${text(lang, 'mail.month_body', { month })}\n\n${text(lang, 'mail.footer', { shop })}\n`, files,
+    });
+    sent++;
   }
   return sent;
 }

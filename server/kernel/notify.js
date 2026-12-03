@@ -6,7 +6,7 @@
 // (high) and urgent alerts always arrive.
 
 import { roleById } from '../../shared/schema/permissions.js';
-import { mailQuota, sendMail } from '../platform.js';
+import { queueMail } from './mail.js';
 import { setting } from './settings.js';
 import { text } from './i18n.js';
 
@@ -49,7 +49,7 @@ export function alertOwners(db, { key, id, params = {}, link = '' }) {
   }
   const to = setting(db, 'notify.owner_email');
   const lang = setting(db, 'lang');
-  // The alert is already on every shareholder's screen; the email is extra,
-  // and the day's email limit being spent must not stop what follows.
-  if (to && mailQuota() > 0) sendMail(to, text(lang, 'ntf.alert_subject'), text(lang, id, params));
+  // The alert is already on every shareholder's screen; the email is extra:
+  // with the day's email allowance spent it waits in the outbox.
+  if (to) queueMail(db, 'operational', { to, subject: text(lang, 'ntf.alert_subject'), body: text(lang, id, params) });
 }

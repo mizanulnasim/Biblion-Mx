@@ -1,13 +1,15 @@
 // To pay: everything the shop owes that this person may pay, as one list.
 // Every figure is its own page's: salaries and food allowance from payroll,
 // vendors' bills and publishers from the suppliers' accounts, approved
-// expense claims, and shareholders' salary and profit from their accounts.
+// expense claims, refunds of event registrations to send (event-refunds.js),
+// and shareholders' salary and profit from their accounts.
 // Each line carries the money entry that pays it (`pay`), so paying from
 // here is the money screen's own save, with its rules and approvals.
 
 import { AppError } from '../../shared/contract/errors.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { claimsToPay } from './claims.js';
+import { refundsToPay } from './event-refunds.js';
 import { statements } from './month.js';
 import { staffPayLines } from './payroll.js';
 import { publishersOwed, vendorsOwed } from './suppliers.js';
@@ -59,7 +61,7 @@ const GROUPS = [
   ['acc.staffpay', (ctx) => staffRows(ctx.db)],
   ['acc.vendor.pay', (ctx, today) => vendorRows(ctx.db, today)],
   ['acc.publisher.pay', (ctx, today) => publisherRows(ctx.db, today)],
-  ['acc.expense', (ctx) => claimRows(ctx)],
+  ['acc.expense', (ctx) => [...claimRows(ctx), ...refundsToPay(ctx)]],
   ['acc.shareholders', (ctx) => shareholderRows(ctx.db)],
 ];
 

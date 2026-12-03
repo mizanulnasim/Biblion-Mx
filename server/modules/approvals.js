@@ -15,7 +15,7 @@ import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
 import { deliveriesWaiting, deliveryPaymentsToRecord, movesWaiting } from './books.js';
-import { registrationsToVerify } from './shop-events.js';
+import { refundsWaiting, registrationsToVerify } from './registrations.js';
 import { promotionsWaiting } from './promotions.js';
 import { salaryChangesWaiting } from './payroll.js';
 import { applicantsToApprove } from './recruitment.js';
@@ -56,6 +56,9 @@ const SOURCES = [
   })),
   (ctx) => registrationsToVerify(ctx).map((r) => ({
     key: `Event_Registrations:${r.id}`, area: 'accounts', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
+  })),
+  (ctx, name) => refundsWaiting(ctx).map((r) => ({
+    key: `Event_Registrations:${r.id}:refund`, area: 'accounts', text: { t: 'ntf.refund_asked', p: { by: name.user(r.refund_by), name: r.name, amount: { m: r.refund_amount } } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
   })),
   (ctx, name) => salaryChangesWaiting(ctx).map((c) => ({
     key: `Salary_Changes:${c.id}`, area: 'hr', text: { t: 'ntf.salary_change', p: { name: name.user(c.entered_by), staff: name.staff(c.staff_id), amount: { m: c.total } } }, link: `/staff/one?id=${c.staff_id}`,
@@ -98,7 +101,7 @@ export function decidedBy(db, key) {
   const row = db.get(table, id);
   // A delivery payment: whoever recorded it.
   const payment = what === 'pay' && row && row.payment_id ? db.get('Transactions', row.payment_id) : null;
-  const by = row && (what === 'flag' ? row.looked_by : what === 'pay' ? payment && payment.entered_by : DECIDER.map((c) => row[c]).find(Boolean));
+  const by = row && (what === 'flag' ? row.looked_by : what === 'refund' ? row.refund_decided_by : what === 'pay' ? payment && payment.entered_by : DECIDER.map((c) => row[c]).find(Boolean));
   const user = by ? db.get('Users', by) : null;
   return user ? user.display_name : '';
 }

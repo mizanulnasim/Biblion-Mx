@@ -135,7 +135,7 @@ function runningView(r) {
     r.last_night ? nightLine(r.last_night) : '',
     r.today ? soFarLine(r.today) : '',
     ...r.warnings.map((w) => html`<li class="is-warn">${w.link ? html`<a href="#${w.link}">${messageText(w.text)}</a>` : messageText(w.text)}</li>`),
-    ...r.events.map((e) => row(t('home.event_today', { title: e.title, start: e.start }), `/shop-event?id=${e.id}`)),
+    ...r.events.flatMap((e) => [row(t('home.event_today', { title: e.title, start: e.start }), `/shop-event?id=${e.id}`), e.gate ? row(t('home.gate_today', { title: e.title }), `/gate?event=${e.id}`) : '']),
     ...r.bookings.map((b) => row(t('home.booking', { title: b.title, date: day(b.date), start: b.start, end: b.end }), '/events')),
     r.bookings_week > r.bookings.length ? row(t('home.bookings_week', { count: r.bookings_week }), '/events') : '',
   ].filter(Boolean);

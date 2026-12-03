@@ -22,15 +22,26 @@ import { sendPromotions } from '../modules/promotions.js';
 import { setAsideOld } from '../modules/intake.js';
 import { readFilesText, remindExpiring } from '../modules/library.js';
 import { remindChoices } from '../modules/rota.js';
-import { expireHolds } from '../modules/shop-events.js';
+import { expireHolds } from '../modules/registrations.js';
+import { sendOutbox } from './mail.js';
 import { backupJob, storageJob } from '../modules/backup.js';
 import { archiveAudit } from '../modules/audit.js';
 import { yearArchiveJob } from '../modules/year-archive.js';
 import { weeklyDigest } from '../modules/weekly-digest.js';
 import { cleanupJob } from '../modules/cleanup.js';
 
+// Emails that couldn't go at once (kernel/mail.js). One given up for good
+// is told to the shareholders, once.
+function outboxJob(db) {
+  const { sent, failed } = sendOutbox(db);
+  for (const m of failed) alertOwners(db, { key: `mail:${m.id}`, id: 'ntf.mail_failed', params: { to: m.to, error: m.last_error } });
+  return sent + failed.length;
+}
+
 const JOBS = [
   { id: 'event_holds', area: 'core', run: expireHolds },
+  // First of the emails: what waited goes before this hour's new ones.
+  { id: 'mail_outbox', area: 'core', run: outboxJob },
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'uploads_tidy', area: 'intake', run: setAsideOld },

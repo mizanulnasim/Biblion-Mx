@@ -62,6 +62,7 @@ const SUBJECTS = Object.freeze([
   ] },
   { id: 'events', title: 'sub.events', icon: 'star', tabs: [
     { path: '/shop-events', title: 'nav.shop_events', hint: 'nav.shop_events_hint' },
+    { path: '/gate', title: 'nav.gate', hint: 'nav.gate_hint' },
     { path: '/events', title: 'nav.events', hint: 'nav.events_hint' },
   ] },
   { id: 'staff', title: 'nav.staff', icon: 'badge', tabs: [

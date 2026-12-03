@@ -28,11 +28,12 @@ const WHO = Object.freeze({
   vendor: { label: 'paynow.who.vendor', perm: 'acc.vendor.pay' },
   publisher: { label: 'paynow.who.publisher', perm: 'acc.publisher.pay' },
   claim: { label: 'paynow.who.claim', perm: 'acc.expense' },
+  refund: { label: 'paynow.who.refund', perm: 'events.manage' },
   shareholder: { label: 'paynow.who.shareholder', perm: 'acc.shareholders' },
 });
 
 // What an entry is fixed to by where Pay was tapped; the rest is the form's.
-const FIXED = ['kind', 'party_id', 'period', 'category_id', 'claim_id'];
+const FIXED = ['kind', 'party_id', 'period', 'category_id', 'claim_id', 'refund_id'];
 const FIRST = ['amount', 'account_id', 'date'];
 
 // What a payment is for, in words.
@@ -61,7 +62,7 @@ async function open(spec, onDone) {
   }
   const kind = spec.pay.kind;
   const opId = crypto.randomUUID();
-  const values = { ...spec.pay, date: today(), amount: spec.amount ? String(spec.amount) : '', account_id: usualAccount(boot.accounts), note: spec.note || '' };
+  const values = { ...spec.pay, date: today(), amount: spec.amount ? String(spec.amount) : '', account_id: spec.pay.account_id || usualAccount(boot.accounts), note: spec.note || '' };
   const fields = fieldsFor(kind, boot, { values }).filter((f) => !FIXED.includes(f.name))
     .sort((a, b) => (FIRST.indexOf(a.name) + 1 || 9) - (FIRST.indexOf(b.name) + 1 || 9));
   const dialog = formDialog(t('paynow.title'), html`
@@ -131,6 +132,7 @@ function forText(r) {
   if (r.who === 'vendor') return r.bill ? t('paynow.for.bill', { ref: r.bill, date: dateShort(r.date) }) : t(r.opening ? 'paynow.for.before' : 'paynow.for.bill_of', { date: dateShort(r.date) });
   if (r.who === 'publisher') return t('paynow.for.publisher');
   if (r.who === 'claim') return t('paynow.for.claim', { category: r.category, date: dateShort(r.date) });
+  if (r.who === 'refund') return t(`paynow.for.refund.${r.way}`, { event: r.event, to: r.to });
   return t(r.part === 'salary' ? 'paynow.for.owner_salary' : 'paynow.for.profit', { month: monthLabel(r.month) });
 }
 

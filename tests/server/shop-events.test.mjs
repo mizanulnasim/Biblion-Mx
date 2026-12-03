@@ -52,8 +52,8 @@ test('public registration: only when on; bKash waits to be verified, which recor
   const taskOf = () => [today, shift(today, 1)].flatMap((date) => s.call(s.owner, 'tasks.list', { date }).data.items).find((t) => /^Check payment: Nadia, Tk 400 by bKash/.test(t.title));
   // The customer's reference is a random code, not the count of registrations.
   assert.match(r.data.code, /^[A-Z2-9]{8}$/);
-  // Nothing is confirmed yet: the one email so far says the details have arrived (public-bangla.test.mjs).
-  assert.deepEqual(s.state.mails.map((m) => m.subject.replace(/: .*/, '')), ['We have your registration']);
+  // No ticket yet: the one email so far says the registration has arrived (public-bangla.test.mjs).
+  assert.deepEqual(s.state.mails.map((m) => m.subject.replace(/: .*/, '')), ['Registration received']);
   // A mobile already registered gets the same refusal as any other (no telling).
   assert.equal(code(reg({})).fields.phone.code, 'val.cant_register');
   assert.equal(code(reg({ phone: '01811000001', email: null })).fields.email.code, 'val.required');
@@ -67,14 +67,17 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(taskOf().status, 'done');
   assert.equal(s.call(s.owner, 'money.get', { id: paid.data.entry_id }).data.entry.amount, 400);
   const got = s.call(s.manager, 'shop_events.get', { id: ev }).data;
-  assert.deepEqual([got.totals.bkash, got.left], [400, 1]);
-  // Confirmed: the email is the ticket, with everything about the purchase.
+  // The event itself carries no money totals; they are the Money tab's.
+  assert.deepEqual([got.totals, got.left], [undefined, 1]);
+  assert.equal(s.call(s.manager, 'shop_events.money', { id: ev }).data.collected.bkash, 400);
+  // Checked: the email is the ticket, with everything about the purchase.
   const mail = s.state.mails[1];
   assert.equal(mail.to, 'nadia@example.com');
   assert.match(mail.subject, /^Your ticket: Pather Panchali, /);
   assert.match(mail.body, /PLACES: 2 × Tk 200 = Tk 400/);
   assert.match(mail.body, /PAYMENT: bKash, \d+ \w+ \d{4}, TrxID 8N7A6B5C4D/);
-  assert.match(mail.body, new RegExp(`REFERENCE: ${r.data.code} · PAID · CONFIRMED`));
+  assert.match(mail.body, new RegExp(`REFERENCE: ${r.data.code} · Paid · Tk 400`));
+  assert.doesNotMatch(mail.body + mail.htmlBody, /confirm/i);
   assert.match(mail.htmlBody, new RegExp(r.data.code));
   assert.match(mail.htmlBody, /NADIA|Nadia/);
   assert.ok(mail.body.split('\n').length <= 10);
@@ -188,9 +191,9 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash });
   const ticket = s.state.mails.find((m) => m.to === 'nadia@example.com' && /^Your ticket/.test(m.subject));
   assert.match(ticket.body, /Tickets are not refundable, unless Biblion cancels the event\./);
-  // A manager may pay back with a reason, never more than was paid.
-  const big = s.call(s.manager, 'registrations.cancel', { id: r.record_id, reason: 'Asked', refund: 500, account_id: s.ids.bkash }).data;
-  assert.equal(code(big).fields.refund.code, 'val.refund_max');
+  // A manager may ask to pay back in an exceptional case, never more than was paid.
+  const big = s.call(s.manager, 'registrations.cancel', { id: r.record_id, cancel_kind: 'customer', note: 'Asked', money: 'refund', amount: 500, account_id: s.ids.bkash }).data;
+  assert.equal(code(big).fields.amount.code, 'val.refund_max');
   // A cash booking, then Biblion cancels the event: owed back in full, a task, an email.
   const cash = s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811000001', email: 'arif@example.com', method: 'shop', seats: 1, account_id: s.ids.cash }).data;
   assert.equal(cash.status, 'saved');
@@ -201,13 +204,15 @@ test('tickets are not refundable: a refund is at most what was paid; cancelling 
   assert.deepEqual([gone.event, gone.cancelled, typeof gone.shop.name], [null, true, 'string']);
   const regs = s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations;
   assert.deepEqual(regs.map((x) => x.status), ['refund_due', 'refund_due']);
-  const mails = s.state.mails.map((m) => [m.to, /cancelled/.test(m.body), /send your Tk 400 back by bKash/.test(m.body)]);
+  const mails = s.state.mails.map((m) => [m.to, /cancelled/.test(m.body), /send Tk 400 back to your bKash number/.test(m.body)]);
   assert.deepEqual(mails, [['nadia@example.com', true, true], ['arif@example.com', true, false]]);
   const tasks = s.call(s.owner, 'tasks.list', { date: today }).data.items.filter((t) => /^Send refund:/.test(t.title));
   assert.equal(tasks.length, 2);
   // Sending it records the money out and closes the task.
   assert.equal(s.call(s.manager, 'registrations.refund', { id: regs[0].id, account_id: s.ids.bkash }).data.status, 'saved');
   assert.equal(s.call(s.manager, 'shop_events.get', { id: ev }).data.registrations[0].status, 'cancelled');
+  // The customer is told it was sent.
+  assert.match(s.state.mails.at(-1).body, /We sent Tk 400 back to your bKash number/);
 });
 
 test('each event can take only some ways to pay; the payment steps can be written in Setup', () => {

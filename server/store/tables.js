@@ -312,6 +312,8 @@ export const TABLES = Object.freeze({
       'pay_methods:j',
       // The event's own colour on its page, tickets and email; empty: the shop's.
       'colour',
+      // One short line for the events list (optional), and in Bangla.
+      'blurb', 'blurb_bn',
     ],
   },
   // A customer's place at one of the shop's events. method: bkash, bank,
@@ -327,9 +329,37 @@ export const TABLES = Object.freeze({
       'code', 'lang', 'emailed_at',
       // The task asking a manager to check the payment (closed when done).
       'task_id',
-      // Ticked on or after the event's day: they came.
-      'came:b',
+      // Ticked on or after the event's day: they came; when, and who ticked.
+      'came:b', 'came_at', 'came_by',
+      // The app's address it was made from (for the ticket's link where the
+      // build has none).
+      'site',
+      // Why it was cancelled, from the short list the customer is told
+      // (customer, event_changed, other); cancel_reason is staff's own note.
+      'cancel_kind',
+      // An exceptional refund: refund_state requested (waits for a
+      // shareholder), approved (in To pay), refused, paid; how much, from
+      // which account, who asked and who decided, and the expense that paid it.
+      'refund_state', 'refund_amount:n', 'refund_account', 'refund_by', 'refund_decided_by', 'refund_decided_at', 'refund_entry',
+      // The ticket email: waiting (in the outbox), failed (why), else sent
+      // when emailed_at is set.
+      'mail_state', 'mail_error',
+      // The hold: managers reminded at half time; the customer told when it ended.
+      'hold_reminded:b', 'released_at',
     ],
+  },
+  // Emails that could not go at once (the day's allowance, a failure), sent
+  // by the hourly job, oldest first within their priority (1 sign-in codes
+  // are never kept here; 2 event emails; 3 operational; 4 digests). An event
+  // email keeps only its registration (ref) and what it says (data): it is
+  // written again when sent, so no page of HTML sits in a cell. Others keep
+  // their plain text; files go by their Drive id. status: waiting, sent,
+  // failed (last_error says why).
+  Mail_Outbox: {
+    group: 'core',
+    prefix: 'MOB',
+    columns: ['kind', 'priority:n', 'to', 'subject', 'body', 'ref', 'data:j', 'files:j', 'status', 'tries:n', 'last_error', 'send_after', 'give_up_at', 'sent_at'],
+    log: true,
   },
   // An event booking. status: booked, confirmed (deposit in), done (the rest
   // in), cancelled (any refund out). The money entries are named.

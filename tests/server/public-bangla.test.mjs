@@ -59,9 +59,11 @@ test('A bKash registration is answered at once, in the page\'s language: not the
   assert.equal(s.state.mails.length, 1);
   const got = s.state.mails[0];
   assert.equal(got.to, 'rina@example.com');
-  assert.match(got.subject, /^আপনার রেজিস্ট্রেশন পেয়েছি: শীতের কবিতা, /);
-  assert.match(got.body, /পেমেন্ট মিলিয়ে দেখে এই ঠিকানায় আপনার টিকিট পাঠিয়ে দেব, সাধারণত ২৪ ঘণ্টার মধ্যে।\nএই ইমেইলটি আপনার টিকিট নয়।/);
-  assert.match(got.body, new RegExp(`রেফারেন্স: ${r.data.code}\\nইভেন্ট: শীতের কবিতা, .*, ১৮:৩০–২১:০০\\nসিট: ২\\nটাকা: ৩০০ টাকা, বিকাশ, ট্রানজেকশন আইডি 8N7A6B5C4D\\n\\nবিবলিওন · মিরপুর, ঢাকা\\n$`));
+  // Owner's choice, 4 Dec 2026: "Registration received (not a ticket)", and
+  // the hours are the hold's own (Setup: 24).
+  assert.equal(got.subject, 'রেজিস্ট্রেশন পেয়েছি: শীতের কবিতা (এটি টিকিট নয়)');
+  assert.match(got.body, /^রিনা, আপনার রেজিস্ট্রেশন পেয়েছি।\nপেমেন্ট মিলিয়ে দেখে ২৪ ঘণ্টার মধ্যে আপনার টিকিট ইমেইলে পাঠিয়ে দেব।\nএটি টিকিট নয়।\n\nপেমেন্ট: ৩০০ টাকা, বিকাশ\nট্রানজেকশন আইডি: 8N7A6B5C4D\n\n/);
+  assert.match(got.body, new RegExp(`ইভেন্ট: শীতের কবিতা, .*, ১৮:৩০–২১:০০\\nসিট: ২\\nরেফারেন্স: ${r.data.code}\\n\\nবিবলিওন · মিরপুর, ঢাকা\\n$`));
   assert.ok(!/কনফার্ম|confirm/i.test(`${got.subject}${got.body}`));
   assert.equal(got.htmlBody, undefined);
   // All in Bangla, but for the customer's own code and transaction ID.
@@ -71,8 +73,9 @@ test('A bKash registration is answered at once, in the page\'s language: not the
   assert.equal(s.state.mails.length, 2);
   const ticket = s.state.mails[1];
   assert.match(ticket.subject, /^আপনার টিকিট: শীতের কবিতা, /);
-  assert.match(ticket.body, /^ঢোকার সময় গেটে এই টিকিটটি দেখাবেন।\nশীতের কবিতা · .* · ১৮:৩০–২১:০০ · দোতলা\n/);
-  assert.match(ticket.body, /পেমেন্ট হয়েছে · কনফার্ম/);
+  assert.match(ticket.body, /^রিনা, আপনার টিকিট তৈরি। ইভেন্টে ঢোকার সময় এটি দেখালেই হবে।\nশীতের কবিতা · .* · ১৮:৩০–২১:০০ · দোতলা\n/);
+  assert.match(ticket.body, /পেমেন্ট পেয়েছি · ৩০০ টাকা/);
+  assert.ok(!/কনফার্ম|confirm/i.test(`${ticket.subject}${ticket.body}${ticket.htmlBody}`));
   for (const words of ['কবিতার আসর', 'শীতের কবিতা', 'দোতলা', 'বিবলিওন · মিরপুর, ঢাকা']) assert.ok(ticket.htmlBody.includes(words), words);
   for (const english of ['Poetry evening', 'Winter poems', 'First floor', 'Biblion ·']) assert.ok(!ticket.htmlBody.includes(english), english);
 });
@@ -82,9 +85,9 @@ test('In English, and with no Bangla words written, the emails use the English o
   const ev = evening(s, BANGLA, { name_bn: 'কবিতার আসর' });
   const r = register(s, ev, { lang: 'en', name: 'Rina' });
   const got = s.state.mails[0];
-  assert.match(got.subject, /^We have your registration: Winter poems, /);
-  assert.match(got.body, /^We have your registration and payment details\. We will check the payment and send your ticket to this address, usually within 24 hours\.\nThis email is not your ticket\.\n\n/);
-  assert.match(got.body, new RegExp(`Reference: ${r.data.code}\\nEvent: Winter poems, .*, 18:30–21:00\\nPlaces: 2\\nAmount: Tk 300 by bKash, transaction ID 8N7A6B5C4D\\n\\nBiblion · `));
+  assert.equal(got.subject, 'Registration received: Winter poems (not a ticket)');
+  assert.match(got.body, /^Rina, we have your registration\.\nWe check the payment and email your ticket within 24 hours\.\nThis is not a ticket\.\n\nPayment: Tk 300 by bKash\nTransaction ID: 8N7A6B5C4D\n\n/);
+  assert.match(got.body, new RegExp(`Event: Winter poems, .*, 18:30–21:00\\nSeats: 2\\nReference: ${r.data.code}\\n\\nBiblion · `));
   s.call(s.manager, 'registrations.paid', { id: r.record_id, account_id: s.ids.bkash });
   assert.match(s.state.mails[1].subject, /^Your ticket: Winter poems, /);
   assert.ok(!/[ঀ-৿]/.test(s.state.mails[1].htmlBody));
@@ -92,7 +95,7 @@ test('In English, and with no Bangla words written, the emails use the English o
   const plain = evening(s, { date: shift(today, 9) }, { name: 'Open mic' });
   register(s, plain, { phone: '01811000001', email: 'karim@example.com', txn_id: 'TXN-000002' });
   const second = s.state.mails.find((m) => m.to === 'karim@example.com');
-  assert.match(second.subject, /^আপনার রেজিস্ট্রেশন পেয়েছি: Winter poems, /);
+  assert.equal(second.subject, 'রেজিস্ট্রেশন পেয়েছি: Winter poems (এটি টিকিট নয়)');
   assert.match(second.body, /\nবিবলিওন · House# 1\/2/);
 });
 
@@ -108,7 +111,8 @@ test('No email at once without an address, for a free event, or when paid at the
   const free = evening(s, { price: 0, date: shift(today, 8) }, { name: 'Reading circle' });
   assert.equal(register(s, free, { method: null, txn_id: null, lang: 'en' }).data.status, 'free');
   assert.deepEqual(s.state.mails.slice(1).map((m) => m.subject.replace(/: .*/, '')), ['Your ticket']);
-  // No emails left today: the registration is kept all the same.
+  // No emails left today: the registration is kept all the same, and its
+  // email waits in the outbox (mail-outbox.test.mjs).
   s.state.quota = 0;
   const kept = register(s, ev, { phone: '01811000003', email: 'cara@example.com', txn_id: 'TXN-000003' });
   assert.deepEqual([kept.status, kept.data.status, s.state.mails.length], ['saved', 'pending', 2]);

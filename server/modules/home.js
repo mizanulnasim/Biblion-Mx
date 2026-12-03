@@ -141,7 +141,7 @@ function runningBlock(ctx, today, steps) {
     warnings: warnings(ctx),
     bookings: week.filter((b) => b.date === today),
     bookings_week: week.length,
-    events: db.all('Shop_Events').filter((e) => e.date === today && e.status !== 'cancelled').map((e) => ({ id: e.id, title: e.title, start: e.start })),
+    events: db.all('Shop_Events').filter((e) => e.date === today && e.status !== 'cancelled').map((e) => ({ id: e.id, title: e.title, start: e.start, gate: e.status !== 'draft' })),
   };
 }
 

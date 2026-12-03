@@ -358,6 +358,8 @@ export const ACTIONS = Object.freeze({
       pair_id: { type: 'id' },
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
+      // A refund of an event registration this expense pays (To pay).
+      refund_id: { type: 'id' },
       // "For event": the shop's event this cost (or other income) is for.
       event_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
@@ -747,6 +749,8 @@ export const ACTIONS = Object.freeze({
       description: { type: 'text', max: 4000 }, date: { type: 'date', required: true }, start: { type: 'time', required: true }, end: { type: 'time', required: true },
       // In Bangla, for customers reading Bangla (each optional).
       title_bn: { type: 'text', max: 120 }, venue_bn: { type: 'text', max: 120 }, description_bn: { type: 'text', max: 4000 },
+      // One short line for the events list (optional), and in Bangla.
+      blurb: { type: 'text', max: 120 }, blurb_bn: { type: 'text', max: 120 },
       // The places: always set beforehand.
       venue: { type: 'text', max: 120 }, capacity: { type: 'int', required: true, min: 1, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
       // The ways to pay online for this event; none chosen: every way set up.
@@ -778,16 +782,37 @@ export const ACTIONS = Object.freeze({
       method: { type: 'enum', values: ['bkash', 'bank', 'shop'] }, txn_id: { type: 'text', max: 40 }, payer: { type: 'text', max: 20 }, note: { type: 'text', max: 300 },
       // Paid at the counter now: into this account.
       account_id: { type: 'id' },
+      // The app's own address, for the ticket's link.
+      site: { type: 'text', max: 300 },
     },
   },
   'registrations.paid': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
   'registrations.cancel': {
     write: true, perm: 'events.manage', area: 'core',
-    schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 }, refund: { type: 'money', zero: true }, account_id: { type: 'id' } },
+    schema: {
+      id: { type: 'id', required: true },
+      // The reason the customer is told, from a short list; the note is staff's own.
+      cancel_kind: { type: 'enum', required: true, values: ['customer', 'event_changed', 'other'] }, note: { type: 'text', max: 300 },
+      // keep the payment (the rule), refund it in this case, or none: a
+      // payment never checked of which nothing was received.
+      money: { type: 'enum', values: ['keep', 'refund', 'none'] },
+      // A refund: how much (all of it when empty), the account it will be
+      // paid from, and for a payment never checked, the account it came into.
+      amount: { type: 'money' }, account_id: { type: 'id' }, paid_into: { type: 'id' },
+    },
   },
   'registrations.refund': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
-  // Who came: one registration (id), or every confirmed one of an event.
+  // A shareholder decides a refund a manager asked for.
+  'registrations.refund_decide': { write: true, perm: 'acc.approve', area: 'core', schema: { id: { type: 'id', required: true }, decision: { type: 'enum', required: true, values: ['approve', 'refuse'] } } },
+  // The ticket email again.
+  'registrations.resend': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
+  // Who came: one registration (id), or every one with a ticket of an event.
   'registrations.came': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id' }, event_id: { type: 'id' }, came: { type: 'bool', required: true } } },
+  // The gate, for everyone signed in, on an event's day (server/modules/gate.js):
+  // today's events and one event's list; a scanned ticket; the tick beside a name.
+  'gate.list': { schema: { event_id: { type: 'id' } } },
+  'gate.check': { write: true, area: 'core', schema: { event_id: { type: 'id' }, t: { type: 'text', required: true, max: 400 } } },
+  'gate.came': { write: true, area: 'core', schema: { id: { type: 'id', required: true }, came: { type: 'bool', required: true } } },
   'participants.list': { perm: 'customers.view', schema: { ...PAGED, group: { type: 'enum', values: ['members', 'loyalty', 'all'] } } },
   // The public events pages (no sign-in, when Setup turns them on).
   'public.events': { public: true },
@@ -800,8 +825,9 @@ export const ACTIONS = Object.freeze({
       method: { type: 'enum', values: ['bkash', 'bank', 'shop'] }, txn_id: { type: 'text', max: 40 }, payer: { type: 'text', max: 20 }, note: { type: 'text', max: 300 },
       // Left empty by people; a robot fills it.
       website: { type: 'text', max: 200 },
-      // The page's language, for the confirmation email.
+      // The page's language, for the emails; its address, for the ticket's link.
       lang: { type: 'enum', values: ['en', 'bn'] },
+      site: { type: 'text', max: 300 },
     },
   },
 

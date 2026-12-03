@@ -84,5 +84,11 @@
   "ntf.balance_differs": "At closing {date}, {name} showed a balance {diff} off the app's.",
   "ntf.digest": "The week in short: sales {sales}, profit so far this month {profit}.",
   "ntf.year_archive_failed": "Archiving {year} failed: {error}. The backup taken just before is listed in Backup.",
-  "ntf.cleanup_no_backup": "Nothing was cleared last night: there is no backup from the last {days} days. Look at Backup."
+  "ntf.cleanup_no_backup": "Nothing was cleared last night: there is no backup from the last {days} days. Look at Backup.",
+  "ntf.refund_asked": "{by} asks to refund {amount} to {name} (cancelled registration): approve or refuse.",
+  "ntf.refund_approved": "The refund of {amount} to {name} is approved: it is in To pay.",
+  "ntf.refund_refused": "The refund of {amount} to {name} was refused: the payment is kept.",
+  "ntf.hold_half": "{name}'s payment of {amount} is still unchecked: about {hours, plural, one {# hour} other {# hours}} left before the seats are released.",
+  "ntf.hold_ended": "{name}'s payment of {amount} was not checked in time: the seats are released and the customer is told. It can still be verified if seats remain.",
+  "ntf.mail_failed": "An email to {to} could not be sent ({error})."
 }

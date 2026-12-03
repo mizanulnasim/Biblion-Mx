@@ -292,5 +292,6 @@
   "tasks.has_checklist": "Has a checklist",
   "draft.carried_on": "Carried on from where you left off (kept on this phone, {time}).",
   "draft.start_again": "Start again",
-  "draft.kept": "Kept on this phone. Open the form again to carry on."
+  "draft.kept": "Kept on this phone. Open the form again to carry on.",
+  "err.mail_limit": "Today's emails are used up, so the sign-in code can't be sent. Sign in on a device you have used before, or try again tomorrow."
 }

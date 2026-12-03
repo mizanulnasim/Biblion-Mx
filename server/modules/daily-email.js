@@ -7,7 +7,8 @@
 import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
-import { getProp, sendMail, setProp } from '../platform.js';
+import { getProp, setProp } from '../platform.js';
+import { queueMail } from '../kernel/mail.js';
 import { personalSettings, setting } from '../kernel/settings.js';
 import { dayText, moneyText, text } from '../kernel/i18n.js';
 import { isDayClosed } from './closing.js';
@@ -71,15 +72,13 @@ function sendFor(db, date) {
     const lines = warnings(ctxFor(db, user), date, lang);
     if (!lines.length) continue;
     const shop = setting(db, 'shop.name');
-    // One refused email (Gmail's daily limit, a bad address) doesn't stop
-    // the others or the hourly jobs; the count says how many went.
-    try {
-      sendMail(settings['notify.email'], text(lang, 'mail.subject', { shop, count: lines.length, date: dayText(lang, date) }),
-        `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\n${text(lang, 'mail.footer', { shop })}\n`);
-      sent++;
-    } catch {
-      // Not sent; tomorrow's email still goes.
-    }
+    // One that can't go now (the day's allowance, a refused address) waits
+    // in the outbox and doesn't stop the others or the hourly jobs.
+    queueMail(db, 'digest', {
+      to: settings['notify.email'], subject: text(lang, 'mail.subject', { shop, count: lines.length, date: dayText(lang, date) }),
+      body: `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\n${text(lang, 'mail.footer', { shop })}\n`,
+    });
+    sent++;
   }
   return sent;
 }

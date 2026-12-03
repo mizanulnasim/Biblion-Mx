@@ -30,7 +30,11 @@ function filmNight() {
   };
   s.call(s.manager, 'registrations.paid', { id: regs.bina, account_id: s.ids.bkash });
   s.call(s.manager, 'registrations.paid', { id: regs.chitra, account_id: s.ids.bkash });
-  assert.equal(s.call(s.manager, 'registrations.cancel', { id: regs.emon, reason: 'Fell ill', refund: 150, account_id: s.ids.cash }).data.status, 'saved');
+  // An exceptional refund: the manager asks, a shareholder approves, and it is paid from To pay.
+  assert.equal(s.call(s.manager, 'registrations.cancel', { id: regs.emon, cancel_kind: 'customer', note: 'Fell ill', money: 'refund', amount: 150, account_id: s.ids.cash }).data.status, 'saved');
+  assert.equal(s.call(s.owner, 'registrations.refund_decide', { id: regs.emon, decision: 'approve' }).data.status, 'saved');
+  const line = s.call(s.manager, 'pay.list').data.rows.find((r) => r.who === 'refund');
+  assert.equal(s.call(s.manager, 'money.save', { ...line.pay, date: today, amount: line.amount }).data.status, 'saved');
   const cost = (token, amount, more = {}) => s.call(token, 'money.save', { kind: 'expense', date: today, amount, account_id: s.ids.cash, category_id: s.ids.milk, event_id: ev, ...more });
   return { s, ev, type, regs, cost, money: (token) => s.call(token, 'shop_events.money', { id: ev }) };
 }

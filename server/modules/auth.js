@@ -4,7 +4,8 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { KDF_ITERATIONS, hashPassword, newSalt, newToken, sameHex, tokenHash } from '../kernel/crypto.js';
 import { setting } from '../kernel/settings.js';
-import { sendMail, uuid } from '../platform.js';
+import { uuid } from '../platform.js';
+import { mailNow } from '../kernel/mail.js';
 import { text } from '../kernel/i18n.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { metaFor } from './meta.js';
@@ -65,10 +66,12 @@ function confirmDevice(ctx, user, deviceHash, code) {
   }
   // A fresh code (six digits).
   const fresh = String(parseInt(uuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0');
+  const lang = setting(db, 'lang', user);
+  // A code goes at once or not at all (it lasts minutes): with the day's
+  // email allowance spent, the sign-in says so plainly.
+  if (mailNow('code', { to, subject: text(lang, 'auth.code_subject'), body: text(lang, 'auth.code_body', { code: fresh, minutes: CODE_MINUTES }) }) !== 'sent') throw new AppError('MAIL_LIMIT');
   if (waiting) db.update('Device_Codes', waiting, { used: true });
   db.insert('Device_Codes', { user_id: user.id, device_hash: deviceHash, code_hash: tokenHash(fresh), expires_at: new Date(db.now.getTime() + CODE_MINUTES * MINUTE_MS).toISOString(), tries: 0, used: false });
-  const lang = setting(db, 'lang', user);
-  sendMail(to, text(lang, 'auth.code_subject'), text(lang, 'auth.code_body', { code: fresh, minutes: CODE_MINUTES }));
   db.commit();
   throw new AppError('DEVICE_CODE', { to: masked, wrong: 0 });
 }

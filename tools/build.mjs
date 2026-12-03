@@ -189,7 +189,7 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     // The light theme's design tokens, for the same PDFs' colours and fonts.
     const root = /:root\s*\{([^}]*)\}/.exec(read('client/styles/tokens.css'))[1];
     const tokens = Object.fromEntries([...root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-    fs.writeFileSync(path.join(gas, 'Code.js'), `var BIBLION_BUILD = ${JSON.stringify(hash(server.code))};\nvar BIBLION_LOCALES = ${JSON.stringify(serverLocales)};\nvar BIBLION_LOGO = ${JSON.stringify(logo)};\nvar BIBLION_TOKENS = ${JSON.stringify(tokens)};\n${server.code}`);
+    fs.writeFileSync(path.join(gas, 'Code.js'), `var BIBLION_BUILD = ${JSON.stringify(hash(server.code))};\nvar BIBLION_LOCALES = ${JSON.stringify(serverLocales)};\nvar BIBLION_LOGO = ${JSON.stringify(logo)};\nvar BIBLION_TOKENS = ${JSON.stringify(tokens)};\nvar BIBLION_SITE = ${JSON.stringify(/^https?:/.test(pagesUrl) ? pagesUrl.replace(/\/?$/, '/') : '')};\n${server.code}`);
     fs.copyFileSync(path.join(ROOT, 'server/appsscript.json'), path.join(gas, 'appsscript.json'));
     // The same page for the Apps Script address: everything it loads comes
     // from GitHub Pages, and it reaches the server through google.script.run.

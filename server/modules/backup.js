@@ -76,7 +76,7 @@ export const RESET_PARTS = Object.freeze({
     'Tasks', 'Stars_Months', 'Detail_Changes', 'Doc_Reads', 'Reviews', 'Staff_Records', 'Incidents', 'Trainings', 'Applicants',
     'Onboarding', 'Separations', 'Letters',
   ],
-  other: ['Notifications', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks', 'Year_Archives'],
+  other: ['Notifications', 'Mail_Outbox', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks', 'Year_Archives'],
 });
 
 // Each part's setup lists, cleared too when asked (owner's choice).

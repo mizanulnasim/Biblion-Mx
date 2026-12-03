@@ -14,7 +14,7 @@ import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { messageText, text } from '../kernel/i18n.js';
 import { personalSettings, setting } from '../kernel/settings.js';
-import { mailQuota, sendMail } from '../platform.js';
+import { mailNow } from '../kernel/mail.js';
 import { approvalItems, ctxFor, decidedBy } from './approvals.js';
 import { notify } from '../kernel/notify.js';
 
@@ -116,11 +116,13 @@ export function emailNotifications(db) {
     if (!mine['notify.email_enabled'] || !mine['notify.email']) continue;
     const fresh = db.all('Notifications').filter((n) => n.user_id === user.id && !n.emailed_at && !n.read_at && !n.done && !n.hidden);
     if (!fresh.length) continue;
-    // The day's email limit is spent: they stay unread on screen and go
-    // by email tomorrow.
-    if (mailQuota() <= 0) break;
     const lines = fresh.map((n) => `• ${messageText(mine.lang, n.text)}`);
-    sendMail(mine['notify.email'], text(mine.lang, 'ntf.mail_subject', { count: fresh.length }), `${lines.join('\n')}\n\n${text(mine.lang, 'ntf.mail_footer')}`);
+    const went = mailNow('operational', { to: mine['notify.email'], subject: text(mine.lang, 'ntf.mail_subject', { count: fresh.length }), body: `${lines.join('\n')}\n\n${text(mine.lang, 'ntf.mail_footer')}` });
+    // The day's email allowance is spent (the last of it is kept for event
+    // emails and sign-in codes): they stay unread on screen and go by email
+    // tomorrow. A refused address: the next hour tries again.
+    if (went === 'later') break;
+    if (went === 'failed') continue;
     for (const n of fresh) db.update('Notifications', n, { emailed_at: db.nowIso });
     sent++;
   }

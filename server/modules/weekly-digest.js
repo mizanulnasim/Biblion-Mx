@@ -7,7 +7,8 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays } from '../../shared/hr/plan.js';
 import { periodKey } from '../../shared/hr/pay.js';
-import { getProp, sendMail, setProp } from '../platform.js';
+import { getProp, setProp } from '../platform.js';
+import { queueMail } from '../kernel/mail.js';
 import { personalSettings, setting, monthStarts } from '../kernel/settings.js';
 import { notify } from '../kernel/notify.js';
 import { dayText, figureText, moneyText, text } from '../kernel/i18n.js';
@@ -75,13 +76,11 @@ export function weeklyDigest(db) {
     const mine = personalSettings(db, user);
     if (!mine['notify.email_enabled'] || !mine['notify.email']) continue;
     const { lang } = mine;
-    try {
-      sendMail(mine['notify.email'], text(lang, 'digest.subject', { shop, date: dayText(lang, today) }),
-        `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${lines(lang, f).map((l) => `• ${l}`).join('\n')}\n\n${text(lang, 'digest.footer', { shop })}\n`);
-      sent++;
-    } catch {
-      // Not sent; the notification is there.
-    }
+    queueMail(db, 'digest', {
+      to: mine['notify.email'], subject: text(lang, 'digest.subject', { shop, date: dayText(lang, today) }),
+      body: `${text(lang, 'mail.greeting', { name: user.display_name })}\n\n${lines(lang, f).map((l) => `• ${l}`).join('\n')}\n\n${text(lang, 'digest.footer', { shop })}\n`,
+    });
+    sent++;
   }
   return sent + 1;
 }

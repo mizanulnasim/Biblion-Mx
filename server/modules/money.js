@@ -17,6 +17,7 @@ import { planner } from './rota.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
+import { refundPaid, refundToPay } from './event-refunds.js';
 import { matchStatement } from '../../shared/money/statement.js';
 import { addBatches, learnItemName, recountItems } from './cafe.js';
 import { matchItem } from '../../shared/cafe/match.js';
@@ -583,7 +584,10 @@ export function prepareEntry(ctx, input) {
 
 function save(ctx, input) {
   const entry = prepareEntry(ctx, input);
-  const reply = record(ctx, entry, input);
+  // An expense paying an event registration's refund names it (To pay).
+  const refund = input.refund_id ? refundToPay(ctx, input.refund_id, entry) : null;
+  const reply = record(ctx, entry, input, { checkDuplicates: !refund });
+  if (refund && reply.status === 'saved') refundPaid(ctx, refund, reply.record_id);
   // Café items bought come in as stock batches. A correction brings its
   // own: those of the entry it replaces no longer count.
   if (reply.status !== 'saved') return reply;

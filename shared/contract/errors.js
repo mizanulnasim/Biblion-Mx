@@ -45,6 +45,7 @@ const ERRORS = Object.freeze({
   MUST_CHANGE: 'err.must_change',
   RESTORE_FAILED: 'err.restore_failed',
   DEVICE_CODE: 'err.device_code',
+  MAIL_LIMIT: 'err.mail_limit',
 });
 
 export class AppError extends Error {

@@ -272,12 +272,17 @@ export const SETTINGS = Object.freeze({
   'events.bank_account_no': { area: 'events', kind: 'text', max: 40, start: '', label: 'set.events.bank_account_no' },
   'events.bank_branch': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_branch' },
   'events.bank_routing': { area: 'events', kind: 'text', max: 20, start: '', label: 'set.events.bank_routing' },
+  // In Bangla, where a customer reads them on the Bangla page.
+  'events.bank_name_bn': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_name_bn', help: 'shop.bn_help' },
+  'events.bank_account_name_bn': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_account_name_bn', help: 'shop.bn_help' },
+  'events.bank_branch_bn': { area: 'events', kind: 'text', max: 80, start: '', label: 'set.events.bank_branch_bn', help: 'shop.bn_help' },
   // The payment steps customers see, a line each ([number] the bKash
-  // number, [amount] what to pay); blank: the standard steps.
+  // number, or in the bank's steps the account number; [amount] what to
+  // pay); blank: the standard steps.
   'events.bkash_steps': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bkash_steps', help: 'set.events.steps_help' },
   'events.bkash_steps_bn': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bkash_steps_bn', help: 'set.events.steps_help' },
-  'events.bank_steps': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps', help: 'set.events.steps_help' },
-  'events.bank_steps_bn': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps_bn', help: 'set.events.steps_help' },
+  'events.bank_steps': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps', help: 'set.events.bank_steps_help' },
+  'events.bank_steps_bn': { area: 'events', kind: 'long', max: 1000, start: '', label: 'set.events.bank_steps_bn', help: 'set.events.bank_steps_help' },
 
   // ---- Café: an order by a manager is final, or a shareholder confirms
   // it; expiry is warned this many days ahead; suggestions need this many

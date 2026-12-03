@@ -12,7 +12,8 @@ import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { notify } from '../kernel/notify.js';
 import { logOpen } from '../kernel/opened.js';
-import { fileBytes, readText, sendMail, trashFile } from '../platform.js';
+import { readText, trashFile } from '../platform.js';
+import { queueMail } from '../kernel/mail.js';
 import { mayOpen } from './file-access.js';
 import { ctxFor } from './approvals.js';
 
@@ -114,8 +115,9 @@ function email(ctx, { id, to, message }) {
   const f = openable(ctx, id);
   if (f.sensitive) logOpen(ctx, 'Files', f.id, `${f.name} → ${to}`);
   const shop = setting(ctx.db, 'shop.name');
-  sendMail(to, `${shop}: ${f.title || f.name}`, `${message || ''}\n\n${shop}\n`.trimStart(), [{ name: f.name, mime: f.mime, bytes: fileBytes(f.drive_id) }]);
-  return saved(f.id);
+  // With the day's email allowance spent it waits in the outbox.
+  const mail = queueMail(ctx.db, 'operational', { to, subject: `${shop}: ${f.title || f.name}`, body: `${message || ''}\n\n${shop}\n`.trimStart(), files: [{ name: f.name, mime: f.mime, drive_id: f.drive_id }] });
+  return saved(f.id, { mail });
 }
 
 // ---- The hourly job --------------------------------------------------------------
