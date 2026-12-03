@@ -15,6 +15,8 @@
 //   sign        added or cut (its direction: in adds, out cuts), a salary
 //               adjustment
 //   limit       false when the amount limit doesn't apply (a day's sales)
+//   event       may be marked "For event": a cost of one of the shop's
+//               events ('cost'), or other money it brought in ('in')
 // The daily shift is a kind of its own, entered on the Daily shift page,
 // not on the money screen; it is stored and approved like any money entry.
 // Vendor and publisher kinds keep their own payables ledger: a payment only
@@ -25,8 +27,8 @@
 // can never be sent as a request.
 
 export const KINDS = Object.freeze({
-  expense: { group: 'money', label: 'money.kind.expense', help: 'money.help.expense', perm: 'acc.expense', requestable: true, rule: 'expense', party: 'category', cash: 'out' },
-  income: { group: 'money', label: 'money.kind.income', help: 'money.help.income', perm: 'acc.income', requestable: true, rule: 'income', party: null, cash: 'in' },
+  expense: { group: 'money', label: 'money.kind.expense', help: 'money.help.expense', perm: 'acc.expense', requestable: true, rule: 'expense', party: 'category', cash: 'out', event: 'cost' },
+  income: { group: 'money', label: 'money.kind.income', help: 'money.help.income', perm: 'acc.income', requestable: true, rule: 'income', party: null, cash: 'in', event: 'in' },
   due_taken: { group: 'money', label: 'money.kind.due_taken', help: 'money.help.due_taken', perm: 'acc.dues', requestable: true, rule: 'other', party: 'contact', cash: 'none' },
   // A staff member's or shareholder's due taken back from what the shop owes them.
   due_from_pay: { group: 'money', label: 'money.kind.due_from_pay', help: 'money.help.due_from_pay', perm: 'acc.dues', requestable: false, rule: 'other', party: 'contact', cash: 'none', period: true },
@@ -38,8 +40,8 @@ export const KINDS = Object.freeze({
   owner_salary: { group: 'shareholders', label: 'money.kind.owner_salary', help: 'money.help.owner_salary', perm: 'acc.shareholders', requestable: false, rule: 'other', party: 'shareholder', cash: 'out' },
   profit_share: { group: 'shareholders', label: 'money.kind.profit_share', help: 'money.help.profit_share', perm: 'acc.shareholders', requestable: false, rule: 'other', party: 'shareholder', cash: 'out' },
   owner_withdrawal: { group: 'shareholders', label: 'money.kind.owner_withdrawal', help: 'money.help.owner_withdrawal', perm: 'acc.shareholders', requestable: false, rule: 'other', party: 'shareholder', cash: 'out' },
-  vendor_purchase_credit: { group: 'vendors', label: 'money.kind.vendor_purchase_credit', help: 'money.help.vendor_purchase_credit', perm: 'acc.vendor.purchase', requestable: true, rule: 'vendor', party: 'vendor', cash: 'none', bill: true },
-  vendor_purchase_paid: { group: 'vendors', label: 'money.kind.vendor_purchase_paid', help: 'money.help.vendor_purchase_paid', perm: 'acc.vendor.purchase', requestable: true, rule: 'vendor', party: 'vendor', cash: 'out', bill: true },
+  vendor_purchase_credit: { group: 'vendors', label: 'money.kind.vendor_purchase_credit', help: 'money.help.vendor_purchase_credit', perm: 'acc.vendor.purchase', requestable: true, rule: 'vendor', party: 'vendor', cash: 'none', bill: true, event: 'cost' },
+  vendor_purchase_paid: { group: 'vendors', label: 'money.kind.vendor_purchase_paid', help: 'money.help.vendor_purchase_paid', perm: 'acc.vendor.purchase', requestable: true, rule: 'vendor', party: 'vendor', cash: 'out', bill: true, event: 'cost' },
   vendor_payment: { group: 'vendors', label: 'money.kind.vendor_payment', help: 'money.help.vendor_payment', perm: 'acc.vendor.pay', requestable: true, rule: 'vendor', party: 'vendor', cash: 'out' },
   vendor_credit_note: { group: 'vendors', label: 'money.kind.vendor_credit_note', help: 'money.help.vendor_credit_note', perm: 'acc.vendor.purchase', requestable: true, rule: 'vendor', party: 'vendor', cash: 'none' },
   publisher_payment: { group: 'publishers', label: 'money.kind.publisher_payment', help: 'money.help.publisher_payment', perm: 'acc.publisher.pay', requestable: true, rule: 'publisher', party: 'publisher', cash: 'out', covers: true },

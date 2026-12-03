@@ -37,7 +37,7 @@ const counts = (e) => e.status === 'active';
 
 export function lookups(db) {
   const map = new Map();
-  for (const table of ['Money_Accounts', 'Expense_Categories', 'Due_Contacts', 'Shareholders', 'Suppliers', 'Staff']) {
+  for (const table of ['Money_Accounts', 'Expense_Categories', 'Due_Contacts', 'Shareholders', 'Suppliers', 'Staff', 'Shop_Events']) {
     for (const row of db.all(table)) map.set(row.id, row);
   }
   for (const user of db.all('Users')) map.set(user.id, user);
@@ -65,7 +65,7 @@ function balances(db) {
 }
 
 export function view(entry, names) {
-  const name = (id) => (id && names.get(id) ? names.get(id).name || names.get(id).display_name : '');
+  const name = (id) => (id && names.get(id) ? names.get(id).name || names.get(id).display_name || names.get(id).title : '');
   return {
     id: entry.id,
     date: entry.date,
@@ -85,6 +85,8 @@ export function view(entry, names) {
     covers_up_to: entry.covers_up_to,
     period: entry.period,
     file_id: entry.file_id,
+    event_id: entry.event_id || '',
+    event: name(entry.event_id),
     details: entry.details,
     status: entry.status,
     approval: entry.approval,
@@ -166,10 +168,22 @@ function boot(ctx) {
     suppliers: active(db.all('Suppliers')).map((s) => ({
       id: s.id, kind: s.kind, name: s.name, pays_on: s.pays_on, owed: ctx.can('acc.view_all') ? owed.get(s.id) || 0 : null, delivery_service: Boolean(s.delivery_service),
     })),
+    // The shop's events an entry can be for: recent (60 days back) and
+    // upcoming, the nearest day first.
+    events: eventChoices(db),
     // Each vendor's usual delivery arrangement: their last purchase's.
     delivery_usual: Object.fromEntries(Object.entries(db.totals('Transactions', 'delivery_usual', usualDelivery, undefined, (a, b) => (a > b ? a : b)))
       .map(([party, kept]) => [party, JSON.parse(kept.slice(kept.indexOf('|') + 1))])),
   };
+}
+
+const EVENT_DAYS_BACK = 60;
+function eventChoices(db) {
+  const day = (ms) => new Date(ms + 6 * 3600000).toISOString().slice(0, 10);
+  const on = day(db.now.getTime());
+  const from = day(db.now.getTime() - EVENT_DAYS_BACK * 86400000);
+  const far = (e) => Math.abs(Date.parse(e.date) - Date.parse(on));
+  return db.all('Shop_Events').filter((e) => e.date >= from && e.status !== 'cancelled').sort((a, b) => far(a) - far(b)).map((e) => ({ id: e.id, title: e.title, date: e.date }));
 }
 
 function staffChoices(db) {
@@ -188,7 +202,7 @@ const STATE_FILTERS = {
 
 // What the list's search looks through, and its order: newest first by the
 // entry's date, then by when it was saved (Search everything uses both).
-export const entryText = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.note, e.ref, e.entered_by_name].join(' ');
+export const entryText = (e) => [e.id, e.date, e.amount, e.account, e.to_account, e.category, e.party, e.event, e.note, e.ref, e.entered_by_name].join(' ');
 export const entryKey = (e) => `${e.date}|${e.created_at}`;
 
 // Which entries the person sees: without acc.view_all only what they
@@ -344,6 +358,8 @@ function shape(db, input) {
     if (!input.delivery_amount) fields.delivery_amount = { code: 'val.required', params: {} };
     if (input.delivery_paid === 'now' && !input.delivery_account_id) fields.delivery_account_id = { code: 'val.required', params: {} };
   }
+  // "For event": one of the shop's events (kinds that can be a cost or an income of one).
+  if (kind.event && input.event_id && !db.get('Shop_Events', input.event_id)) fields.event_id = { code: 'val.not_found', params: {} };
   // A utility bill names the month it is for.
   if (input.kind === 'expense' && input.utility && !input.bill_month) fields.bill_month = { code: 'val.required', params: {} };
   if (Object.keys(fields).length) throw fieldError(fields);
@@ -365,6 +381,7 @@ function shape(db, input) {
     ref: input.ref || '',
     covers_up_to: kind.covers ? input.covers_up_to || '' : '',
     period: kind.period ? input.period : '',
+    event_id: kind.event ? input.event_id || '' : '',
     ...(kind.instalment && input.instalment ? { details: { instalment: input.instalment } } : {}),
     ...(kind.loan && input.loan_id ? { details: { loan_id: input.loan_id } } : {}),
     ...(utility ? { details: utility } : {}),
@@ -490,6 +507,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
     covers_up_to: entry.covers_up_to || '',
     period: entry.period || '',
     file_id: entry.file_id || '',
+    event_id: entry.event_id || '',
     status: 'active',
     approval: decision.final ? 'final' : 'waiting',
     wait_reasons: decision.reasons,

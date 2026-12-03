@@ -358,6 +358,8 @@ export const ACTIONS = Object.freeze({
       pair_id: { type: 'id' },
       // An approved expense claim this expense pays.
       claim_id: { type: 'id' },
+      // "For event": the shop's event this cost (or other income) is for.
+      event_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
       items: { type: 'list', max: 50, of: { item_id: { type: 'id' }, name: { type: 'text', max: 120 }, alias: { type: 'text', max: 120 }, qty: { type: 'number', required: true, min: 0.001, max: 1000000 }, unit: { type: 'text', max: 20 }, rate: { type: 'money', exact: true, zero: true, required: true }, expiry: { type: 'date' } } },
       // A purchase's delivery charge: on the vendor's bill, a delivery
@@ -762,6 +764,9 @@ export const ACTIONS = Object.freeze({
     schema: { id: { type: 'id', required: true }, status: { type: 'enum', required: true, values: ['draft', 'published', 'done', 'cancelled'] }, reason: { type: 'text', max: 300 } },
   },
   // Its registrations as a letterhead PDF and Excel, kept as sensitive.
+  // One event's money: collected by way of paying, waiting, refunded, what
+  // was spent on it and what it made or lost.
+  'shop_events.money': { perm: 'events.manage', schema: { id: { type: 'id', required: true } } },
   'shop_events.export': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
   'shop_events.photo': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD } },
   'registrations.add': {
@@ -779,6 +784,8 @@ export const ACTIONS = Object.freeze({
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 }, refund: { type: 'money', zero: true }, account_id: { type: 'id' } },
   },
   'registrations.refund': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, account_id: { type: 'id', required: true } } },
+  // Who came: one registration (id), or every confirmed one of an event.
+  'registrations.came': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id' }, event_id: { type: 'id' }, came: { type: 'bool', required: true } } },
   'participants.list': { perm: 'customers.view', schema: { ...PAGED, group: { type: 'enum', values: ['members', 'loyalty', 'all'] } } },
   // The public events pages (no sign-in, when Setup turns them on).
   'public.events': { public: true },

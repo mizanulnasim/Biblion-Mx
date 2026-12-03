@@ -178,6 +178,8 @@ export const TABLES = Object.freeze({
       // A final entry flagged for a shareholder (with why), and the
       // shareholder who looked at it.
       'flag_reason', 'flagged_by', 'flagged_at', 'looked_by', 'looked_at',
+      // "For event": the shop's event (Shop_Events) a cost or an income is for.
+      'event_id',
     ],
   },
   // Vendors and publishers. commission: the publisher's discount to the
@@ -322,6 +324,8 @@ export const TABLES = Object.freeze({
       'code', 'lang', 'emailed_at',
       // The task asking a manager to check the payment (closed when done).
       'task_id',
+      // Ticked on or after the event's day: they came.
+      'came:b',
     ],
   },
   // An event booking. status: booked, confirmed (deposit in), done (the rest
