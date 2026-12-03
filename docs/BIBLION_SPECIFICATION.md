@@ -1024,6 +1024,16 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - documents (versioned, with expiry);
   - job descriptions (with revisions);
   - the sign-in it is linked to, and a punch PIN for the shop's punch device.
+- **One staff member is one page** (owner's choice, 2 Dec 2026). Opening a person shows, at the top, their photo, name, staff number, designation, department and status, with the record's actions in one row (Activate for a draft, Edit, ID card; Change photo and Print staff file under "More"). Under that, the page's own tabs:
+  - **Details** (`staff.view`): the record, probation and its decisions.
+  - **Attendance** (`attendance.view`): the person's month, as 16.4, with "Add a punch" for `attendance.manage`.
+  - **Leave** (`leave.approve`): their balance, every application with its decision, adjustments, and the balance month by month.
+  - **Pay** (`payroll.view`): their pay account (what the shop owes them, advance, food allowance by week, overdue salary) and their payslips; a payslip opens as a document and its Back returns here.
+  - **Reviews** (`performance.manage`): the reviews of them this person writes, with Start a review and Write.
+  - **Records** (`staff.view`): documents on file, letters, assets held, incidents and training, improvement plans, recognitions and the records the viewer may see.
+  - A tab shows only to those the same view was already for, and the server sends nothing else: a manager has no Pay tab and is never shown overtime (16.4). Each tab is the same figures as its own page (Attendance, Leave, Salaries & payslips, Reviews), read when the tab is opened, never worked out a second time.
+  - The tab shown is kept in the address (`#/staff/one?id=…&tab=attendance`), so Back and a reload return to it.
+  - **A person's name is a link to this page at the right tab**, for those who may open staff pages: on the attendance board and the corrections list (Attendance), Today's team (Attendance), the leave balances and the list of applications (Leave), Salaries & payslips and To pay's salary and food lines (Pay), and Reviews (Reviews). The earlier address of a person's attendance (`#/attendance/person?id=…`) shows this page at Attendance; for someone with `attendance.view` but not `staff.view` it shows the month alone, as before.
 - **Own details.** People can change their own phone, email and address (`profile.self_edit`, on; can be set per person). The change waits until a manager approves it (a shareholder for a manager's own); the person is told. Their second phone, skills, languages and computer skills they change themselves, saved at once and logged.
 - **Probation** (3 months, `leave.probation_months`) is decided by a manager: **Confirm** (earned leave counts from confirmation), **Extend** by a number of months with a reason, or **Not confirmed** with a reason, which opens a termination under Leaving. Each decision is kept on the record with who and when. Home reminds managers of probation dates, including extended ones.
 - **Print staff file:** the CV page plus the person's documents, as one PDF.
