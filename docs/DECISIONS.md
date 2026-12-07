@@ -611,6 +611,8 @@ The owner marked two screens (a box with some parts centred and some left; one g
 
 Left as they are (each would need new wording, a shared part redrawn, or more stylesheet than its limit allows): the link the menu draws under the tab bar on a few pages ("Daily shift", "Today's team", "Assets"); number columns are not right-aligned; on a phone the Tasks page is a little longer because each date has its own line; payslip and payroll lines still use "·".
 
+- Task lists keep their look: one row per task with the name, the date and state under it, and the buttons beside or below. They are not turned into a table (owner's choice, 7 Dec 2026).
+
 ## The same lettering on the files Google makes (owner's choice, 7 Dec 2026)
 
 The owner asked for the same look on everything. What a browser draws already has it (screens, tickets, posters, share pictures, ID cards, payslips, letters, and reports printed from the Reports page); this was checked in the preview on the tickets' PDF, the poster's PDF and a report printed in English and in Bangla. Two things are not drawn by a browser, and the owner chose:
