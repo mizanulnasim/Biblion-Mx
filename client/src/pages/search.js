@@ -8,7 +8,7 @@
 // matched exactly may come with names a small spelling mistake away.
 
 import { html, on, render } from '../ui/html.js';
-import { emptyState, errorBox, latestOnly } from '../ui/feedback.js';
+import { emptyState, errorBox, facts, latestOnly } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { localDigits, t } from '../core/i18n.js';
 import { read } from '../core/api.js';
@@ -55,7 +55,7 @@ function findSettings(typed) {
   });
 }
 
-const row = (r) => html`<li><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${r.sub}</span>` : ''}</a></li>`;
+const row = (r) => html`<li><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
 const count = (n, more) => `${localDigits(String(n))}${more ? '+' : ''}`;
 
 function groupView(title, total, rows, more = '') {
@@ -102,7 +102,7 @@ export const searchPage = {
   path: '/search',
   title: 'nav.search',
   mount(el, { query }) {
-    render(el, html`<div class="list-bar"><label class="search"><span class="sr-only">${t('search.all')}</span>
+    render(el, html`<div class="list-bar"><label class="search find-box"><span class="sr-only">${t('search.all')}</span>
         <input type="search" value="${query.q || ''}" placeholder="${t('search.all')}" autocomplete="off"></label></div>
       <div class="search-recent"></div>
       <div class="search-here"></div>

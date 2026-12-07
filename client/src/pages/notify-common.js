@@ -30,8 +30,7 @@ export function notificationItem(n, actions) {
   const words = messageText(n.text);
   return html`<li class="notify-item ${n.read ? '' : 'is-unread'}">
     <span class="notify-text">${n.priority === 'urgent' ? html`${chip(t('ntf.urgent'), 'danger')} ` : ''}${n.link ? html`<a href="#${n.link}" data-act="seen" data-id="${n.id}">${words}</a>` : words}
-      <span class="muted"> · ${dateShortTime(n.at)}</span>
-      ${n.done ? html`<span class="muted"> · ${messageText(n.done)}</span>` : ''}</span>
+      <span class="muted pairs"><span>${dateShortTime(n.at)}</span>${n.done ? html`<span>${messageText(n.done)}</span>` : ''}</span></span>
     <span class="check-actions">${actions}</span>
   </li>`;
 }

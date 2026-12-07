@@ -112,7 +112,7 @@ function shopView(v) {
 
 function peopleLines(p) {
   const named = [['home.late', p.late], ['home.on_break', p.on_break], ['home.absent', p.absent], ['home.not_in', p.not_in]].filter(([, names]) => names.length);
-  return html`<li><a href="#/team">${t('home.in_now', { in: p.in, count: p.of })}</a>${named.length ? html` <span class="muted">· ${named.map(([id, names]) => t(id, { names: names.join(', ') })).join(' · ')}</span>` : ''}</li>`;
+  return html`<li class="pairs"><a href="#/team">${t('home.in_now', { in: p.in, count: p.of })}</a>${named.map(([id, names]) => html`<span class="muted">${t(id, { names: names.join(', ') })}</span>`)}</li>`;
 }
 
 // Last night's closing: the amount only for those who see the money.
@@ -121,12 +121,12 @@ function nightLine(n) {
     : !n.drawer ? t('dash.drawer_right')
       : 'short_over' in n ? t(n.drawer < 0 ? 'dash.short' : 'dash.over', { amount: money(Math.abs(n.short_over)) })
         : t(n.drawer < 0 ? 'home.drawer_short' : 'home.drawer_over');
-  return html`<li><a href="#/closing?date=${n.date}">${t('dash.last_night', { date: day(n.date) })}</a>: ${t(n.closed ? 'team.closed' : 'team.open')} · ${drawer}</li>`;
+  return html`<li class="pairs"><span><a href="#/closing?date=${n.date}">${t('dash.last_night', { date: day(n.date) })}</a>: ${t(n.closed ? 'team.closed' : 'team.open')}</span><span>${drawer}</span></li>`;
 }
 
 function soFarLine(d) {
   const part = (done, yes, no, href) => html`<a href="#${href}">${t(done ? yes : no)}</a>`;
-  return html`<li>${t('home.today_so_far')}: ${part(d.shift, 'home.shift_in', 'home.shift_not', '/daily')}${d.cafe === null ? '' : html` · ${part(d.cafe, 'home.cafe_counted', 'home.cafe_not', '/cafe/count')}`} · ${part(d.closed, 'home.day_closed', 'home.day_open', '/closing')}</li>`;
+  return html`<li class="pairs"><span>${t('home.today_so_far')}: ${part(d.shift, 'home.shift_in', 'home.shift_not', '/daily')}</span>${d.cafe === null ? '' : part(d.cafe, 'home.cafe_counted', 'home.cafe_not', '/cafe/count')}${part(d.closed, 'home.day_closed', 'home.day_open', '/closing')}</li>`;
 }
 
 function runningView(r) {
@@ -151,14 +151,14 @@ function workView(work) {
 }
 
 function entriesGroup(entries, count) {
-  return html`<h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a></h3>
+  return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a></h3>
     <ul class="home-list">${entries.map((e) => html`<li>
       <button type="button" class="waiting-item" data-act="open" data-id="${e.id}">
         <span class="waiting-main"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${details(e)}</span></span>
         <span class="muted">${t('money.by_at', { name: e.entered_by_name, time: dateShortTime(e.created_at) })}</span>
         <span class="waiting-why">${reasonTexts(e.wait_reasons).join(' · ')}</span>
       </button></li>`)}</ul>
-    ${count > entries.length ? html`<ul class="home-lines">${row(t('home.more', { count: count - entries.length }), '/money?state=waiting')}</ul>` : ''}`;
+    ${count > entries.length ? html`<ul class="home-lines">${row(t('home.more', { count: count - entries.length }), '/money?state=waiting')}</ul>` : ''}</div>`;
 }
 
 // What waits for the person, by kind; for those who pay, what is to pay.
@@ -174,13 +174,13 @@ function waitingView(v, always) {
     pay.month ? row(t('home.month_to_close', { month: monthLabel(pay.month) }), '/closing/month') : '',
   ].filter(Boolean);
   if (!always && !count && !lines.length) return '';
-  return html`<section class="panel waiting"><h2 class="section-title">${v.shop ? t('home.your_work') : t('home.waiting_for_you', { count })}</h2>
+  return html`<section class="panel"><h2 class="section-title">${v.shop ? t('home.your_work') : t('home.waiting_for_you', { count })}</h2>
     ${v.shop && count ? html`<p class="muted">${t('home.waiting_for_you', { count })}</p>` : ''}
     ${count ? '' : html`<p class="muted">${t('home.nothing_waiting')}</p>`}
     ${w.entries.length ? entriesGroup(w.entries, w.entries_count) : ''}
-    ${w.groups.map((g) => html`<h3 class="subhead"><a href="#${g.link}">${t('home.group_count', { name: t(GROUP[g.kind]), count: g.count })}</a></h3>
+    ${w.groups.map((g) => html`<div><h3 class="subhead"><a href="#${g.link}">${t('home.group_count', { name: t(GROUP[g.kind]), count: g.count })}</a></h3>
       ${g.items.length ? html`<ul class="home-lines">${g.items.map((i) => row(messageText(i.text), i.link))}
-        ${g.count > g.items.length ? row(t('home.more', { count: g.count - g.items.length }), g.link) : ''}</ul>` : ''}`)}
+        ${g.count > g.items.length ? row(t('home.more', { count: g.count - g.items.length }), g.link) : ''}</ul>` : ''}</div>`)}
     ${lines.length ? html`<ul class="home-lines">${lines}</ul>` : ''}
   </section>`;
 }
@@ -193,7 +193,7 @@ function tasksView(tasks, shop) {
   const counts = shop ? [['home.shop_tasks_open', shop.open, '?show=open'], ['home.shop_tasks_overdue', shop.overdue, '?show=overdue'], ['home.shop_tasks_check', shop.to_check, '']] : [];
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.tasks')}</h2><a href="#/tasks">${t('home.all_tasks')}</a></div>
     ${due.length ? html`<ul class="home-list">${due.map((x) => taskItem(x, { mine: true, brief: true }))}</ul>` : html`<p class="muted">${t('home.no_tasks')}</p>`}
-    ${counts.length ? html`<p class="home-counts">${counts.map(([id, count, show]) => html`<a href="#/tasks${show}">${t(id, { count })}</a>`)}</p>` : ''}
+    ${counts.length ? html`<p class="links">${counts.map(([id, count, show]) => html`<a href="#/tasks${show}">${t(id, { count })}</a>`)}</p>` : ''}
   </section>`;
 }
 

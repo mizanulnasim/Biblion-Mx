@@ -26,7 +26,7 @@ function docItem(d) {
         <span class="muted">${dateShort(d.published_at)}</span></summary>
       <div class="letter-text">${d.body}</div>
     </details>
-    ${d.needs_ack && !d.acked ? html`<span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="ack" data-id="${d.id}">${t('notices.ack')}</button></span>` : ''}
+    ${d.needs_ack && !d.acked ? html`<div class="form-actions"><button type="button" class="btn btn-small btn-primary" data-act="ack" data-id="${d.id}">${t('notices.ack')}</button></div>` : ''}
   </li>`;
 }
 
@@ -38,7 +38,7 @@ function mountDocs(el, which, [perm, kind, label]) {
     try {
       const { data, cachedAt } = await read('docs.mine');
       render(el, html`${staleNotice(cachedAt)}
-        ${can(perm) ? html`<nav class="links"><a href="#/notices/manage?kind=${kind}">${t(label)}</a></nav>` : ''}
+        ${can(perm) ? html`<div class="list-bar"><a class="btn" href="#/notices/manage?kind=${kind}">${t(label)}</a></div>` : ''}
         ${data[which].length ? html`<ul class="waiting-list">${data[which].map(docItem)}</ul>` : emptyState(t(which === 'announcements' ? 'notices.none' : 'notices.no_procedures'))}`);
     } catch (err) {
       render(el, errorBox(errorText(err), true));

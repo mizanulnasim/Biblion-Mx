@@ -306,7 +306,7 @@ small code { font-size: 1em; }
 /* ---- Home ---- */
 /* An announcement to read: two lines of it, the rest under "Read more". */
 .ann-list, .home-lines, .owe-parts { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
-.ann { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ann { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .ann-head { margin: 0; }
 .ann summary { list-style: none; cursor: pointer; }
 .ann summary::-webkit-details-marker { display: none; }
@@ -411,6 +411,12 @@ small code { font-size: 1em; }
 .table td[data-label]:empty::after, .table td[data-label] > span:empty::after { content: "—"; color: var(--text-muted); }
 /* With room, a row's actions stay on one line in a table. */
 @container (min-width: 800px) { td .check-actions { width: max-content; } }
+/* With room, a task's buttons stand beside its name and date. */
+@media (min-width: 861px) {
+  .task { grid-template-columns: minmax(0, 1fr) auto; }
+  .task > * { grid-column: 1; }
+  .task > .check-actions { grid-area: 1 / 2 / span 2; align-self: center; }
+}
 /* A table too wide for its space becomes one card per row, each value labelled. */
 @container (max-width: 640px) {
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
@@ -466,12 +472,13 @@ small code { font-size: 1em; }
   /* Clear of the sticky top bar when a page opens at one. */
   scroll-margin-top: 5rem;
 }
-@media (max-width: 600px) { .panel { padding: var(--space-4); } }
+@media (max-width: 600px) { .panel, .ann { padding: var(--space-4); } }
 .panel > :not(.form-actions), .panel > div > :last-child { margin-block: 0; }
 .panel > :is(div, p, ul, ol):empty { display: none; }
 .panel > a { justify-self: start; }
 .panel.fold { display: block; }
-.panel .form { max-width: 480px; }
+.panel.fold:not([open]) { padding-block: var(--space-2); }
+.panel .form, .work-row, .find-box { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
 /* And so do the blocks of a page. */
 .ann-list, .home-more, .home-counts, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
@@ -598,7 +605,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 :is(.line-row, .sale-row) > .icon-btn { grid-area: 1 / 1 / 2 / -1; place-self: start end; margin-top: calc(1.5rem + var(--space-1)); }
 .sale-row .line-read { grid-column: 1 / -1; margin: 0; }
 .delivery-total, .sales-total { font-weight: 600; margin: var(--space-2) 0 0; }
-.moves { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.moves, .task { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .moves li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .moves li.is-cancelled > span:first-child { text-decoration: line-through; color: var(--text-muted); }
 .goal-list { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
@@ -652,7 +659,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 /* Attendance */
 .btn-large { min-height: 56px; padding: var(--space-3) var(--space-5); font-size: var(--fs-lg); }
 .punch-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.punch-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.punch-state, .task-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .month-totals { margin: 0 0 var(--space-3); color: var(--text-muted); }
 .att-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .att-day { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
@@ -664,7 +671,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .check-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A faint line between the rows of a plain list (boxed items have their own edge). */
 :is(.punches, .checklist, .setup-links, .comments ul, ul.comments, .history) > li + li,
-.sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
+.task + .task, .sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 
 /* The shop's punch device: big targets, readable from a step away. */
 .kiosk { min-height: 100dvh; padding: var(--space-4); background: var(--bg); display: grid; align-content: start; gap: var(--space-4); }
@@ -770,8 +777,8 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
 }
 .notify-list { list-style: none; margin-top: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.notify-item { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.notify-item.is-unread { border-left: 4px solid var(--accent-text); }
+.notify-item { padding: var(--space-3); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--surface); }
+.notify-item.is-unread { border-left-color: var(--accent-text); }
 .checks { display: flex; flex-direction: column; gap: var(--space-1); }
 .check-item [data-act="tick"] { align-self: flex-start; }
 .link-btn { position: relative; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }

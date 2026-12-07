@@ -6,7 +6,7 @@
 // showing what to do while it is open.
 
 import { html, on, render } from '../ui/html.js';
-import { chip } from '../ui/feedback.js';
+import { chip, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -58,7 +58,7 @@ function factsView(task) {
     <dt>${t('tasks.who')}</dt><dd>${whoText(task)}</dd>
     <dt>${t('tasks.due_date')}</dt><dd>${whenText(task)}</dd>
     <dt>${t('money.field.state')}</dt><dd>${state}</dd>
-    ${needs.length ? html`<dt>${t('tasks.needs')}</dt><dd>${needs.join(' · ')}</dd>` : ''}
+    ${needs.length ? html`<dt>${t('tasks.needs')}</dt><dd>${facts(needs.join(' · '))}</dd>` : ''}
   </dl>`;
 }
 const SLOT_LABEL = { before: 'tasks.photo_before', after: 'tasks.photo_after', receipt: 'tasks.receipt' };
@@ -99,7 +99,7 @@ function view(task, { check, manage }) {
   ].filter(Boolean);
   return html`<div class="task-view">
     ${factsView(task)}
-    ${task.details ? html`<p>${task.details}</p>` : ''}
+    ${task.details ? html`<p>${facts(task.details)}</p>` : ''}
     ${task.guide.length || (manage && open) ? html`<div class="photo-slot"><span class="muted">${t('tasks.guide')}</span>
       <div class="thumbs">${task.guide.map((id) => html`<span class="guide">${thumb(id)}${manage && open ? html`<button type="button" class="btn btn-small" data-act="guide-remove" data-file="${id}">${t('tasks.remove')}</button>` : ''}</span>`)}</div>
       ${manage && open && task.guide.length < GUIDES ? html`<label class="btn btn-small">${t('tasks.guide_add')}<input type="file" class="visually-hidden" data-role="guide" accept="image/*,application/pdf"></label>` : ''}</div>` : ''}
@@ -107,7 +107,7 @@ function view(task, { check, manage }) {
     ${task.files.length ? photosBySlot(task) : ''}
     ${task.note ? html`<p>${t('hr.note', { note: task.note })}</p>` : ''}
     ${task.record_id ? html`<p class="muted">${t('tasks.done_with', { id: task.record_id })}</p>` : ''}
-    ${people.length ? html`<p class="muted">${people.join(' · ')}</p>` : ''}
+    ${people.length ? html`<p class="muted">${facts(people.join(' · '))}</p>` : ''}
     ${task.comments.length ? html`<ul class="comments">${task.comments.map((c) => html`<li><strong>${c.name}</strong> <span class="muted">${dateShortTime(c.at)}</span><br>${c.text}</li>`)}</ul>` : ''}
     ${check ? html`<div class="form-actions">
       <button type="button" class="btn btn-primary" data-act="verify" data-id="${task.id}" data-decision="accept">${t('hr.accept')}</button>
