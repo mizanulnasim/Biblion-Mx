@@ -76,6 +76,7 @@ These can't be checked on the computer stand-in: please try each and tell me wha
 | 11 | **Backup and restore:** Backup now, then Restore that backup (owner, password) | Everyone signs in again and everything is as it was; a shop punch device is set up again once (a manager signs in on it) |
 | 12 | **Customer events page:** switch on the public pages in Setup → Event pages and payments, open it on a phone in light and dark mode | The list and an event show; the title reads on the picture |
 | 13 | **Emails in general:** the shareholders' daily warnings and the Saturday digest | They arrive at the set times |
+| 14 | **Lettering in the files Google makes:** on Customers press "Print as PDF" and open the file | The title and column headings are in the same lettering as the app's titles (Roboto Mono; Anek Bangla for Bangla). If they are in a typewriter font (Courier New), Google ignored the fonts sent with the page: say so, nothing else is wrong |
 
 If something goes wrong, the script's **Executions** page (left side of the script editor) shows each error. A screenshot of it, or of the app, is all I need.
 

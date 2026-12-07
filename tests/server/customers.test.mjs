@@ -90,5 +90,12 @@ test('the list downloads as PDF and Excel (members and loyalty sheets), kept as 
   assert.equal(r.status, 'saved');
   assert.equal(s.call(s.manager, 'files.get', { id: r.data.xlsx }).data.name.endsWith('.xlsx'), true);
   assert.equal(s.call(s.staff, 'files.get', { id: r.data.pdf }).error.code, 'NOT_FOUND');
+  // The PDF's page carries the app's own fonts; the Bangla pair only where Bangla is written.
+  const faces = () => Object.values(s.state.files).filter((f) => f.name.endsWith('.pdf')).map((f) => [...Buffer.from(f.data, 'base64').toString('utf8')
+    .matchAll(/@font-face \{ font-family: '([^']+)'; font-weight: (\w+); src: url\(data:font\/woff;base64,[A-Za-z0-9+/=]{1000,}\)/g)].map((m) => `${m[1]} ${m[2]}`).join(', '));
+  assert.deepEqual(faces(), ['Roboto Mono normal, Barlow normal, Barlow bold']);
+  s.call(s.manager, 'members.add', { customer_id: s.call(s.manager, 'customers.save', { name: 'নাদিয়া ইসলাম', mobile: '01811000002' }).data.record_id, number: 6 });
+  s.call(s.manager, 'customers.export', {});
+  assert.deepEqual(faces().sort().pop(), 'Roboto Mono normal, Barlow normal, Barlow bold, Anek Bangla normal, Anek Bangla bold');
   assert.equal(s.call(s.staff, 'customers.export', {}).error.code, 'FORBIDDEN');
 });

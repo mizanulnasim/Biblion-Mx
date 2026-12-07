@@ -9,6 +9,7 @@ The app carries three free fonts: Barlow for everyday text everywhere, Roboto Mo
 | assets/roboto-mono-600.woff2 | Roboto Mono, semibold (titles and labels, in normal letters like the logo) | The Latin part of the published WOFF2, unchanged; drawn at 80% in the stylesheet because it runs wide |
 | assets/barlow-regular.woff2, barlow-medium.woff2, barlow-semibold.woff2 | Barlow (the everyday font of the whole app, owner's choice) | Converted to WOFF2 and reduced to Latin letters |
 | assets/anek-bangla-400.woff2, anek-bangla-600.woff2 | Anek Bangla (Bangla text; the semibold at normal width for titles, labels, buttons and anything bold) | The regular is a fixed style taken from the variable font (width 100, weight 400) and converted to WOFF2; the semibold is the Bangla part of the published WOFF2, unchanged; the name is not reserved |
+| server/fonts/*.woff | The same five fonts, for the PDFs Google makes (carried inside the report's page) | Each is its WOFF2 in assets repacked as WOFF, glyphs unchanged |
 
 The Anek Bangla files cover Bangla letters only (the stylesheet limits them to that range), so they load only when Bangla is on the screen and Latin text is untouched. Emails use the reader's own fonts.
 
