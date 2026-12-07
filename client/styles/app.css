@@ -86,7 +86,7 @@ small code { font-size: 1em; }
   padding: var(--space-3) var(--space-5);
   background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.page-title { font: 1.45rem/1.15 var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.page-title { font: 1.45rem/1.15 var(--font-label); flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .conn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none;
   min-width: var(--control); min-height: var(--control);
@@ -136,7 +136,7 @@ small code { font-size: 1em; }
 .tab-link {
   display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 2px;
   border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-muted);
-  font: var(--fs-md)/1.2 var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer;
+  font: var(--fs-md)/1.2 var(--font-label); text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .tab-link:hover { color: var(--text); }
 .tab-link.is-current { color: var(--text); border-bottom-color: var(--accent-text); }
@@ -166,7 +166,7 @@ small code { font-size: 1em; }
   .conn-label { display: none; }
   .topbar { padding: var(--space-2); gap: 0; }
   /* The title keeps one line, in a smaller size; the language switch and + are in the menu and the bottom bar. */
-  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-sm), 4.1vw, var(--fs-lg)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-md), 4.8vw, var(--fs-xl)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lang-btn, .topbar .add, .top-search { display: none; }
   .nav-lang { display: flex; }
   .outlet > .page-find { display: block; margin-bottom: var(--space-3); }
@@ -327,7 +327,7 @@ small code { font-size: 1em; }
   background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none;
 }
 .notice-warn { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
-.section-title { font: 1.15rem var(--font-label); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: var(--space-3); }
+.section-title { font: 1.15rem var(--font-label); margin-bottom: var(--space-3); }
 .tiles { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .tile {
   display: grid; gap: var(--space-1); height: 100%; padding: var(--space-4);
@@ -499,7 +499,7 @@ small code { font-size: 1em; }
 .at-gate .outlet { max-width: 640px; margin: 0 auto; }
 .gate-head > [data-slot] { flex: 1; min-width: 7rem; }
 .gate-count { margin: 0; text-align: right; font-size: var(--fs-xs); color: var(--text-muted); }
-.gate-count strong { display: block; font: 2rem/1.1 var(--font-label); color: var(--text); letter-spacing: 0.03em; }
+.gate-count strong { display: block; font: 2rem/1.1 var(--font-label); color: var(--text); }
 .gate-bar { display: block; width: 100%; height: 4px; margin: var(--space-1) 0 var(--space-3); border: 0; appearance: none; background: var(--border); color: var(--ok-fill); }
 .gate-bar::-webkit-progress-bar { background: var(--border); }
 .gate-bar::-webkit-progress-value { background: var(--ok-fill); }
@@ -515,8 +515,8 @@ small code { font-size: 1em; }
 .gate-result.is-ok { background: var(--ok-fill); }
 .gate-result.is-wait { background: var(--warn-bg); color: var(--warn-text); }
 .gate-mark { font-size: 3.2rem; line-height: 1; font-weight: 700; }
-.gate-result strong { font: 1.9rem/1.05 var(--font-label); text-transform: uppercase; letter-spacing: 0.04em; }
-.bn .gate-result strong { text-transform: none; letter-spacing: 0; line-height: 1.3; font-weight: 600; }
+.gate-result strong { font: 1.9rem/1.05 var(--font-label); }
+.bn .gate-result strong { line-height: 1.3; font-weight: 600; }
 .gate-who { font-size: var(--fs-lg); font-weight: 500; }
 .gate-chip { margin-top: var(--space-1); padding: 0 var(--space-3); border-radius: var(--radius); background: var(--ink-light); color: var(--ok-fill); font: 1.35rem/1.4 var(--font-label); }
 .gate-rows { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
@@ -693,22 +693,22 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .slip dt { margin: 0; padding-right: var(--space-4); }
 .slip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .slip .slip-total { display: flex; align-items: center; padding: var(--space-3); margin-top: var(--space-2); border-bottom: 0; background: var(--brand-tint); font-weight: 700; }
-dt.slip-total { border-radius: var(--radius) 0 0 var(--radius); font: 1rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage-deep); }
+dt.slip-total { border-radius: var(--radius) 0 0 var(--radius); font: 1rem var(--font-label); color: var(--brand-sage-deep); }
 dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-lg); }
 /* A sheet is paper in both themes: its words and lines keep the printed colours. */
 .doc { --text: var(--brand-ink); --text-muted: var(--brand-muted); --border: var(--brand-line); --surface: var(--brand-paper); --surface-2: var(--brand-tint); --accent-text: var(--accent-on-light, var(--accent)); color-scheme: light; max-width: 640px; padding: var(--space-5); background: var(--brand-paper); color: var(--brand-ink); box-shadow: var(--brand-lift); border-radius: var(--radius); font-family: var(--font-card); font-size: var(--fs-md); line-height: 1.55; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.doc::after { content: "Biblion"; display: block; margin-top: var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--brand-ink); font: 0.8rem var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-sage); }
+.doc::after { content: "Biblion"; display: block; margin-top: var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--brand-ink); font: 0.8rem var(--font-label); color: var(--brand-sage); }
 .letterhead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); margin-bottom: var(--space-5); border-bottom: 1px solid var(--brand-ink); }
 .letterhead-text { display: flex; flex-direction: column; gap: 1px; text-align: right; color: var(--brand-muted); font-size: var(--fs-xs); line-height: 1.45; }
-.letterhead-name { color: var(--brand-sage); font: 0.95rem var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; }
+.letterhead-name { color: var(--brand-sage); font: 0.95rem var(--font-label); }
 .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-5); margin-top: calc(var(--space-6) * 2); }
-.signature { flex: 0 1 200px; padding-top: var(--space-2); border-top: 1.5px solid var(--brand-ink); text-align: center; font: 0.85rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; }
+.signature { flex: 0 1 200px; padding-top: var(--space-2); border-top: 1.5px solid var(--brand-ink); text-align: center; font: 0.85rem var(--font-label); }
 .doc-logo { height: 52px; }
-.doc-title { margin: 0 0 var(--space-3); font: 1.6rem var(--font-label); letter-spacing: 0.03em; text-transform: uppercase; }
+.doc-title { margin: 0 0 var(--space-3); font: 1.6rem var(--font-label); }
 .doc .details { align-items: baseline; padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); background: var(--brand-tint); border-radius: var(--radius); }
-.doc .details dt { font: 0.85rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage); }
+.doc .details dt { font: 0.85rem var(--font-label); color: var(--brand-sage); }
 .doc td { border-bottom: 1px solid var(--brand-line); font-variant-numeric: tabular-nums; }
-.doc th { font-family: var(--font-label); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; background: none; border-bottom: 2px dotted var(--brand-dots); }
+.doc th { font-family: var(--font-label); font-weight: 400; background: none; border-bottom: 2px dotted var(--brand-dots); }
 .doc-foot { margin-top: var(--space-5); }
 /* Messages on Home, each dismissed on its own. */
 .messages { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -744,7 +744,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   body, .app, .outlet { background: none; }
   .doc { max-width: none; border: 0; padding: 0; box-shadow: none; }
   .doc::after { display: none; }
-  @page { size: A4; margin: 14mm 16mm 16mm; @bottom-left { content: "BIBLION"; font: 9pt "Squada One", sans-serif; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
+  @page { size: A4; margin: 14mm 16mm 16mm; @bottom-left { content: "Biblion"; font: 9pt "Roboto Mono", monospace; color: var(--brand-sage); border-top: 1pt solid var(--brand-ink); } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Barlow, sans-serif; color: var(--brand-muted); border-top: 1pt solid var(--brand-ink); } }
   .print-page { break-before: page; }
   .report-grid .num { white-space: normal; }
 }
@@ -830,7 +830,7 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 /* An event's photo, always 3 wide by 2 high: as it stands, and while the part to keep is chosen. */
 .event-photo { display: block; width: min(100%, 24rem); height: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: var(--space-3); border-radius: var(--radius); }
 .crop img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); cursor: grab; touch-action: none; user-select: none; }
-.qr-scan { margin: 0; font: 1.1rem var(--font-label); letter-spacing: 0.05em; color: var(--brand-sage); }
+.qr-scan { margin: 0; font: 1.1rem var(--font-label); color: var(--brand-sage); }
 .file-page { display: block; max-width: 100%; max-height: 24cm; margin: 0 auto; }
 
 /* Bangla headings: the label face has no Bangla letters, so they are set

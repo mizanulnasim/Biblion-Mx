@@ -180,7 +180,7 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     // needs to start, at install; the pages and one language's messages
     // after; the customer pages' own files and the large install icons, never.
     const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest'];
-    const START_ASSETS = ['assets/barlow-regular.woff2', 'assets/barlow-semibold.woff2', 'assets/squada-one.woff2', 'assets/biblion-logo.png', 'assets/icon-192.png'];
+    const START_ASSETS = ['assets/barlow-regular.woff2', 'assets/barlow-semibold.woff2', 'assets/roboto-mono-600.woff2', 'assets/biblion-logo.png', 'assets/icon-192.png'];
     const start = [...shell, js, css, ...Object.values(locales), ...START_ASSETS];
     const kept = [...hashed.filter((f) => !f.startsWith('public')), ...assets.filter((a) => !/icon-(maskable-)?512|apple-touch|leaves/.test(a))];
     fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, start, kept })};\n${read('client/sw.js')}`);

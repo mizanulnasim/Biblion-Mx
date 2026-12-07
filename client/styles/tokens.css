@@ -95,7 +95,7 @@
   --font: Barlow, "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-bn: Barlow, "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Vrinda", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --font-label: "Squada One", "Anek Bangla Cond", var(--font-bn);
+  --font-label: "Roboto Mono", "Anek Bangla Head", var(--font-bn);
   --font-card: var(--font);
 
   color-scheme: light;

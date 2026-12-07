@@ -2,25 +2,20 @@
 
 ## Fonts
 
-The app carries three free fonts: Barlow for everyday text everywhere, Squada One for Biblion's titles and labels, and Anek Bangla for everything written in Bangla (owner's choice, 4 Dec 2026). Each is under the SIL Open Font License 1.1, copied in full below.
+The app carries three free fonts: Barlow for everyday text everywhere, Roboto Mono for Biblion's titles and labels (the lettering nearest the word in the logo; owner's choice, 7 Dec 2026), and Anek Bangla for everything written in Bangla (owner's choice, 4 Dec 2026). Each is under the SIL Open Font License 1.1, copied in full below.
 
 | File | Font | Changes |
 |---|---|---|
-| assets/squada-one.woff2 | Squada One (the square capitals of the membership and loyalty cards) | Converted to WOFF2 only; not subset, because its name is reserved |
+| assets/roboto-mono-600.woff2 | Roboto Mono, semibold (titles and labels, in normal letters like the logo) | The Latin part of the published WOFF2, unchanged; drawn at 80% in the stylesheet because it runs wide |
 | assets/barlow-regular.woff2, barlow-medium.woff2, barlow-semibold.woff2 | Barlow (the everyday font of the whole app, owner's choice) | Converted to WOFF2 and reduced to Latin letters |
-| assets/anek-bangla-400.woff2, anek-bangla-condensed-600.woff2 | Anek Bangla (Bangla text; the condensed semibold for titles, labels, buttons and large numerals) | Two fixed styles taken from the variable font (width 100, weight 400; width 75, weight 600) and converted to WOFF2; the name is not reserved |
+| assets/anek-bangla-400.woff2, anek-bangla-600.woff2 | Anek Bangla (Bangla text; the semibold at normal width for titles, labels, buttons and anything bold) | The regular is a fixed style taken from the variable font (width 100, weight 400) and converted to WOFF2; the semibold is the Bangla part of the published WOFF2, unchanged; the name is not reserved |
 
 The Anek Bangla files cover Bangla letters only (the stylesheet limits them to that range), so they load only when Bangla is on the screen and Latin text is untouched. Emails use the reader's own fonts.
 
-## Artwork
-
-assets/leaves.webp is Biblion's own eucalyptus branch, taken from the shop's membership and loyalty card designs (words removed), as the owner asked.
-
-## Licence: squadaone
+## Licence: roboto mono
 
 ```
-Copyright (c) 2011, Admix Designs (http://www.admixdesigns.com/),
-with Reserved Font Names "Squada" and "Squada One"
+Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono) RobotoMono-Italic[wght].ttf: Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -40,7 +35,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The

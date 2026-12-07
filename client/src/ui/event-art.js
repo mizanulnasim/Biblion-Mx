@@ -17,13 +17,10 @@ const bangla = (s) => /[ঀ-৿]/.test(s);
 // The event's colour in the shade that reads on white.
 const accentOf = (f) => shades(f.colour).onLight;
 
-// Titles and labels: Squada One in capitals, a little apart; Bangla in its
-// own condensed face, as written.
+// Titles and labels: the lettering of the logo (Roboto Mono; Anek Bangla
+// for Bangla), as written.
 function display(p, str, x, y, o) {
-  const bn = bangla(str);
-  p.ctx.letterSpacing = `${bn ? 0 : 0.05 * o.size * p.k}px`;
-  p.text(bn ? str : str.toUpperCase(), x, y, { family: p.B.label, align: 'left', min: o.size / 2, ...o });
-  p.ctx.letterSpacing = '0px';
+  p.text(str, x, y, { family: p.B.label, align: 'left', min: o.size / 2, ...o });
 }
 
 // The words on at most `max` lines no wider than `width`: the type gets
@@ -44,8 +41,7 @@ function fit(p, str, family, size, width, max, weight) {
 // A title on up to `max` lines from baseline y; returns the baseline after the last.
 function title(p, str, x, y, { size, width, max = 2, colour }) {
   const bn = bangla(str);
-  const words = bn ? str : str.toUpperCase();
-  const f = fit(p, words, p.B.label, size, width * 0.93, max);
+  const f = fit(p, str, p.B.label, size, width * 0.93, max);
   const lead = f.size * (bn ? 1.25 : 1);
   f.out.forEach((l, i) => display(p, l, x, y + i * lead, { size: f.size, colour }));
   return y + f.out.length * lead;
@@ -102,8 +98,7 @@ function drawCover(p, x, y, w, h, f, inset) {
   const bn = bangla(f.title);
   display(p, f.type, bx + pad, by + pad + bw * 0.036, { size: bw * (bangla(f.type) ? 0.05 : 0.046), colour: B.coverInk, width: bw - 2 * pad });
   dotted(p, bx + pad, by + pad + bw * 0.066, bx + bw - pad, by + pad + bw * 0.066, bw * 0.005, B.coverInk);
-  const words = bn ? f.title : f.title.toUpperCase();
-  const t = fit(p, words, B.label, bw * (bn ? 0.115 : 0.135), (bw - 2 * pad) * 0.93, 3);
+  const t = fit(p, f.title, B.label, bw * (bn ? 0.115 : 0.135), (bw - 2 * pad) * 0.93, 3);
   const lead = t.size * (bn ? 1.22 : 0.98);
   t.out.forEach((l, i) => display(p, l, bx + pad, by + bh - pad * (bn ? 1.2 : 0.9) - (t.out.length - 1 - i) * lead, { size: t.size, colour: B.coverInk }));
 }
@@ -270,7 +265,7 @@ function stub(p, w, cx, y, s) {
   ctx.fillStyle = accentOf(w);
   ctx.fillRect((cx - s * 0.85) * k, y * k, s * 1.7 * k, s * 0.07 * k);
   const mid = (str, at, size, colour) => {
-    display(p, str, cx - p.measure(bangla(str) ? str : str.toUpperCase(), B.label, size) * (bangla(str) ? 0.5 : 0.525), at, { size, colour });
+    display(p, str, cx - p.measure(str, B.label, size) / 2, at, { size, colour });
   };
   mid(w.mon, y + s * 0.5, s * 0.3, B.muted);
   mid(w.date, y + s * 1.42, s, B.ink);
@@ -309,7 +304,7 @@ export function sharePicture(w, link, tall, photo, logo) {
     }
     p.text(place, 320, y + 42, { size: 27, align: 'left', width: 500 });
     p.text(w.price, 320, y + 84, { size: 27, align: 'left', width: 500 });
-    display(p, w.register, 965 - p.measure(bangla(w.register) ? w.register : w.register.toUpperCase(), B.label, 22) * 0.52, 792, { size: 22, colour: B.sageDeep });
+    display(p, w.register, 965 - p.measure(w.register, B.label, 22) / 2, 792, { size: 22, colour: B.sageDeep });
     drawQr(p, link, 870, 806, 190);
     p.text(short, 965, 1030, { size: 17, weight: 500, width: 220, min: 9 });
     return p.c;
@@ -364,7 +359,7 @@ export function qrPoster(w, link, photo, logo, shop) {
   }
   const top = W / 1.5 + 30;
   drawQr(p, link, 362, top, 188);
-  const scanWide = p.measure(bangla(w.scan) ? w.scan : w.scan.toUpperCase(), B.label, 21);
+  const scanWide = p.measure(w.scan, B.label, 21);
   display(p, w.scan, 456 - Math.min(190, scanWide * 1.05) / 2, top + 214, { size: 21, colour: B.sageDeep, width: 190 });
   p.text(link.replace(/^https?:\/\//, ''), 456, top + 234, { size: 10, colour: B.muted, width: 200, min: 5 });
   if (w.pay) para(p, `${w.pay} ${w.no_refund}`, pad, H - 122, { size: 12.5, width: W - 2 * pad, max: 2 });

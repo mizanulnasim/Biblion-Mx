@@ -586,6 +586,16 @@ The owner approved eight mock-ups (the list, an event with its form, after regis
 - **Share:** the "event picture" is inside Share (square or tall) rather than a chip of its own.
 - **Staff:** the QR dialog became the page Print and share (poster, pictures, tickets), so the pieces are drawn in one place.
 
+## The logo's lettering for titles (owner's choice, 7 Dec 2026)
+
+The owner asked for the font of the word in the logo instead of Squada One, and a like face in Bangla. The logo's own font could not be told from the picture, so free fonts were shown beside it and the owner chose:
+
+- **English:** Roboto Mono (semibold), the nearest to the logo's "i" and "l", **in normal letters** like the logo, not capitals.
+- **Bangla:** Anek Bangla semibold at normal width (the condensed face is gone; bold Bangla text uses the same file).
+- **Everywhere, one look:** screens, the customers' pages, tickets, posters, share pictures, staff ID cards, the letterhead and report files, and the emails' small headings. Squada One is no longer in the app. This replaces "Barlow and Squada One both stay" below.
+- **Sizes:** both title faces are drawn at 80% of the size asked for (`size-adjust` in fonts.css), because they run wider than the faces they replace; so the layouts made for the old faces still fit. On a 360 px phone four long page titles end in "…", as long titles already could.
+- **Wording:** the ID card's labels and the poster's "Scan to see our events and register" were stored in capitals and are now in normal letters.
+
 ## Design review with the ui-ux-pro-max checklist (owner's request, 7 Dec 2026)
 
 The owner asked for the whole app to be reviewed and improved with the ui-ux-pro-max plugin. Its checklist was used as the yardstick (readable contrast, finger-sized targets, names and labels, heading order, small text, keyboard, pressed feedback); its fonts, palettes and design systems were not taken, so the look the owner chose stays. About 79 pages and the customers' pages were measured on a phone (light, dark, Bangla) and on a computer, before and after.

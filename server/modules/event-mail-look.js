@@ -84,7 +84,6 @@ export function eventMailLook(db, lang, m) {
   const line = token('--brand-line');
   const lead = bn ? 1.7 : 1.5;
   const font = (size, weight = 400, height = lead) => `font:${weight} ${size}px/${height} ${FONT}`;
-  const caps = bn ? '' : 'letter-spacing:1.4px;text-transform:uppercase;';
   const tones = { ok: token('--brand-sage-deep'), warn: token('--brand-warn') };
   const e = m.event;
   const accent = e ? shades(e.colour).onLight : ink;
@@ -98,12 +97,12 @@ export function eventMailLook(db, lang, m) {
   const top = 'border-radius:6px 6px 0 0';
   const picture = !e ? '' : images.photo
     ? `<tr><td><img src="cid:photo" width="560" alt="" style="display:block;width:100%;height:auto;border:0;${top};${m.faded ? 'opacity:.55' : ''}"></td></tr>`
-    : `<tr><td bgcolor="${accent}" height="200" valign="bottom" style="background-color:${accent};${top};padding:26px 28px"><div style="${font(13, 700, 1.4)};color:${token('--cover-ink')};${caps}padding-bottom:54px">${esc(e.type)}</div>`
+    : `<tr><td bgcolor="${accent}" height="200" valign="bottom" style="background-color:${accent};${top};padding:26px 28px"><div style="${font(13, 700, 1.4)};color:${token('--cover-ink')};padding-bottom:54px">${esc(e.type)}</div>`
       + `<div style="${font(bn ? 30 : 34, 800, bn ? 1.35 : 1.08)};color:${token('--cover-ink')}">${esc(e.title)}</div></td></tr>`;
   const logo = images.logo ? `<td width="60" align="right" valign="top"><img src="cid:logo" width="50" alt="Biblion" style="display:block;width:50px;height:auto;border:0"></td>` : '';
   // The designed cover already says the type and title: the head keeps the logo only.
   const head = !e ? '' : `<tr><td style="padding:18px 22px 4px"><table ${TABLE}><tr><td valign="top">${images.photo
-    ? `<div style="${font(12, 700, 1.4)};color:${accent};${caps}">${esc(e.type)}</div><div style="${font(26, 800, bn ? 1.4 : 1.15)};color:${ink};padding-top:2px">${esc(e.title)}</div>` : '&nbsp;'}</td>${logo}</tr></table></td></tr>`;
+    ? `<div style="${font(12, 700, 1.4)};color:${accent}">${esc(e.type)}</div><div style="${font(26, 800, bn ? 1.4 : 1.15)};color:${ink};padding-top:2px">${esc(e.title)}</div>` : '&nbsp;'}</td>${logo}</tr></table></td></tr>`;
   const card = [
     picture,
     m.band ? `<tr><td bgcolor="${token('--brand-band')}" style="${font(14, 700)};color:${token('--brand-band-ink')};padding:9px 22px">${esc(m.band)}</td></tr>` : '',

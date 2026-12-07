@@ -74,10 +74,10 @@ function front(s, art, photo) {
     ctx.restore();
   }
   const full = W - 2 * PAD;
-  p.text(s.name.toUpperCase(), MID, 394, { family: B.label, size: 36, min: 18, width: full });
+  p.text(s.name, MID, 394, { family: B.label, size: 36, min: 18, width: full });
   if (s.name_bn) p.text(s.name_bn, MID, 424, { size: 15, colour: B.muted, width: full });
   const role = [s.designation || s.position, s.department].filter(Boolean).join(', ');
-  if (role) p.text(role.toUpperCase(), MID, 452, { family: B.label, size: 18, colour: B.sage, width: full });
+  if (role) p.text(role, MID, 452, { family: B.label, size: 18, colour: B.sage, width: full });
   // ID, blood group and mobile between two dotted rules.
   p.dots(PAD, 497, W - PAD);
   const third = full / 3;
@@ -122,8 +122,8 @@ function back(s, art, shop) {
   p.text(t('card.signature'), MID, 507, { family: B.label, size: 14 });
   // Where to return it: the shop's address, phone and email together.
   p.text(t('card.return'), MID, 552, { size: 11.5, colour: B.muted });
-  const lines = p.wrap((shop.address || shop.name || '').toUpperCase(), MID, 572, 16, { family: B.label, size: 13.5, width: W - 2 * PAD });
-  const contact = [shop.phone, shop.email && shop.email.toUpperCase()].filter(Boolean).join(' · ');
+  const lines = p.wrap((shop.address || shop.name || ''), MID, 572, 16, { family: B.label, size: 13.5, width: W - 2 * PAD });
+  const contact = [shop.phone, shop.email].filter(Boolean).join(' · ');
   if (contact) p.text(contact, MID, 572 + lines * 16, { family: B.label, size: 13.5, width: W - 2 * PAD });
   return p.jpeg();
 }
