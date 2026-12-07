@@ -328,11 +328,17 @@ function complete(ctx, { id }) {
   return saved(sep.id);
 }
 
+// Finished ones stay listed for four months after the last day, for their
+// certificates (Search everything finds the listed ones).
+export function separationsListed(db) {
+  const from = addMonths(today(db), -4);
+  return db.all('Separations').filter((x) => OPEN.includes(x.status) || x.last_day >= from);
+}
+
 function list(ctx) {
   const { db } = ctx;
   return {
-    // Finished ones stay listed for four months after the last day, for their certificates.
-    items: db.all('Separations').filter((x) => OPEN.includes(x.status) || x.last_day >= addMonths(today(db), -4))
+    items: separationsListed(db)
       .sort((a, b) => (a.last_day < b.last_day ? 1 : -1)).map((x) => view(db, x)),
     // Where tasks can be handed over to, besides people.
     teams: db.all('Teams').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name })),

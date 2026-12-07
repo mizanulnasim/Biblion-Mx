@@ -570,6 +570,9 @@ function recordDeliveryPayment(ctx, { id, account_id: accountId }) {
   return saved(d.id, { payment_id: reply.record_id });
 }
 
+// What the deliveries list's search looks through (`publisher` is the publisher's name; Search everything uses it too).
+export const deliveryText = (d) => `${d.date} ${d.publisher} ${d.challan} ${d.id}`;
+
 function deliveries(ctx, query) {
   const { db } = ctx;
   const pubs = publishers(db);
@@ -579,7 +582,7 @@ function deliveries(ctx, query) {
     status: d.status || 'approved',
     _row: d._row, created_at: d.created_at,
   }));
-  const result = page(items, query, (d) => `${d.date} ${d.publisher} ${d.challan} ${d.id}`, (d) => `${d.date}|${d.created_at}`);
+  const result = page(items, query, deliveryText, (d) => `${d.date}|${d.created_at}`);
   return { ...result, items: result.items.map(({ _row, created_at: _created, ...d }) => d) };
 }
 

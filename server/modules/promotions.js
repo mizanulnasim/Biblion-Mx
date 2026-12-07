@@ -97,12 +97,17 @@ function view(db, p, who) {
   };
 }
 
+// What the list's search looks through, and which of its two lists an
+// email is on (Search everything uses both).
+export const promotionText = (p) => `${p.number} ${p.subject}`;
+export const promotionOpen = (p) => OPEN.has(p.status);
+
 function list(ctx, query) {
   const { db } = ctx;
   const who = names(db);
   let rows = db.all('Promotions');
-  if (query.state) rows = rows.filter((p) => (query.state === 'open' ? OPEN.has(p.status) : !OPEN.has(p.status)));
-  const result = page(rows, query, (p) => `${p.number} ${p.subject}`, (p) => p.created_at, false);
+  if (query.state) rows = rows.filter((p) => promotionOpen(p) === (query.state === 'open'));
+  const result = page(rows, query, promotionText, (p) => p.created_at, false);
   return { ...result, items: result.items.map((p) => view(db, p, who)) };
 }
 

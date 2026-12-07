@@ -54,11 +54,14 @@ function applicantView(db, a, users) {
 
 const FILTER = { open: (a) => OPEN.includes(a.stage), hired: (a) => a.stage === 'hired', rejected: (a) => a.stage === 'rejected', withdrawn: (a) => a.stage === 'withdrawn' };
 
+// What the list's search looks through (Search everything uses it too).
+export const applicantText = (a) => `${a.name} ${a.phone} ${a.email} ${a.position} ${a.source}`;
+
 function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Applicants');
   if (query.stage) rows = rows.filter(FILTER[query.stage]);
-  const result = page(rows, query, (a) => `${a.name} ${a.phone} ${a.email} ${a.position} ${a.source}`);
+  const result = page(rows, query, applicantText);
   const users = new Map(db.all('Users').map((u) => [u.id, u]));
   return {
     ...result,

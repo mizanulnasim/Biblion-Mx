@@ -413,12 +413,16 @@ function cancel(ctx, { id, reason }) {
 }
 
 // One payslip, as a document: the person's own, or anyone's with payroll.view.
+// Whose pay and payslips a person may open: their own, or anyone's with
+// payroll.view (Search everything finds payslips by the same rule).
+export const payOpenTo = (ctx, staff) => staff.user_id === ctx.user.id || ctx.can('payroll.view');
+
 function payslip(ctx, { id }) {
   const { db } = ctx;
   const slip = db.get('Payslips', id);
   if (!slip) throw new AppError('NOT_FOUND');
   const staff = db.get('Staff', slip.staff_id);
-  if (staff.user_id !== ctx.user.id && !ctx.can('payroll.view')) throw new AppError('FORBIDDEN');
+  if (!payOpenTo(ctx, staff)) throw new AppError('FORBIDDEN');
   // Someone else's payslip is a sensitive record.
   if (staff.user_id !== ctx.user.id) logOpen(ctx, 'Payslips', slip.id, staff.name);
   const inPeriod = (date) => date >= slip.period_from && date <= slip.period_to;
@@ -437,7 +441,7 @@ function mine(ctx, { staff_id: staffId } = {}) {
   const { db } = ctx;
   const me = staffId ? db.get('Staff', staffId) : staffOfUser(db, ctx.user.id);
   if (!me) throw new AppError(staffId ? 'NOT_FOUND' : 'NO_STAFF');
-  if (me.user_id !== ctx.user.id && !ctx.can('payroll.view')) throw new AppError('FORBIDDEN');
+  if (!payOpenTo(ctx, me)) throw new AppError('FORBIDDEN');
   const slips = db.all('Payslips').filter((s) => s.staff_id === me.id && s.status === 'issued').sort((a, b) => (a.month < b.month ? 1 : -1));
   return { staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map((s) => adjusted(db, me.id, slipView(s))), overdue: overdueFor(db, me, planner(db)) };
 }

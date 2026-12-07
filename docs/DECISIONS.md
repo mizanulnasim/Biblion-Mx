@@ -689,3 +689,42 @@ The owner asked for 12-hour times across the app. Where a choice had to be made 
 - **Search looks in the Setup lists too** (owner's choice, 8 Dec 2026): departments, designations, event partners, task categories and the rest, each only for those who may open that list.
 - **Smaller titles for customers** (owner's choice, 8 Dec 2026): headings on the customer pages and the titles drawn on covers, tickets, posters and share pictures are about a fifth smaller. The staff app's titles were already small and stay.
 - **The event page's three buttons** (Share, Add to calendar, Open in Maps) are three equal buttons on a phone, icon above the words.
+
+## Search looks everywhere (owner's choice, 8 Dec 2026)
+
+The owner said: "search should include all and everything". Search everything now finds every kind of record a page lists. The rules stay as they were: a kind is offered only to someone who may open its list today, found by the words that list's own search uses (or, where the list has no search, by what its rows show), and shown by that list's own rule of who sees which rows. Each rule is the list's own code, used by both.
+
+| Kind | Who finds it | A result opens |
+|---|---|---|
+| Repeating tasks | those who keep them (`tasks.manage`) | Repeating tasks |
+| Emails to customers | `customers.view` | the email |
+| Deliveries | `books.view` (open years) | the delivery, on Deliveries |
+| Orders to publishers | `books.view` | the order |
+| Stock count (the one under way, the last five applied) | `books.adjust` | Stock count |
+| Café items | `cafe.view` | Café items |
+| Café supply orders | `cafe.view` | the order |
+| Loans | `acc.shareholders` | Shareholders |
+| Expense claims | one's own; those one is to decide or pay (`acc.expense`) | Expense claims |
+| Leave | one's own; everyone's with `leave.approve` (open years) | the application on Leave; one's own Leave page |
+| Payslips (issued) | one's own; anyone's with `payroll.view` | the payslip |
+| Reviews | one's own once past the draft; those of the people one reviews (`performance.manage`) | Reviews |
+| Records (plans, recognitions, disciplinary records, notes) | each by its own rule: the person sees their plans and recognitions; a disciplinary record needs `performance.sensitive`, a note a shareholder; another person's also needs `staff.view` | the person's page at Records; one's own Reviews page |
+| Letters | `staff.view` | the letter |
+| Hiring (applicants) | `recruitment.manage` | the applicant, on Hiring |
+| Incidents and training | `staff.edit` | the incident; the page for a training |
+| Leaving | `separation.manage`, while the person is on the Leaving page | that person's leaving |
+| Users | `users.manage` | the user, on Users |
+| With the Setup lists: money accounts, expense categories, people who take on due, shareholders (`acc.setup`); leave types, holidays (`setup.hr`); shifts in use (`schedule.manage`); teams (`tasks.manage`); kinds of event (`events.manage`); the shop's own roles (`users.manage`) | as marked | the page the list is on |
+
+- **Never an amount of pay.** A payslip, a review, a loan and a letter are found by whose they are and when: no salary, net pay, score, comment, balance owed or word of a letter is searched or shown. An applicant's expected and offered salary, and why someone is leaving, are not searched either. The Setup money lists are found by name only (no opening figure, no phone).
+- **Never looked in, for anyone:** passwords and PINs, sessions, device codes and trusted or punch devices, the activity log and its archives, settings' values, emails waiting to go, notifications, backup runs.
+- **Opening is still the page's business:** finding a payslip logs nothing; opening someone else's is logged as before.
+- **Left out, with the reason:**
+  - *Member cards*: already found with their customer (by the card's number).
+  - *One's own leaving* and *one's own letters*: no list of them; My leaving is one page, found by its name, and a letter opens from where it was issued.
+  - *Stock counts older than the last five*: on no page.
+  - *A shift no longer used*: the rota lists only shifts in use.
+  - *Rows of a ledger or a day's figures* (stock movements, punches and corrections, rota days and swaps, café counts and batches, free drinks, day and month closings, salary changes, changes of shares, changes of details, leave adjustments, onboarding steps): these are lines of a page reached through its person, book, item or day, not records with a name; their pages are found by name.
+- **A training** opens the page as it is: the page's second list can't be handed a search by a link (only the first can). Café items, repeating tasks, loans, claims, reviews, the stock count and the Setup pages have no search of their own, so their results open the page, without "See all".
+- **Headings** reuse the pages' own names; no new wording was needed.
+- **Cost:** a search still reads each table once at most, from the cache; a cold search reads about twenty more small tables than before (the test's ceiling went from 35 to 60 reads).

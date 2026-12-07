@@ -272,12 +272,15 @@ function view(db, o) {
   };
 }
 
+// What the list's search looks through (`vendor` is the vendor's name; Search everything uses it too).
+export const cafeOrderText = (o) => `${o.number} ${o.vendor} ${o.status}`;
+
 function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Cafe_Orders');
   if (query.status) rows = rows.filter((o) => o.status === query.status);
   const items = rows.map((o) => ({ ...view(db, o), lines: undefined, doc: undefined, count: o.lines.filter((l) => l.qty > 0).length, _row: o._row, created_at: o.created_at }));
-  const result = page(items, query, (o) => `${o.number} ${o.vendor} ${o.status}`, (o) => `${o.date}|${o.created_at}`);
+  const result = page(items, query, cafeOrderText, (o) => `${o.date}|${o.created_at}`);
   return { ...result, items: result.items.map(({ _row, created_at: _c, ...o }) => o) };
 }
 

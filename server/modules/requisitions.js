@@ -111,6 +111,9 @@ function view(r, db) {
   };
 }
 
+// What the list's search looks through (`publisher` is the publisher's name; Search everything uses it too).
+export const requisitionText = (r) => `${r.number} ${r.publisher} ${r.status} ${r.date}`;
+
 function list(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Requisitions');
@@ -123,7 +126,7 @@ function list(ctx, query) {
       _row: r._row, created_at: r.created_at,
     };
   });
-  const result = page(items, query, (r) => `${r.number} ${r.publisher} ${r.status} ${r.date}`, (r) => `${r.date}|${r.created_at}`);
+  const result = page(items, query, requisitionText, (r) => `${r.date}|${r.created_at}`);
   return { ...result, items: result.items.map(({ _row, created_at: _created, ...r }) => r) };
 }
 

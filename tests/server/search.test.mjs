@@ -63,6 +63,52 @@ function busyShop() {
   return s;
 }
 
+const LOAN = 54321;
+const EXPECTED = 27183;
+
+// The busy shop, with something of every other kind a page lists, and a
+// second staff member (Tuli) who signs in.
+function widerShop() {
+  const s = busyShop();
+  const { ids, today } = s;
+  const id = (reply) => reply.data.record_id;
+  s.call(s.owner, 'users.save', { display_name: 'Tuli', username: 'tuli', role_id: 'ROL-STAFF', status: 'active', password: 'temp-tuli-1' });
+  s.tuli = s.call(null, 'auth.login', { username: 'tuli', password: 'temp-tuli-1' }).data.data.token;
+  s.call(s.tuli, 'auth.first_password', { next: 'tuli-pass' });
+  ids.tuliUser = s.call(s.owner, 'users.list', { q: 'tuli' }).data.items[0].id;
+  ids.tuli = id(s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', joined_on: plus(today, -400), days_off: [], name: 'Tuli Begum', user_id: ids.tuliUser, salary: SALARY }));
+  ids.role = id(s.call(s.owner, 'roles.save', { name: 'Shelf keeper', level: 1, permissions: [{ perm: 'books.view' }], status: 'active' }));
+
+  ids.template = id(s.call(s.manager, 'tasks.template.save', { title: 'Water the ferns', staff_id: ids.sumi, repeat: 'daily', start_date: today, status: 'active' }));
+  ids.team = id(s.call(s.owner, 'tasks.team.save', { name: 'Evening crew', members: [{ id: ids.sumi }], status: 'active' }));
+  ids.promo = id(s.call(s.manager, 'promotions.save', { subject: 'Boishakh offer', body: 'A week of offers.', audience: 'all', lang: 'en' }));
+  ids.delivery = id(s.call(s.owner, 'books.delivery.save', { date: today, publisher_id: ids.sheba, challan: 'CH-9042', lines: [{ book_id: ids.book, printed_price: 400, qty: 3 }] }));
+  ids.req = id(s.call(s.manager, 'books.req.build', { publisher_id: ids.sheba }));
+  ids.take = id(s.call(s.manager, 'books.stocktake.start', {}));
+  ids.item = id(s.call(s.owner, 'cafe.item.save', { name: 'Oat biscuit', name_bn: 'ওট বিস্কুট', kind: 'stock', unit: 'pc', status: 'active', category: 'Snacks' }));
+  ids.supply = id(s.call(s.manager, 'cafe.order.new', { vendor_id: ids.dairy, cover: '7' }));
+  ids.loan = id(s.call(s.owner, 'shareholders.loan.save', { shareholder_id: ids.karim, direction: 'given', rate: 0, opened: plus(today, -30), status: 'open', opening: LOAN, note: 'For the fridge' }));
+  ids.claim = id(s.call(s.staff, 'claims.send', { date: today, category_id: ids.milk, amount: 340, note: 'Paper cups' }));
+  ids.leave = id(s.call(s.staff, 'leave.apply', { kind: 'unpaid', from: plus(today, 5), to: plus(today, 5), reason: 'Cousin\'s wedding' }));
+  s.month = plus(`${today.slice(0, 7)}-01`, -1).slice(0, 7);
+  const slip = s.call(s.owner, 'payroll.issue', { staff_id: ids.sumi, month: s.month, unpaid_absent_days: 0 }).data;
+  ids.slip = slip.record_id;
+  s.net = slip.data.net;
+  ids.review = id(s.call(s.manager, 'reviews.start', { staff_id: ids.sumi, from: plus(today, -30), to: today }));
+  ids.plan = id(s.call(s.manager, 'staff_records.save', { staff_id: ids.sumi, kind: 'plan', date: today, title: 'Arrive before nine', goals: [{ goal: 'No late days for a month', by: plus(today, 30) }] }));
+  ids.warning = id(s.call(s.owner, 'staff_records.save', { staff_id: ids.sumi, kind: 'disciplinary', date: today, title: 'Left the till open', action: 'written_warning' }));
+  ids.letter = id(s.call(s.owner, 'letters.issue', { staff_id: ids.sumi, kind: 'offer' }));
+  ids.applicant = id(s.call(s.manager, 'applicants.save', { name: 'Tania Sultana', phone: '01811000077', position: 'Cashier', source: 'Facebook post', expected_salary: EXPECTED }));
+  ids.incident = id(s.call(s.manager, 'incidents.save', { date: today, kind: 'complaint', title: 'Cold coffee served', customer: 'A walk-in customer', staff: [{ id: ids.sumi }], severity: 'low', actions: 'Replaced it' }));
+  ids.training = id(s.call(s.manager, 'trainings.save', { date: today, title: 'Grinder care', trainer: 'Mr Latif', attendees: [{ id: ids.sumi }] }));
+  ids.leaving = id(s.call(s.owner, 'separation.submit', { staff_id: ids.tuli, kind: 'termination', notice_date: today, last_day: plus(today, 30), reason: 'Shop hours cut' }));
+  ids.leaveType = id(s.call(s.owner, 'leave.type.save', { name: 'Exam leave', paid: true, from_balance: false, half_days: false, status: 'active' }));
+  ids.holiday = id(s.call(s.owner, 'holidays.save', { date: plus(today, 40), name: 'Founding day', status: 'active' }));
+  ids.shift = id(s.call(s.manager, 'rota.shift.save', { name: 'Dusk shift', start: '15:00', end: '23:00', status: 'active' }));
+  for (const [name, value] of Object.entries(ids)) assert.ok(value, name);
+  return s;
+}
+
 const search = (s, who, q) => s.call(who, 'search.all', { q });
 const groupsOf = (s, who, q) => search(s, who, q).data.groups;
 const kindsOf = (s, who, q) => groupsOf(s, who, q).map((g) => g.kind);
@@ -136,9 +182,10 @@ test('a person gets only the kinds they may list, and in them only what they may
   const s = busyShop();
   const everything = ['sumi', 'arif', 'nodir', '3250', '480', 'milk', 'sheba', 'pather', 'poetry', 'kamal', 'bina', 'dipu', 'shelve', 'float', '5521', 'café', 'regular'];
   const kinds = (who) => [...new Set(everything.flatMap((q) => kindsOf(s, who, q)))].sort();
-  assert.deepEqual(kinds(s.owner), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'setup', 'staff', 'suppliers', 'tasks']);
+  // (A repeating task of the starting lists is among what "café" finds for those who keep them.)
+  assert.deepEqual(kinds(s.owner), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'repeating', 'setup', 'staff', 'suppliers', 'tasks']);
   // A manager: no vendors and publishers (shareholders see what is owed there).
-  assert.deepEqual(kinds(s.manager), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'staff', 'tasks']);
+  assert.deepEqual(kinds(s.manager), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'repeating', 'staff', 'tasks']);
   // Staff: no money, staff, customers, vendors, registrations, orders or documents.
   assert.deepEqual(kinds(s.staff), ['bookings', 'books', 'events', 'notices', 'tasks']);
 
@@ -257,8 +304,9 @@ test('a search that is too short asks nothing of the tables; a search reads each
   // Cold (nothing in the cache): each table once, whatever is typed.
   s.state.cache = {};
   const cold = cost(s, () => search(s, s.owner, 'milk'));
-  // (The ten small Setup lists are among them since they are searched too.)
-  assert.ok(cold.reads <= 35, `cold reads: ${cold.reads}`);
+  // (The ten small Setup lists are among them since they are searched too,
+  // and since 8 Dec 2026 the tables of every other kind a page lists.)
+  assert.ok(cold.reads <= 60, `cold reads: ${cold.reads}`);
   assert.ok(cold.opens <= 6, `cold opens: ${cold.opens}`);
   assert.equal(cold.files, 0);
   // Staff read far fewer tables.
@@ -286,4 +334,131 @@ test('money entries and tasks are looked for in the open years; the reply says s
   assert.deepEqual([closed.reply, closed.files], [[], 0]);
   assert.deepEqual(found('5678'), [[1, true]]);
   assert.equal(s.call(s.owner, 'money.list', { offset: 0, limit: 25, q: '1234' }).data.total, 1);
+});
+
+// The kinds added so that Search looks everywhere (owner's choice, 8 Dec 2026).
+const WIDER = [
+  'applicants', 'cafe_items', 'cafe_orders', 'claims', 'deliveries', 'hr_records', 'leave', 'leaving', 'letters', 'loans', 'payslips', 'promotions',
+  'records', 'repeating', 'requisitions', 'reviews', 'stocktakes', 'users',
+];
+
+test('every other kind a page lists is found too, and opens on its page', () => {
+  const s = widerShop();
+  const { ids } = s;
+  const req = s.call(s.manager, 'books.req.get', { id: ids.req }).data.number;
+  const take = s.call(s.manager, 'books.stocktake').data.take.number;
+  const leaveDay = plus(s.today, 5);
+  const expected = [
+    [s.manager, ['ferns'], 'repeating', ids.template, '/tasks/repeating'],
+    [s.manager, ['boishakh'], 'promotions', ids.promo, `/promotion?id=${ids.promo}`],
+    [s.staff, ['CH-9042', 'sheba', shown(s.today)], 'deliveries', ids.delivery, `/books/deliveries?q=${ids.delivery}&open=${ids.delivery}`],
+    [s.staff, [req, 'sheba'], 'requisitions', ids.req, `/books/req?id=${ids.req}`],
+    [s.manager, [take], 'stocktakes', ids.take, '/books/stocktake'],
+    [s.manager, ['oat', 'ওট', 'snacks'], 'cafe_items', ids.item, '/cafe/items'],
+    [s.manager, ['milk vita'], 'cafe_orders', ids.supply, `/cafe/order?id=${ids.supply}`],
+    [s.owner, ['fridge', 'karim'], 'loans', ids.loan, '/shareholders'],
+    [s.staff, ['paper cups', '340'], 'claims', ids.claim, '/claims'],
+    [s.manager, ['wedding', `sumi ${shown(leaveDay)}`], 'leave', ids.leave, `/leave?q=Sumi%20Akter%20${leaveDay}&open=${ids.leave}`],
+    [s.staff, ['wedding'], 'leave', ids.leave, '/leave'],
+    [s.owner, [s.month, 'sumi'], 'payslips', ids.slip, `/payslip?id=${ids.slip}`],
+    [s.staff, [s.month], 'payslips', ids.slip, `/payslip?id=${ids.slip}`],
+    [s.manager, ['sumi'], 'reviews', ids.review, '/reviews'],
+    [s.owner, ['till'], 'records', ids.warning, `/staff/one?id=${ids.sumi}&tab=records`],
+    [s.staff, ['arrive'], 'records', ids.plan, '/reviews'],
+    [s.manager, ['offer', 'sumi'], 'letters', ids.letter, `/letter?id=${ids.letter}`],
+    [s.manager, ['tania', 'cashier', '01811000077'], 'applicants', ids.applicant, `/recruitment?q=Tania%20Sultana&open=${ids.applicant}`],
+    [s.manager, ['cold coffee', 'walk-in'], 'hr_records', ids.incident, `/hr-records?q=Cold%20coffee%20served&open=${ids.incident}`],
+    [s.manager, ['grinder', 'latif'], 'hr_records', ids.training, '/hr-records'],
+    [s.manager, ['tuli'], 'leaving', ids.leaving, `/leaving/one?id=${ids.leaving}`],
+    [s.owner, ['tuli'], 'users', ids.tuliUser, `/users?q=tuli&open=${ids.tuliUser}`],
+    // The small lists kept by name are with the Setup lists.
+    [s.owner, ['cash drawer'], 'setup', ids.cash, '/setup/money'],
+    [s.owner, ['rahim'], 'setup', ids.rahim, '/setup/money'],
+    [s.owner, ['exam'], 'setup', ids.leaveType, '/settings/leave'],
+    [s.owner, ['founding'], 'setup', ids.holiday, '/settings/leave'],
+    [s.manager, ['dusk'], 'setup', ids.shift, '/rota'],
+    [s.manager, ['evening crew'], 'setup', ids.team, '/tasks/repeating'],
+    [s.owner, ['shelf keeper'], 'setup', ids.role, '/users'],
+  ];
+  for (const [who, asked, kind, id, link] of expected) {
+    for (const q of asked) assert.deepEqual(one(s, who, q, kind), [[id, link]], `${kind}: ${q}`);
+  }
+  assert.equal(one(s, s.manager, 'film night', 'setup')[0][1], '/shop-events?tab=types');
+  // A list with a search of its own finds the same row by the same words.
+  for (const [action, q] of [
+    ['books.deliveries', 'CH-9042'], ['books.reqs', req], ['cafe.orders', 'milk vita'], ['promotions.list', 'boishakh'], ['leave.list', 'wedding'],
+    ['applicants.list', 'cashier'], ['incidents.list', 'walk-in'], ['trainings.list', 'latif'], ['users.list', 'tuli'],
+  ]) assert.equal(s.call(s.owner, action, { q }).data.total, 1, action);
+  // A payslip, a review, a loan and a letter say whose and when: no figure.
+  assert.deepEqual(hits(s, s.owner, s.month, 'payslips').map((r) => [r.title, r.sub, r.amount]), [['Sumi Akter', s.month, undefined]]);
+  assert.deepEqual(hits(s, s.owner, 'fridge', 'loans').map((r) => [r.sub, r.amount]), [['Karim · For the fridge', undefined]]);
+  // A shift no longer used is on no page.
+  assert.equal(s.call(s.manager, 'rota.shift.save', { id: ids.shift, version: 1, name: 'Dusk shift', start: '15:00', end: '23:00', status: 'inactive' }).data.status, 'saved');
+  assert.equal(JSON.stringify(groupsOf(s, s.manager, 'dusk shift')).includes(ids.shift), false);
+});
+
+test('the other kinds, too, are only theirs who may open the list, and one\'s own where the page shows one\'s own', () => {
+  const s = widerShop();
+  const { ids } = s;
+  const take = s.call(s.manager, 'books.stocktake').data.take.number;
+  const asked = ['ferns', 'boishakh', 'CH-9042', 'sheba', take, 'oat', 'milk vita', 'fridge', 'karim', 'paper cups', '340', 'wedding', s.month, 'sumi', 'arrive', 'till', 'offer',
+    'tania', 'coffee', 'grinder', 'tuli', 'staff', 'manager', 'owner'];
+  const kinds = (who) => [...new Set(asked.flatMap((q) => kindsOf(s, who, q)))].filter((k) => WIDER.includes(k)).sort();
+  assert.deepEqual(kinds(s.owner), WIDER);
+  // A manager: no loans (shareholders'), no payslips (those who see salaries), no sign-ins.
+  assert.deepEqual(kinds(s.manager), WIDER.filter((k) => !['loans', 'payslips', 'users'].includes(k)));
+  // Staff: the two book lists they may open, and what is their own.
+  assert.deepEqual(kinds(s.staff), ['claims', 'deliveries', 'leave', 'payslips', 'records', 'requisitions', 'reviews']);
+  // Another staff member finds nothing of Sumi's: her claim, leave, payslip, review or records.
+  assert.deepEqual(kinds(s.tuli), ['deliveries', 'requisitions']);
+  // The small lists: a manager finds shifts, teams and kinds of event, not
+  // what Setup keeps for shareholders; staff none.
+  for (const q of ['cash drawer', 'rahim', 'karim', 'exam', 'founding', 'shelf keeper']) assert.equal(kindsOf(s, s.manager, q).includes('setup'), false, q);
+  for (const q of ['dusk', 'evening crew', 'exam', 'cash drawer']) assert.equal(kindsOf(s, s.staff, q).includes('setup'), false, q);
+
+  // Claims: what the Claims page lists for each (one's own; those to decide or pay).
+  const listed = (who) => s.call(who, 'claims.list').data.items.map((c) => c.id);
+  for (const who of [s.owner, s.manager]) assert.deepEqual(one(s, who, 'paper cups', 'claims').map((r) => r[0]), listed(who));
+  assert.deepEqual(s.call(s.staff, 'claims.mine').data.items.map((c) => c.id), [ids.claim]);
+  // Once decided it is off a manager's list, and still the person's own.
+  s.call(s.owner, 'claims.decide', { id: ids.claim, decision: 'reject', note: 'Not the shop\'s' });
+  assert.deepEqual(kindsOf(s, s.manager, 'paper cups'), []);
+  assert.deepEqual(one(s, s.staff, 'paper cups', 'claims'), [[ids.claim, '/claims']]);
+  // Records: a plan is shown to the person and their manager; a warning to
+  // neither (those with performance.sensitive alone), not even by its title.
+  assert.deepEqual(one(s, s.manager, 'arrive', 'records'), [[ids.plan, `/staff/one?id=${ids.sumi}&tab=records`]]);
+  for (const who of [s.manager, s.staff, s.tuli]) assert.deepEqual(kindsOf(s, who, 'till'), []);
+  // A review still a draft isn't the person's to find.
+  const review = s.call(s.manager, 'reviews.list').data.theirs[0];
+  assert.equal(hits(s, s.staff, 'sumi', 'reviews').length, review.status === 'draft' ? 0 : 1);
+  assert.deepEqual(hits(s, s.staff, 'sumi', 'reviews').map((r) => r.id), s.call(s.staff, 'reviews.list').data.mine.map((r) => r.id));
+  // A payslip cancelled is on no page.
+  s.call(s.owner, 'payroll.cancel', { id: ids.slip, reason: 'Issued too early' });
+  for (const who of [s.owner, s.staff]) assert.deepEqual(kindsOf(s, who, s.month), []);
+});
+
+test('nothing private is in the other kinds: pay, a loan\'s amount, a letter\'s words, an applicant\'s expected salary', () => {
+  const s = widerShop();
+  const figures = [String(SALARY), '98,765', String(s.net), String(LOAN), String(EXPECTED)];
+  const asked = ['sumi', 'tuli', 'karim', 'fridge', 'offer', 'tania', 'cashier', s.month, 'till', 'arrive', 'wedding', 'paper cups', 'shop hours', 'written',
+    'tuli-pass', 'temp-tuli', 'owner', 'manager', 'staff', ...figures, NID, PIN];
+  for (const who of [s.owner, s.manager, s.staff, s.tuli]) {
+    const replies = JSON.stringify(asked.map((q) => search(s, who, q))).toLowerCase();
+    for (const secret of [...figures, NID, 'tuli-pass', 'temp-tuli', 'pin', 'salary', 'password', 'token', 'nid', 'written_warning', 'hours cut']) {
+      assert.equal(replies.includes(secret.toLowerCase()), false, secret);
+    }
+  }
+  // An amount of pay, a loan or an expected salary matches nothing, for anyone;
+  // nor do a letter's words (the offer names the salary) or why someone is leaving.
+  for (const q of [...figures, 'pleased to offer', 'shop hours cut', 'tuli-pass']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
+  // Every result carries only what a result is made of.
+  const fields = new Set(['kind', 'id', 'title', 'sub', 'link', 'date', 'amount']);
+  for (const q of ['sumi', 'tuli', 'karim', 'offer', s.month]) {
+    for (const r of groupsOf(s, s.owner, q).flatMap((g) => g.items)) assert.deepEqual(Object.keys(r).filter((k) => !fields.has(k)), [], q);
+  }
+  // Finding a payslip opens nobody's pay: nothing is added to the activity log.
+  const logged = () => s.call(s.owner, 'audit.list', { offset: 0, limit: 25 }).data.total;
+  const before = logged();
+  search(s, s.owner, s.month);
+  assert.equal(logged(), before);
 });

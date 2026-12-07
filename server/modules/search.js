@@ -4,14 +4,16 @@
 // list's module, so they can't drift apart), with the shared matcher. A
 // kind the person may not list is left out whole: no rows, no count.
 // Tables are read once each, from the cache; the busy ones (money entries,
-// tasks) from the open years alone. Never looked in: sign-ins, sessions and
-// devices, the activity log, settings.
+// tasks, deliveries, leave) from the open years alone. Never looked in:
+// passwords and PINs, sessions and devices, the activity log, settings,
+// emails waiting to go, notifications, backups. Of pay, loans and letters
+// only whose and when: never an amount of salary or the words of a letter.
 
 import { closeMatcher, matcher } from '../../shared/lib/search.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { staffOfUser, staffText } from './staff.js';
 import { cardsInUse, customerText } from './customers.js';
-import { bookText } from './books.js';
+import { bookText, deliveryText } from './books.js';
 import { entryKey, entrySeen, entryText, lookups, view as entryView } from './money.js';
 import { supplierListed, supplierText } from './suppliers.js';
 import { eventText, eventType, eventUpcoming, registrationText } from './shop-events.js';
@@ -21,10 +23,33 @@ import { orderText } from './special-orders.js';
 import { maySeeTask, taskText } from './tasks.js';
 import { fileText, libraryFiles } from './library.js';
 import { docText, docsFor } from './docs.js';
+import { cafeOrderText } from './cafe-orders.js';
+import { promotionOpen, promotionText } from './promotions.js';
+import { requisitionText } from './requisitions.js';
+import { takesShown } from './stocktake.js';
+import { claimsSeen } from './claims.js';
+import { leaveText } from './leave.js';
+import { payOpenTo } from './payroll.js';
+import { recordSeen, reviewsSeen } from './performance.js';
+import { separationsListed } from './separation.js';
+import { applicantText } from './recruitment.js';
+import { incidentText, trainingText } from './hr-records.js';
+import { userText } from './users.js';
+import { roleById } from '../../shared/schema/permissions.js';
 import { LISTS } from '../../shared/lists/lists.js';
 
 // The page each Setup list is on.
 const LIST_PATH = { hr: '/setup/hr', money: '/setup/recurring', tasks: '/setup/tasks', cafe: '/setup/cafe', partners: '/setup/partners', recruitment: '/recruitment/vacancies', assets: '/assets' };
+// The other small lists kept by name on a page of their own: [table, the
+// permission its page reads it with, the page, which rows it shows (all
+// but deleted ones, unless said)].
+const NAMED = [
+  ['Money_Accounts', 'acc.setup', '/setup/money'], ['Expense_Categories', 'acc.setup', '/setup/money'],
+  ['Due_Contacts', 'acc.setup', '/setup/money'], ['Shareholders', 'acc.setup', '/setup/money'],
+  ['Leave_Types', 'setup.hr', '/settings/leave'], ['Holidays', 'setup.hr', '/settings/leave'],
+  ['Shifts', 'schedule.manage', '/rota', (s) => s.status === 'active'], ['Teams', 'tasks.manage', '/tasks/repeating'],
+  ['Event_Types', 'events.manage', '/shop-events?tab=types'], ['Roles', 'users.manage', '/users'],
+];
 
 // Rows shown of a kind; counted up to COUNT_TO ("50+" beyond); at most SCAN
 // of a kind's newest rows are looked through.
@@ -41,6 +66,12 @@ const nameOf = (rows) => {
   const names = new Map(rows.map((r) => [r.id, r.name]));
   return (id) => names.get(id) || '';
 };
+// Anyone a record names, by sign-in or staff record.
+const people = (db) => nameOf([...db.all('Users').map((u) => ({ id: u.id, name: u.display_name })), ...db.all('Staff')]);
+// A page that is theirs who hold `perm` (everyone's rows) or have a staff record (their own).
+const selfOr = (ctx, perm) => ctx.can(perm) || Boolean(staffOfUser(ctx.db, ctx.user.id));
+// Whether closed years have been put away: the busy tables are then looked in from the open years.
+const yearsClosed = (db) => db.all('Year_Archives').length > 0;
 
 // Each kind, for this person: null when they may not list it, else
 //   rows   the rows they see, best first (A to Z, or newest first)
@@ -90,7 +121,7 @@ const KINDS = {
       rows: newest(db.live('Transactions').filter(entrySeen(ctx)), entryKey),
       text: (e) => entryText(entryView(e, names)),
       list: () => '/money',
-      recent: db.all('Year_Archives').length > 0,
+      recent: yearsClosed(db),
       hit: (e) => {
         const v = entryView(e, names);
         return {
@@ -154,16 +185,15 @@ const KINDS = {
   },
   tasks: (ctx) => {
     const { db } = ctx;
-    // The Tasks page is theirs who see everyone's tasks or have a staff record.
-    if (!ctx.can('tasks.view_all') && !staffOfUser(db, ctx.user.id)) return null;
-    const who = nameOf([...db.all('Users').map((u) => ({ id: u.id, name: u.display_name })), ...db.all('Staff')]);
+    if (!selfOr(ctx, 'tasks.view_all')) return null;
+    const who = people(db);
     // The list of earlier tasks a task is on: done, or given by this person.
     const which = (t) => (t.status !== 'open' ? 'done' : t.created_by === ctx.user.id ? 'given' : '');
     return {
       rows: newest(db.live('Tasks').filter((t) => maySeeTask(ctx, t)), (t) => `${t.due_date} ${t.due_time || ''}`),
       text: taskText(db),
       list: (t) => (which(t) ? `/tasks?which=${which(t)}` : ''),
-      recent: db.all('Year_Archives').length > 0,
+      recent: yearsClosed(db),
       hit: (t) => ({
         id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), date: t.due_date,
         link: t.status === 'open' ? `/tasks?date=${t.due_date}&task=${t.id}` : `/tasks?which=done&q=${address(t.title)}&open=${t.id}`,
@@ -179,12 +209,218 @@ const KINDS = {
       link: `/documents?q=${address(f.title || f.name)}&id=${f.id}`,
     }),
   },
+  repeating: (ctx) => {
+    if (!ctx.can('tasks.manage')) return null;
+    const who = people(ctx.db);
+    return {
+      rows: [...ctx.db.all('Task_Templates')].sort((a, b) => a.title.localeCompare(b.title)),
+      text: (t) => `${t.title} ${t.details} ${who(t.staff_id) || who(t.user_id)}`,
+      list: () => '',
+      hit: (t) => ({ id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), link: '/tasks/repeating' }),
+    };
+  },
+  promotions: (ctx) => ctx.can('customers.view') && {
+    rows: newest(ctx.db.all('Promotions'), (p) => p.created_at),
+    text: promotionText,
+    list: (p) => `/promotions?tab=${promotionOpen(p) ? 'open' : 'done'}`,
+    hit: (p) => ({ id: p.id, title: p.subject, sub: p.number, link: `/promotion?id=${p.id}` }),
+  },
+  deliveries: (ctx) => {
+    if (!ctx.can('books.view')) return null;
+    const { db } = ctx;
+    const publisher = nameOf(db.all('Suppliers'));
+    return {
+      rows: newest(db.live('Deliveries'), (d) => `${d.date}|${d.created_at}`),
+      text: (d) => deliveryText({ ...d, publisher: publisher(d.publisher_id) }),
+      list: () => '/books/deliveries',
+      recent: yearsClosed(db),
+      hit: (d) => ({ id: d.id, title: publisher(d.publisher_id) || d.id, sub: d.challan, date: d.date, link: `/books/deliveries?q=${d.id}&open=${d.id}` }),
+    };
+  },
+  requisitions: (ctx) => {
+    if (!ctx.can('books.view')) return null;
+    const publisher = nameOf(ctx.db.all('Suppliers'));
+    return {
+      rows: newest(ctx.db.all('Requisitions'), (r) => `${r.date}|${r.created_at}`),
+      text: (r) => requisitionText({ ...r, publisher: publisher(r.publisher_id) }),
+      list: () => '/books/reqs',
+      hit: (r) => ({ id: r.id, title: r.number, sub: publisher(r.publisher_id), date: r.date, link: `/books/req?id=${r.id}` }),
+    };
+  },
+  // The stock counts on the page: the one under way and the last ones applied.
+  stocktakes: (ctx) => ctx.can('books.adjust') && {
+    rows: takesShown(ctx.db),
+    text: (s) => `${s.number} ${s.date}`,
+    list: () => '',
+    hit: (s) => ({ id: s.id, title: s.number, sub: '', date: s.date, link: '/books/stocktake' }),
+  },
+  cafe_items: (ctx) => ctx.can('cafe.view') && {
+    rows: byName(ctx.db.all('Cafe_Items')),
+    text: (i) => `${i.name} ${i.name_bn} ${i.aliases} ${i.category} ${i.loyverse_name}`,
+    names: (i) => `${i.name} ${i.name_bn}`,
+    list: () => '',
+    hit: (i) => ({ id: i.id, title: i.name, sub: join(i.name_bn, i.category), link: '/cafe/items' }),
+  },
+  cafe_orders: (ctx) => {
+    if (!ctx.can('cafe.view')) return null;
+    const vendor = nameOf(ctx.db.all('Suppliers'));
+    return {
+      rows: newest(ctx.db.all('Cafe_Orders'), (o) => `${o.date}|${o.created_at}`),
+      text: (o) => cafeOrderText({ ...o, vendor: vendor(o.vendor_id) }),
+      list: () => '/cafe/orders',
+      hit: (o) => ({ id: o.id, title: o.number, sub: vendor(o.vendor_id), date: o.date, link: `/cafe/order?id=${o.id}` }),
+    };
+  },
+  // Loans by number, shareholder and note: what is owed on one is on its page alone.
+  loans: (ctx) => {
+    if (!ctx.can('acc.shareholders')) return null;
+    const holder = nameOf(ctx.db.all('Shareholders'));
+    return {
+      rows: newest(ctx.db.all('Loans'), (l) => l.number),
+      text: (l) => `${l.number} ${holder(l.shareholder_id)} ${l.note} ${l.opened}`,
+      list: () => '',
+      hit: (l) => ({ id: l.id, title: l.number, sub: join(holder(l.shareholder_id), l.note), date: l.opened, link: '/shareholders' }),
+    };
+  },
+  // Expense claims: one's own, and those one is to decide or pay.
+  claims: (ctx) => {
+    if (!selfOr(ctx, 'acc.expense')) return null;
+    const { db } = ctx;
+    const staff = nameOf(db.all('Staff'));
+    const category = nameOf(db.all('Expense_Categories'));
+    return {
+      rows: newest(claimsSeen(ctx), (c) => c.created_at),
+      text: (c) => `${staff(c.staff_id)} ${category(c.category_id)} ${c.date} ${c.amount} ${c.note}`,
+      list: () => '',
+      hit: (c) => ({ id: c.id, title: category(c.category_id), sub: join(staff(c.staff_id), c.note), date: c.date, amount: c.amount, link: '/claims' }),
+    };
+  },
+  // Leave: everyone's for those who approve it, else one's own.
+  leave: (ctx) => {
+    const { db } = ctx;
+    if (!selfOr(ctx, 'leave.approve')) return null;
+    const all = ctx.can('leave.approve');
+    const me = all ? null : staffOfUser(db, ctx.user.id);
+    const staff = nameOf(db.all('Staff'));
+    return {
+      rows: newest(db.live('Leaves').filter((l) => all || l.staff_id === me.id), (l) => l.from),
+      text: leaveText(db),
+      list: () => (all ? '/leave' : ''),
+      recent: yearsClosed(db),
+      hit: (l) => ({
+        id: l.id, title: staff(l.staff_id), sub: l.reason, date: l.from,
+        link: all ? `/leave?q=${address(`${staff(l.staff_id)} ${l.from}`)}&open=${l.id}` : '/leave',
+      }),
+    };
+  },
+  // Payslips as issued, by whose and which month: one's own, or anyone's
+  // for those who see salaries. Never a figure.
+  payslips: (ctx) => {
+    if (!selfOr(ctx, 'payroll.view')) return null;
+    const { db } = ctx;
+    const staff = new Map(db.all('Staff').map((s) => [s.id, s]));
+    const whose = (slip) => staff.get(slip.staff_id) || { name: '', number: '' };
+    return {
+      rows: newest(db.all('Payslips').filter((slip) => slip.status === 'issued' && payOpenTo(ctx, whose(slip))), (slip) => slip.month),
+      text: (slip) => `${whose(slip).name} ${whose(slip).number} ${slip.month} ${slip.period_from} ${slip.period_to}`,
+      list: () => '',
+      hit: (slip) => ({ id: slip.id, title: whose(slip).name, sub: slip.month, link: `/payslip?id=${slip.id}` }),
+    };
+  },
+  // Reviews by whose and when (never a score or a comment): one's own once
+  // shared, and those of the people one reviews.
+  reviews: (ctx) => {
+    if (!selfOr(ctx, 'performance.manage')) return null;
+    const { mine, theirs } = reviewsSeen(ctx);
+    const staff = nameOf(ctx.db.all('Staff'));
+    return {
+      rows: newest([...mine, ...theirs], (r) => r.to),
+      text: (r) => `${staff(r.staff_id)} ${r.from} ${r.to}`,
+      list: () => '',
+      hit: (r) => ({ id: r.id, title: staff(r.staff_id), sub: '', date: r.to, link: '/reviews' }),
+    };
+  },
+  // Plans, recognitions, disciplinary records and notes, each as its own
+  // rule shows it: one's own beside one's reviews, another's on their staff page.
+  records: (ctx) => {
+    if (!selfOr(ctx, 'staff.view')) return null;
+    const { db } = ctx;
+    const me = staffOfUser(db, ctx.user.id);
+    const own = (r) => Boolean(me) && r.staff_id === me.id;
+    const seen = recordSeen(ctx);
+    const staff = nameOf(db.all('Staff'));
+    return {
+      rows: newest(db.all('Staff_Records').filter((r) => seen(r) && (own(r) || ctx.can('staff.view'))), (r) => r.date),
+      text: (r) => `${r.title} ${staff(r.staff_id)} ${r.date}`,
+      list: () => '',
+      hit: (r) => ({ id: r.id, title: r.title, sub: staff(r.staff_id), date: r.date, link: own(r) ? '/reviews' : `/staff/one?id=${r.staff_id}&tab=records` }),
+    };
+  },
+  // Letters by title, person and day: their words (an offer's salary) are on the letter alone.
+  letters: (ctx) => {
+    if (!ctx.can('staff.view')) return null;
+    const staff = nameOf(ctx.db.all('Staff'));
+    const day = (l) => (l.issued_at || '').slice(0, 10);
+    return {
+      rows: newest(ctx.db.all('Letters'), (l) => l.issued_at),
+      text: (l) => `${l.title} ${staff(l.staff_id)} ${day(l)}`,
+      list: () => '',
+      hit: (l) => ({ id: l.id, title: l.title, sub: staff(l.staff_id), date: day(l), link: `/letter?id=${l.id}` }),
+    };
+  },
+  applicants: (ctx) => ctx.can('recruitment.manage') && {
+    rows: byName(ctx.db.all('Applicants')),
+    text: applicantText,
+    names: (a) => a.name,
+    list: () => '/recruitment',
+    hit: (a) => ({ id: a.id, title: a.name, sub: join(a.position, a.phone), link: `/recruitment?q=${address(a.name)}&open=${a.id}` }),
+  },
+  // Incidents and complaints (the page's first list, which a link can
+  // search) and training sessions (its second, which opens as it is).
+  hr_records: (ctx) => {
+    if (!ctx.can('staff.edit')) return null;
+    const { db } = ctx;
+    const incident = incidentText(db);
+    return {
+      rows: newest([...db.all('Incidents').map((r) => ({ ...r, incident: true })), ...db.all('Trainings')], (r) => r.date),
+      text: (r) => (r.incident ? incident(r) : trainingText(r)),
+      list: (r) => (r.incident ? '/hr-records' : ''),
+      hit: (r) => ({
+        id: r.id, title: r.title, sub: r.incident ? r.customer : r.trainer, date: r.date,
+        link: r.incident ? `/hr-records?q=${address(r.title)}&open=${r.id}` : '/hr-records',
+      }),
+    };
+  },
+  // People leaving, while they are on the Leaving page: by name and last day.
+  leaving: (ctx) => {
+    if (!ctx.can('separation.manage')) return null;
+    const staff = nameOf(ctx.db.all('Staff'));
+    return {
+      rows: newest(separationsListed(ctx.db), (x) => x.last_day),
+      text: (x) => `${staff(x.staff_id)} ${x.last_day}`,
+      list: () => '',
+      hit: (x) => ({ id: x.id, title: staff(x.staff_id), sub: '', date: x.last_day, link: `/leaving/one?id=${x.id}` }),
+    };
+  },
+  // Sign-ins by name, username and state, with a role of the shop's own
+  // making: nothing of how anyone signs in.
+  users: (ctx) => ctx.can('users.manage') && {
+    rows: [...ctx.db.all('Users')].sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    text: userText,
+    list: () => '/users',
+    hit: (u) => {
+      const role = roleById(u.role_id) || {};
+      return { id: u.id, title: u.display_name, sub: join(u.username, role.custom ? role.name : ''), link: `/users?q=${address(u.username)}&open=${u.id}` };
+    },
+  },
   // Every Setup list the person may open (departments, event partners,
-  // task categories and the rest), by a record's name in either language.
+  // task categories and the rest) and the other small lists kept by name
+  // (money accounts, leave types, shifts, teams …), by a record's name in
+  // either language.
   setup: (ctx) => {
-    const keys = Object.keys(LISTS).filter((k) => ctx.can(LISTS[k].perm));
-    return keys.length > 0 && {
-      rows: byName(keys.flatMap((k) => ctx.db.all(LISTS[k].table).filter((r) => r.status !== 'deleted').map((r) => ({ ...r, path: LIST_PATH[LISTS[k].page] })))),
+    const lists = [...Object.values(LISTS).map((l) => [l.table, l.perm, LIST_PATH[l.page]]), ...NAMED].filter(([, perm]) => ctx.can(perm));
+    return lists.length > 0 && {
+      rows: byName(lists.flatMap(([table, , path, shown = (r) => r.status !== 'deleted']) => ctx.db.all(table).filter(shown).map((r) => ({ ...r, path })))),
       text: (r) => `${r.name} ${r.name_bn || ''}`,
       names: (r) => `${r.name} ${r.name_bn || ''}`,
       list: (r) => r.path,

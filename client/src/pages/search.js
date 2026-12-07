@@ -24,6 +24,10 @@ const KINDS = {
   staff: 'nav.staff', customers: 'nav.customers', books: 'nav.books', money: 'search.kind.money', suppliers: 'nav.suppliers',
   events: 'nav.shop_events', bookings: 'nav.events', registrations: 'search.kind.registrations', orders: 'nav.orders', tasks: 'nav.tasks',
   documents: 'nav.documents', notices: 'search.kind.notices', setup: 'search.kind.setup',
+  repeating: 'nav.tasks_repeating', promotions: 'nav.promotions', deliveries: 'nav.deliveries', requisitions: 'nav.requisitions', stocktakes: 'nav.stocktake',
+  cafe_items: 'nav.cafe_items', cafe_orders: 'nav.cafe_orders', loans: 'sh.loans', claims: 'nav.claims', leave: 'nav.leave', payslips: 'pay.payslip_list',
+  reviews: 'nav.reviews', records: 'hr.tab_records', letters: 'nav.letters', applicants: 'nav.recruitment', hr_records: 'nav.hr_records', leaving: 'nav.leaving',
+  users: 'nav.users',
 };
 // The server is asked after this pause in typing, from this many characters.
 const PAUSE_MS = 350;

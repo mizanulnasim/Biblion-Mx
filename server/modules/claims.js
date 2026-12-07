@@ -76,9 +76,20 @@ export function claimsToPay(ctx) {
   return ctx.db.all('Expense_Claims').filter((c) => c.status === 'approved' && mayHandle(ctx, c));
 }
 
+// Still to decide or pay, by this person.
+const toHandle = (ctx) => (c) => (c.status === 'waiting' || c.status === 'approved') && mayHandle(ctx, c);
+
 function list(ctx) {
   const { db } = ctx;
-  return { items: db.all('Expense_Claims').filter((c) => (c.status === 'waiting' || c.status === 'approved') && mayHandle(ctx, c)).sort(newestFirst).map((c) => view(db, c)) };
+  return { items: db.all('Expense_Claims').filter(toHandle(ctx)).sort(newestFirst).map((c) => view(db, c)) };
+}
+
+// The claims on a person's Claims page: their own, and those they are to
+// decide or pay (Search everything looks in these).
+export function claimsSeen(ctx) {
+  const me = staffOfUser(ctx.db, ctx.user.id);
+  const handled = ctx.can('acc.expense') ? toHandle(ctx) : () => false;
+  return ctx.db.all('Expense_Claims').filter((c) => (me && c.staff_id === me.id) || handled(c));
 }
 
 function decide(ctx, { id, decision, note }) {

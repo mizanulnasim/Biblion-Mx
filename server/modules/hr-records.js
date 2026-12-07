@@ -18,13 +18,16 @@ function peopleOf(db, list, field) {
 
 const staffNames = (db, ids) => ids.map((id) => ({ id, name: (db.get('Staff', id) || { name: '' }).name }));
 const byDate = (r) => `${r.date} ${r.created_at}`;
+// What each list's search looks through (Search everything uses them too).
+export const incidentText = (db) => (r) => `${r.title} ${r.details} ${r.customer} ${r.actions} ${staffNames(db, r.staff_ids || []).map((p) => p.name).join(' ')}`;
+export const trainingText = (r) => `${r.title} ${r.trainer} ${r.note}`;
 
 function incidents(ctx, query) {
   const { db } = ctx;
   let rows = db.all('Incidents');
   if (query.kind) rows = rows.filter((r) => r.kind === query.kind);
   if (query.status) rows = rows.filter((r) => r.status === query.status);
-  const result = page(rows, query, (r) => `${r.title} ${r.details} ${r.customer} ${r.actions} ${staffNames(db, r.staff_ids || []).map((p) => p.name).join(' ')}`, byDate);
+  const result = page(rows, query, incidentText(db), byDate);
   return {
     ...result,
     items: result.items.map((r) => ({
@@ -49,7 +52,7 @@ function saveIncident(ctx, input) {
 
 function trainings(ctx, query) {
   const { db } = ctx;
-  const result = page(db.all('Trainings'), query, (r) => `${r.title} ${r.trainer} ${r.note}`, byDate);
+  const result = page(db.all('Trainings'), query, trainingText, byDate);
   return {
     ...result,
     items: result.items.map((r) => ({ id: r.id, version: r.version, date: r.date, title: r.title, trainer: r.trainer, note: r.note, attendees: staffNames(db, r.attendee_ids || []) })),

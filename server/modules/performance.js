@@ -74,12 +74,20 @@ function managed(ctx, id) {
   return r;
 }
 
-function list(ctx) {
+// The reviews on a person's Reviews page: their own once past the draft,
+// and those of the people they review (Search everything looks in these).
+export function reviewsSeen(ctx) {
   const { db } = ctx;
   const me = staffOfUser(db, ctx.user.id);
-  const mineList = me ? db.all('Reviews').filter((r) => r.staff_id === me.id && r.status !== 'draft') : [];
-  const theirs = ctx.can('performance.manage')
-    ? db.all('Reviews').filter((r) => mayDecideFor(ctx, db.get('Staff', r.staff_id), 'performance.manage')) : [];
+  return {
+    mine: me ? db.all('Reviews').filter((r) => r.staff_id === me.id && r.status !== 'draft') : [],
+    theirs: ctx.can('performance.manage') ? db.all('Reviews').filter((r) => mayDecideFor(ctx, db.get('Staff', r.staff_id), 'performance.manage')) : [],
+  };
+}
+
+function list(ctx) {
+  const { db } = ctx;
+  const { mine: mineList, theirs } = reviewsSeen(ctx);
   const byNewest = (a, b) => (a.to < b.to ? 1 : -1);
   return {
     mine: mineList.sort(byNewest).map((r) => reviewView(db, r, { manager: false })),
@@ -177,6 +185,17 @@ function saveSettings(ctx, input) {
 const KIND_PERM = { plan: 'performance.manage', recognition: 'performance.manage', disciplinary: 'performance.sensitive', note: 'staff.view' };
 const PRIVATE_KINDS = ['disciplinary', 'note'];
 const mayKeep = (ctx, staff, kind) => mayDecideFor(ctx, staff, KIND_PERM[kind]) && (kind !== 'note' || ctx.level === 3);
+// A kind of record about `staff` as this person (`me`: their staff record) sees it.
+const kindSeen = (ctx, me, staff, kind) => (me && me.id === staff.id ? !PRIVATE_KINDS.includes(kind) : mayKeep(ctx, staff, kind));
+
+// Whether a record is shown to this person (Search everything finds only these).
+export function recordSeen(ctx) {
+  const me = staffOfUser(ctx.db, ctx.user.id);
+  return (r) => {
+    const staff = ctx.db.get('Staff', r.staff_id);
+    return Boolean(staff && KIND_PERM[r.kind]) && kindSeen(ctx, me, staff, r.kind);
+  };
+}
 
 function recordView(db, r) {
   const by = db.get('Users', r.entered_by);
@@ -192,7 +211,7 @@ function records(ctx, { staff_id: staffId }) {
   const staff = staffId ? db.get('Staff', staffId) : me;
   if (!staff) return { items: [], kinds: [] };
   const own = me && me.id === staff.id;
-  const kinds = Object.keys(KIND_PERM).filter((k) => (own ? !PRIVATE_KINDS.includes(k) : mayKeep(ctx, staff, k)));
+  const kinds = Object.keys(KIND_PERM).filter((k) => kindSeen(ctx, me, staff, k));
   const items = db.all('Staff_Records').filter((r) => r.staff_id === staff.id && kinds.includes(r.kind)).sort((a, b) => (a.date < b.date ? 1 : -1));
   return { items: items.map((r) => recordView(db, r)), kinds: own ? [] : kinds };
 }

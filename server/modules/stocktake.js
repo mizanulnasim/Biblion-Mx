@@ -43,15 +43,18 @@ function countsOf(db, take) {
   return new Map(rowsOf(db, take).filter((c) => c.counted !== null).map((c) => [keyOf(c.book_id, c.printed_price), c]));
 }
 
+// The last counts applied, as the page lists them; with the one under way,
+// the counts on the page (Search everything looks in these).
+const recentTakes = (db) => db.all('Stock_Takes').filter((s) => s.status === 'applied').sort((a, b) => (a.applied_at < b.applied_at ? 1 : -1)).slice(0, 5);
+export const takesShown = (db) => [openTake(db), ...recentTakes(db)].filter(Boolean);
+
 function current(ctx) {
   const { db } = ctx;
   const take = openTake(db);
   const users = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
   const startDate = setting(db, 'accounting.start_date');
   const opening = { start_date: startDate, done: Boolean(openingStock(db)) };
-  const recent = db.all('Stock_Takes').filter((s) => s.status === 'applied')
-    .sort((a, b) => (a.applied_at < b.applied_at ? 1 : -1)).slice(0, 5)
-    .map((s) => ({ id: s.id, number: s.number, date: s.date, result: s.result }));
+  const recent = recentTakes(db).map((s) => ({ id: s.id, number: s.number, date: s.date, result: s.result }));
   if (!take) return { take: null, recent, opening };
   const stock = stockByPrice(db);
   const counts = countsOf(db, take);

@@ -37,8 +37,11 @@ function listItem(u) {
   };
 }
 
+// What the list's search looks through (Search everything uses it too).
+export const userText = (u) => `${u.display_name} ${u.username} ${u.status}`;
+
 function list(ctx, query) {
-  const result = page(ctx.db.all('Users'), query, (u) => `${u.display_name} ${u.username} ${u.status}`);
+  const result = page(ctx.db.all('Users'), query, userText);
   return { ...result, items: result.items.map(listItem) };
 }
 

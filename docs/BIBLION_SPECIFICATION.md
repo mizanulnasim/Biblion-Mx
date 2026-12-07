@@ -1393,6 +1393,25 @@ One Search finds anything: a page, a setting, a bill, an event, a person. It rep
 | Tasks | title, who it is for, due date, state (one's own, those one gave, or everyone's for those who see them) | the task |
 | All documents | name, title, number, amount, what it is filed on, the words read from it (only files the person may open) | the document |
 | Announcements and procedures | title and words (only those addressed to the person) | Announcements, or My job & procedures |
+| Setup lists (owner's choice, 8 Dec 2026) | a record's name in English or Bangla: every Setup list, and money accounts, expense categories, people who take on due, shareholders, leave types, holidays, shifts in use, teams, kinds of event and the shop's own roles | the page that list is on |
+| Repeating tasks (owner's choice, 8 Dec 2026) | title, details, who it is for (for those who keep them) | Repeating tasks |
+| Emails to customers (owner's choice, 8 Dec 2026) | number, subject | the email |
+| Deliveries (owner's choice, 8 Dec 2026) | date, publisher, challan number (in the open years) | the delivery, on Deliveries |
+| Orders to publishers (owner's choice, 8 Dec 2026) | number, publisher, state, date | the order |
+| Stock count (owner's choice, 8 Dec 2026) | number, date (the count under way and the last five applied) | Stock count |
+| Café items (owner's choice, 8 Dec 2026) | name in English or Bangla, other names, category, Loyverse name | Café items |
+| Café supply orders (owner's choice, 8 Dec 2026) | number, vendor, state | the order |
+| Loans (owner's choice, 8 Dec 2026) | number, shareholder, note, the day it began; never what is owed (for those who see shareholders' accounts) | Shareholders |
+| Expense claims (owner's choice, 8 Dec 2026) | person, category, date, amount, note (one's own; those one is to decide or pay) | Expense claims |
+| Leave (owner's choice, 8 Dec 2026) | person, kind, dates, state, reason (one's own; everyone's for those who approve leave; in the open years) | the application on Leave, or one's own Leave page |
+| Payslips (owner's choice, 8 Dec 2026) | person, staff number, month; never an amount (one's own; anyone's for those who see salaries) | the payslip |
+| Reviews (owner's choice, 8 Dec 2026) | person, period; never a score or a comment (one's own once past the draft; those of the people one reviews) | Reviews |
+| Records (owner's choice, 8 Dec 2026) | title, person, date (plans, recognitions, disciplinary records and notes, each only for those its own rule shows it to) | the person's page at Records, or one's own Reviews page |
+| Letters (owner's choice, 8 Dec 2026) | title, person, day issued; never the letter's words (for those who see staff) | the letter |
+| Hiring (owner's choice, 8 Dec 2026) | applicant's name, phone, email, position, source | the applicant, on Hiring |
+| Incidents, training & assets (owner's choice, 8 Dec 2026) | an incident's title, details, customer, actions and people; a training's title, trainer and note (assets are with the Setup lists) | the incident, or the page for a training |
+| Leaving (owner's choice, 8 Dec 2026) | person, last day (while on the Leaving page) | that person's leaving |
+| Users (owner's choice, 8 Dec 2026) | name, username, state (for those who manage users) | the user, on Users |
 
 - **A person never sees** a result, a count or a group of a kind they may not list: staff get no money entries, staff records, customers, vendors, registrations, customer orders or documents; a manager finds only the money entries they entered and no vendors or publishers. Never looked through: sign-ins and passwords, PINs, devices, the activity log, settings' values, salaries and identity numbers.
 - **Each kind** shows its name, how many were found (up to 50, then "50+"), up to 5 rows (the name, and a second line: date, amount, details), and "See all N in …", which opens that kind's list with the search already typed. Order is the list's own: A to Z, or newest first.
