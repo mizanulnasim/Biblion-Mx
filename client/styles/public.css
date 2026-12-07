@@ -40,10 +40,10 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .pub-hosted { margin-bottom: 18px; }
 .pub-hosted b { font: 1.05rem/1.2 var(--font-label); color: var(--brand-muted); }
 .bn .pub-hosted b { font-weight: 600; line-height: 1.4; }
-.pub-hosts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-top: 8px; }
+.pub-hosts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 18px; margin-top: 8px; }
 .pub-hosts span { display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: 9rem; font-size: 0.85rem; font-weight: 500; line-height: 1.25; text-align: center; }
 .pub-hosts span img { width: auto; max-width: 100%; height: 48px; padding: 5px 9px; border-radius: 8px; background: var(--qr-light); box-shadow: var(--brand-lift); object-fit: contain; }
-.pub-hosts > img { width: auto; height: 62px; filter: var(--pub-logo-filter); }
+.pub-hosts > img { width: auto; height: 48px; filter: var(--pub-logo-filter); }
 .tk .pub-hosts { margin: calc(3 * var(--u)) 0 0; }
 .pub-blurb { margin: 2px 0 12px; font-size: 1.02rem; line-height: 1.4; }
 .bn .pub-blurb { line-height: 1.6; }
@@ -137,8 +137,8 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .pub-factcard small { display: block; font-weight: 400; color: var(--brand-muted); font-size: 0.88rem; line-height: 1.35; }
 .pub-desc { margin: 24px 0 0; font-size: 1.08rem; max-width: 36em; }
 /* Share, calendar and map stay on one line: on a narrow phone the longer ones take two lines of writing. */
-.pub-acts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px; margin-top: 18px; }
-.pub-acts .pub-chip { gap: 6px; padding: 4px 10px; line-height: 1.2; overflow-wrap: break-word; }
+.pub-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.pub-acts .pub-chip { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 6px; border-radius: 12px; font-size: 0.85rem; line-height: 1.2; text-align: center; }
 .pub-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--brand-paper); box-shadow: var(--brand-lift); }
 /* The bar that leads to the form: it stays at the foot of the phone's screen and ends where the form begins. */
 .pub-stick { position: sticky; bottom: 0; z-index: 5; margin: 22px -20px 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--brand-paper); box-shadow: 0 -6px 20px var(--brand-shade-soft); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -259,6 +259,8 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 /* On a computer the page uses its width: the next event and one event's page in two columns, the cards two across. */
 @media (min-width: 900px) {
   .pub-top { padding: 18px 20px; }
+  .pub-acts { display: flex; flex-wrap: wrap; }
+  .pub-acts .pub-chip { flex-direction: row; gap: 6px; padding: 0 12px; border-radius: 999px; font-size: 0.95rem; }
   .pub-logo { height: 70px; }
   .pub-intro { padding: 30px 0 40px; }
   .pub-intro h1 { font-size: 5.6rem; margin-bottom: 16px; line-height: 0.92; }
