@@ -5,7 +5,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
-import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -46,7 +46,7 @@ function leaveLine(l, { who = false, actions = '' } = {}) {
 
 function balanceView(b) {
   return html`<p class="leave-left"><strong>${t('leave.balance', { days: days(b.balance) })}</strong></p>
-    <p class="muted">${t('leave.balance_parts', { earned: days(b.earned), adjusted: days(b.adjusted), used: days(b.used), waiting: days(b.waiting) })}</p>
+    <p class="muted">${facts(t('leave.balance_parts', { earned: days(b.earned), adjusted: days(b.adjusted), used: days(b.used), waiting: days(b.waiting) }))}</p>
     <p class="muted">${!b.earning_from ? t('leave.earning_after_probation') : b.earning_from > today() ? t('leave.earning_from', { date: shortDate(b.earning_from) }) : t('leave.earning_since', { date: shortDate(b.earning_from) })}</p>`;
 }
 

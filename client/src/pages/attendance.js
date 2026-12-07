@@ -3,7 +3,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -20,7 +20,7 @@ function boardView(board) {
   const counts = {};
   for (const r of board.rows) counts[r.state] = (counts[r.state] || 0) + 1;
   return html`<section class="panel">
-    <p class="month-totals">${t('hr.board_counts', { in: (counts.in || 0) + (counts.out || 0), absent: counts.absent || 0, incomplete: counts.incomplete || 0 })}</p>
+    <p class="month-totals">${facts(t('hr.board_counts', { in: (counts.in || 0) + (counts.out || 0), absent: counts.absent || 0, incomplete: counts.incomplete || 0 }))}</p>
     ${board.rows.length ? html`<div class="list-body"><table class="table">
       <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('users.status')}</th><th scope="col">${t('hr.day')}</th><th scope="col">${t('hr.hours_label')}</th></tr></thead>
       <tbody>${board.rows.map((r) => html`<tr data-act="person" data-id="${r.staff.id}" tabindex="0">

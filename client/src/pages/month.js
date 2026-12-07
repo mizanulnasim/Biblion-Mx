@@ -6,7 +6,7 @@
 // shares from a date, and loans with their yearly interest.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -217,7 +217,7 @@ function accountView(r, { you, active }) {
   return html`<div class="sh-account">
     <p class="leave-left"><strong>${owesText(r.owed_to_them, r.name, you)}</strong></p>
     ${r.owes_business ? html`<p>${t('sh.against', { amount: money(r.owes_business) })} · ${t('sh.after_both', { line: owesText(r.settle, r.name, you) })}</p>` : ''}
-    <p class="muted">${t('sh.owed_parts', { salary: money(r.salary), profit: money(r.profit), interest: money(r.interest_earned), paid: money(r.salary_paid + r.profit_paid + r.withdrawn + r.dues_taken + r.deducted) })}${r.opening_owed || r.opening_owes ? html`<br>${t('sh.opening_parts', { owed: money(r.opening_owed), owes: money(r.opening_owes) })}` : ''}</p>
+    <p class="muted">${facts(t('sh.owed_parts', { salary: money(r.salary), profit: money(r.profit), interest: money(r.interest_earned), paid: money(r.salary_paid + r.profit_paid + r.withdrawn + r.dues_taken + r.deducted) }))}${r.opening_owed || r.opening_owes ? html`<br>${t('sh.opening_parts', { owed: money(r.opening_owed), owes: money(r.opening_owes) })}` : ''}</p>
     ${you && active ? html`<div class="form-actions"><button type="button" class="btn" data-act="take" data-id="${r.id}">${t('sh.take_out')}</button>
       ${can('acc.loans') ? html`<a class="btn" href="${payLink({ kind: 'loan_from_shareholder', party_id: r.id })}">${t('sh.put_in')}</a>` : ''}</div>` : ''}
     ${linesView(r, active)}</div>`;

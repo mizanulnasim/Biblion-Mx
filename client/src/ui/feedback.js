@@ -11,6 +11,12 @@ export function chip(label, tone) {
   return html`<span class="chip chip-${tone}">${label}</span>`;
 }
 
+// Several facts in one message: each stays whole, and the line breaks
+// between facts, never inside one.
+export function facts(text) {
+  return html`<span class="pairs">${String(text).split(' · ').map((x) => html`<span>${x}</span>`)}</span>`;
+}
+
 // `action` is what to do next (a button), when there is something to do.
 export function emptyState(text, action = '') {
   return html`<div class="empty"><p>${text}</p>${action}</div>`;

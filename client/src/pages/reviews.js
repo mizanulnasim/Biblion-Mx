@@ -4,7 +4,7 @@
 // Reviews (the criteria, and whether people give their own view first).
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -26,12 +26,12 @@ const period = (r) => t('leave.span', { from: shortDate(r.from), to: shortDate(r
 
 // Reviews shared before the hours and breaks were counted have only the rest.
 function factsView(f) {
-  return html`<p class="muted">${t('reviews.facts', {
+  return html`<p class="muted">${facts(t('reviews.facts', {
     worked: f.worked_days, hours: duration(f.worked_min), late: f.late_days, absent: f.absent_days, leave: f.leave_days,
     done: f.tasks_done, not_done: f.tasks_not_done, missed: f.tasks_missed,
-  })}${'overtime_min' in f ? html`<br>${t('reviews.facts_more', {
+  }))}${'overtime_min' in f ? html`<br>${facts(t('reviews.facts_more', {
     short: duration(f.short_min), over: duration(f.overtime_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time,
-  })}` : 'short_min' in f ? html`<br>${t('reviews.facts_more_short', { short: duration(f.short_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time })}` : ''}</p>`;
+  }))}` : 'short_min' in f ? html`<br>${facts(t('reviews.facts_more_short', { short: duration(f.short_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time }))}` : ''}</p>`;
 }
 
 function linesView(lines, title) {

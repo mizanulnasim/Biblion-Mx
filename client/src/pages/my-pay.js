@@ -3,7 +3,7 @@
 // (payroll.view): the server sends nobody else's without it.
 
 import { html, render } from '../ui/html.js';
-import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
@@ -33,7 +33,7 @@ function accountView(data, own) {
       ${data.overdue.map((o) => html`<p class="notice notice-warn">${own ? t('pay.overdue_mine', late(o)) : t('pay.overdue_theirs', late(o))}</p>`)}
       <p class="leave-left"><strong>${own ? t('pay.owed_to_you', { amount: money(a.owed) }) : t('pay.owed_to_name', { name: data.staff.name, amount: money(a.owed) })}</strong></p>
       ${a.advance ? html`<p>${own ? t('pay.advance_to_return', { amount: money(a.advance) }) : t('pay.advance_left', { amount: money(a.advance) })}</p>` : ''}
-      <p class="muted">${t('pay.account_parts', { payslips: money(a.payslips), food: money(a.food_earned), salary: money(a.salary_paid), food_paid: money(a.food_paid), deductions: money(a.deductions) })}</p>
+      <p class="muted">${facts(t('pay.account_parts', { payslips: money(a.payslips), food: money(a.food_earned), salary: money(a.salary_paid), food_paid: money(a.food_paid), deductions: money(a.deductions) }))}</p>
       ${foodWeeksView(a.food_weeks, a.food_paid_up_to)}
     </section>
     <section class="panel"><h2 class="section-title">${t(own ? 'pay.my_payslips' : 'pay.payslip_list')}</h2>

@@ -3,7 +3,7 @@
 // items to add in one go.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -130,7 +130,7 @@ export const cafeItemsPage = {
       if (!unlisted.length) return '';
       return html`<section class="panel"><h2 class="section-title">${t('cafe.unlisted')}</h2><p class="help">${t('cafe.unlisted_help')}</p>
         <ul class="waiting-list">${unlisted.map((u, i) => html`<li class="unlisted-row"><span><strong>${u.name}</strong>
-          <span class="muted">${t('cafe.unlisted_line', { bills: u.bills, qty: u.qty, unit: u.unit, date: dateShort(u.last) })}</span></span>
+          <span class="muted">${facts(t('cafe.unlisted_line', { bills: u.bills, qty: u.qty, unit: u.unit, date: dateShort(u.last) }))}</span></span>
           <span class="form-actions"><button type="button" class="btn btn-small" data-act="make" data-i="${i}">${t('cafe.make_item')}</button>
           <select data-role="link" data-i="${i}" aria-label="${t('cafe.link_to')}"><option value="">${t('cafe.link_to')}</option>
             ${data.items.filter((x) => x.status === 'active').map((x) => html`<option value="${x.id}">${itemName(x)}</option>`)}</select></span></li>`)}</ul></section>`;
