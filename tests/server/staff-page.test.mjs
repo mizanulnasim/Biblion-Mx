@@ -51,7 +51,9 @@ test('the Pay tab: a person\'s pay account and payslips, for payroll.view and fo
 
 test('the other tabs: attendance, leave and reviews of one person, each by its own permission', () => {
   const s = books();
-  s.call(s.manager, 'leave.apply', { staff_id: s.ids.sumi, kind: 'unpaid', from: plus(today(), 3), to: plus(today(), 3), reason: 'Personal' });
+  // A working day soon: Friday is their day off.
+  const soon = [3, 4].map((n) => plus(today(), n)).find((d) => new Date(`${d}T00:00:00Z`).getUTCDay() !== 5);
+  s.call(s.manager, 'leave.apply', { staff_id: s.ids.sumi, kind: 'unpaid', from: soon, to: soon, reason: 'Personal' });
   // Attendance: a manager and a shareholder; a manager is never sent overtime.
   const month = s.call(s.manager, 'attendance.staff', { staff_id: s.ids.sumi }).data;
   assert.equal(month.staff.name, 'Sumi');

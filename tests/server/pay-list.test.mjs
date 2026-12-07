@@ -78,7 +78,7 @@ test('each figure is its own page\'s: vendors, publishers, claims and salaries',
 test('a salary can be paid once its payslip is issued, and what is paid in part leaves the rest', () => {
   const s = owing();
   const month = today().slice(0, 7);
-  const sumi = () => of(list(s), 'salary').find((r) => r.name === 'Sumi');
+  const sumi = () => of(list(s), 'salary').find((r) => r.name === 'Sumi' && r.month === month);
   // No payslip yet: the line says so, with nothing to pay.
   assert.deepEqual([sumi().unissued, sumi().amount, sumi().month], [true, 0, month]);
   const net = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.data.net;

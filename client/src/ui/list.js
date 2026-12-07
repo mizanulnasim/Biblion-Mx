@@ -21,7 +21,7 @@ import { PAGE_SIZES } from '../../../shared/contract/actions.js';
 
 function tableView(columns, rows) {
   return html`<table class="table">
-    <thead><tr>${columns.map((c) => html`<th scope="col">${c.label}</th>`)}</tr></thead>
+    <thead><tr>${columns.map((c) => html`<th scope="col" class="${c.kind || ''}">${c.label}</th>`)}</tr></thead>
     <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0">
       ${columns.map((c) => html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`)}
     </tr>`)}</tbody>
