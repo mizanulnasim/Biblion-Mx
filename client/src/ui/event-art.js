@@ -77,15 +77,20 @@ function dotted(p, x1, y1, x2, y2, size, colour) {
 const hosted = (p, f, x, y, o) => (f.with_short ? para(p, f.with_short, x, y, o) : y);
 
 // The co-hosts' logos in a row from x (with `right`: up to x), each on a
-// white tile `h` high: as many as fit in `width`. Returns the row's width.
-function drawLogos(p, logos, x, y, h, width, right) {
+// white tile up to `high`: all of them, made smaller together where the
+// row would be wider than `width` (owner's choice, 8 Dec 2026). Returns
+// the row's width.
+function drawLogos(p, logos, x, y, high, width, right) {
   const { ctx, B, k } = p;
+  const shown = logos.filter(Boolean);
+  const wide = (h) => shown.reduce((sum, img) => sum + Math.min(h * 3, (h * 0.72 * img.width) / img.height) + h * 0.42, 0);
+  const h = high * Math.min(1, width / (wide(high) || 1));
+  y += (high - h) / 2;
   const pad = h * 0.14;
   const tiles = [];
   let total = 0;
-  for (const img of logos.filter(Boolean)) {
+  for (const img of shown) {
     const w = Math.min(h * 3, ((h - 2 * pad) * img.width) / img.height) + 2 * pad;
-    if (total + w > width) break;
     tiles.push([img, w]);
     total += w + pad;
   }
@@ -146,7 +151,7 @@ function drawCover(p, x, y, w, h, f, inset) {
     s.out.forEach((l, i) => display(p, l, bx + pad, foot - (s.out.length - 1 - i) * step, { size: s.size, colour: B.coverInk }));
     foot -= s.out.length * step + u * 0.014;
   }
-  const t = fit(p, f.title, B.label, u * (bn ? 0.115 : 0.135), (bw - 2 * pad) * 0.93, 3);
+  const t = fit(p, f.title, B.label, u * (bn ? 0.095 : 0.11), (bw - 2 * pad) * 0.93, 3);
   const lead = t.size * (bn ? 1.22 : 0.98);
   t.out.forEach((l, i) => display(p, l, bx + pad, foot - (t.out.length - 1 - i) * lead, { size: t.size, colour: B.coverInk }));
 }
@@ -226,7 +231,7 @@ export function phoneTicket(f, photo, logo, logos) {
   let y = 55;
   if (photo) {
     display(p, f.type, x, y + 3, { size: 9 * PT, colour: accentOf(f), width: wide - 15 });
-    y = hosted(p, f, x, title(p, f.title, x, y + 9.5, { size: 18 * PT, width: wide - 15 }) - 3, { size: 7.5 * PT, width: wide - 15 }) - 1;
+    y = hosted(p, f, x, title(p, f.title, x, y + 9.5, { size: 16 * PT, width: wide - 15 }) - 3, { size: 7.5 * PT, width: wide - 15 }) - 1;
   }
   drawLogo(p, logo, W - x, 54.5, 12);
   y = Math.max(y, photo ? 68 : 55) + 3;
@@ -287,7 +292,7 @@ export function ticketStrip(p, f, x, y, head, logo, logos) {
   let fy = y + 6.5;
   if (head) {
     display(p, f.type, bx, y + 6, { size: 9 * PT, colour: accentOf(f), width: wide });
-    display(p, f.title, bx, y + 12.6, { size: 16 * PT, width: wide });
+    display(p, f.title, bx, y + 12.6, { size: 14.5 * PT, width: wide });
     fy = hosted(p, f, bx, y + 16, { size: 6.6 * PT, width: wide, max: 1 }) + 1.6;
   }
   const dateWide = fact(p, f.labels.date, f.day, bx, fy);
@@ -361,7 +366,7 @@ export function sharePicture(w, link, tall, photo, logo, logos) {
     let y = 800;
     if (photo) {
       display(p, w.type, 320, y, { size: 28, colour: accentOf(w), width: 480 });
-      y = hosted(p, w, 320, title(p, w.title, 320, y + 66, { size: 62, width: 500, max: w.with_short ? 1 : 2 }) - 22, { size: 22, width: 500, max: 1 }) + 8;
+      y = hosted(p, w, 320, title(p, w.title, 320, y + 66, { size: 52, width: 500, max: w.with_short ? 1 : 2 }) - 22, { size: 22, width: 500, max: 1 }) + 8;
       p.text(w.hours, 320, y, { size: 27, weight: 600, align: 'left', width: 500 });
     } else {
       display(p, w.hours, 320, y + 76, { size: 58, width: 500 });
@@ -379,7 +384,7 @@ export function sharePicture(w, link, tall, photo, logo, logos) {
   let y = 826;
   if (photo) {
     display(p, w.type, 372, y, { size: 32, colour: accentOf(w), width: 650 });
-    y = hosted(p, w, 372, title(p, w.title, 372, y + 82, { size: 78, width: 660, max: w.with_short ? 1 : 2 }) - 20, { size: 26, width: 650, max: 1 }) + 16;
+    y = hosted(p, w, 372, title(p, w.title, 372, y + 82, { size: 66, width: 660, max: w.with_short ? 1 : 2 }) - 20, { size: 26, width: 650, max: 1 }) + 16;
     p.text(w.hours, 372, y, { size: 32, weight: 600, align: 'left', width: 650 });
   } else {
     display(p, w.hours, 372, y + 90, { size: 72, width: 650 });
@@ -412,7 +417,7 @@ export function qrPoster(w, link, photo, logo, shop, logos = []) {
     y = W / 1.5 + 50;
     if (photo) {
       display(p, w.type, pad, y, { size: 17, colour: accentOf(w), width: 290 });
-      y = hosted(p, w, pad, title(p, w.title, pad, y + 42, { size: 40, width: 300, max: 3 }) - 22, { size: 12.5, width: 290 }) + 12;
+      y = hosted(p, w, pad, title(p, w.title, pad, y + 42, { size: 34, width: 300, max: 3 }) - 22, { size: 12.5, width: 290 }) + 12;
     }
     p.text(w.day, pad, y, { size: 18, weight: 600, align: 'left', width: 290 });
     p.text(w.hours, pad, y + 26, { size: 17, align: 'left', width: 290 });
@@ -420,7 +425,7 @@ export function qrPoster(w, link, photo, logo, shop, logos = []) {
     display(p, w.price, pad, W / 1.5 + 286, { size: 34, width: 290 });
   } else {
     drawLogo(p, logo, (W + 110) / 2, y - 40, 150);
-    title(p, w.title, pad, y + 190, { size: 46, width: W - 2 * pad });
+    title(p, w.title, pad, y + 190, { size: 40, width: W - 2 * pad });
     para(p, w.line, pad, y + 290, { size: 18, width: 290, max: 4, colour: B.ink });
   }
   const top = W / 1.5 + 30;

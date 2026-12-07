@@ -21,6 +21,10 @@ import { orderText } from './special-orders.js';
 import { maySeeTask, taskText } from './tasks.js';
 import { fileText, libraryFiles } from './library.js';
 import { docText, docsFor } from './docs.js';
+import { LISTS } from '../../shared/lists/lists.js';
+
+// The page each Setup list is on.
+const LIST_PATH = { hr: '/setup/hr', money: '/setup/recurring', tasks: '/setup/tasks', cafe: '/setup/cafe', partners: '/setup/partners', recruitment: '/recruitment/vacancies', assets: '/assets' };
 
 // Rows shown of a kind; counted up to COUNT_TO ("50+" beyond); at most SCAN
 // of a kind's newest rows are looked through.
@@ -174,6 +178,18 @@ const KINDS = {
       id: f.id, title: f.title || f.name, sub: join(f.doc_no, ...f.records.map((r) => r.label)), date: f.doc_date, amount: f.amount,
       link: `/documents?q=${address(f.title || f.name)}&id=${f.id}`,
     }),
+  },
+  // Every Setup list the person may open (departments, event partners,
+  // task categories and the rest), by a record's name in either language.
+  setup: (ctx) => {
+    const keys = Object.keys(LISTS).filter((k) => ctx.can(LISTS[k].perm));
+    return keys.length > 0 && {
+      rows: byName(keys.flatMap((k) => ctx.db.all(LISTS[k].table).filter((r) => r.status !== 'deleted').map((r) => ({ ...r, path: LIST_PATH[LISTS[k].page] })))),
+      text: (r) => `${r.name} ${r.name_bn || ''}`,
+      names: (r) => `${r.name} ${r.name_bn || ''}`,
+      list: (r) => r.path,
+      hit: (r) => ({ id: r.id, title: r.name, sub: r.name_bn || '', link: r.path }),
+    };
   },
   notices: (ctx) => {
     // Procedures have a page only for those with a staff record.

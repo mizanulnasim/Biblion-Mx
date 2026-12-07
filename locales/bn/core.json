@@ -197,6 +197,7 @@
   "search.kind.money": "টাকার এন্ট্রি",
   "search.kind.registrations": "ইভেন্টের রেজিস্ট্রেশন",
   "search.kind.notices": "ঘোষণা ও নিয়মকানুন",
+  "search.kind.setup": "সেটআপের তালিকা",
   "search.in_setup": "সেটআপ · {area}",
   "search.see_all": "{list}: সব {count}টি দেখুন",
   "search.recent": "চলতি বছরের মধ্যে খোঁজা হয়েছে। আগের এন্ট্রি খুঁজতে সেই তালিকার নিজের খোঁজার ঘরটি ব্যবহার করুন।",

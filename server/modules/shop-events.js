@@ -38,8 +38,6 @@ import { BANK_FIELDS, CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
 import { GATE_HANDLERS } from './gate.js';
 
-// A ticket, a poster or a share picture has room for this many co-hosts' logos at most.
-const LOGOS_DRAWN = 4;
 // An event's costs are looked for from this many days before its day.
 const COST_DAYS_BACK = 366;
 // Customers see how many places are left only from this many (staff always).
@@ -290,7 +288,7 @@ function printView(ctx, { id, lang }) {
   });
   const mine = ctx.can('events.manage') ? db.all('Event_Registrations').filter((r) => r.event_id === id && CONFIRMED.has(r.status)).sort((a, b) => a.name.localeCompare(b.name)) : [];
   return {
-    id: e.id, title: e.title, photo_id: e.photo_id || '', public_open: Boolean(setting(db, 'events.public')), en: words('en'), bn: words('bn'), logos: cohostLogos(db, e, LOGOS_DRAWN),
+    id: e.id, title: e.title, photo_id: e.photo_id || '', public_open: Boolean(setting(db, 'events.public')), en: words('en'), bn: words('bn'), logos: cohostLogos(db, e),
     tickets: mine.map((r) => ({ id: r.id, ...ticketFacts(db, r, e, r.lang || (lang === 'bn' ? 'bn' : 'en')) })),
   };
 }

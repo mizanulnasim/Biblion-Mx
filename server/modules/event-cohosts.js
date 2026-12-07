@@ -43,8 +43,8 @@ export function cohostLine(db, e, lang, short = false) {
 }
 
 // The co-hosts' logos as {mime, data} (base64), in their order (null for
-// one with none); `max`: only the first so many.
-export const cohostLogos = (db, e, max = Infinity) => cohostsOf(db, e).slice(0, max).map((p) => smallPicture(db, p.logo));
+// one with none).
+export const cohostLogos = (db, e) => cohostsOf(db, e).map((p) => smallPicture(db, p.logo));
 
 // Their logos for a customers' page, which may be dark: each with its
 // dark logo where one is kept, or else whether it is turned white there

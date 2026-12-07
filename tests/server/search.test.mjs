@@ -76,6 +76,10 @@ test('each kind is found by a typical query, and a result says where it opens', 
   assert.deepEqual(one(s, s.owner, 'sumi', 'staff'), [[ids.sumi, `/staff/one?id=${ids.sumi}`]]);
   assert.deepEqual(one(s, s.owner, '1234567', 'staff'), [[ids.sumi, `/staff/one?id=${ids.sumi}`]]);
   assert.deepEqual(hits(s, s.owner, 'barista', 'staff').map((r) => [r.kind, r.title, r.sub.includes('Barista')]), [['staff', 'Sumi Akter', true]]);
+  // A record of a Setup list (an event partner here), by its name in either language; not by one who may not open that list.
+  const partner = s.call(s.manager, 'list.event_partners.save', { name: 'Shapla Press', name_bn: 'শাপলা প্রেস', status: 'active' }).data.data.id;
+  for (const q of ['shapla', 'শাপলা']) assert.deepEqual(one(s, s.manager, q, 'setup'), [[partner, '/setup/partners']], q);
+  assert.deepEqual(one(s, s.staff, 'shapla', 'setup'), []);
   // A customer by name, mobile or the member card's number.
   for (const q of ['arif', '811000001', '4106']) assert.deepEqual(one(s, s.owner, q, 'customers'), [[ids.arif, `/customer?id=${ids.arif}`]], q);
   // A book by title, author, ISBN or publisher.
@@ -132,7 +136,7 @@ test('a person gets only the kinds they may list, and in them only what they may
   const s = busyShop();
   const everything = ['sumi', 'arif', 'nodir', '3250', '480', 'milk', 'sheba', 'pather', 'poetry', 'kamal', 'bina', 'dipu', 'shelve', 'float', '5521', 'café', 'regular'];
   const kinds = (who) => [...new Set(everything.flatMap((q) => kindsOf(s, who, q)))].sort();
-  assert.deepEqual(kinds(s.owner), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'staff', 'suppliers', 'tasks']);
+  assert.deepEqual(kinds(s.owner), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'setup', 'staff', 'suppliers', 'tasks']);
   // A manager: no vendors and publishers (shareholders see what is owed there).
   assert.deepEqual(kinds(s.manager), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'staff', 'tasks']);
   // Staff: no money, staff, customers, vendors, registrations, orders or documents.
@@ -207,7 +211,9 @@ test('a small spelling mistake in a name is forgiven, only when nothing matches 
   // Never a 3-letter word, a number, a mobile, an ISBN, a bill number or a date.
   for (const q of ['smi', 'rfi', '3251', '01712345679', '9789840000002', 'BILL-7782', 'bjll-7781', '4107']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
   // Only names: a position, a note or who booked a space is not forgiven.
-  for (const q of ['baristo', 'weekly mlik', 'kamla', 'shleve']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
+  for (const q of ['weekly mlik', 'kamla', 'shleve']) assert.deepEqual(groupsOf(s, s.owner, q), [], q);
+  // A staff member's position isn't; the designation of that name in Setup is a name of its own.
+  assert.deepEqual(kindsOf(s, s.owner, 'baristo'), ['setup']);
   // The same kinds as ever for each person.
   assert.deepEqual(kindsOf(s, s.staff, 'rahmna'), []);
   assert.deepEqual(kindsOf(s, s.staff, 'akther'), []);
@@ -251,7 +257,8 @@ test('a search that is too short asks nothing of the tables; a search reads each
   // Cold (nothing in the cache): each table once, whatever is typed.
   s.state.cache = {};
   const cold = cost(s, () => search(s, s.owner, 'milk'));
-  assert.ok(cold.reads <= 25, `cold reads: ${cold.reads}`);
+  // (The ten small Setup lists are among them since they are searched too.)
+  assert.ok(cold.reads <= 35, `cold reads: ${cold.reads}`);
   assert.ok(cold.opens <= 6, `cold opens: ${cold.opens}`);
   assert.equal(cold.files, 0);
   // Staff read far fewer tables.

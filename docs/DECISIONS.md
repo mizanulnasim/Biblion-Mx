@@ -656,7 +656,7 @@ The owner chose: a saved list of partners under Setup and adding one from the ev
 - **Order:** co-hosts are named in the order they were picked on the form.
 - **"Hosted by Biblion and"** joins the shop into the list: "Hosted by Biblion, A and B".
 - **Own words** must be written in both languages, since the line shows on both pages.
-- **The short line** (ticket strip, downloaded ticket, poster, share pictures): with more than three co-hosts the first two are named, "and N more". At most four logos are sent to those drawings; each draws as many as fit.
+- **The short line** (ticket strip, downloaded ticket, poster, share pictures): with more than three co-hosts the first two are named, "and N more". Every logo is drawn on them, the row made smaller together where it would not fit (owner's choice, 8 Dec 2026).
 - **A technical ceiling of 100 co-hosts** an event, only so that a request can't be endless.
 - **An inactive partner** stays on the events that have it; it can't be picked for another.
 - **The public pages** get the logos of an event in one request (`public.logos`), separate from the page's words, so the page shows at once.
@@ -679,3 +679,13 @@ The owner asked for 12-hour times across the app. Where a choice had to be made 
 - **Notifications** keep the stored time in their text and it is written out when shown, so reminders made earlier read the new way too.
 - **The punch that is refused** ("already punched in since 9:02 am") says the time in the language of the person punching, also at the shop's device.
 
+
+## Co-hosts: the owner's answers (8 Dec 2026)
+
+- **A logo stands alone** (owner's choice, 8 Dec 2026): where a partner has a logo, no name is written under it; the name shows only where there is no logo. An uploaded picture is shown bare, like the shop's own logo, so a PNG with a see-through background sits straight on the page.
+- **On dark customer pages** (owner's choice, 8 Dec 2026): a partner can keep a second "logo for dark pages". Without one, the partner's own choice applies: the logo on a light plate (the start), or turned white. Emails and printed papers are always light and use the first logo.
+- **Every logo is drawn** on tickets, posters and share pictures; the row is made smaller where it would not fit (owner's choice, 8 Dec 2026). The short line of names still says "and N more".
+- **Setup → Event partners** is for those who manage events; an event's own words for its co-hosts are asked in English and Bangla; every event email carries its title as a picture (all confirmed by the owner, 8 Dec 2026).
+- **Search looks in the Setup lists too** (owner's choice, 8 Dec 2026): departments, designations, event partners, task categories and the rest, each only for those who may open that list.
+- **Smaller titles for customers** (owner's choice, 8 Dec 2026): headings on the customer pages and the titles drawn on covers, tickets, posters and share pictures are about a fifth smaller. The staff app's titles were already small and stay.
+- **The event page's three buttons** (Share, Add to calendar, Open in Maps) are three equal buttons on a phone, icon above the words.

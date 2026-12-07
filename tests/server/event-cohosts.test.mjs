@@ -131,8 +131,8 @@ test('how co-hosts are introduced, in English and in Bangla', () => {
   const print = s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data;
   assert.deepEqual([print.en.with_short, print.bn.with_short], ['With Shapla Press, Dhaka Film Circle and 4 more', 'সঙ্গে শাপলা প্রেস, ঢাকা ফিল্ম সার্কেল ও আরও ৪টি']);
   assert.equal(print.en.with, line('en'));
-  // A poster or a ticket draws the first four logos at most (the fourth here has none).
-  assert.deepEqual(print.logos.map((x) => x && x.data), [RED, BLUE, RED, null]);
+  // A poster or a ticket is sent every logo (the fourth here has none).
+  assert.deepEqual(print.logos.map((x) => x && x.data), [RED, BLUE, RED, null, BLUE, RED]);
   edit({ ...all, cohost_intro: 'hosted' });
   assert.equal(s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data.en.with_short, 'Hosted by Boi Ghor, Shapla Press, Dhaka Film Circle and 4 more');
   // Three are still all named.

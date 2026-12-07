@@ -23,7 +23,7 @@ import { findPages, finder } from './nav.js';
 const KINDS = {
   staff: 'nav.staff', customers: 'nav.customers', books: 'nav.books', money: 'search.kind.money', suppliers: 'nav.suppliers',
   events: 'nav.shop_events', bookings: 'nav.events', registrations: 'search.kind.registrations', orders: 'nav.orders', tasks: 'nav.tasks',
-  documents: 'nav.documents', notices: 'search.kind.notices',
+  documents: 'nav.documents', notices: 'search.kind.notices', setup: 'search.kind.setup',
 };
 // The server is asked after this pause in typing, from this many characters.
 const PAUSE_MS = 350;

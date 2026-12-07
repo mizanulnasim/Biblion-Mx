@@ -197,6 +197,7 @@
   "search.kind.money": "Money entries",
   "search.kind.registrations": "Event registrations",
   "search.kind.notices": "Announcements and procedures",
+  "search.kind.setup": "Setup lists",
   "search.in_setup": "Setup · {area}",
   "search.see_all": "See all {count} in {list}",
   "search.recent": "Looking in the current year. For older entries use the list's own search.",
