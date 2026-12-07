@@ -43,7 +43,7 @@ small code { font-size: 1em; }
 .btn-small { position: relative; min-height: var(--control-compact); padding: 6px 12px; font-size: var(--fs-sm); }
 /* Compact controls look the same and still take a 44px tap. */
 .btn-small::after, .links a::after, .check a::after, .link-btn::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--control); transform: translateY(-50%); }
-/* One filled button a screen: a row's main action is outlined. */
+/* One filled button a screen: a row's actions are all outlined alike, the main one in the accent. */
 .btn-small.btn-primary { background: transparent; color: var(--accent-text); }
 .btn-small.btn-primary:hover { background: var(--surface-2); filter: none; }
 .more-btn::after { content: "▾"; position: static; height: auto; transform: none; margin-left: var(--space-1); }
@@ -51,7 +51,7 @@ small code { font-size: 1em; }
 .more-menu { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); contain: inline-size; }
 .more-menu[hidden] { display: none; }
 .btn-small:not(.btn-primary), .check-actions .btn:not(.btn-primary), .card-actions .btn:not(.btn-primary) {
-  border-color: transparent; background: transparent; color: var(--accent-text); padding: 6px 8px;
+  background: transparent; color: var(--accent-text);
 }
 .check-actions .btn-danger-quiet, .card-actions .btn-danger-quiet { color: var(--danger); order: 9; }
 .btn-small:not(.btn-primary):hover, .check-actions .btn:not(.btn-primary):hover, .card-actions .btn:not(.btn-primary):hover { background: var(--surface-2); }
@@ -154,6 +154,7 @@ small code { font-size: 1em; }
   .top-search + .icon-btn { display: none; }
   .tab-more, .tab-more > .pop-menu { display: contents; }
   .tab-more > button { display: none; }
+  .subject-tabs { flex-wrap: nowrap; gap: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
 }
 .back-link { display: inline-flex; align-items: center; min-height: var(--control); border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 @media print { .page-top { display: none; } }
@@ -213,7 +214,7 @@ small code { font-size: 1em; }
 .auth-card > .muted { text-align: center; margin-top: 0; }
 
 /* ---- Forms ---- */
-.form { display: grid; gap: var(--space-4); }
+.form { display: grid; gap: var(--space-4); max-width: 760px; }
 .form > .panel { margin-bottom: 0; }
 /* Fields folded away under one name (the form's own spacing inside). */
 .form > .fold > .field { margin-top: var(--space-4); }
@@ -283,6 +284,8 @@ small code { font-size: 1em; }
 .empty { padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-muted); }
 .empty p { margin: 0 0 var(--space-3); }
 .empty p:last-child { margin: 0; }
+/* Inside a box an empty list is a short grey line on the left, like the rest of the box. */
+:is(.panel, .card) .empty { padding: var(--space-2) 0; text-align: left; }
 .alert {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -370,8 +373,10 @@ small code { font-size: 1em; }
 
 
 /* ---- Lists and tables ---- */
-.links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-weight: 600; }
-.links a { position: relative; color: var(--accent-text); text-underline-offset: 3px; }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-2); font-weight: 600; }
+/* A link to a page beside this one looks like the small buttons, so it never floats as loose words. */
+.links a { position: relative; display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--accent-text); font-size: var(--fs-sm); text-decoration: none; }
+.links a:hover { background: var(--surface-2); }
 .list-bar .links { margin: 0; }
 /* A list's bar: the search grows, then the filters, then the buttons at
    the right. On a phone the search spans the width, filters and buttons
@@ -561,6 +566,9 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .notes-grid input { width: 100%; }
 .pair { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; }
 .subhead, .kind-group { font-size: var(--fs-md); margin: var(--space-2) 0 0; }
+/* A group's heading stands off from the group before it and is not one more underlined line. */
+.subhead:not(:first-of-type) { margin-top: var(--space-4); }
+.subhead a { color: inherit; text-decoration: none; }
 .dues { display: grid; gap: var(--space-2); }
 .due-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
 .due-row .icon-btn { margin-bottom: 4px; }

@@ -20,14 +20,17 @@ const MONTHS = [
   'date.mon.jul', 'date.mon.aug', 'date.mon.sep', 'date.mon.oct', 'date.mon.nov', 'date.mon.dec',
 ];
 
+// A time, a date or an amount stays whole: a line never breaks inside it.
+const whole = (text) => text.replace(/ /g, '\u00a0');
+
 // "6:30 pm" or "সন্ধ্যা ৬:৩০" from a stored "HH:MM" (shared/lib/clock.js).
 export function clock(hhmm) {
-  return localDigits(timeText(t, hhmm));
+  return whole(localDigits(timeText(t, hhmm)));
 }
 
 // "9:00 am – 5:00 pm", "6:30 – 9:00 pm" from two stored times.
 export function hours(start, end) {
-  return localDigits(hoursText(t, start, end));
+  return whole(localDigits(hoursText(t, start, end)));
 }
 
 function parts(iso) {
@@ -44,13 +47,13 @@ function parts(iso) {
 export function dateTime(iso) {
   if (!iso) return '';
   const p = parts(iso);
-  return t('date.long_time', p);
+  return whole(t('date.long_time', p)).replace(',\u00a0', ', ');
 }
 
 export function dateShortTime(iso) {
   if (!iso) return '';
   const p = parts(iso);
-  return t('date.short_time', p);
+  return whole(t('date.short_time', p)).replace(',\u00a0', ', ');
 }
 
 // "10:02 am", Bangladesh time.
@@ -61,19 +64,19 @@ export function timeOf(iso) {
 // "7 h 18 min", or "18 min" under an hour, from minutes.
 export function duration(minutes) {
   const h = Math.floor(minutes / 60);
-  return h ? t('date.duration', { h, m: minutes % 60 }) : t('date.minutes', { m: minutes });
+  return whole(h ? t('date.duration', { h, m: minutes % 60 }) : t('date.minutes', { m: minutes }));
 }
 
 // "Tue 1 Dec"; a date in another year shows it: "Fri 1 Dec 2028".
 export function dateShort(iso, withYear = false) {
   if (!iso) return '';
   const p = parts(iso);
-  return t(!withYear && p.year === parts(new Date().toISOString()).year ? 'date.short' : 'date.short_year', p);
+  return whole(t(!withYear && p.year === parts(new Date().toISOString()).year ? 'date.short' : 'date.short_year', p));
 }
 
 // "1 Dec 2028": a date on a document or card.
 export function dateDoc(iso) {
-  return iso ? t('date.doc', parts(iso)) : '';
+  return iso ? whole(t('date.doc', parts(iso))) : '';
 }
 
 function grouped(abs) {
@@ -85,7 +88,7 @@ function grouped(abs) {
 // "Tk 1,250" or "১,২৫০ টাকা"; paisa shown only when there are any.
 export function money(amount) {
   const abs = Math.abs(Math.round(amount));
-  return t(amount < 0 ? 'money.amount_negative' : 'money.amount', { amount: grouped(abs) });
+  return whole(t(amount < 0 ? 'money.amount_negative' : 'money.amount', { amount: grouped(abs) }));
 }
 
 // An amount in a table column: "1,250", "−1,250", or "–" for none.
@@ -97,7 +100,7 @@ export function figure(amount) {
 
 // "Nov 2026" from "2026-11".
 export function monthLabel(month) {
-  return t('date.month_year', { mon: t(MONTHS[Number(month.slice(5, 7)) - 1]), year: localDigits(month.slice(0, 4)) });
+  return whole(t('date.month_year', { mon: t(MONTHS[Number(month.slice(5, 7)) - 1]), year: localDigits(month.slice(0, 4)) }));
 }
 
 // Today's date in Bangladesh, as YYYY-MM-DD.

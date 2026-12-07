@@ -11,7 +11,11 @@ globalThis.document = { documentElement: {}, body: { classList: { toggle() {} } 
 globalThis.fetch = async (name) => ({ ok: true, json: async () => ({ ...files[name] }) });
 
 const { loadLang } = await import('../../client/src/core/i18n.js');
-const { clock, dateShortTime, dateTime, hours, timeOf } = await import('../../client/src/core/format.js');
+const format = await import('../../client/src/core/format.js');
+
+// The pages keep a time or a date on one line, so its spaces do not break.
+const plain = (fn) => (...args) => format[fn](...args).replace(/\u00a0/g, ' ');
+const [clock, dateShortTime, dateTime, hours, timeOf] = ['clock', 'dateShortTime', 'dateTime', 'hours', 'timeOf'].map(plain);
 
 test('English: a stored time, hours, and a moment', async () => {
   await loadLang('en');
@@ -21,6 +25,12 @@ test('English: a stored time, hours, and a moment', async () => {
   assert.equal(timeOf('2026-12-03T18:00:00.000Z'), '12:00 am');
   assert.equal(dateShortTime('2026-12-03T03:05:00.000Z'), 'Thu 3 Dec, 9:05 am');
   assert.equal(dateTime('2026-12-03T06:00:00.000Z'), '3 Dec 2026, 12:00 pm');
+});
+
+test('a time never breaks across two lines', async () => {
+  await loadLang('en');
+  assert.equal(format.hours('09:00', '17:00'), '9:00\u00a0am\u00a0–\u00a05:00\u00a0pm');
+  assert.equal(format.dateShortTime('2026-12-03T03:05:00.000Z'), 'Thu\u00a03\u00a0Dec, 9:05\u00a0am');
 });
 
 test('Bangla: the part of the day and Bangla digits', async () => {
