@@ -11,7 +11,7 @@
 
 import { takeFromAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
-import { emptyState, errorBox } from '../ui/feedback.js';
+import { emptyState, errorBox, facts } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { errorText } from '../ui/form.js';
@@ -68,8 +68,8 @@ function found(rows, typed) {
 function rowView(r) {
   // What can't come in says why, in red, and is dimmed; tapping its tick gives the full answer, and marks nothing.
   const why = r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : WHY[r.state] ? t(WHY[r.state]) : '';
-  return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><br><small>${seats(r.seats)} · <code>${r.code}</code> · …${r.phone4}${r.came && r.came_at ? ` · ${t('gate.came_at', { time: timeOf(r.came_at) })}` : ''}</small>
-    ${why ? html` <small class="gate-why${r.state === 'checking' ? ' is-wait' : ''}">${why}</small>` : ''}</span>
+  return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><small class="pairs"><span>${seats(r.seats)}</span><code>${r.code}</code><span>…${r.phone4}</span>${r.came && r.came_at ? html`<span>${t('gate.came_at', { time: timeOf(r.came_at) })}</span>` : ''}</small>
+    ${why ? html`<small class="gate-why${r.state === 'checking' ? ' is-wait' : ''}">${why}</small>` : ''}</span>
     ${r.state === 'cancelled' ? '' : html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`}</li>`;
 }
 
@@ -92,8 +92,8 @@ export const gatePage = {
     let gone = false;
 
     const slot = (name) => el.querySelector(`[data-slot="${name}"]`);
-    // How many came of how many seats, large, over a thin line that fills.
-    const drawCount = () => render(slot('count'), html`<p class="gate-count"><strong>${localDigits(`${event.came} / ${event.of}`)}</strong>${t('gate.count')}</p><progress class="gate-bar" max="${event.of || 1}" value="${event.came}"></progress>`);
+    // How many came of how many seats, large beside the title, and under both a thin line that fills.
+    const drawCount = () => render(slot('count'), html`<p class="gate-count"><strong>${localDigits(`${event.came} / ${event.of}`)}</strong> ${t('gate.count')}</p><progress class="gate-bar" max="${event.of || 1}" value="${event.came}"></progress>`);
     const drawRows = () => {
       const list = found(rows, typed);
       render(slot('rows'), list.length ? html`<ul class="gate-rows">${list.map(rowView)}</ul>` : emptyState(t(rows.length ? 'list.no_match' : 'sev.no_registrations')));
@@ -210,8 +210,9 @@ export const gatePage = {
       // the app's bars and menus are put away, and Close brings them back.
       document.body.classList.add('at-gate');
       render(el, html`<p class="alert" data-slot="offline" ${navigator.onLine ? 'hidden' : ''}>${t('gate.offline')}</p>
-        <div class="gate-head"><div><h2 class="section-title">${ownWords(event, 'title')}</h2><small class="muted">${t('nav.gate')} · ${dayOf(event)}</small></div><div data-slot="count"></div>
-          <a class="icon-btn" href="#${can('events.manage') ? `/shop-event?id=${event.id}` : '/'}" aria-label="${t('common.close')}" title="${t('common.close')}">${icon('close')}</a></div>
+        <div class="gate-head"><h2 class="section-title">${ownWords(event, 'title')}</h2>
+          <a class="icon-btn" href="#${can('events.manage') ? `/shop-event?id=${event.id}` : '/'}" aria-label="${t('common.close')}" title="${t('common.close')}">${icon('close')}</a>
+          <small class="muted">${facts(`${t('nav.gate')} · ${dayOf(event)}`)}</small><div data-slot="count"></div></div>
         <div class="gate-stage"><div data-slot="camera"></div><div data-slot="result" role="status" aria-live="assertive"></div></div>
         <label class="search"><span class="visually-hidden">${t('gate.search')}</span><input type="search" placeholder="${t('gate.search')}" autocomplete="off" data-role="find"></label>
         <div data-slot="rows"></div>

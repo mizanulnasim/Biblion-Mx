@@ -92,7 +92,7 @@ function openBooking(b, onChanged) {
       <dt>${t('money.field.date')}</dt><dd>${dateShort(b.date)}, ${hours(b.start, b.end)}</dd>
       ${b.kind ? html`<dt>${t('ev.kind')}</dt><dd>${b.kind}</dd>` : ''}
       ${b.people ? html`<dt>${t('ev.people')}</dt><dd>${b.people}</dd>` : ''}
-      ${b.customer || b.organiser ? html`<dt>${t('ev.organiser')}</dt><dd>${b.customer ? html`<a href="#/customer?id=${b.customer_id}">${b.customer}</a>` : b.organiser}${b.phone ? ` · ${b.phone}` : ''}</dd>` : ''}
+      ${b.customer || b.organiser ? html`<dt>${t('ev.organiser')}</dt><dd class="pairs"><span>${b.customer ? html`<a href="#/customer?id=${b.customer_id}">${b.customer}</a>` : b.organiser}</span>${b.phone ? html`<span>${b.phone}</span>` : ''}</dd>` : ''}
       ${b.fee !== undefined ? html`<dt>${t('ev.fee')}</dt><dd>${money(b.fee)} (${t('ev.deposit')}: ${money(b.deposit)})</dd>
         <dt>${t('ev.received')}</dt><dd>${money(b.received)}</dd>
         ${b.refund ? html`<dt>${t('ev.refunded')}</dt><dd>${money(b.refund)}</dd>` : ''}
