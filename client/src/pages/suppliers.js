@@ -5,7 +5,7 @@
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -119,7 +119,7 @@ function statement(supplier) {
       <p><strong>${t('suppliers.owed_now', { owed: money(data.supplier.owed) })}</strong></p>
       ${data.opening_due ? html`<p class="muted">${t('suppliers.opening_line', { amount: money(data.opening_due) })}</p>` : ''}
       ${data.bills.length ? html`<h3 class="section-title">${t('suppliers.bills')}</h3><ul class="waiting-list">${data.bills.slice().reverse().map((b) => html`<li class="check-item">
-        <span>${b.ref ? html`<code>${b.ref}</code> · ` : ''}${dateShort(b.date)} · <strong>${money(b.amount)}</strong>${b.due_by ? html`<br><span class="muted">${t('suppliers.due_by', { date: dateShort(b.due_by) })}</span>` : ''}</span>
+        <span class="pairs">${b.ref ? html`<code>${b.ref}</code>` : ''}<span>${dateShort(b.date)}</span><strong>${money(b.amount)}</strong>${b.due_by ? html`<span class="muted">${t('suppliers.due_by', { date: dateShort(b.due_by) })}</span>` : ''}</span>
         ${chip(t(BILL[b.overdue ? 'overdue' : b.status], { amount: money(b.left) }), b.overdue ? 'danger' : b.status === 'paid' ? 'ok' : 'warn')}</li>`)}</ul>` : ''}
       ${data.lines.length ? html`<div class="list-body"><table class="table">
         <thead><tr><th scope="col">${t('money.field.date')}</th><th scope="col">${t('money.what')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('suppliers.owed')}</th></tr></thead>
@@ -160,7 +160,7 @@ export const suppliersPage = {
         },
         columns: [
           { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong> ${s.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}` },
-          { label: t('suppliers.terms'), cell: (s) => (kind === 'publisher' ? t('suppliers.terms_line', { commission: s.commission, discount: s.sell_discount, pays: t(PAYS_ON[s.pays_on]) }) : s.phone) },
+          { label: t('suppliers.terms'), cell: (s) => (kind === 'publisher' ? facts(t('suppliers.terms_line', { commission: s.commission, discount: s.sell_discount, pays: t(PAYS_ON[s.pays_on]) })) : s.phone) },
           { label: t('suppliers.owed'), cell: (s) => html`<span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span>`, kind: 'num nowrap' },
           {
             label: t('suppliers.actions'),

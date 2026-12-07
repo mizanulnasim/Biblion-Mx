@@ -33,9 +33,9 @@ const STATE_CHIP = { done: ['month.done', 'ok'], todo: ['month.todo', 'danger'],
 
 // The month's checklist: what the app sees, and the reviews people tick.
 function stepsView(data) {
-  return html`<ul class="waiting-list">${data.steps.map((s) => html`<li class="check-item"><span>${chip(t(STATE_CHIP[s.state][0]), STATE_CHIP[s.state][1])}
-      ${t(stepLabel(s), { date: day(s.params.date || today()), count: s.params.count || 0 })}</span>
-      ${s.manual ? html`${tickedBy(s)} ${tickButton('month', data.month, s)}` : ''}</li>`)}</ul>
+  return html`<ol class="checklist">${data.steps.map((s) => html`<li class="check">${chip(t(STATE_CHIP[s.state][0]), STATE_CHIP[s.state][1])}
+      <span>${t(stepLabel(s), { date: day(s.params.date || today()), count: s.params.count || 0 })}</span>
+      ${s.manual ? html`${tickedBy(s)} ${tickButton('month', data.month, s)}` : ''}</li>`)}</ol>
     ${data.steps.some((s) => s.required && s.state === 'todo') ? html`<p class="help">${t('steps.left', { count: data.steps.filter((s) => s.required && s.state === 'todo').length })}</p>` : ''}
     <div class="form-actions"><button type="button" class="btn btn-primary" data-act="close" ${data.steps[0].state === 'done' ? '' : 'disabled'}>${t('month.close')}</button></div>`;
 }

@@ -79,7 +79,7 @@ function pageView(data, years, cleared) {
     </section>
     <section class="panel"><h2 class="section-title">${t('bkp.years')}</h2>
       <p class="help">${t('bkp.years_help')}</p>
-      ${years.length ? html`<ul class="moves">${years.map((y) => html`<li><span><strong>${localDigits(String(y.year))}</strong> · ${t('bkp.year_rows', { count: y.rows })}</span>
+      ${years.length ? html`<ul class="moves">${years.map((y) => html`<li><span class="pairs"><strong>${localDigits(String(y.year))}</strong><span>${t('bkp.year_rows', { count: y.rows })}</span></span>
         <button type="button" class="btn btn-small" data-act="year" data-year="${y.year}">${t('bkp.year_excel')}</button></li>`)}</ul>` : emptyState(t('bkp.no_years'))}
     </section>
     <section class="panel"><h2 class="section-title">${t('clr.title')}</h2>

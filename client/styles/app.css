@@ -411,8 +411,8 @@ small code { font-size: 1em; }
 /* A code is set smaller: its line keeps the height of the cells beside it. */
 .table .code { line-height: 1.72; }
 .table td[data-label]:empty::after, .table td[data-label] > span:empty::after { content: "—"; color: var(--text-muted); }
-/* With room, a row's actions stay on one line in a table. */
-@container (min-width: 800px) { td .check-actions { width: max-content; } .reg-rows .check-actions { margin-left: auto; } }
+/* With room, numbers line up on the right and a row's actions stay on one line in a table. */
+@container (min-width: 800px) { .table .num { text-align: right; } td .check-actions { width: max-content; } .reg-rows .check-actions { margin-left: auto; } }
 /* With room, a task's buttons stand beside its name and date. */
 @media (min-width: 861px) {
   .task { grid-template-columns: minmax(0, 1fr) auto; }
@@ -885,5 +885,6 @@ dialog.dialog-wide { width: min(960px, 96vw); }
   summary:not(.ann summary) { padding-block: 10px; }
   .home-lines, .owe-parts, .setup-links { gap: 0; }
   .tab-link, .tab-more > button { min-width: var(--control); justify-content: center; }
+  .task .link-btn { min-height: 0; }
   :is(.page-find, .top-search) input { min-height: var(--control); }
 }

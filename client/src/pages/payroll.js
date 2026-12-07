@@ -131,11 +131,11 @@ function salaryDialog(row, onDone) {
         { name: `part_amount_${i}`, label: t('pay.part_amount'), inputmode: 'decimal' });
     }
     render(body, html`${data.changes.length ? html`<dl class="slip">${data.changes.map((c) => html`<dt>${t('pay.salary_from', { date: dateShort(`${c.from}T06:00:00Z`) })}
-        ${c.parts.filter((p) => p.name).length ? html`<span class="muted">${c.parts.map((p) => `${p.name || t('pay.line.salary')} ${money(p.amount)}`).join(' · ')}</span>` : ''}
+        ${c.parts.filter((p) => p.name).length ? html`<span class="muted pairs">${c.parts.map((p) => html`<span>${p.name || t('pay.line.salary')} ${money(p.amount)}</span>`)}</span>` : ''}
         ${c.food_rate !== null ? html`<span class="muted">${t('pay.own_food_rate', { amount: money(c.food_rate) })}</span>` : ''}</dt><dd>${money(c.total)}</dd>`)}</dl>`
       : emptyState(t('pay.no_salary_yet'))}
       ${data.waiting.length ? html`<h3 class="subhead">${t('pay.salary_waiting')}</h3><ul class="waiting-list">${data.waiting.map((c) => html`<li class="check-item">
-        <span>${t('pay.salary_from', { date: dateShort(`${c.from}T06:00:00Z`) })} · <strong>${money(c.total)}</strong>${c.note ? ` · ${c.note}` : ''}</span>
+        <span class="pairs"><span>${t('pay.salary_from', { date: dateShort(`${c.from}T06:00:00Z`) })}</span><strong>${money(c.total)}</strong>${c.note ? html`<span>${c.note}</span>` : ''}</span>
         ${can('acc.approve') ? html`<span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${c.id}" data-decision="accept">${t('hr.accept')}</button>
           <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button></span>` : ''}</li>`)}</ul>` : ''}
       ${can('salary.edit') ? html`<h3 class="subhead">${t('pay.salary_change')}</h3>${formView({
@@ -226,7 +226,7 @@ export const payrollPage = {
         month = data.month;
         render(el, html`<div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${data.current}"></label></div>
           <section class="panel"><h2 class="section-title">${t('pay.payslips', { month: monthName(month) })}</h2>
-            <p class="help">${periodText(data)} · ${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })} · ${t('pay.payslips_help')}</p>${monthTable(data)}</section>
+            <p class="help pairs"><span>${periodText(data)}</span><span>${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })}</span><span>${t('pay.payslips_help')}</span></p>${monthTable(data)}</section>
           <section class="panel"><h2 class="section-title">${t('pay.accounts')}</h2><p class="help">${t('pay.accounts_help')}</p>${data.rows.length ? accountsTable(data) : emptyState(t('pay.nobody'))}</section>`);
       } catch (err) {
         render(el, errorBox(errorText(err), true));
