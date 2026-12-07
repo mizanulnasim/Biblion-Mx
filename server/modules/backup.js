@@ -84,7 +84,7 @@ export const RESET_LISTS = Object.freeze({
   money: ['Expense_Categories', 'Due_Contacts', 'Suppliers', 'Recurring_Expenses'],
   books: ['Books'],
   cafe: ['Cafe_Items'],
-  customers: ['Customers', 'Event_Types'],
+  customers: ['Customers', 'Event_Types', 'Event_Partners'],
   staff: [
     'Staff', 'Punch_Devices', 'Shifts', 'Unavailable', 'Holidays', 'Leave_Types', 'Task_Templates', 'Teams', 'Docs',
     'Departments', 'Designations', 'Employment_Types', 'Assets', 'Vacancies', 'Doc_Categories',

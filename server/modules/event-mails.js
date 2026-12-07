@@ -34,7 +34,7 @@ function mail(db, r, e, lang, { subject, opening, more = [], state, reason, note
   const f = eventFacts(db, e, lang);
   const t = (id, params) => text(lang, id, params);
   const look = eventMailLook(db, lang, {
-    opening, event: f, images: pictures(db, e), band, faded, note, buttons: page ? [{ label: t('mail.received_open'), href: ticketPageOf(r), quiet: true }] : [],
+    opening, event: f, images: pictures(db, e, lang), band, faded, note, buttons: page ? [{ label: t('mail.received_open'), href: ticketPageOf(r), quiet: true }] : [],
     rows: [[f.labels.date, f.day], [f.labels.seats, t('gate.seats', { count: r.seats })], ...more, [t('tkt.reference'), codeShown(r.code), { strong: true }], ...(state ? [[t('tkt.l.status'), state, { tone: 'warn' }]] : []),
       ...(reason && KIND[r.cancel_kind] ? [[t('tkt.l.reason'), t(KIND[r.cancel_kind])]] : [])],
   });

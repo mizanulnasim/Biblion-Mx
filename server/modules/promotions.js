@@ -235,8 +235,8 @@ function sendSome(db, p, most) {
   let room = Math.min(most, mailRoom('promotion'));
   let sent = p.sent || 0;
   let mailed = 0;
-  // The event's photo and the logo are read once for the whole run.
-  const images = pictures(db, p.event_id ? db.get('Shop_Events', p.event_id) : null);
+  // The event's pictures and the logo are read once for the whole run.
+  const images = pictures(db, p.event_id ? db.get('Shop_Events', p.event_id) : null, p.lang);
   while (room > 0 && sent < p.queue.length) {
     const c = db.get('Customers', p.queue[sent]);
     sent++;

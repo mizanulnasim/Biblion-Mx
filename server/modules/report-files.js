@@ -204,7 +204,7 @@ function exportEvent(ctx, { id }) {
   const e = db.get('Shop_Events', id);
   if (!e) throw new AppError('NOT_FOUND');
   const lang = (ctx.user.settings || {}).lang || 'en';
-  const model = eventListDoc(db, e);
+  const model = eventListDoc(db, e, lang);
   const files = keepFiles(ctx, model, `Events/${e.date.slice(0, 4)}`, `${e.number} ${e.title}`, lang, [e.id], { sensitive: true });
   return saved(e.id, { pdf: files[0].id, xlsx: files[1].id });
 }

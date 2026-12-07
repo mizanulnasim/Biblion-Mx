@@ -25,7 +25,7 @@ export function ticketMail(db, r, e, lang) {
   const f = ticketFacts(db, r, e, lang);
   const l = f.labels;
   const mail = eventMailLook(db, lang, {
-    opening: text(lang, 'mail.ticket_ready', { name: firstName(r.name) }), event: f, images: pictures(db, e),
+    opening: text(lang, 'mail.ticket_ready', { name: firstName(r.name) }), event: f, images: pictures(db, e, lang),
     rows: [[l.date, f.day], [l.time, f.hours], [l.place, f.place || f.address, { small: f.place ? f.address : '' }]],
     who: [[l.name, f.name, { strong: true }], [l.seats, f.seats], [l.entry, f.status, { tone: 'ok' }]],
     qr: { matrix: ticketQr(r).matrix, show: l.show, code: f.code },

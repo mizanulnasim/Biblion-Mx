@@ -28,8 +28,9 @@ import { latinDigits, mobileOf } from '../../shared/lib/digits.js';
 import { KINDS } from '../../shared/money/kinds.js';
 import { entrySeen, lookups, view as entryView } from './money.js';
 import { createTask } from './tasks.js';
-import { storeFile } from './files.js';
-import { bytesToBase64, fileBytes } from '../platform.js';
+import { storeFile, storePicture } from './files.js';
+import { bytesToBase64, fileBytes, trashFile } from '../platform.js';
+import { bandOf, cohostLine, cohostLogos, cohostsOf } from './event-cohosts.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
 import { ticketCode, ticketPageOf } from './event-ticket.js';
 import { EVENT_MONTHS, eventFacts, ticketFacts } from './event-facts.js';
@@ -37,6 +38,8 @@ import { BANK_FIELDS, CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
 import { GATE_HANDLERS } from './gate.js';
 
+// A ticket, a poster or a share picture has room for this many co-hosts' logos at most.
+const LOGOS_DRAWN = 4;
 // An event's costs are looked for from this many days before its day.
 const COST_DAYS_BACK = 366;
 // Customers see how many places are left only from this many (staff always).
@@ -46,9 +49,15 @@ const PUBLIC_PER_HOUR = 60;
 
 // ---- Event types --------------------------------------------------------------
 
-// The types, and what a new event's payment details start from: Setup's.
+// The types, what a new event's payment details start from (Setup's), and
+// the saved partners an event's co-hosts are picked from.
 function types(ctx) {
-  return { items: ctx.db.all('Event_Types').sort((a, b) => a.name.localeCompare(b.name)), pay: paymentOf(ctx.db, {}) };
+  const { db } = ctx;
+  const partners = db.all('Event_Partners').filter((p) => p.status !== 'deleted').sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    items: db.all('Event_Types').sort((a, b) => a.name.localeCompare(b.name)), pay: paymentOf(db, {}),
+    partners: partners.map((p) => ({ id: p.id, name: p.name, name_bn: p.name_bn || '', logo: p.logo || '', status: p.status })),
+  };
 }
 
 function saveType(ctx, input) {
@@ -82,6 +91,8 @@ function eventView(ctx, e) {
     id: e.id, version: e.version, number: e.number, type_id: e.type_id, type: eventType(db, e), ...eventBangla(db, e), title: e.title, description: e.description, date: e.date, start: e.start,
     end: e.end, venue: e.venue, capacity: e.capacity, price: e.price, status: e.status, listed: Boolean(e.listed), photo: Boolean(e.photo_id), series_id: e.series_id,
     taken, left: e.capacity ? Math.max(0, e.capacity - taken) : null, colour: e.colour || setting(db, 'shop.colour'), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '',
+    cohost_ids: cohostsOf(db, e).map((p) => p.id), cohost_intro: e.cohost_intro || 'with', cohost_words: e.cohost_words || '', cohost_words_bn: e.cohost_words_bn || '',
+    with: cohostLine(db, e, 'en'), with_bn: cohostLine(db, e, 'bn'),
   };
 }
 
@@ -115,6 +126,9 @@ function get(ctx, { id }) {
   out.public_open = Boolean(setting(db, 'events.public'));
   // The photo, for the printed tickets.
   out.photo_id = e.photo_id || '';
+  // The emails' title band, when it is still to be drawn (or drawn again).
+  const band = bandOf(db, e);
+  out.band = e.band && e.band.key === band.key ? null : band;
   const regs = mine.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   return { ...out, registrations: regs.map((r) => registrationView(db, r)) };
 }
@@ -151,6 +165,16 @@ function save(ctx, input) {
   if (ways.includes('bkash') && !bkash) fields.bkash_number = { code: input.bkash_number ? 'val.mobile' : 'val.required', params: {} };
   const bank = (key) => (ways.includes('bank') ? (NUMBERS.has(key) ? latinDigits(input[key] || '') : input[key] || '').trim() : '');
   for (const key of ['bank_name', 'bank_account_name', 'bank_account_no']) if (ways.includes('bank') && !bank(key)) fields[key] = { code: 'val.required', params: {} };
+  // Its co-hosts: saved partners, each once (an inactive one only where it
+  // is already chosen); their own words in both languages where chosen.
+  const hosts = [...new Set((input.cohosts || []).map((x) => x.id))];
+  const usable = (id) => {
+    const p = db.get('Event_Partners', id);
+    return p && p.status !== 'deleted' && (p.status === 'active' || (old && (old.cohost_ids || []).includes(id)));
+  };
+  if (!hosts.every(usable)) fields.cohosts = { code: 'val.not_found', params: {} };
+  const intro = hosts.length ? input.cohost_intro || 'with' : '';
+  for (const key of ['cohost_words', 'cohost_words_bn']) if (intro === 'own' && !input[key]) fields[key] = { code: 'val.required', params: {} };
   if (Object.keys(fields).length) throw fieldError(fields);
   const values = {
     type_id: type.id, title: input.title.trim(), description: input.description || '', date: input.date, start: input.start, end: input.end, venue: input.venue || '',
@@ -159,6 +183,7 @@ function save(ctx, input) {
     pay_methods: ways, bkash_number: bkash, ...Object.fromEntries(BANK_FIELDS.map((key) => [key, bank(key)])),
     pay_note: (ways.length && input.pay_note) || '', pay_note_bn: (ways.length && input.pay_note_bn) || '',
     colour: input.colour && input.colour !== setting(db, 'shop.colour') ? input.colour : '',
+    cohost_ids: hosts, cohost_intro: intro, cohost_words: intro === 'own' ? input.cohost_words : '', cohost_words_bn: intro === 'own' ? input.cohost_words_bn : '',
   };
   if (old) {
     if (old.status === 'cancelled' || old.status === 'done') throw new AppError('CONFLICT', { by: '' });
@@ -212,6 +237,29 @@ function removePhoto(ctx, { id }) {
   return saved(e.id);
 }
 
+// The emails' title band as the browser drew it, in English and in Bangla
+// (owner's choice, 7 Dec 2026). Kept only if it was drawn from the event's
+// words as they stand; the pictures it replaces go to Drive's bin.
+function setBand(ctx, input) {
+  const { db } = ctx;
+  const e = db.get('Shop_Events', input.id);
+  if (!e) throw new AppError('NOT_FOUND');
+  if (input.key !== bandOf(db, e).key) throw new AppError('CONFLICT', { by: '' });
+  const keep = (lang) => storePicture(ctx, input[lang], { folder: 'events', name: `band-${lang}`, field: lang }, [e.id]).id;
+  const band = { key: input.key, en: keep('en'), bn: keep('bn') };
+  for (const id of e.band ? [e.band.en, e.band.bn] : []) {
+    const old = db.get('Files', id);
+    if (!old) continue;
+    try {
+      trashFile(old.drive_id, true);
+    } catch {
+      // Already gone from Drive: its row says so all the same.
+    }
+    db.update('Files', old, { status: 'removed' });
+  }
+  return saved(e.id, { version: db.update('Shop_Events', e, { band }).version });
+}
+
 // ---- What is printed and shared ---------------------------------------------------
 
 // How to pay, on a poster: online by the ways the event offers, and at the entrance.
@@ -242,7 +290,7 @@ function printView(ctx, { id, lang }) {
   });
   const mine = ctx.can('events.manage') ? db.all('Event_Registrations').filter((r) => r.event_id === id && CONFIRMED.has(r.status)).sort((a, b) => a.name.localeCompare(b.name)) : [];
   return {
-    id: e.id, title: e.title, photo_id: e.photo_id || '', public_open: Boolean(setting(db, 'events.public')), en: words('en'), bn: words('bn'),
+    id: e.id, title: e.title, photo_id: e.photo_id || '', public_open: Boolean(setting(db, 'events.public')), en: words('en'), bn: words('bn'), logos: cohostLogos(db, e, LOGOS_DRAWN),
     tickets: mine.map((r) => ({ id: r.id, ...ticketFacts(db, r, e, r.lang || (lang === 'bn' ? 'bn' : 'en')) })),
   };
 }
@@ -343,16 +391,18 @@ export function eventsInDates(db, from, to) {
 }
 
 // One event's registrations for print and Excel.
-export function eventListDoc(db, e) {
+export function eventListDoc(db, e, lang) {
   const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
   const STATUS = { pending: 'tkt.state.checking', pay_at_shop: 'tkt.state.door', paid: 'tkt.state.paid', free: 'tkt.state.free', cancelled: 'tkt.state.cancelled', expired: 'sev.reg.expired', refund_due: 'sev.reg.refund_due', unchecked: 'sev.reg.unchecked' };
   const WAY = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
   const regs = db.all('Event_Registrations').filter((r) => r.event_id === e.id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   // As the event's page counts them: places that hold (not lapsed ones).
   const live = regs.filter((r) => holds(db, r));
+  // Its co-hosts, in a line under the title.
+  const hosts = cohostLine(db, e, lang);
   return {
     title: { t: 'sev.list_title', p: { title: e.title } },
-    sub: [{ dy: e.date }, { h: [e.start, e.end] }, ...(e.venue ? [{ s: e.venue }] : [])],
+    sub: [...(hosts ? [{ s: hosts }] : []), { dy: e.date }, { h: [e.start, e.end] }, ...(e.venue ? [{ s: e.venue }] : [])],
     blocks: [{
       kind: 'table',
       columns: [col('req.col.sl', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('sev.seats', 'count'), col('sev.how_pay'), col('sev.txn'), col('money.field.amount', 'money'), col('money.field.state'), col('tkt.state.came')],
@@ -399,6 +449,8 @@ function publicView(db, e) {
   return {
     id: e.id, ...eventWords(db, e, 'en'), ...eventBangla(db, e), blurb: e.blurb || '', blurb_bn: e.blurb_bn || '', date: e.date, start: e.start, end: e.end, hours: { en: hoursText('en', e.start, e.end), bn: hoursText('bn', e.start, e.end) },
     price: e.price, ...publicPlaces(e.capacity ? Math.max(0, e.capacity - taken) : null), photo: Boolean(e.photo_id), colour: e.colour || '',
+    // Its co-hosts: the line that introduces them, and of each only its name and whether it has a logo.
+    with: { en: cohostLine(db, e, 'en'), bn: cohostLine(db, e, 'bn') }, cohosts: cohostsOf(db, e).map((p) => ({ name: p.name, name_bn: p.name_bn || '', logo: Boolean(p.logo) })),
   };
 }
 
@@ -453,14 +505,26 @@ function publicTicket(ctx, { t, lang }) {
   return ticketView(ctx.db, r, lang);
 }
 
-// An event's photo: of a listed event, or of the event a ticket (t) is for.
-function publicPhoto(ctx, { id, t }) {
-  const { db } = ctx;
+// The event whose pictures a customer may see: a listed event, or the
+// event a ticket (t) is for.
+function picturedEvent(db, { id, t }) {
   const held = t ? ticketHolder(db, t) : null;
-  const e = held && held.event_id === id ? db.get('Shop_Events', id) : setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
+  return held && held.event_id === id ? db.get('Shop_Events', id) : setting(db, 'events.public') ? listed(db).find((x) => x.id === id) : null;
+}
+
+function publicPhoto(ctx, input) {
+  const { db } = ctx;
+  const e = picturedEvent(db, input);
   const f = e && e.photo_id ? db.get('Files', e.photo_id) : null;
   if (!f) throw new AppError('NOT_FOUND');
   return { mime: f.mime, data: bytesToBase64(fileBytes(f.drive_id)) };
+}
+
+// Its co-hosts' logos, all in one answer.
+function publicLogos(ctx, input) {
+  const e = picturedEvent(ctx.db, input);
+  if (!e) throw new AppError('NOT_FOUND');
+  return { logos: cohostLogos(ctx.db, e) };
 }
 
 function publicRegister(ctx, input) {
@@ -499,11 +563,13 @@ export const SHOP_EVENT_HANDLERS = {
   'shop_events.status': setStatus,
   'shop_events.photo': setPhoto,
   'shop_events.photo_remove': removePhoto,
+  'shop_events.band': setBand,
   'shop_events.print': printView,
   'participants.list': participants,
   'public.events': publicEvents,
   'public.event': publicEvent,
   'public.photo': publicPhoto,
+  'public.logos': publicLogos,
   'public.ticket': publicTicket,
   'public.register': publicRegister,
 };

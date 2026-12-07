@@ -10,12 +10,15 @@
 //   perm     permission to see and change it
 //   title, add, help   message ids for the section
 //   fields   name → field. Every list also has name, name_bn and status.
-//            kind: text | long | bool | int | number | date | choice | ref
+//            kind: text | long | bool | int | number | date | choice | ref | picture
 //            label/help: message ids; choices: value → message id;
 //            ref: another list's key, or a table's name (stored as that
-//            record's id)
+//            record's id); picture: a small picture of at most `max`
+//            bytes, sent as base64 and kept in Drive under `folder`
+//            (stored as its file's id; nothing sent keeps the one it has)
 //   columns  fields shown in the table, after the name
-//   usedBy   [table, column] pairs: a record referenced there can't be deleted
+//   usedBy   [table, column] pairs: a record referenced there (the column
+//            holds its id, or a list of ids) can't be deleted
 //   start    the rows made at the first setup (rulebook S3); a reference
 //            is given as the other record's name
 //
@@ -188,6 +191,16 @@ export const LISTS = Object.freeze({
     usedBy: [],
     start: [],
   },
+  // Those an event is held with (owner's choice, 7 Dec 2026): picked on an
+  // event's form as its co-hosts, each with its logo.
+  event_partners: {
+    table: 'Event_Partners', prefix: 'EPT', group: 'customers', area: 'core', page: 'partners', perm: 'events.manage',
+    title: 'lists.partners', add: 'lists.add_partner', help: 'lists.partners_help',
+    fields: { logo: { kind: 'picture', max: 60000, folder: 'partners', label: 'lists.logo', help: 'lists.logo_help' } },
+    columns: ['logo'],
+    usedBy: [['Shop_Events', 'cohost_ids']],
+    start: [],
+  },
   task_categories: {
     table: 'Task_Categories', prefix: 'TCT', group: 'core', page: 'tasks', perm: 'setup.tasks',
     title: 'lists.task_categories', add: 'lists.add_task_category', help: 'lists.task_categories_help',
@@ -220,7 +233,7 @@ export function listFields(key) {
   return { ...COMMON, ...LISTS[key].fields };
 }
 
-const COLUMN_TYPE = { text: 's', long: 's', bool: 'b', int: 'n', number: 'n', date: 's', choice: 's', ref: 's' };
+const COLUMN_TYPE = { text: 's', long: 's', bool: 'b', int: 'n', number: 'n', date: 's', choice: 's', ref: 's', picture: 's' };
 
 // The table each list is stored in, for server/store/tables.js.
 export function listTables() {
@@ -242,6 +255,7 @@ const VALIDATOR = {
   date: () => ({ type: 'date' }),
   choice: (f) => ({ type: 'enum', values: Object.keys(f.choices) }),
   ref: () => ({ type: 'id' }),
+  picture: (f) => ({ type: 'text', max: Math.ceil(f.max * 4 / 3) + 4 }),
 };
 
 // The save action's payload rules (shared/lib/validate.js).
