@@ -266,16 +266,16 @@ function regsView(e) {
       ${tickets.length && left ? html`<p class="help">${t('tkt.print_hint', { count: left })}</p>` : ''}
       ${e.registrations.length ? html`<div class="list-bar"><label class="search"><span class="visually-hidden">${t('sev.find_reg')}</span><input type="search" placeholder="${t('sev.find_reg')}" autocomplete="off" data-role="find"></label>
           ${e.came_open ? html`<label class="field-check"><input type="checkbox" data-role="not-came"> ${t('sev.not_came')}</label>` : ''}</div>
-        <div class="list-body"><table class="table"><thead><tr>
+        <div class="list-body"><table class="table reg-rows"><thead><tr>
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th>
           ${e.came_open ? html`<th scope="col">${t('tkt.state.came')}</th>` : ''}<th scope="col"></th></tr></thead>
         <tbody>${e.registrations.map((r) => html`<tr data-reg="${r.id}" data-find="${`${r.name} ${r.code} ${r.phone} ${r.email} ${r.txn_id}`.toLowerCase()}" data-came="${confirmed(r) && !r.came ? 'no' : ''}">
           <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code><br><span class="muted">${r.phone}${r.email ? ` · ${r.email}` : ''}</span>${mailLine(r)}</span></td>
-          <td data-label="${t('sev.seats')}" class="num"><span>${r.seats}</span></td>
-          <td data-label="${t('sev.how_pay')}"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
-          <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${r.amount ? money(r.amount) : ''}</span></td>
+          <td data-label="${t('sev.seats')}" class="num reg-seats"><span>${r.seats}</span></td>
+          <td data-label="${t('sev.how_pay')}" class="reg-how"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
+          <td data-label="${t('money.field.amount')}" class="num nowrap reg-amt${r.amount ? '' : ' is-none'}"><span>${r.amount ? money(r.amount) : ''}</span></td>
           <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0], { amount: r.amount }), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}${refundLine(r)}</span></td>
-          ${e.came_open ? html`<td data-label="${t('tkt.state.came')}"><span>${confirmed(r) ? html`<button type="button" class="gate-tick" data-act="came" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}"
+          ${e.came_open ? html`<td data-label="${t('tkt.state.came')}" class="reg-came"><span>${confirmed(r) ? html`<button type="button" class="gate-tick" data-act="came" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}"
             title="${r.came ? t('sev.came_by', { time: dateShortTime(r.came_at), name: r.came_by_name }) : ''}">✓</button>` : ''}</span></td>` : ''}
           <td><span class="check-actions">${['pending', 'pay_at_shop', 'expired', 'unchecked'].includes(r.status) ? html`<button type="button" class="btn btn-small" data-act="paid" data-id="${r.id}">${t(r.status === 'pay_at_shop' ? 'sev.take_payment' : 'sev.verify')}</button>` : ''}
             ${r.status === 'refund_due' ? html`<button type="button" class="btn btn-small btn-primary" data-act="refund" data-id="${r.id}">${t('sev.send_refund')}</button>` : ''}

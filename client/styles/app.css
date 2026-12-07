@@ -415,15 +415,18 @@ small code { font-size: 1em; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
   .table td:not([data-label]):empty { display: none; }
-  /* To pay on a phone: who and what for, the amount beside it, the date due under the amount, then the one button. */
-  .pay-rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-3); }
-  .pay-rows td, .pay-rows td:not([data-label]) { display: block; width: auto; padding: 0; }
-  .pay-rows td::before { content: none; }
-  .pay-rows td:first-child { grid-row: span 2; }
-  .pay-rows td:nth-child(2) { grid-area: 2 / 2; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); }
-  .pay-rows td:nth-child(3) { grid-area: 1 / 2; text-align: right; font-weight: 700; font-size: var(--fs-lg); }
-  .pay-rows td.is-none { display: none; }
-  .pay-rows td:last-child { grid-column: 1 / -1; margin-top: var(--space-2); }
+  /* To pay and an event's registrations on a phone: who, the amount beside the name, a small line under the amount, then the rest across. */
+  :is(.pay-rows, .reg-rows) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-3); }
+  :is(.pay-rows, .reg-rows) td:not(.reg-came), .pay-rows td:not([data-label]) { display: block; width: auto; padding: 0; }
+  :is(.pay-rows, .reg-rows) td:not(.reg-came, .reg-seats)::before { content: none; }
+  :is(.pay-rows, .reg-rows) td:first-child { grid-row: span 2; }
+  .pay-rows td:nth-child(2), .reg-seats { grid-area: 2 / 2; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); }
+  .pay-rows td:nth-child(3), .reg-amt { grid-area: 1 / 2; text-align: right; font-weight: 700; font-size: var(--fs-lg); }
+  .reg-seats::before { margin-right: var(--space-1); }
+  .reg-seats span { display: inline; }
+  :is(.pay-rows, .reg-rows) td.is-none { display: none; }
+  .pay-rows td:last-child, .reg-rows td:nth-child(n + 5), .reg-how { grid-column: 1 / -1; margin-top: var(--space-2); }
+  .reg-rows .reg-came { padding: 0; }
   .pay-rows .btn { width: 100%; min-height: var(--control); }
 }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); }
@@ -844,6 +847,6 @@ dialog.dialog-wide { width: min(960px, 96vw); }
   .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
   summary:not(.ann summary) { padding-block: 10px; }
   .home-lines, .owe-parts, .setup-links { gap: 0; }
-  .tab-link { min-width: var(--control); justify-content: center; }
+  .tab-link, .tab-more > button { min-width: var(--control); justify-content: center; }
   :is(.page-find, .top-search) input { min-height: var(--control); }
 }

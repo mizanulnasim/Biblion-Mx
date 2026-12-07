@@ -592,7 +592,7 @@ The owner asked for the whole app to be reviewed and improved with the ui-ux-pro
 
 - **Readable colours:** a picked colour (a person's accent, the shop's, an event's) is now made readable against the shaded surfaces too, not only plain white or the darkest dark (`shared/lib/colour.js`). The green of the customers' buttons is a little deeper (`--brand-sage-fill` #4f7a68, 4.9 to 1 under white; it was 3.9). Kinds of unreadable text: 8 to 1 in light, 12 to 1 in dark.
 - **Left as it is:** the line under the shop's name on the letterhead (3.9 to 1), which is the owner's printed look.
-- **Finger-sized on touch screens:** small buttons, links that stand on their own line, tick boxes and the page search are 44 px high on a phone or tablet (`@media (pointer: coarse)`); with a mouse nothing changes. Kinds of control under 44 px on a phone: 115 to 1 (one tab 33 px wide, on Leave).
+- **Finger-sized on touch screens:** small buttons, links that stand on their own line, tick boxes and the page search are 44 px high on a phone or tablet (`@media (pointer: coarse)`); with a mouse nothing changes. Kinds of control under 44 px on a phone: 115 to 0.
 - **Keyboard:** "Skip to the page" is the first stop of the Tab key and goes past the menu. **Pressed:** a button or menu link dims the moment it is pressed.
 - **Small things:** headings no longer jump a level (Daily shift, Notifications); the code under a name at the gate is no longer under 12 px; full-height screens use the height that is really visible on a phone (`dvh`).
 
