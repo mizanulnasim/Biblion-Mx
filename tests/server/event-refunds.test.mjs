@@ -7,7 +7,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeOf, setSettings, shop, unreadOf } from './shop.mjs';
+import { BKASH_BANK, homeOf, setSettings, shop, unreadOf } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ function evening(more = {}) {
   s.state.now = Date.parse(`${today}T12:00:00+06:00`);
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_name': 'Made-up Bank', 'events.bank_account_name': 'Biblion', 'events.bank_account_no': '1234567' });
   const type = s.call(s.manager, 'event_types.save', { name: 'Talk', price: 200, capacity: 30, status: 'active', tasks: [] }).data.record_id;
-  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', date: shift(today, 7), start: '18:00', end: '20:00', capacity: 4, price: 200, publish: true, ...more }).data.record_id;
+  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', date: shift(today, 7), start: '18:00', end: '20:00', capacity: 4, price: 200, publish: true, ...BKASH_BANK, ...more }).data.record_id;
   const online = (name, n, fields = {}) => s.call(null, 'public.register', { event_id: ev, name, phone: `0181100000${n}`, email: `${name.toLowerCase()}@example.com`, method: 'bkash', txn_id: `TXN00000${n}`, payer: `0171100000${n}`, seats: 2, lang: 'en', ...fields }).data;
   const paid = (name, n, fields) => {
     const id = online(name, n, fields).record_id;

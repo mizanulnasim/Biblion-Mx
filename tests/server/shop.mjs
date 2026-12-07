@@ -60,6 +60,11 @@ export function shop() {
 
 // A Setup section's values (key → value), and saving some of them with the
 // rest as they are.
+// How a made-up event with a price is paid for (every such event names its
+// ways, each with its own details): by bKash, or by bKash and bank.
+export const BKASH = { pay_methods: [{ method: 'bkash' }], bkash_number: '01700000000' };
+export const BKASH_BANK = { pay_methods: [{ method: 'bkash' }, { method: 'bank' }], bkash_number: '01700000000', bank_name: 'Made-up Bank', bank_account_name: 'Biblion', bank_account_no: '1234567' };
+
 export function settingsOf(s, area, token = s.owner) {
   const items = s.call(token, 'settings.view').data.areas[area];
   return Object.fromEntries(items.map((i) => [i.key, i.value]));

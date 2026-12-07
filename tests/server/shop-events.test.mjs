@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, settingsOf, shop } from './shop.mjs';
+import { BKASH, BKASH_BANK, setSettings, settingsOf, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -14,7 +14,7 @@ function screening(s, more = {}) {
     name: 'Movie screening', price: 200, capacity: 30, status: 'active',
     tasks: [{ title: 'Test projector and sound', days_before: 1, role: 'staff' }, { title: 'Set up seating', days_before: 0, role: 'staff' }],
   }).data.record_id;
-  return s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pather Panchali', date: shift(today, 7), start: '18:00', end: '20:30', capacity: 3, price: 200, publish: true, ...more }).data;
+  return s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pather Panchali', date: shift(today, 7), start: '18:00', end: '20:30', capacity: 3, price: 200, publish: true, ...BKASH, ...more }).data;
 }
 
 test('a new event starts with its type\'s preparation tasks; a repeat makes each occasion with fresh tasks', () => {
@@ -45,7 +45,7 @@ test('public registration: only when on; bKash waits to be verified, which recor
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   const list = s.call(null, 'public.events', {}).data;
   assert.deepEqual([list.open, list.items[0].title, list.items[0].left], [true, 'Pather Panchali', 3]);
-  assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash.number, '01700000000');
+  assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash_number, '01700000000');
   const r = reg({ seats: 2, lang: 'en' });
   assert.deepEqual([r.data.status, r.data.amount], ['pending', 400]);
   // The managers get a task to check it, which closes itself when checked.
@@ -167,7 +167,7 @@ test('an unchecked payment holds its places only for a while; a transaction ID p
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   // Starts today at midnight: any hold has already run out (never past the start).
   const type = s.call(s.manager, 'event_types.save', { name: 'Talk', price: 100, capacity: 2, status: 'active', tasks: [] }).data.record_id;
-  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Early talk', date: today, start: '00:00', end: '23:59', capacity: 2, price: 100, publish: true }).data.record_id;
+  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Early talk', date: today, start: '00:00', end: '23:59', capacity: 2, price: 100, publish: true, ...BKASH }).data.record_id;
   const reg = (phone, txn, seats = 2) => s.call(null, 'public.register', { event_id: ev, name: 'N', phone, email: `${phone}@example.com`, method: 'bkash', txn_id: txn, seats }).data;
   const first = reg('01711000001', 'aaa111');
   assert.equal(first.data.status, 'pending');
@@ -223,12 +223,14 @@ test('each event can take only some ways to pay; the payment steps can be writte
     'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_name': 'Made-up Bank', 'events.bank_account_name': 'Biblion', 'events.bank_account_no': '1234567',
     'events.bkash_steps': 'Send [amount] to [number]\nType the Transaction ID',
   });
-  const all = screening(s).record_id;
+  const all = screening(s, BKASH_BANK).record_id;
   const type = s.call(s.manager, 'shop_events.get', { id: all }).data.type_id;
-  const bankOnly = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Bank only night', date: shift(today, 8), start: '18:00', end: '20:00', capacity: 10, price: 200, publish: true, pay_methods: [{ method: 'bank' }] }).data.record_id;
+  const bankOnly = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Bank only night', date: shift(today, 8), start: '18:00', end: '20:00', capacity: 10, price: 200, publish: true, ...BKASH_BANK, pay_methods: [{ method: 'bank' }] }).data.record_id;
   assert.deepEqual(s.call(null, 'public.event', { id: all }).data.event.ways, ['bkash', 'bank']);
   const pub = s.call(null, 'public.event', { id: bankOnly }).data;
   assert.deepEqual(pub.event.ways, ['bank']);
+  // Only what this event offers is told: no bKash number.
+  assert.deepEqual([pub.pay.bkash_number, pub.pay.bank_account_no], ['', '1234567']);
   assert.equal(pub.pay.steps.bkash.en, 'Send [amount] to [number]\nType the Transaction ID');
   assert.deepEqual(s.call(s.manager, 'shop_events.get', { id: bankOnly }).data.pay_choice, ['bank']);
   // A way the event doesn't take is refused.

@@ -212,6 +212,10 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 /* Fields folded away under one name (the form's own spacing inside). */
 .form > .fold > .field { margin-top: var(--space-4); }
 .form > .fold[open] > summary, .form > .fold > .help { margin: 0; }
+/* Fields under one heading, and those under a ticked choice (shown while it is ticked). */
+.form > fieldset.panel > .field + .field { margin-top: var(--space-4); }
+.checks-under { display: grid; gap: var(--space-3); padding: var(--space-1) 0 var(--space-3) calc(20px + var(--space-2)); }
+.field-check:has(:not(:checked)) + .checks-under { display: none; }
 .field { display: grid; gap: var(--space-1); }
 .field label { font-weight: 600; }
 .optional { font-weight: 400; color: var(--text-muted); }

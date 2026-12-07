@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, shop } from './shop.mjs';
+import { BKASH_BANK, setSettings, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -19,7 +19,7 @@ function filmNight() {
   s.state.now = Date.parse(`${today}T12:00:00+06:00`);
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_account_no': '1234567890' });
   const type = id(s.call(s.manager, 'event_types.save', { name: 'Movie screening', price: 200, capacity: 30, status: 'active', tasks: [] }));
-  const ev = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Hirak Rajar Deshe', date: tomorrow, start: '18:00', end: '20:00', capacity: 20, price: 200, publish: true, no_tasks: true }));
+  const ev = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Hirak Rajar Deshe', date: tomorrow, start: '18:00', end: '20:00', capacity: 20, price: 200, publish: true, no_tasks: true, ...BKASH_BANK }));
   const add = (name, phone, fields) => id(s.call(s.manager, 'registrations.add', { event_id: ev, name, phone, ...fields }));
   const regs = {
     arif: add('Arif', '01811000001', { method: 'shop', seats: 2, account_id: s.ids.cash }),

@@ -29,6 +29,8 @@ const REG = {
   expired: ['sev.reg.expired', 'muted'], refund_due: ['sev.reg.refund_due', 'warn'], unchecked: ['sev.reg.unchecked', 'warn'],
 };
 const METHOD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank', shop: 'sev.method.shop', free: 'sev.free' };
+// The ways an event offers its customers to pay.
+const OFFERED = { bkash: 'sev.way.bkash', bank: 'sev.way.bank', shop: 'sev.way.shop' };
 // The ticket email of a registration, and an exceptional refund, as they stand.
 const MAIL = { sent: 'sev.mail.sent', waiting: 'sev.mail.waiting', failed: 'sev.mail.failed' };
 const REFUND = { requested: 'sev.refund.requested', approved: 'sev.refund.approved', refused: 'sev.refund.refused', paid: 'tkt.state.refunded' };
@@ -212,8 +214,8 @@ function aboutView(e) {
       <p>${placesLine(e)}</p>
       ${e.blurb ? html`<p><strong>${e.blurb}</strong></p>` : ''}
       ${e.description ? html`<p>${e.description}</p>` : ''}
-      ${e.pay_methods ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${e.price ? t('sev.pay_methods', { methods: e.pay_methods.map((m) => t(METHOD[m])).join(', ') }) : ''}
-        ${e.price && !e.pay_methods.includes('bank') ? t('sev.bank_missing') : ''}${e.price && !e.pay_methods.includes('bkash') ? ` ${t('sev.bkash_missing')}` : ''}</p>` : ''}
+      ${e.pay ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${!e.price ? '' : e.pay.ways.length ? t('sev.pay_methods', { methods: e.pay.ways.map((m) => t(OFFERED[m])).join(', ') }) : t('sev.no_way')}
+        ${e.pay_choice.filter((m) => e.price && !e.pay.ways.includes(m)).map((m) => ` ${t('sev.way_missing', { way: t(OFFERED[m]) })}`)}</p>` : ''}
       ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener noreferrer">${t('sev.public_link')}</a>
         <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button>
         <a class="btn btn-small" href="#/event-print?id=${e.id}">${t('nav.event_print')}</a></p>` : ''}

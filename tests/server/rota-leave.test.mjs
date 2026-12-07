@@ -206,7 +206,7 @@ test('a half day counts 0.5 and halves the hours expected that day', () => {
 
 test('who may work a shift: places, positions, unavailable days and the person\'s own list', () => {
   const s = team();
-  const d = nextWeekday(2, 2);
+  const d = nextWeekday(2, 1);
   // One place: Rafi takes it, so Sumi's choice is refused.
   const one = s.call(s.manager, 'rota.shift.save', { name: 'Opening', start: '10:00', end: '14:00', places: 1, status: 'active' }).data.record_id;
   s.call(s.owner, 'rota.set', { staff_id: s.ids.rafi, date: d, value: one });

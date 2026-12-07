@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ticketParts } from '../../shared/lib/ticket.js';
-import { setSettings, shop } from './shop.mjs';
+import { BKASH, setSettings, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -13,13 +13,14 @@ const SITE = 'https://example.org/app/';
 
 // A shop at midday with a paid event today (and one next week), and
 // registrations of each kind for today's. (A registration to be paid at the
-// entrance can no longer be made: the counter takes the money at once.)
+// entrance is made only by a customer, for an event that takes cash there:
+// event-payment.test.mjs has it at the gate.)
 function gateDay() {
   const s = shop();
   s.state.now = Date.parse(`${today}T12:00:00+06:00`);
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   const type = s.call(s.manager, 'event_types.save', { name: 'Talk', price: 200, capacity: 30, status: 'active', tasks: [] }).data.record_id;
-  const event = (title, date, more = {}) => s.call(s.manager, 'shop_events.save', { type_id: type, title, date, start: '18:00', end: '20:00', capacity: 30, price: 200, publish: true, ...more }).data.record_id;
+  const event = (title, date, more = {}) => s.call(s.manager, 'shop_events.save', { type_id: type, title, date, start: '18:00', end: '20:00', capacity: 30, price: 200, publish: true, ...BKASH, ...more }).data.record_id;
   const ev = event('Poetry night', today);
   const later = event('Next week', shift(today, 7));
   const add = (event_id, name, phone, more = {}) => s.call(s.manager, 'registrations.add', { event_id, name, phone, email: `${phone}@example.com`, method: 'shop', site: SITE, ...more }).data.record_id;

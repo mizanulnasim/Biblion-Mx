@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, shop } from './shop.mjs';
+import { BKASH, setSettings, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ function open() {
 
 function evening(s, more = {}, type = {}) {
   const typeId = s.call(s.manager, 'event_types.save', { name: 'Poetry evening', price: 150, capacity: 30, status: 'active', tasks: [], ...type }).data.record_id;
-  return s.call(s.manager, 'shop_events.save', { type_id: typeId, title: 'Winter poems', venue: 'First floor', description: 'A made-up evening.', date: shift(today, 7), start: '18:30', end: '21:00', capacity: 20, price: 150, publish: true, ...more }).data.record_id;
+  return s.call(s.manager, 'shop_events.save', { type_id: typeId, title: 'Winter poems', venue: 'First floor', description: 'A made-up evening.', date: shift(today, 7), start: '18:30', end: '21:00', capacity: 20, price: 150, publish: true, ...BKASH, ...more }).data.record_id;
 }
 
 const BANGLA = { title_bn: 'শীতের কবিতা', venue_bn: 'দোতলা', description_bn: 'একটি বানানো সন্ধ্যা।' };

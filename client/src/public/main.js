@@ -1,7 +1,7 @@
 // The customers' events pages (no sign-in; owner's choice of look, 4 Dec
 // 2026): the list of what is coming (the next event large, the rest under
 // their months) and one event's page, where a customer registers and sees
-// how to pay (bKash or bank). Its own small script, so customers don't
+// how to pay (bKash, bank, or at the entrance where the event offers it). Its own small script, so customers don't
 // download the staff app; what fewer people need (the ticket, sharing, the
 // calendar, unsubscribing) is a second file fetched when asked for
 // (more.js). Text comes from the build (pub.* messages, English and Bangla).
@@ -9,8 +9,8 @@
 import { latinDigits, mobileOf } from '../../../shared/lib/digits.js';
 import { S, accent, call, dateParts, dayLong, digits, esc, frame, icon, lines, mapLink, own, photos, picture, root, t } from './base.js';
 
-const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank' };
-const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank' };
+const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank', shop: 'pub.method.shop' };
+const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank', shop: 'pub.hint.shop' };
 // The words for the payment's own number and where it was paid from: a bank's differ from bKash's.
 const TXN = { bkash: 'pub.bkash.txn', bank: 'pub.bank.txn' };
 const PAYER = { bkash: 'pub.payer', bank: 'pub.bank.payer' };
@@ -88,19 +88,21 @@ async function listPage() {
 // A number to pay to, with a button that copies it.
 const copyRow = (number) => `<div class="pub-copyrow">${digits(esc(number))}<button type="button" class="pub-copy" data-copy="${esc(number)}">${icon('copy')}${t('pub.copy')}</button></div>`;
 
-// How to pay by the chosen way (bKash or bank), step by step.
+// How to pay by the chosen way (bKash or bank), step by step; at the
+// entrance, what to bring. `pay` is the event's own payment details.
 function steps(method, pay, amount) {
+  if (method === 'shop') return `<p>${t('pub.door', { amount })}</p>`;
+  const number = method === 'bkash' ? pay.bkash_number : pay.bank_account_no;
   // Steps written in Setup, a line each, if any; [number] is the number to
   // pay to: the bKash number, or the bank account's.
-  const fill = (line) => esc(line).replace(/\[number\]/g, digits(esc(pay[method].number))).replace(/\[amount\]/g, digits(amount));
+  const fill = (line) => esc(line).replace(/\[number\]/g, digits(esc(number))).replace(/\[amount\]/g, digits(amount));
   const written = (pay.steps[method][S.lang] || pay.steps[method].en || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => `<li>${fill(l)}</li>`).join('');
   if (method === 'bkash') {
-    return written ? `<b>${t('pub.bkash.number')}</b>${copyRow(pay.bkash.number)}<ol>${written}</ol>`
-      : `<ol><li>${t('pub.bkash.payment')}</li><li>${t('pub.bkash.merchant')}${copyRow(pay.bkash.number)}</li><li>${t('pub.amount_ref', { amount })}</li><li>${t('pub.bkash.pin')}</li></ol>`;
+    return written ? `<b>${t('pub.bkash.number')}</b>${copyRow(number)}<ol>${written}</ol>`
+      : `<ol><li>${t('pub.bkash.payment')}</li><li>${t('pub.bkash.merchant')}${copyRow(number)}</li><li>${t('pub.amount_ref', { amount })}</li><li>${t('pub.bkash.pin')}</li></ol>`;
   }
-  const b = pay.bank;
-  return `${t('pub.bank.send', { amount })}<dl class="pub-bank"><dt>${t('pub.bank.name')}</dt><dd>${esc(own(b, 'name'))}</dd><dt>${t('pub.bank.bank')}</dt><dd>${esc([own(b, 'bank'), own(b, 'branch')].filter(Boolean).join(', '))}</dd>
-    ${b.routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${digits(esc(b.routing))}</dd>` : ''}</dl><b>${t('pub.bank.number')}</b>${copyRow(b.number)}${written ? `<ol>${written}</ol>` : `<p>${t('pub.bank.reference')}</p>`}`;
+  return `${t('pub.bank.send', { amount })}<dl class="pub-bank"><dt>${t('pub.bank.name')}</dt><dd>${esc(own(pay, 'bank_account_name'))}</dd><dt>${t('pub.bank.bank')}</dt><dd>${esc([own(pay, 'bank_name'), own(pay, 'bank_branch')].filter(Boolean).join(', '))}</dd>
+    ${pay.bank_routing ? `<dt>${t('pub.bank.routing')}</dt><dd>${digits(esc(pay.bank_routing))}</dd>` : ''}</dl><b>${t('pub.bank.number')}</b>${copyRow(number)}${written ? `<ol>${written}</ol>` : `<p>${t('pub.bank.reference')}</p>`}`;
 }
 
 // After registering with a payment still to check: the registration is
@@ -153,10 +155,10 @@ async function eventPage(id) {
       <div class="pub-count"><button type="button" data-step="-1" aria-label="${t('pub.fewer')}">−</button>
         <input id="pub-seats" name="seats" inputmode="numeric" value="${digits(1)}"><button type="button" data-step="1" aria-label="${t('pub.more')}">+</button>${e.price ? `<span>${t('pub.each', { amount: e.price })}</span>` : ''}</div>${slot('seats')}
       <label class="pub-sr" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-      ${methods.length ? `<fieldset><legend>${t('pub.how_pay')}</legend><div class="pub-pay">${methods.map((m, i) => `<label class="pub-opt"><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}><i></i><span><b>${t(METHOD[m])}</b>${t(HINT[m])}</span></label>`).join('')}
+      ${methods.length ? `<fieldset><legend>${t('pub.how_pay')}</legend>${own(d.pay, 'pay_note') ? `<p class="pub-note">${esc(own(d.pay, 'pay_note'))}</p>` : ''}<div class="pub-pay">${methods.map((m, i) => `<label class="pub-opt"><input type="radio" name="method" value="${m}" ${i ? '' : 'checked'}><i></i><span><b>${t(METHOD[m])}</b>${t(HINT[m])}</span></label>`).join('')}
         <div class="pub-steps"><div data-steps></div>
-          <label><span data-word="txn"></span><input name="txn_id" maxlength="40" autocomplete="off">${slot('txn_id')}</label>
-          <label><span data-word="payer"></span><input name="payer" inputmode="tel" maxlength="20"></label></div></div></fieldset>` : ''}
+          <div data-sent><label><span data-word="txn"></span><input name="txn_id" maxlength="40" autocomplete="off">${slot('txn_id')}</label>
+          <label><span data-word="payer"></span><input name="payer" inputmode="tel" maxlength="20"></label></div></div></div></fieldset>` : ''}
       <p class="pub-error" role="alert"></p>
       <button type="submit" class="pub-btn pub-submit"><span>${t('pub.submit')}</span><span data-total></span></button>
       <p class="pub-fine pub-key">${icon('mail')}<span>${t('pub.ticket_line')}</span></p>
@@ -186,6 +188,10 @@ async function eventPage(id) {
       // The steps sit right under the way chosen.
       form.querySelector('input[name="method"]:checked').closest('label').after(box);
       box.querySelector('[data-steps]').innerHTML = steps(m, d.pay, amount());
+      // At the entrance nothing was sent: no transaction ID is asked for.
+      box.querySelector('[data-sent]').hidden = m === 'shop';
+      form.elements.txn_id.disabled = m === 'shop';
+      if (m === 'shop') return;
       box.querySelector('[data-word="txn"]').textContent = t(TXN[m]);
       box.querySelector('[data-word="payer"]').textContent = t(PAYER[m]);
     };
@@ -232,7 +238,7 @@ async function eventPage(id) {
       try {
         const r = await call('public.register', { event_id: e.id, name: v.name, phone: v.phone, email: v.email || null, lang: S.lang, seats: v.seats, method: v.method || null, txn_id: v.txn_id || null, payer: v.payer || null, website: v.website || null, site: new URL('./', location.href).href }, true);
         if (r.status !== 'saved') throw r.error;
-        // A free seat is a ticket at once; a payment waits to be checked.
+        // A free seat, or one paid for at the entrance, is a ticket at once; a payment waits to be checked.
         if (r.data.ticket) (await extras()).ticketScreen(r.data.ticket, true);
         else {
           frame(received(e, v, r), { title, back: true });

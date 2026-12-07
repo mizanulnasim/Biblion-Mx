@@ -56,6 +56,7 @@
   "val.has_card": "This customer already has a card: renew it instead.",
   "val.free_same_day": "This customer already had a free drink today. Record another?",
   "val.event_closed": "This event isn't taking registrations.",
+  "val.pay_way": "Tick at least one way customers can pay.",
   "val.event_not_yet": "Who came is marked on the day of the event or after.",
   "val.seats_left": "Only {left} places are left.",
   "val.already_registered": "This mobile is already registered for this event.",

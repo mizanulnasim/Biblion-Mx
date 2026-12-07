@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { qrMatrix } from '../../shared/lib/qr.js';
 import { ticketParts } from '../../shared/lib/ticket.js';
-import { setSettings, shop } from './shop.mjs';
+import { BKASH_BANK, setSettings, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -23,7 +23,7 @@ function look() {
   setSettings(s, 'shop', { 'shop.name_bn': 'বিবলিওন', 'shop.address_bn': 'মিরপুর, ঢাকা' });
   setSettings(s, 'events', { 'events.public': true, 'events.hold_hours': 6, 'events.bkash_number': '01700000000', 'events.bank_name': 'Made-up Bank', 'events.bank_account_name': 'Biblion', 'events.bank_account_no': '1234567' });
   const type = s.call(s.manager, 'event_types.save', { name: 'Talk', name_bn: 'আলোচনা', price: 300, capacity: 30, status: 'active', tasks: [] }).data.record_id;
-  const event = (more) => s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', title_bn: 'কবিতার সন্ধ্যা', date: shift(today, 7), start: '18:30', end: '21:00', capacity: 30, price: 300, publish: true, ...more }).data.record_id;
+  const event = (more) => s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', title_bn: 'কবিতার সন্ধ্যা', date: shift(today, 7), start: '18:30', end: '21:00', capacity: 30, price: 300, publish: true, ...BKASH_BANK, ...more }).data.record_id;
   const ev = event({});
   const free = event({ title: 'Reading circle', title_bn: 'পাঠচক্র', price: 0, date: shift(today, 8) });
   let n = 0;

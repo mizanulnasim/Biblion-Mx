@@ -586,6 +586,19 @@ The owner approved eight mock-ups (the list, an event with its form, after regis
 - **Share:** the "event picture" is inside Share (square or tall) rather than a chip of its own.
 - **Staff:** the QR dialog became the page Print and share (poster, pictures, tickets), so the pieces are drawn in one place.
 
+## Events: payment details per event (owner's choice, 7 Dec 2026)
+
+The owner asked that every way of paying be chosen when an event is made: its own bKash number, its own bank account, its own payment note, and cash at the entrance. The specification (13) marks what changed. Where a choice had to be made in building it:
+
+- **What an event keeps:** the ways ticked (`pay_methods`: bkash, bank, shop for cash at the entrance), its bKash number, its bank account (the same eight fields as Setup, by the same names), and the note in English and Bangla. Only the details of a ticked way are kept.
+- **One function** gives an event's payment details, `paymentOf` (server/modules/event-rules.js): the event's own number and account, Setup's where it has none of its own, and the ways customers can pay now. The event's page, the public page, the registration, the poster and publishing all go by it.
+- **Events from before** have nothing of their own, so they keep going by Setup (every online way set up, or those ticked). Saving one in the form gives it its own copy of what the form showed.
+- **A way from the start:** an event with a price can't be saved with no way ticked, as a draft either, so nothing ticked always means an event from before.
+- **The public page is told only what it offers:** the number or the account of a way the event doesn't take is not sent.
+- **Paying at the entrance is a ticket at once.** Until now "Pay Tk N at the entrance" was only a moment at the counter (the cash was taken in the same step), so nothing was sent for it. A customer who chooses it online now gets the ticket on the screen and by email with that status line, and its QR code; the gate answers "not paid yet" with the amount, and the paid ticket follows when a manager takes the money.
+- **Its places are held without money** until a manager cancels the registration: there is no hold to run out, since there is no payment to look for. This is the one exception to "a registration counts only with its money", and only for events that tick it.
+- **The poster's line** names the ways the event takes: bKash, bank transfer or both "on your own phone", then "Or pay at the entrance." (alone: "Pay at the entrance.").
+
 ## Times on a 12-hour clock (owner's choice, 3 Dec 2026)
 
 The owner asked for 12-hour times across the app. Where a choice had to be made in building it:

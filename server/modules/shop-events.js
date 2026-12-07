@@ -143,11 +143,11 @@ function save(ctx, input) {
   const old = input.id ? db.get('Shop_Events', input.id) : null;
   if (input.id && !old) throw new AppError('NOT_FOUND');
   // Its payment details: only of the ways ticked, each with what it needs;
-  // a priced event that customers see has a way to pay.
+  // an event with a price has a way to pay from the start.
   const ways = input.price ? ['bkash', 'bank', 'shop'].filter((m) => (input.pay_methods || []).some((x) => x.method === m)) : [];
   const bkash = ways.includes('bkash') ? mobileOf(input.bkash_number) : '';
   const fields = {};
-  if (input.price && !ways.length && (old ? old.status === 'published' : input.publish)) fields.pay_methods = { code: 'val.pay_way', params: {} };
+  if (input.price && !ways.length) fields.pay_methods = { code: 'val.pay_way', params: {} };
   if (ways.includes('bkash') && !bkash) fields.bkash_number = { code: input.bkash_number ? 'val.mobile' : 'val.required', params: {} };
   const bank = (key) => (ways.includes('bank') ? (NUMBERS.has(key) ? latinDigits(input[key] || '') : input[key] || '').trim() : '');
   for (const key of ['bank_name', 'bank_account_name', 'bank_account_no']) if (ways.includes('bank') && !bank(key)) fields[key] = { code: 'val.required', params: {} };

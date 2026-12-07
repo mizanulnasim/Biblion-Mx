@@ -137,6 +137,7 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .pub-count button { flex: none; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid var(--brand-line); background: var(--brand-paper); color: var(--brand-ink); font-size: 1.4rem; cursor: pointer; }
 .pub-count input:not([type="radio"]) { width: 64px; margin: 0; padding: 0; text-align: center; font-weight: 600; font-size: 1.15rem; }
 .pub-count span { color: var(--brand-muted); margin-left: 6px; }
+.pub-form .pub-note { margin: 0 0 10px; }
 .pub-pay { border: 1.5px solid var(--brand-line); border-radius: var(--radius); overflow: hidden; }
 .pub-form .pub-opt { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 13px 14px; border-top: 1.5px solid var(--brand-line); font-weight: 400; color: var(--brand-muted); font-size: 0.92rem; cursor: pointer; }
 .pub-form .pub-opt:first-child { border-top: 0; }

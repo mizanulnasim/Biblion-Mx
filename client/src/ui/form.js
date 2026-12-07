@@ -13,7 +13,7 @@ import { toast } from './toast.js';
 
 const optionView = (o, value) => html`<option value="${o.value}" ${String(o.value) === String(value ?? '') ? 'selected' : ''} ${o.disabled ? 'disabled' : ''}>${o.label}</option>`;
 
-function controlView(f, id, value, describedBy) {
+function controlView(f, id, value, describedBy, values) {
   if (f.type === 'select') {
     return html`<select id="${id}" name="${f.name}" aria-describedby="${describedBy}">
       ${f.placeholder ? html`<option value="" ${value ? '' : 'selected'}>${f.placeholder}</option>` : ''}
@@ -28,10 +28,12 @@ function controlView(f, id, value, describedBy) {
   if (f.type === 'checkbox') {
     return html`<input id="${id}" name="${f.name}" type="checkbox" ${value ? 'checked' : ''} aria-describedby="${describedBy}">`;
   }
-  // Any of the options; the value is the list of those ticked.
+  // Any of the options; the value is the list of those ticked. An option's
+  // own fields sit under it, shown while it is ticked.
   if (f.type === 'checks') {
     return html`<div class="checks" role="group" id="${id}" aria-describedby="${describedBy}">${f.options.map((o) => html`<label class="field-check">
-      <input type="checkbox" name="${f.name}" value="${o.value}" ${(value || []).includes(o.value) ? 'checked' : ''}> ${o.label}</label>`)}</div>`;
+      <input type="checkbox" name="${f.name}" value="${o.value}" ${(value || []).includes(o.value) ? 'checked' : ''}> ${o.label}</label>
+      ${o.fields ? html`<div class="checks-under">${o.fields.map((x) => fieldView(x, values[x.name]))}</div>` : ''}`)}</div>`;
   }
   return html`<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${value ?? ''}"
     ${f.inputmode ? html`inputmode="${f.inputmode}"` : ''}
@@ -41,10 +43,11 @@ function controlView(f, id, value, describedBy) {
 // field: {name, label, type: text|password|date|select|textarea|checkbox|checks|color,
 //         options:[{value,label,disabled}] or groups:[{label, options}],
 //         placeholder (an empty first choice), help, autocomplete, inputmode, required}
-export function fieldView(f, value) {
+// values: the form's, for the fields under a ticked option (type checks).
+export function fieldView(f, value, values = {}) {
   const id = `f-${f.name}`;
   const describedBy = `${f.help ? `${id}-help ` : ''}${id}-err`;
-  const control = controlView(f, id, value, describedBy);
+  const control = controlView(f, id, value, describedBy, values);
   if (f.type === 'checkbox') {
     return html`<div class="field field-check">
       <label for="${id}">${control} ${f.label}</label>
@@ -62,11 +65,12 @@ export function fieldView(f, value) {
 
 // `extra` is drawn after the fields (for example the approval notice).
 // A field that is {group, help, fields} is those fields folded away under
-// the group's name: open only when one of them is filled in.
+// the group's name: open only when one of them is filled in. One that is
+// {section, fields} is those fields under a heading, always open.
 export function formView({ fields, values = {}, submit, extra = '' }) {
-  const one = (f) => fieldView(f, values[f.name]);
+  const one = (f) => fieldView(f, values[f.name], values);
   return html`<form class="form" novalidate>
-    ${fields.map((f) => (f.group ? html`<details class="fold" ${f.fields.some((x) => values[x.name]) ? 'open' : ''}><summary>${f.group}</summary><p class="help">${f.help}</p>${f.fields.map(one)}</details>` : one(f)))}
+    ${fields.map((f) => (f.section ? html`<fieldset class="panel"><legend class="section-title">${f.section}</legend>${f.fields.map(one)}</fieldset>` : f.group ? html`<details class="fold" ${f.fields.some((x) => values[x.name]) ? 'open' : ''}><summary>${f.group}</summary><p class="help">${f.help}</p>${f.fields.map(one)}</details>` : one(f)))}
     ${extra}
     <div class="form-error" role="alert"></div>
     <div class="form-actions"><button type="submit" class="btn btn-primary">${submit}</button></div>
@@ -81,7 +85,8 @@ function markFields(form, fields) {
   let first = null;
   const unplaced = [];
   for (const [name, err] of Object.entries(fields || {})) {
-    const input = form.elements[name];
+    // Boxes of one name (type checks): the first of them.
+    const input = form.elements[name] instanceof RadioNodeList ? form.elements[name][0] : form.elements[name];
     const slot = form.querySelector(`#${CSS.escape(`f-${name}-err`)}`);
     if (!input || !slot) {
       unplaced.push(t(err.code, err.params));
@@ -137,6 +142,18 @@ export function tapWrite(button, send, onSaved, busyLabel = t('common.saving')) 
   });
 }
 
+// What a form holds now, by its fields' names.
+export function typed(form) {
+  const raw = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    // A box with its own value is one of a group of choices (type checks).
+    if (el.type === 'checkbox' && el.value !== 'on') raw[el.name] = [...(raw[el.name] || []), ...(el.checked ? [el.value] : [])];
+    else raw[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+  }
+  return raw;
+}
+
 // schema: the action's payload rules; only fields present in the form are
 //   checked here, and the server checks everything again.
 // onSubmit(values) returns a write reply or throws.
@@ -150,13 +167,7 @@ export function bindForm(form, { schema, busyLabel, onSubmit, onSaved, guard = t
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (button.disabled) return;
-    const raw = {};
-    for (const el of form.elements) {
-      if (!el.name) continue;
-      // A box with its own value is one of a group of choices (type checks).
-      if (el.type === 'checkbox' && el.value !== 'on') raw[el.name] = [...(raw[el.name] || []), ...(el.checked ? [el.value] : [])];
-      else raw[el.name] = el.type === 'checkbox' ? el.checked : el.value;
-    }
+    const raw = typed(form);
     const values = mapValues(raw);
     const checked = {};
     for (const key of Object.keys(schema)) if (key in raw) checked[key] = schema[key];

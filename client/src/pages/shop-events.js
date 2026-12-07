@@ -8,13 +8,14 @@ import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, typed } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { latinDigits } from '../../../shared/lib/digits.js';
 import { dateShort, hours, money } from '../core/format.js';
 import { ROLE, STATUS, publicLink } from './event-common.js';
 
@@ -34,19 +35,16 @@ function tasksEditor(tasks) {
 const tasksFrom = (v) => Object.keys(v).filter((k) => /^tasks\.\d+\.title$/.test(k)).map((k) => k.split('.')[1]).sort((a, b) => a - b)
   .map((i) => ({ title: v[`tasks.${i}.title`], days_before: Number(v[`tasks.${i}.days_before`]) || 0, role: v[`tasks.${i}.role`] })).filter((x) => x.title);
 
-// What is typed in a form's own fields (not its task rows).
-const typedFields = (form) => Object.fromEntries([...form.elements].filter((x) => x.name && !x.name.startsWith('tasks.')).map((x) => [x.name, x.type === 'checkbox' ? x.checked : x.value]));
-
 // A form whose task rows can be added and taken out (redrawn with what was typed).
 function withTasks(dialog, tasks, redraw) {
   dialog.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act="add-task"], [data-act="drop-task"]');
     if (!act) return;
     const form = dialog.querySelector('form');
-    const typed = tasksFrom(Object.fromEntries([...form.elements].filter((x) => x.name).map((x) => [x.name, x.value])));
-    if (act.dataset.act === 'add-task') typed.push({ title: ' ', days_before: 0, role: 'staff' });
-    else typed.splice(Number(act.dataset.i), 1);
-    tasks.splice(0, tasks.length, ...typed.map((x) => ({ ...x, title: x.title.trim() })));
+    const rows = tasksFrom(typed(form));
+    if (act.dataset.act === 'add-task') rows.push({ title: ' ', days_before: 0, role: 'staff' });
+    else rows.splice(Number(act.dataset.i), 1);
+    tasks.splice(0, tasks.length, ...rows.map((x) => ({ ...x, title: x.title.trim() })));
     redraw();
   });
 }
@@ -79,7 +77,7 @@ function editType(type, onSaved) {
     });
   };
   withTasks(dialog, tasks, () => {
-    values = { ...values, ...typedFields(dialog.querySelector('form')) };
+    values = { ...values, ...typed(dialog.querySelector('form')) };
     draw();
   });
   draw();
@@ -88,14 +86,42 @@ function editType(type, onSaved) {
 // The one line for the events list is short enough for a card: its length is checked as typed.
 const SAVE = ACTIONS['shop_events.save'].schema;
 
-// A new event (its type's tasks, a repeat) or an event's details.
-function editEvent(event, types, onSaved) {
+// An event's own payment details, as its form names them.
+const PAY_DETAILS = ['bkash_number', 'bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch', 'bank_routing', 'bank_name_bn', 'bank_account_name_bn', 'bank_branch_bn', 'pay_note', 'pay_note_bn'];
+// How customers pay for a priced event: each way with its own details under it.
+const payFields = () => ({
+  section: t('tkt.l.payment'),
+  fields: [
+    {
+      name: 'pay_methods', label: t('sev.pay_ways'), type: 'checks', required: true, help: t('sev.pay_ways_help'),
+      options: [
+        { value: 'bkash', label: t('sev.way.bkash'), fields: [{ name: 'bkash_number', label: t('set.events.bkash_number'), inputmode: 'tel', required: true }] },
+        {
+          value: 'bank', label: t('sev.way.bank'),
+          fields: [
+            { name: 'bank_name', label: t('set.events.bank_name'), required: true }, { name: 'bank_account_name', label: t('set.events.bank_account_name'), required: true },
+            { name: 'bank_account_no', label: t('set.events.bank_account_no'), required: true }, { name: 'bank_branch', label: t('set.events.bank_branch') },
+            { name: 'bank_routing', label: t('set.events.bank_routing') }, { name: 'bank_name_bn', label: t('set.events.bank_name_bn') },
+            { name: 'bank_account_name_bn', label: t('set.events.bank_account_name_bn') }, { name: 'bank_branch_bn', label: t('set.events.bank_branch_bn') },
+          ],
+        },
+        { value: 'shop', label: t('sev.way.shop') },
+      ],
+    },
+    { name: 'pay_note', label: t('sev.pay_note'), help: t('sev.pay_note_help') },
+    { name: 'pay_note_bn', label: t('sev.pay_note_bn') },
+  ],
+});
+
+// A new event (its type's tasks, a repeat; its payment details start from
+// Setup's: `pay`) or an event's details.
+function editEvent(event, types, onSaved, pay = event.pay) {
   const active = types.filter((x) => x.status === 'active' || (event && x.id === event.type_id));
   if (!active.length) return toast(t('sev.no_types'), 'error');
   let type = active.find((x) => x.id === (event ? event.type_id : active[0].id));
   const tasks = event ? [] : type.tasks.map((x) => ({ ...x }));
-  let values = event ? { ...event, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '', pay_methods: event.pay_choice || [] }
-    : { type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4', colour: getState().meta.shop.colour };
+  let values = event ? { ...event, ...pay, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '', pay_methods: pay.ways }
+    : { ...pay, pay_methods: [pay.bkash_number && 'bkash', pay.bank_account_no && 'bank'].filter(Boolean), type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4', colour: getState().meta.shop.colour };
   const dialog = formDialog(event ? event.title : t('sev.add'), html`<div class="event-form"></div>`);
   const draw = () => {
     render(dialog.querySelector('.event-form'), formView({
@@ -114,7 +140,7 @@ function editEvent(event, types, onSaved) {
         { name: 'price', label: t('sev.price'), inputmode: 'decimal', help: t('sev.price_help') },
         { name: 'listed', label: t('sev.listed'), type: 'checkbox', help: t('sev.listed_help') },
         { name: 'colour', label: t('sev.colour'), type: 'color', help: t('sev.colour_help') },
-        { name: 'pay_methods', label: t('sev.pay_ways'), type: 'checks', options: [{ value: 'bkash', label: t('sev.way.bkash') }, { value: 'bank', label: t('sev.way.bank') }], help: t('sev.pay_ways_help') },
+        payFields(),
         ...(event ? [] : [
           { name: 'publish', label: t('sev.publish_now'), type: 'checkbox' },
           { name: 'repeat_every', label: t('sev.repeat'), type: 'select', placeholder: t('sev.repeat_none'), options: [{ value: 'week', label: t('sev.repeat_week') }, { value: 'month', label: t('sev.repeat_month') }] },
@@ -124,10 +150,16 @@ function editEvent(event, types, onSaved) {
       extra: event ? '' : tasksEditor(tasks),
     }));
     const form = dialog.querySelector('form.form');
+    // How to pay is asked only for an event with a price.
+    const priced = () => {
+      form.querySelector('fieldset.panel').hidden = !(Number(latinDigits(form.elements.price.value)) > 0);
+    };
+    form.elements.price.addEventListener('input', priced);
+    priced();
     // A type picked: its description, price, places and tasks.
     form.elements.type_id.addEventListener('change', () => {
       type = active.find((x) => x.id === form.elements.type_id.value);
-      values = { ...typedFields(form), type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '' };
+      values = { ...typed(form), type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '' };
       tasks.splice(0, tasks.length, ...type.tasks.map((x) => ({ ...x })));
       draw();
     });
@@ -136,7 +168,8 @@ function editEvent(event, types, onSaved) {
       mapValues: (v) => ({
         id: event ? event.id : null, version: event ? event.version : null, type_id: v.type_id, title: v.title, description: v.description || null, title_bn: v.title_bn || null, venue_bn: v.venue_bn || null, description_bn: v.description_bn || null,
         blurb: v.blurb || null, blurb_bn: v.blurb_bn || null, date: v.date, start: v.start, end: v.end,
-        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), colour: v.colour, pay_methods: (v.pay_methods || []).map((method) => ({ method })),
+        venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), colour: v.colour, pay_methods: v.pay_methods.map((method) => ({ method })),
+        ...Object.fromEntries(PAY_DETAILS.map((name) => [name, v[name] || null])),
         ...(event ? {} : { publish: Boolean(v.publish), tasks: tasksFrom(v), no_tasks: !tasksFrom(v).length, repeat_every: v.repeat_every || null, repeat_count: v.repeat_every ? num(v.repeat_count) : null }),
       }),
       onSubmit: (v) => write('shop_events.save', v),
@@ -148,7 +181,7 @@ function editEvent(event, types, onSaved) {
     });
   };
   withTasks(dialog, tasks, () => {
-    values = { ...values, ...typedFields(dialog.querySelector('form')) };
+    values = { ...values, ...typed(dialog.querySelector('form')) };
     draw();
   });
   draw();
@@ -164,12 +197,13 @@ export const shopEventsPage = {
     const tabs = Object.keys(TABS).filter((k) => (k === 'participants' ? can('customers.view') : k === 'types' ? can('events.manage') : true));
     let tab = tabs.includes(query.tab) ? query.tab : 'upcoming';
     let types = [];
+    let pay;
     let list = null;
     const bar = () => html`<nav class="tabs">${tabs.map((k) => html`<button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
     render(el, html`<div class="tab-slot">${bar()}</div><div class="body-slot"></div>`);
     const slot = el.querySelector('.body-slot');
     async function loadTypes() {
-      if (can('events.manage')) types = (await read('event_types.list')).data.items;
+      if (can('events.manage')) ({ items: types, pay } = (await read('event_types.list')).data);
     }
     function drawTypes() {
       render(slot, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add-type">${t('sev.add_type')}</button></div>
@@ -214,7 +248,7 @@ export const shopEventsPage = {
         },
         onTool: () => loadTypes().then(() => editEvent(null, types, (id) => {
           location.hash = `#/shop-event?id=${id}`;
-        })).catch((err) => toast(errorText(err), 'error')),
+        }, pay)).catch((err) => toast(errorText(err), 'error')),
       });
       return null;
     }

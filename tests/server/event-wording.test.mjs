@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setSettings, shop } from './shop.mjs';
+import { BKASH_BANK, setSettings, shop } from './shop.mjs';
 
 const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -19,14 +19,17 @@ function open(more = {}) {
     'events.bank_account_name_bn': 'বিবলিওন', 'events.bank_account_no': '1234567', 'events.bank_branch': 'Dhanmondi', 'events.bank_branch_bn': 'ধানমন্ডি',
   });
   const type = s.call(s.manager, 'event_types.save', { name: 'Talk', price: 200, capacity: 30, status: 'active', tasks: [] }).data.record_id;
-  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', title_bn: 'কবিতার সন্ধ্যা', date: shift(today, 7), start: '18:00', end: '20:00', capacity: 30, price: 200, publish: true, ...more }).data;
+  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Poetry night', title_bn: 'কবিতার সন্ধ্যা', date: shift(today, 7), start: '18:00', end: '20:00', capacity: 30, price: 200, publish: true, ...BKASH_BANK, ...more }).data;
   return { s, ev: ev.record_id, type, saved: ev };
 }
 
 test('a bank transfer end to end, in the bank\'s words and the shop\'s Bangla', () => {
-  const { s, ev } = open();
-  const bank = s.call(null, 'public.event', { id: ev }).data.pay.bank;
-  assert.deepEqual(bank, { bank: 'Made-up Bank', name: 'Biblion', number: '1234567', branch: 'Dhanmondi', routing: '', bank_bn: 'বানানো ব্যাংক', name_bn: 'বিবলিওন', branch_bn: 'ধানমন্ডি' });
+  const { s, ev } = open({ bank_branch: 'Dhanmondi', bank_name_bn: 'বানানো ব্যাংক', bank_account_name_bn: 'বিবলিওন', bank_branch_bn: 'ধানমন্ডি' });
+  const pay = s.call(null, 'public.event', { id: ev }).data.pay;
+  assert.deepEqual(
+    [pay.bank_name, pay.bank_account_name, pay.bank_account_no, pay.bank_branch, pay.bank_routing, pay.bank_name_bn, pay.bank_account_name_bn, pay.bank_branch_bn],
+    ['Made-up Bank', 'Biblion', '1234567', 'Dhanmondi', '', 'বানানো ব্যাংক', 'বিবলিওন', 'ধানমন্ডি'],
+  );
   const r = s.call(null, 'public.register', { event_id: ev, name: 'Nadia', phone: '01711222333', email: 'nadia@example.com', method: 'bank', txn_id: 'FT26338XYZ', payer: '0011223344', seats: 1, lang: 'en' }).data;
   assert.equal(r.data.status, 'pending');
   const received = s.state.mails.at(-1);
