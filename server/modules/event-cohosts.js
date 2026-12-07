@@ -46,6 +46,15 @@ export function cohostLine(db, e, lang, short = false) {
 // one with none); `max`: only the first so many.
 export const cohostLogos = (db, e, max = Infinity) => cohostsOf(db, e).slice(0, max).map((p) => smallPicture(db, p.logo));
 
+// Their logos for a customers' page, which may be dark: each with its
+// dark logo where one is kept, or else whether it is turned white there
+// (if not, the page lays it on a light plate).
+export const cohostPageLogos = (db, e) => cohostsOf(db, e).map((p) => {
+  const logo = smallPicture(db, p.logo);
+  const dark = logo && smallPicture(db, p.logo_dark);
+  return logo && { ...logo, ...(dark ? { dark } : p.on_dark === 'white' ? { white: true } : {}) };
+});
+
 // What the emails' title band says, in one language.
 function bandWords(db, e, lang) {
   const w = eventWords(db, e, lang);

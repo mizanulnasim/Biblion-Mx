@@ -77,7 +77,7 @@ export const picture = (e, type, title, said = '') => (e.photo ? `<img class="pu
 export const withLine = (said) => (said ? `<span class="pub-with">${esc(said)}</span>` : '');
 // An event's co-hosts in a row: each one's logo (shown once fetched, by
 // photos()) over its name; before them (`first`) the shop's own logo.
-export const hostRow = (id, list, first = '') => (list.length ? `<div class="pub-hosts" data-logos="${esc(id)}">${first}${list.map((c, i) => `<span>${c.logo ? `<img data-logo="${i}" alt="" hidden>` : ''}${esc(own(c, 'name'))}</span>`).join('')}</div>` : '');
+export const hostRow = (id, list, first = '') => (list.length ? `<div class="pub-hosts" data-logos="${esc(id)}">${first}${list.map((c, i) => `<span${c.logo ? ` data-host="${i}"` : ''}>${esc(own(c, 'name'))}</span>`).join('')}</div>` : '');
 
 // Each photo on the page, fetched and shown (ticket: the ticket whose event
 // it is, where the page is a ticket's); then the co-hosts' logos of the
@@ -93,13 +93,12 @@ export async function photos(ticket) {
     }
   }
   const row = root.querySelector('[data-logos]');
-  const d = row && row.querySelector('[data-logo]') ? await call('public.logos', { id: row.dataset.logos, ...of }).catch(() => null) : null;
-  for (const img of d ? row.querySelectorAll('[data-logo]') : []) {
-    const p = d.logos[img.dataset.logo];
-    if (p) {
-      img.src = `data:${p.mime};base64,${p.data}`;
-      img.hidden = false;
-    }
+  const d = row && row.querySelector('[data-host]') ? await call('public.logos', { id: row.dataset.logos, ...of }).catch(() => null) : null;
+  // A logo stands in place of its name. On a dark page: its dark logo, or turned white, or on a light plate.
+  for (const host of d ? row.querySelectorAll('[data-host]') : []) {
+    const p = d.logos[host.dataset.host];
+    const src = (x) => `data:${x.mime};base64,${x.data}`;
+    if (p) host.innerHTML = `<picture>${p.dark ? `<source media="(prefers-color-scheme: dark)" srcset="${src(p.dark)}">` : ''}<img data-logo class="${p.dark ? '' : p.white ? 'is-white' : 'is-plate'}" src="${src(p)}" alt="${esc(host.textContent)}"></picture>`;
   }
 }
 

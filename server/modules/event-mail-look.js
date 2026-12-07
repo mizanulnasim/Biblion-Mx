@@ -120,7 +120,7 @@ export function eventMailLook(db, lang, m) {
   // Co-hosts: their logos in a row with the shop's (a name where one has no logo), on more rows as they need.
   const tile = `display:inline-block;vertical-align:middle;margin:0 0 8px 8px;border:1px solid ${line};border-radius:6px;background:${paper}`;
   const hosts = !e ? [] : e.cohosts.map((p, i) => (images[`cohost${i}`]
-    ? `<img src="cid:cohost${i}" height="36" alt="${esc(p.name)}" style="${tile};height:36px;width:auto;max-width:140px;padding:3px 6px">`
+    ? `<img src="cid:cohost${i}" height="36" alt="${esc(p.name)}" style="display:inline-block;vertical-align:middle;margin:0 0 8px 12px;border:0;height:44px;width:auto;max-width:150px">`
     : `<span style="${tile};padding:9px 8px;${font(13, 700, 1.4)};color:${ink}">${esc(p.name)}</span>`));
   const head = !e ? '' : !hosts.length ? `<tr><td style="padding:18px 22px 4px"><table ${TABLE}><tr><td valign="top">${titled || '&nbsp;'}</td>${logo}</tr></table></td></tr>`
     : `<tr><td style="padding:18px 22px 4px">${titled ? `<div style="padding-bottom:12px">${titled}</div>` : ''}<div style="text-align:right">${

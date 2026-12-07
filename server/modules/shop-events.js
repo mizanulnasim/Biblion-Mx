@@ -30,7 +30,7 @@ import { entrySeen, lookups, view as entryView } from './money.js';
 import { createTask } from './tasks.js';
 import { storeFile, storePicture } from './files.js';
 import { bytesToBase64, fileBytes, trashFile } from '../platform.js';
-import { bandOf, cohostLine, cohostLogos, cohostsOf } from './event-cohosts.js';
+import { bandOf, cohostLine, cohostLogos, cohostPageLogos, cohostsOf } from './event-cohosts.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
 import { ticketCode, ticketPageOf } from './event-ticket.js';
 import { EVENT_MONTHS, eventFacts, ticketFacts } from './event-facts.js';
@@ -524,7 +524,7 @@ function publicPhoto(ctx, input) {
 function publicLogos(ctx, input) {
   const e = picturedEvent(ctx.db, input);
   if (!e) throw new AppError('NOT_FOUND');
-  return { logos: cohostLogos(ctx.db, e) };
+  return { logos: cohostPageLogos(ctx.db, e) };
 }
 
 function publicRegister(ctx, input) {

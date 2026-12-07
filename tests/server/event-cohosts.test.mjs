@@ -153,6 +153,11 @@ test('the customers\' pages are told the co-hosts\' names and logos, and nothing
   // Their logos come in one answer, in their order: pictures only.
   const logos = s.call(null, 'public.logos', { id: ev }).data.logos;
   assert.deepEqual(logos, [{ mime: 'image/png', data: RED }, { mime: 'image/png', data: BLUE }]);
+  // For a dark page: a partner's dark logo where one is kept, or else that it is turned white; otherwise nothing more (a light plate).
+  const [first, second] = partners;
+  s.call(s.manager, 'list.event_partners.save', { id: first.id, version: first.version, name: first.name, name_bn: first.name_bn, status: 'active', logo_dark: BLUE });
+  s.call(s.manager, 'list.event_partners.save', { id: second.id, version: second.version, name: second.name, name_bn: second.name_bn, status: 'active', on_dark: 'white' });
+  assert.deepEqual(s.call(null, 'public.logos', { id: ev }).data.logos, [{ mime: 'image/png', data: RED, dark: { mime: 'image/png', data: BLUE } }, { mime: 'image/png', data: BLUE, white: true }]);
   // No record id, file id or anything else of a partner leaves by a public action.
   const told = JSON.stringify([page, card, logos, s.call(null, 'public.events', {}).data]);
   for (const p of partners) for (const hidden of [p.id, p.logo]) assert.equal(told.includes(hidden), false, hidden);

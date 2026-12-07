@@ -25,6 +25,8 @@
 // Nothing is deleted outright: a shareholder's delete marks an unused record
 // "deleted", which hides it everywhere and keeps it in the activity log.
 
+// A partner's logo on a dark customer page where no dark logo is kept: on a light plate, or turned white.
+const ON_DARK = Object.freeze({ plate: 'lists.on_dark.plate', white: 'lists.on_dark.white' });
 const TASK_KINDS = Object.freeze({ checklist: 'lists.kind.checklist', task: 'lists.kind.task' });
 
 const designation = (name, name_bn, department, hours, flex, flexStart, late, days) => ({
@@ -196,7 +198,11 @@ export const LISTS = Object.freeze({
   event_partners: {
     table: 'Event_Partners', prefix: 'EPT', group: 'customers', area: 'core', page: 'partners', perm: 'events.manage',
     title: 'lists.partners', add: 'lists.add_partner', help: 'lists.partners_help',
-    fields: { logo: { kind: 'picture', max: 60000, folder: 'partners', label: 'lists.logo', help: 'lists.logo_help' } },
+    fields: {
+      logo: { kind: 'picture', max: 60000, folder: 'partners', label: 'lists.logo', help: 'lists.logo_help' },
+      logo_dark: { kind: 'picture', max: 60000, folder: 'partners', label: 'lists.logo_dark', help: 'lists.logo_dark_help' },
+      on_dark: { kind: 'choice', choices: ON_DARK, label: 'lists.on_dark', help: 'lists.on_dark_help' },
+    },
     columns: ['logo'],
     usedBy: [['Shop_Events', 'cohost_ids']],
     start: [],

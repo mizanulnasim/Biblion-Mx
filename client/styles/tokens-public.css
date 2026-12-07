@@ -7,6 +7,9 @@
    keeps the light ones. */
 :root.pub {
   --pub-logo-filter: none;
+  --pub-white-filter: none;
+  --pub-plate: none;
+  --pub-plate-pad: 0;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -30,6 +33,9 @@
     --brand-band-ink: #f0d896;
     --brand-band-mark: #d9a93a;
     --pub-logo-filter: invert(1);
+    --pub-white-filter: brightness(0) invert(1);
+    --pub-plate: #f4f1ea;
+    --pub-plate-pad: 5px 9px;
     color-scheme: dark;
   }
 }
