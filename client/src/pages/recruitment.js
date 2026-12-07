@@ -3,7 +3,7 @@
 // onboarding checklists of new people, and Settings → Onboarding.
 
 import { html, render } from '../ui/html.js';
-import { chip, errorBox } from '../ui/feedback.js';
+import { chip, errorBox, facts } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -48,15 +48,15 @@ function recordsView(a) {
     <div class="field"><label class="btn">${t(a.cv_file_id ? 'jobs.replace_cv' : 'jobs.add_cv')}<input type="file" accept="image/*,application/pdf" data-role="cv" hidden></label>
       <label class="field-check"><input type="checkbox" data-role="cv-ai"> ${t('jobs.cv_ai')}</label><p class="help">${t('jobs.cv_ai_help')}</p></div>
     <h3 class="section-title">${t('jobs.interviews')}</h3>
-    ${a.interviews.length ? html`<ul class="moves">${a.interviews.map((i) => html`<li><span><strong>${t(ADVICE[i.recommendation])}</strong> · ${scores(i)}
-      ${i.note ? html`<br><span class="muted">${i.note}</span>` : ''}</span><span class="muted">${dateShort(i.at, true)} · ${t(MODE[i.mode])}${i.interviewers ? ` · ${i.interviewers}` : ''}</span></li>`)}</ul>` : ''}
+    ${a.interviews.length ? html`<ul class="moves">${a.interviews.map((i) => html`<li><span><strong>${t(ADVICE[i.recommendation])}</strong>${facts(scores(i))}
+      ${i.note ? html`<span class="muted">${i.note}</span>` : ''}</span><span class="muted">${facts(`${dateShort(i.at, true)} · ${t(MODE[i.mode])}${i.interviewers ? ` · ${i.interviewers}` : ''}`)}</span></li>`)}</ul>` : ''}
     <button type="button" class="btn btn-small" data-act="interview">${t('jobs.add_interview')}</button>
     <h3 class="section-title">${t('jobs.references')}</h3>
-    ${a.references.length ? html`<ul class="moves">${a.references.map((r) => html`<li><span><strong>${r.referee}</strong>${r.relation ? ` · ${r.relation}` : ''} · ${t(OUTCOME[r.outcome])}
-      ${r.note ? html`<br><span class="muted">${r.note}</span>` : ''}</span><span class="muted">${r.phone} ${dateShort(r.at)}</span></li>`)}</ul>` : ''}
+    ${a.references.length ? html`<ul class="moves">${a.references.map((r) => html`<li><span><strong>${r.referee}</strong>${facts(`${r.relation ? `${r.relation} · ` : ''}${t(OUTCOME[r.outcome])}`)}
+      ${r.note ? html`<span class="muted">${r.note}</span>` : ''}</span><span class="pairs muted"><span>${r.phone}</span><span>${dateShort(r.at)}</span></span></li>`)}</ul>` : ''}
     <button type="button" class="btn btn-small" data-act="reference">${t('jobs.add_reference')}</button>
     <h3 class="section-title">${t('jobs.history')}</h3><ul class="punches">${a.history.map((h) => html`<li class="punch">
-      ${stageChip(h.stage)} <span class="muted">${dateShortTime(h.at)} · ${h.by}</span>${h.note ? html` <span>“${h.note}”</span>` : ''}</li>`)}</ul>`;
+      ${stageChip(h.stage)} <span class="pairs muted"><span>${dateShortTime(h.at)}</span><span>${h.by}</span></span>${h.note ? html` <span>“${h.note}”</span>` : ''}</li>`)}</ul>`;
 }
 
 function editApplicant(a, data, onDone) {
@@ -236,8 +236,8 @@ function onboardingView(items) {
   if (!items.length) return '';
   return html`<section class="panel"><h2 class="section-title">${t('jobs.onboarding')}</h2>
     <ul class="waiting-list">${items.map((o) => html`<li class="check-item">
-      <span><a href="#/staff/one?id=${o.staff.id}"><strong>${o.staff.name}</strong></a> <span class="muted">${o.staff.position}</span></span>
-      <span class="muted">${t(o.facts.sign_in ? 'jobs.fact.sign_in_yes' : 'jobs.fact.sign_in_no')} · ${t(o.facts.pin ? 'jobs.fact.pin_yes' : 'jobs.fact.pin_no')}</span>
+      <span class="pairs"><a href="#/staff/one?id=${o.staff.id}"><strong>${o.staff.name}</strong></a><span class="muted">${o.staff.position}</span></span>
+      <span class="pairs muted"><span>${t(o.facts.sign_in ? 'jobs.fact.sign_in_yes' : 'jobs.fact.sign_in_no')}</span><span>${t(o.facts.pin ? 'jobs.fact.pin_yes' : 'jobs.fact.pin_no')}</span></span>
       ${o.steps.map((s) => (s.doc ? html`<label class="field-check"><input type="checkbox" disabled ${s.state === 'done' ? 'checked' : ''}> ${t('jobs.doc_needed', { name: s.label })}</label>`
     : html`<label class="field-check"><input type="checkbox" data-ob="${o.id}" data-step="${s.id}" ${s.state === 'done' ? 'checked' : ''}>
         ${s.label}${s.state === 'done' ? html` <span class="muted">${t('jobs.done_by', { name: s.by, time: dateShortTime(s.at) })}</span>` : ''}</label>`))}
@@ -250,7 +250,8 @@ export const recruitmentPage = {
   title: 'nav.recruitment',
   perm: 'recruitment.manage',
   mount(el) {
-    render(el, html`<nav class="links"><a href="#/recruitment/vacancies">${t('lists.vacancies')}</a></nav><div class="onboarding-slot"></div><section class="panel"><h2 class="section-title">${t('jobs.applicants')}</h2><div class="applicants"></div></section>`);
+    render(el, html`<div class="onboarding-slot"></div><section class="panel"><div class="panel-head"><h2 class="section-title">${t('jobs.applicants')}</h2>
+      <a href="#/recruitment/vacancies">${t('lists.vacancies')}</a></div><div class="applicants"></div></section>`);
     const slot = el.querySelector('.onboarding-slot');
     let data = { vacancies: [], can_approve: false };
     async function loadOnboarding() {

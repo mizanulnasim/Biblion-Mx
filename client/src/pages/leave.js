@@ -36,7 +36,8 @@ function span(l) {
 
 function leaveLine(l, { who = false, actions = '' } = {}) {
   return html`<li class="check-item">
-    <span><strong>${who ? `${l.staff_name} · ` : ''}${span(l)}</strong> · ${kindName(l.kind)}${l.half ? ` · ${t(HALF[l.half])}` : ''} · ${days(l.days)} ${chip(t(STATUS[l.status][0]), STATUS[l.status][1])}</span>
+    <span class="pairs">${who ? html`<strong>${l.staff_name}</strong>` : ''}<strong>${span(l)}</strong></span>
+    <span class="pairs"><span>${kindName(l.kind)}</span>${l.half ? html`<span>${t(HALF[l.half])}</span>` : ''}<span>${days(l.days)}</span>${chip(t(STATUS[l.status][0]), STATUS[l.status][1])}</span>
     <span>“${l.reason}”</span>
     ${l.decide_note ? html`<span class="muted">${t('hr.note', { note: l.decide_note })}</span>` : ''}
     ${l.cancel_reason ? html`<span class="muted">${t('leave.cancel_note', { note: l.cancel_reason })}</span>` : ''}
@@ -70,12 +71,12 @@ function overviewView(o) {
       <ul class="waiting-list">${o.waiting.map((l) => leaveLine(l, { who: true, actions: html`
         <button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${l.id}" data-decision="accept">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="decide" data-id="${l.id}" data-decision="reject">${t('hr.reject')}</button>` }))}</ul></section>` : ''}
-    <section class="panel"><h2 class="section-title">${t('leave.upcoming')}</h2>
+    <section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.upcoming')}</h2>
+        <button type="button" class="btn btn-small" data-act="record">${t('leave.record')}</button>
+        <button type="button" class="btn btn-small" data-act="calendar">${t('leave.calendar')}</button></div>
       ${o.upcoming.length ? html`<ul class="waiting-list">${o.upcoming.map((l) => leaveLine(l, { who: true, actions: html`
         <button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>
         ${can('acc.approve') ? html`<button type="button" class="btn btn-small" data-act="override" data-id="${l.id}" data-decision="decline">${t('leave.override')}</button>` : ''}` }))}</ul>` : emptyState(t('leave.none_upcoming'))}
-      <div class="form-actions"><button type="button" class="btn" data-act="record">${t('leave.record')}</button>
-        <button type="button" class="btn" data-act="calendar">${t('leave.calendar')}</button></div>
     </section>
     <section class="panel"><h2 class="section-title">${t('leave.balances')}</h2>
       <div class="list-body"><table class="table">

@@ -16,10 +16,12 @@ import { clock, dateShort, timeOf, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { FIX_STATUS, TYPE, dayFacts, fixesView, flagsText, hoursText, monthView, openFix, planText, stateChip, thisMonth } from './attendance-common.js';
 
-function boardView(board) {
+// bar: the date picker, at the head of the day's box.
+function boardView(board, bar) {
   const counts = {};
   for (const r of board.rows) counts[r.state] = (counts[r.state] || 0) + 1;
   return html`<section class="panel">
+    ${bar}
     <p class="month-totals">${facts(t('hr.board_counts', { in: (counts.in || 0) + (counts.out || 0), absent: counts.absent || 0, incomplete: counts.incomplete || 0 }))}</p>
     ${board.rows.length ? html`<div class="list-body"><table class="table">
       <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('users.status')}</th><th scope="col">${t('hr.day')}</th><th scope="col">${t('hr.hours_label')}</th></tr></thead>
@@ -38,15 +40,15 @@ function checksView(checks) {
     <h2 class="section-title">${t('hr.checks_waiting', { count: checks.punches.length + checks.fixes.length })}</h2>
     <ul class="waiting-list">
       ${checks.punches.map((p) => html`<li class="check-item">
-        <span><strong>${p.staff_name} · ${t(TYPE[p.type])} ${timeOf(p.at)}</strong> <span class="muted">${dateShort(p.at)}</span></span>
-        <span class="muted">${flagsText(p.flags)}${p.distance_m ? ` · ${t('hr.metres_away', { distance: p.distance_m })}` : ''}</span>
+        <span class="pairs"><strong>${p.staff_name}</strong><strong>${t(TYPE[p.type])} ${timeOf(p.at)}</strong><span class="muted">${dateShort(p.at)}</span></span>
+        <span class="muted">${facts(`${flagsText(p.flags)}${p.distance_m ? ` · ${t('hr.metres_away', { distance: p.distance_m })}` : ''}`)}</span>
         ${p.reason ? html`<span>“${p.reason}”</span>` : ''}
         <span class="check-actions">
           <button type="button" class="btn btn-small btn-primary" data-act="decide" data-kind="punch" data-id="${p.id}" data-decision="accept">${t('hr.accept')}</button>
           <button type="button" class="btn btn-small" data-act="decide" data-kind="punch" data-id="${p.id}" data-decision="reject">${t('hr.reject')}</button>
         </span></li>`)}
       ${checks.fixes.map((f) => html`<li class="check-item">
-        <span><strong>${f.staff_name} · ${t('hr.fix_line', { type: t(TYPE[f.type]), time: clock(f.time) })}</strong> <span class="muted">${dateShort(`${f.date}T06:00:00Z`)}</span></span>
+        <span class="pairs"><strong>${f.staff_name}</strong><strong>${t('hr.fix_line', { type: t(TYPE[f.type]), time: clock(f.time) })}</strong><span class="muted">${dateShort(`${f.date}T06:00:00Z`)}</span></span>
         ${f.replaces_at ? html`<span class="muted">${t('hr.fix_replaces', { time: timeOf(f.replaces_at) })}</span>` : ''}
         <span>“${f.reason}”</span>
         <span class="check-actions">
@@ -161,8 +163,7 @@ export const attendancePage = {
           can('attendance.manage') ? read('attendance.checks').then((r) => r.data) : { punches: [], fixes: [] },
         ]);
         render(el, html`${checksView(checks)}
-          <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}" max="${today()}"></label></div>
-          ${boardView(board)}`);
+          ${boardView(board, html`<div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}" max="${today()}"></label></div>`)}`);
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }

@@ -3,7 +3,7 @@
 // their whole record: history and documents).
 
 import { html, render } from '../ui/html.js';
-import { emptyState, errorBox } from '../ui/feedback.js';
+import { emptyState, errorBox, facts } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { errorText } from '../ui/form.js';
 import { t } from '../core/i18n.js';
@@ -30,20 +30,21 @@ function overviewView(d) {
     ...(a.onboarding ? [html`<li><a href="#/recruitment">${t('ppl.alert.onboarding', { count: a.onboarding })}</a></li>`] : []),
     ...(a.incidents ? [html`<li><a href="#/hr-records">${t('ppl.alert.incidents', { count: a.incidents })}</a></li>`] : []),
   ];
+  // On a computer the boxes sit two by two.
   return html`
-    <section class="panel"><h2 class="section-title">${t('ppl.headcount')}</h2>
+    <div class="pair"><section class="panel"><h2 class="section-title">${t('ppl.headcount')}</h2>
       <ul class="tiles">${stat(t('ppl.working_here'), h.active, '/staff')}${h.draft ? stat(t('ppl.drafts'), h.draft, '/staff') : ''}
         ${h.notice ? stat(t('ppl.serving_notice'), h.notice, '/leaving') : ''}</ul>
-      ${h.by_department.length > 1 ? html`<p class="muted">${h.by_department.map((x) => `${x.name || t('ppl.no_department')} ${x.count}`).join(' · ')}</p>` : ''}</section>
-    ${d.today ? panel('ppl.today', html`<p>${GROUPS.map(([label, states]) => [label, states.reduce((n, k) => n + (d.today[k] || 0), 0)]).filter(([, n]) => n).map(([label, n]) => `${t(label)} ${n}`).join(' · ') || t('ppl.nobody_today')}</p>
-      <nav class="links"><a href="#/team">${t('ppl.see_team')}</a></nav>`) : ''}
-    ${panel('ppl.alerts', alerts.length ? html`<ul class="moves">${alerts}</ul>` : emptyState(t('ppl.no_alerts')))}
-    ${panel('ppl.leave', d.leave.length ? html`<ul class="moves">${d.leave.map((l) => html`<li><span><strong>${l.name}</strong>${l.now ? html` <span class="muted">${t('ppl.on_leave_now')}</span>` : ''}</span><span class="muted">${dateShort(l.from, true)}${l.to !== l.from ? ` – ${dateShort(l.to, true)}` : ''}</span></li>`)}</ul>`
-    : emptyState(t('ppl.no_leave')))}
-    ${panel('ppl.probations', d.probations.length ? html`<ul class="moves">${d.probations.map((p) => html`<li><span>${person(p.id, p.name)}</span><span class="muted">${t('ppl.probation_ends', { date: dateShort(p.end, true) })}</span></li>`)}</ul>`
+      ${h.by_department.length > 1 ? html`<p class="muted">${facts(h.by_department.map((x) => `${x.name || t('ppl.no_department')} ${x.count}`).join(' · '))}</p>` : ''}</section>
+    ${d.today ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('ppl.today')}</h2><a href="#/team">${t('ppl.see_team')}</a></div>
+      <p>${facts(GROUPS.map(([label, states]) => [label, states.reduce((n, k) => n + (d.today[k] || 0), 0)]).filter(([, n]) => n).map(([label, n]) => `${t(label)} ${n}`).join(' · ') || t('ppl.nobody_today'))}</p></section>` : ''}</div>
+    <div class="pair">${panel('ppl.alerts', alerts.length ? html`<ul class="moves">${alerts}</ul>` : emptyState(t('ppl.no_alerts')))}
+    ${panel('ppl.leave', d.leave.length ? html`<ul class="moves">${d.leave.map((l) => html`<li><span class="pairs"><strong>${l.name}</strong>${l.now ? html`<span class="muted">${t('ppl.on_leave_now')}</span>` : ''}</span><span class="muted">${dateShort(l.from, true)}${l.to !== l.from ? ` – ${dateShort(l.to, true)}` : ''}</span></li>`)}</ul>`
+    : emptyState(t('ppl.no_leave')))}</div>
+    <div class="pair">${panel('ppl.probations', d.probations.length ? html`<ul class="moves">${d.probations.map((p) => html`<li><span>${person(p.id, p.name)}</span><span class="muted">${t('ppl.probation_ends', { date: dateShort(p.end, true) })}</span></li>`)}</ul>`
     : emptyState(t('ppl.no_probations')))}
     ${panel('ppl.birthdays', d.birthdays.length ? html`<ul class="moves">${d.birthdays.map((b) => html`<li><span><strong>${b.name}</strong></span><span class="muted">${b.days ? dateShort(b.date) : t('ppl.today_birthday')}</span></li>`)}</ul>`
-    : emptyState(t('ppl.no_birthdays')))}`;
+    : emptyState(t('ppl.no_birthdays')))}</div>`;
 }
 
 export const peopleOverviewPage = {
@@ -79,7 +80,7 @@ export const formerStaffPage = {
       emptySearch: t('list.no_match'),
       columns: [
         { label: t('hr.number'), cell: (s) => s.number || '—', kind: 'nowrap' },
-        { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong>${s.position ? html` <span class="muted">${s.position}</span>` : ''}` },
+        { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong>${s.position ? html`<br><span class="muted">${s.position}</span>` : ''}` },
         { label: t('hr.joined_on'), cell: (s) => (s.joined_on ? dateShort(s.joined_on, true) : '—'), kind: 'nowrap' },
         { label: t('ppl.left_on'), cell: (s) => (s.left_on ? dateShort(s.left_on, true) : '—'), kind: 'nowrap' },
       ],

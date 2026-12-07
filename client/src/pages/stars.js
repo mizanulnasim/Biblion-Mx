@@ -4,7 +4,7 @@
 // winners, and a shareholder deciding a winner's reward.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -23,8 +23,8 @@ const DECISION = { recognition: 'stars.decision.recognition', bonus: 'stars.deci
 function rowView(r) {
   return html`<li class="star-row ${r.rank <= 3 && r.total ? `podium-${r.rank}` : ''}">
     <span class="star-rank">${r.rank}</span>
-    <div class="star-who"><strong>${r.name}</strong> ${r.manager ? chip(t('stars.manager'), 'muted') : ''}${r.position ? html` <span class="muted">${r.position}</span>` : ''}
-      <div class="star-badges">${r.tier ? html`<span class="tier tier-${r.tier}">${t(TIER[r.tier])}</span>` : ''}${r.badges.map((b) => chip(t(BADGE[b]), 'ok'))}</div>
+    <div class="star-who"><strong>${r.name}</strong>
+      <div class="star-badges">${r.position ? html`<span class="muted">${r.position}</span>` : ''}${r.manager ? chip(t('stars.manager'), 'muted') : ''}${r.tier ? html`<span class="tier tier-${r.tier}">${t(TIER[r.tier])}</span>` : ''}${r.badges.map((b) => chip(t(BADGE[b]), 'ok'))}</div>
       <details><summary>${t('stars.how')}</summary>
         <dl class="slip">
           <dt>${t('stars.part.tasks', { count: r.counts.tasks })}</dt><dd>${r.parts.tasks}</dd>
@@ -39,15 +39,15 @@ function rowView(r) {
 function view(d) {
   const w = d.weights;
   return html`
-    <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" value="${d.month}" data-role="month"></label>
-      ${d.live ? chip(t('stars.live'), 'ok') : chip(t('stars.final'), 'muted')}</div>
     ${d.can_decide ? html`<p class="notice notice-warn">${t('stars.decide_notice')} <button type="button" class="btn btn-small" data-act="decide">${t('stars.decide')}</button></p>` : ''}
-    <section class="panel"><h2 class="section-title">${icon('star')} ${t('stars.title', { month: monthLabel(d.month) })}</h2>
+    <section class="panel"><div class="panel-head"><h2 class="section-title">${icon('star')} ${t('stars.title', { month: monthLabel(d.month) })}</h2>
+        ${d.live ? chip(t('stars.live'), 'ok') : chip(t('stars.final'), 'muted')}</div>
+      <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" value="${d.month}" data-role="month"></label></div>
       ${d.board.length ? html`<ol class="star-board">${d.board.map(rowView)}</ol>` : emptyState(t('stars.empty'))}
       <p class="help">${t('stars.rules', w)}</p></section>
     ${d.months.length ? html`<section class="panel"><h2 class="section-title">${t('stars.past')}</h2><ul class="moves">${d.months.map((m) => html`<li>
-      <span><a href="#/stars?month=${m.month}">${monthLabel(m.month)}</a> · ${m.winner ? html`<strong>${m.winner}</strong>` : t('stars.no_winner')}</span>
-      <span class="muted">${m.decision ? `${t(DECISION[m.decision])}${m.amount ? ` · ${money(m.amount)}` : ''}${m.note ? ` · ${m.note}` : ''}` : ''}</span></li>`)}</ul></section>` : ''}`;
+      <span class="pairs"><a href="#/stars?month=${m.month}">${monthLabel(m.month)}</a>${m.winner ? html`<strong>${m.winner}</strong>` : html`<span>${t('stars.no_winner')}</span>`}</span>
+      ${m.decision ? html`<span class="muted">${facts(`${t(DECISION[m.decision])}${m.amount ? ` · ${money(m.amount)}` : ''}${m.note ? ` · ${m.note}` : ''}`)}</span>` : ''}</li>`)}</ul></section>` : ''}`;
 }
 
 // A shareholder decides what the month's winner gets.

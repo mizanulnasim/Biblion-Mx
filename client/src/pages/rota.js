@@ -5,7 +5,7 @@
 // list of shifts here too.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -69,7 +69,7 @@ function requestText(r) {
 function outsideView(week) {
   if (!(week.outside || []).length) return '';
   return html`<section class="panel"><h2 class="section-title">${t('rota.outside_title')}</h2><p class="help">${t('rota.outside_help')}</p>
-    <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span><strong>${r.name}</strong> · ${dateShort(r.date)} ${hours(r.start, r.end)}</span>
+    <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span class="pairs"><strong>${r.name}</strong><span>${dateShort(r.date)}</span><span>${hours(r.start, r.end)}</span></span>
       <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;
 }
@@ -95,16 +95,18 @@ function requestsView(week) {
       </span></li>`)}</ul></section>`;
 }
 
-function weekView(week) {
+// bar: the buttons that move the week, at the head of its box.
+function weekView(week, bar) {
   const holiday = new Map(week.holidays.map((h) => [h.date, h.name]));
   const editable = (row) => can('schedule.manage') || row.staff.id === week.me;
   return html`<section class="panel">
+    ${bar}
     ${week.rows.length ? html`<div class="list-body"><table class="table rota">
       <thead><tr><th scope="col">${t('users.name')}</th>${week.dates.map((d) => html`<th scope="col">${shortDate(d)}${holiday.has(d) ? html`<br><span class="muted">${holiday.get(d)}</span>` : ''}</th>`)}</tr></thead>
       <tbody>${week.rows.map((row) => html`<tr>
         <td data-label="${t('users.name')}"><span><strong>${row.staff.name}</strong></span></td>
         ${row.days.map((d) => html`<td data-label="${shortDate(d.date)}" class="rota-cell ${KIND_TONE[d.kind]}"><span>
-          ${editable(row) ? html`<button type="button" class="rota-day" data-act="day" data-staff="${row.staff.id}" data-date="${d.date}">${planText(d)}</button>` : planText(d)}
+          ${editable(row) ? html`<button type="button" class="rota-day" data-act="day" data-staff="${row.staff.id}" data-date="${d.date}">${facts(planText(d))}</button>` : facts(planText(d))}
         </span></td>`)}
       </tr>`)}</tbody></table></div>` : emptyState(t('hr.no_staff_yet'))}
   </section>`;
@@ -112,12 +114,12 @@ function weekView(week) {
 
 // The days the person can't work, to add or remove.
 function unavailableView(data) {
-  return html`<section class="panel"><h2 class="section-title">${t('rota.unavailable')}</h2>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.unavailable')}</h2>
+      ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${t('rota.add_unavailable')}</button>` : ''}</div>
     <p class="help">${t('rota.unavailable_help')}</p>
     ${data.items.length ? html`<ul class="punches">${data.items.map((u) => html`<li class="punch">
       <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
-      <button type="button" class="btn btn-small" data-act="unremove" data-id="${u.id}">${t('saved.remove')}</button></li>`)}</ul>` : emptyState(t('rota.no_unavailable'))}
-    ${data.allowed ? html`<div class="form-actions"><button type="button" class="btn" data-act="unadd">${t('rota.add_unavailable')}</button></div>` : ''}</section>`;
+      <button type="button" class="btn btn-small" data-act="unremove" data-id="${u.id}">${t('saved.remove')}</button></li>`)}</ul>` : emptyState(t('rota.no_unavailable'))}</section>`;
 }
 const WEEKDAY = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
 
@@ -142,12 +144,12 @@ function addUnavailable(onDone) {
 }
 
 function shiftsView(shifts) {
-  return html`<section class="panel"><h2 class="section-title">${t('rota.shifts')}</h2>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.shifts')}</h2>
+      <button type="button" class="btn btn-small" data-act="shift">${t('rota.add_shift')}</button></div>
     <p class="help">${t('rota.shifts_help')}</p>
     ${shifts.length ? html`<ul class="punches">${shifts.map((s) => html`<li class="punch">
-      <span><strong>${shiftLabel(s)}</strong></span>
-      <button type="button" class="btn btn-small" data-act="shift" data-id="${s.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('rota.no_shifts'))}
-    <div class="form-actions"><button type="button" class="btn" data-act="shift">${t('rota.add_shift')}</button></div></section>`;
+      <span class="pairs"><strong>${s.name}</strong><span>${hours(s.start, s.end)}</span></span>
+      <button type="button" class="btn btn-small" data-act="shift" data-id="${s.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('rota.no_shifts'))}</section>`;
 }
 
 function saveWith(dialog, action, { schema, mapValues, done }) {
@@ -275,13 +277,12 @@ export const rotaPage = {
         week = reply.data;
         render(el, html`${staleNotice(reply.cachedAt)}
           ${outsideView(week)}${requestsView(week)}
-          <div class="list-bar">
-            <button type="button" class="btn" data-act="move" data-by="-7">${t('rota.previous')}</button>
-            <button type="button" class="btn" data-act="move" data-by="0">${t('rota.this_week')}</button>
-            <button type="button" class="btn" data-act="move" data-by="7">${t('rota.next')}</button>
-            ${week.me ? html`<button type="button" class="btn btn-primary" data-act="ask">${t('rota.ask_title')}</button>` : ''}
-          </div>
-          ${weekView(week)}
+          ${weekView(week, html`<div class="panel-head">
+            <button type="button" class="btn btn-small" data-act="move" data-by="-7">${t('rota.previous')}</button>
+            <button type="button" class="btn btn-small" data-act="move" data-by="0">${t('rota.this_week')}</button>
+            <button type="button" class="btn btn-small" data-act="move" data-by="7">${t('rota.next')}</button>
+            ${week.me ? html`<button type="button" class="btn btn-small btn-primary" data-act="ask">${t('rota.ask_title')}</button>` : ''}
+          </div>`)}
           ${away ? unavailableView(away) : ''}
           ${can('schedule.manage') ? shiftsView(week.shifts) : ''}`);
       } catch (err) {

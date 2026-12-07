@@ -38,7 +38,7 @@ function accountView(data, own) {
     </section>
     <section class="panel"><h2 class="section-title">${t(own ? 'pay.my_payslips' : 'pay.payslip_list')}</h2>
       ${data.payslips.length ? html`<ul class="punches">${data.payslips.map((s) => html`<li class="punch">
-        <span><strong>${monthName(s.month)}</strong> · ${money(s.net)}</span>
+        <span class="pairs"><strong>${monthName(s.month)}</strong><span>${money(s.net)}</span></span>
         <a class="btn btn-small" href="#/payslip?id=${s.id}">${t('pay.view_slip')}</a></li>`)}</ul>` : emptyState(t('pay.no_payslips'))}
     </section>`;
 }
