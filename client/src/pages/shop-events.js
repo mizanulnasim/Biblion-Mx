@@ -127,7 +127,7 @@ function cohostsEditor(hosts, partners, values, lists) {
   const free = partners.filter((p) => p.status === 'active' && !hosts.includes(p.id));
   return html`<fieldset class="panel"><legend class="section-title">${t('sev.cohosts')}</legend><p class="help">${t('sev.cohosts_help')}</p>
     ${chosen.length ? html`<p class="links">${chosen.map((p) => html`<button type="button" class="btn btn-small" data-act="drop-host" data-id="${p.id}" aria-label="${t('sev.cohost_drop', { name: ownWords(p, 'name') })}">${lists.logo(p.logo)} ${ownWords(p, 'name')} ×</button>`)}</p>` : ''}
-    <div class="form-actions">${free.length ? html`<select name="host_pick" aria-label="${t('sev.cohost_pick')}"><option value="">${t('sev.cohost_pick')}</option>${free.map((p) => html`<option value="${p.id}">${ownWords(p, 'name')}</option>`)}</select>` : ''}
+    <div class="form-actions">${free.length ? html`<span class="filter"><select name="host_pick" aria-label="${t('sev.cohost_pick')}"><option value="">${t('sev.cohost_pick')}</option>${free.map((p) => html`<option value="${p.id}">${ownWords(p, 'name')}</option>`)}</select></span>` : ''}
       <button type="button" class="btn" data-act="new-host">${t('sev.cohost_new')}</button></div>
     ${chosen.length ? html`${fieldView({ name: 'cohost_intro', label: t('sev.cohost_intro'), type: 'select', required: true, options: Object.keys(INTRO).map((k) => ({ value: k, label: t(INTRO[k], { shop: ownWords(getState().meta.shop, 'name') }) })) }, values.cohost_intro)}
       ${values.cohost_intro === 'own' ? html`<div class="pair">${fieldView({ name: 'cohost_words', label: t('sev.cohost_words'), required: true, help: t('sev.cohost_words_help') }, values.cohost_words)}
