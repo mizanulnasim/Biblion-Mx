@@ -171,6 +171,7 @@
   "nav.stock_moves_hint": "Every sale, delivery, count and change, searched",
   "nav.book_sales_hint": "The day's book sales, typed or from Loyverse",
   "nav.delivery_hint": "Books that arrived from a publisher",
+  "shell.skip": "Skip to the page",
   "shell.refresh": "Refresh: get the latest figures",
   "sub.mywork": "My work",
   "sub.money": "Money",

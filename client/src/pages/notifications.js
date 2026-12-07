@@ -27,7 +27,7 @@ function listView(items) {
     if (!days.length || days[days.length - 1].day !== day) days.push({ day, items: [] });
     days[days.length - 1].items.push(n);
   }
-  return days.map((d) => html`<h3 class="section-title">${dateShort(`${d.day}T06:00:00Z`)}</h3>
+  return days.map((d) => html`<h2 class="section-title">${dateShort(`${d.day}T06:00:00Z`)}</h2>
     <ul class="notify-list">${d.items.map((n) => notificationItem(n, html`
       ${n.read ? '' : html`<button type="button" class="btn btn-small" data-act="read" data-id="${n.id}">${t('ntf.mark_read')}</button>`}
       <button type="button" class="btn btn-small" data-act="dismiss" data-id="${n.id}">${t('msg.dismiss')}</button>`))}</ul>`);

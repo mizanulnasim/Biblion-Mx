@@ -9,9 +9,10 @@ function brightness([r, g, b]) {
 
 const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const READABLE = 4.5;
-// The brightness of the page surface in each theme (tokens.css).
-const LIGHT_SURFACE = 1;
-const DARK_SURFACE = 0.012;
+// The brightness of the dimmest light surface and the brightest dark one
+// a picked colour is read against (--surface-2 in each theme, tokens.css).
+const LIGHT_SURFACE = 0.86;
+const DARK_SURFACE = 0.021;
 const STEPS = 20;
 
 // Any colour a person picks stays readable: as text, and as a filled

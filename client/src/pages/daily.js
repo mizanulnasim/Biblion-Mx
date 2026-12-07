@@ -61,7 +61,7 @@ function formHtml(prep, v) {
         ${f({ name: 'bkash_account_id', label: t('shift.bkash_account'), type: 'select', placeholder: t('money.choose'), options: accountOptions(prep, (a) => a.kind !== 'drawer') })}</div>
       <div class="pair">${money_('card', t('shift.card'))}
         ${f({ name: 'card_account_id', label: t('shift.card_account'), type: 'select', placeholder: t('money.choose'), options: accountOptions(prep, (a) => a.kind !== 'drawer') })}</div>
-      <h3 class="subhead">${t('shift.dues')}</h3>
+      <h2 class="subhead">${t('shift.dues')}</h2>
       <div class="dues">${v.dues.map((row, i) => dueRow(prep, row, i))}</div>
       <button type="button" class="btn btn-small" data-act="add-due">${t('shift.add_due')}</button>
       <p class="split-line" aria-live="polite"></p>

@@ -273,7 +273,7 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
   .pub-event-head h1 { font-size: 4.2rem; }
   .bn .pub-event-head h1 { font-size: 3.5rem; }
   .pub-stick { display: none; }
-  .pub-form { margin-top: 0; position: sticky; top: 16px; padding: 26px 26px 28px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .pub-form { margin-top: 0; position: sticky; top: 16px; padding: 26px 26px 28px; max-height: calc(100dvh - 32px); overflow-y: auto; }
   .pub-after h1 { font-size: 3.6rem; }
   .pub-recv-body { display: grid; grid-template-columns: 1fr 1fr; }
   .pub-sum { border-top: 0; border-left: 2px dotted var(--brand-dots); align-content: start; padding: 22px 24px; }

@@ -15,6 +15,7 @@ body.bn { font-family: var(--font-bn); }
 a { color: var(--accent-text); }
 h1, h2, h3 { line-height: 1.25; margin: 0; }
 code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: anywhere; }
+small code { font-size: 1em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -60,6 +61,11 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   font-size: var(--fs-xl); line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .icon-btn:active { background: var(--surface-2); }
+/* A press is felt at once, before the server answers. */
+:is(.btn, .tab-link, .bottom-link, .nav-link):active { opacity: 0.7; }
+/* For the keyboard: straight past the menu to the page. Seen only when focused. */
+.skip { position: absolute; inset: var(--space-2) auto auto var(--space-2); z-index: 9; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius); min-height: var(--control); background: var(--surface); color: var(--accent-text); font: inherit; }
+.skip:not(:focus-visible) { clip: rect(0 0 0 0); }
 @media (hover: hover) { .icon-btn:hover { background: var(--surface-2); } }
 .spin svg { animation: spin .6s ease-out; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -68,7 +74,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 
 /* ---- Shell ---- */
 .app {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -94,7 +100,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
   font-size: var(--fs-xs); font-weight: 700; text-align: center; white-space: nowrap;
 }
 .sidenav {
-  grid-area: nav; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  grid-area: nav; position: sticky; top: 0; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--space-2);
   padding: var(--space-4); background: var(--surface); border-right: 1px solid var(--border);
 }
@@ -197,7 +203,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 }
 
 /* ---- Sign-in and setup ---- */
-.auth { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
+.auth { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-4); }
 .auth-card {
   width: min(420px, 100%); padding: var(--space-6) var(--space-5);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
@@ -244,7 +250,7 @@ code, .code { font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: 
 
 /* ---- Dialogs and toasts ---- */
 .dialog {
-  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 48px); padding: 0;
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0;
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
@@ -646,7 +652,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 
 /* The shop's punch device: big targets, readable from a step away. */
-.kiosk { min-height: 100vh; padding: var(--space-4); background: var(--bg); display: grid; align-content: start; gap: var(--space-4); }
+.kiosk { min-height: 100dvh; padding: var(--space-4); background: var(--bg); display: grid; align-content: start; gap: var(--space-4); }
 .kiosk-head { display: flex; align-items: center; gap: var(--space-4); }
 .kiosk-head .conn { margin-left: auto; }
 .kiosk-logo { height: 40px; filter: var(--logo-filter); }
@@ -682,7 +688,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .slip dt { margin: 0; padding-right: var(--space-4); }
 .slip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .slip .slip-total { display: flex; align-items: center; padding: var(--space-3); margin-top: var(--space-2); border-bottom: 0; background: var(--brand-tint); font-weight: 700; }
-dt.slip-total { border-radius: var(--radius) 0 0 var(--radius); font: 1rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage); }
+dt.slip-total { border-radius: var(--radius) 0 0 var(--radius); font: 1rem var(--font-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--brand-sage-deep); }
 dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-lg); }
 /* A sheet is paper in both themes: its words and lines keep the printed colours. */
 .doc { --text: var(--brand-ink); --text-muted: var(--brand-muted); --border: var(--brand-line); --surface: var(--brand-paper); --surface-2: var(--brand-tint); --accent-text: var(--accent-on-light, var(--accent)); color-scheme: light; max-width: 640px; padding: var(--space-5); background: var(--brand-paper); color: var(--brand-ink); box-shadow: var(--brand-lift); border-radius: var(--radius); font-family: var(--font-card); font-size: var(--fs-md); line-height: 1.55; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -827,3 +833,17 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .bn :is(.page-title, .section-title, .doc-title, .signature, .doc dt, .doc th, .qr-scan) { font-weight: 600; }
 /* The parts of one setting that people may set for themselves. */
 .own-values { display: grid; gap: var(--space-2); }
+
+/* A finger needs more room than a mouse: on a touch screen every small
+   button, and every link that stands on its own line, is a full-height target. */
+@media (pointer: coarse) {
+  :root { --control-compact: var(--control); }
+  :is(.links, .home-counts, .panel-head, .home-lines, .owe-parts, .setup-links, .subhead, .notify-item, .waiting-list, .check, .check-actions, .day-sales, td) a:not(.btn),
+  .link-btn, .field-check label, label.field-check { display: inline-flex; align-items: center; min-height: var(--control); }
+  .btn-small, .tab, .links a { min-width: var(--control); justify-content: center; }
+  .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
+  summary:not(.ann summary) { padding-block: 10px; }
+  .home-lines, .owe-parts, .setup-links { gap: 0; }
+  .tab-link { min-width: var(--control); justify-content: center; }
+  :is(.page-find, .top-search) input { min-height: var(--control); }
+}

@@ -259,8 +259,8 @@ test('The shop has a colour and an event can have its own: on the public page an
   assert.equal(reg(autumn, '01711000001').status, 'saved');
   assert.equal(reg(plain, '01711000002').status, 'saved');
   const html = (phone) => s.state.mails.find((m) => m.to === `${phone}@example.com`).htmlBody;
-  assert.match(html('01711000001'), /color:#b35500/);
-  assert.match(html('01711000002'), /color:#1d69f2/);
+  assert.match(html('01711000001'), /color:#a64f00/);
+  assert.match(html('01711000002'), /color:#1b64e6/);
   assert.equal(code(s.call(s.manager, 'shop_events.save', { type_id: 'x', title: 'Bad', date: shift(today, 9), start: '17:00', end: '18:00', capacity: 10, colour: 'orange' })).fields.colour.code, 'val.format');
 });
 

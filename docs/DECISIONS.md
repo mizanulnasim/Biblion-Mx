@@ -586,6 +586,20 @@ The owner approved eight mock-ups (the list, an event with its form, after regis
 - **Share:** the "event picture" is inside Share (square or tall) rather than a chip of its own.
 - **Staff:** the QR dialog became the page Print and share (poster, pictures, tickets), so the pieces are drawn in one place.
 
+## Design review with the ui-ux-pro-max checklist (owner's request, 7 Dec 2026)
+
+The owner asked for the whole app to be reviewed and improved with the ui-ux-pro-max plugin. Its checklist was used as the yardstick (readable contrast, finger-sized targets, names and labels, heading order, small text, keyboard, pressed feedback); its fonts, palettes and design systems were not taken, so the look the owner chose stays. About 79 pages and the customers' pages were measured on a phone (light, dark, Bangla) and on a computer, before and after.
+
+- **Readable colours:** a picked colour (a person's accent, the shop's, an event's) is now made readable against the shaded surfaces too, not only plain white or the darkest dark (`shared/lib/colour.js`). The green of the customers' buttons is a little deeper (`--brand-sage-fill` #4f7a68, 4.9 to 1 under white; it was 3.9). Kinds of unreadable text: 8 to 1 in light, 12 to 1 in dark.
+- **Left as it is:** the line under the shop's name on the letterhead (3.9 to 1), which is the owner's printed look.
+- **Finger-sized on touch screens:** small buttons, links that stand on their own line, tick boxes and the page search are 44 px high on a phone or tablet (`@media (pointer: coarse)`); with a mouse nothing changes. Kinds of control under 44 px on a phone: 115 to 1 (one tab 33 px wide, on Leave).
+- **Keyboard:** "Skip to the page" is the first stop of the Tab key and goes past the menu. **Pressed:** a button or menu link dims the moment it is pressed.
+- **Small things:** headings no longer jump a level (Daily shift, Notifications); the code under a name at the gate is no longer under 12 px; full-height screens use the height that is really visible on a phone (`dvh`).
+
+## No public website in this version (owner's choice, 7 Dec 2026)
+
+The owner decided there is no public website in this version; it is for the next one. Events stay in the management app, with the customers' event pages as they are.
+
 ## Events: payment details per event (owner's choice, 7 Dec 2026)
 
 The owner asked that every way of paying be chosen when an event is made: its own bKash number, its own bank account, its own payment note, and cash at the entrance. The specification (13) marks what changed. Where a choice had to be made in building it:

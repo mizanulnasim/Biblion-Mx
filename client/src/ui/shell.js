@@ -165,6 +165,7 @@ export function mountShell(root, { onSignOut }) {
   render(root, html`
     <div class="app">
       <header class="topbar">
+        <button class="skip" data-act="skip">${t('shell.skip')}</button>
         <h1 class="page-title"></h1>
         <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
         <label class="top-search"><span class="visually-hidden">${t('search.all')}</span><input type="search" placeholder="${t('search.all')}" autocomplete="off"></label>
@@ -265,6 +266,7 @@ export function mountShell(root, { onSignOut }) {
   const offClick = on(app, 'click', {
     'open-menu': () => setMenu(true),
     'close-menu': () => setMenu(false),
+    skip: () => outlet.focus(),
     'sign-out': () => onSignOut(),
     back: () => history.back(),
     lang: (e, btn) => switchLanguage(btn),
