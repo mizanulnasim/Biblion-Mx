@@ -29,9 +29,9 @@ function factsView(f) {
   return html`<p class="muted">${facts(t('reviews.facts', {
     worked: f.worked_days, hours: duration(f.worked_min), late: f.late_days, absent: f.absent_days, leave: f.leave_days,
     done: f.tasks_done, not_done: f.tasks_not_done, missed: f.tasks_missed,
-  }))}${'overtime_min' in f ? html`<br>${facts(t('reviews.facts_more', {
+  }))}${'overtime_min' in f ? html`${facts(t('reviews.facts_more', {
     short: duration(f.short_min), over: duration(f.overtime_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time,
-  }))}` : 'short_min' in f ? html`<br>${facts(t('reviews.facts_more_short', { short: duration(f.short_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time }))}` : ''}</p>`;
+  }))}` : 'short_min' in f ? html`${facts(t('reviews.facts_more_short', { short: duration(f.short_min), brk: duration(f.avg_break_min), on_time: f.tasks_on_time }))}` : ''}</p>`;
 }
 
 function linesView(lines, title) {
@@ -145,9 +145,9 @@ function startDialog(staff, onDone, staffId = '') {
 // named: with the person's name, a link to the Reviews tab of their page
 // for those who may open it.
 function reviewItem(r, { manager, named = manager }) {
-  const name = !named ? '' : can('staff.view') ? html`<a href="#/staff/one?id=${r.staff.id}&tab=reviews">${r.staff.name}</a> · ` : `${r.staff.name} · `;
+  const name = !named ? '' : can('staff.view') ? html`<a href="#/staff/one?id=${r.staff.id}&tab=reviews"><strong>${r.staff.name}</strong></a>` : html`<strong>${r.staff.name}</strong>`;
   return html`<li class="check-item">
-    <span><strong>${name}${period(r)}</strong> ${chip(t(STATUS[r.status][0]), STATUS[r.status][1])}</span>
+    <span class="pairs">${name}<strong>${period(r)}</strong>${chip(t(STATUS[r.status][0]), STATUS[r.status][1])}</span>
     ${r.status === 'shared' || r.status === 'acknowledged' || manager ? html`${factsView(r.facts)}${linesView(r.criteria, t('reviews.scores'))}
       ${r.summary ? html`<p>${r.summary}</p>` : ''}` : ''}
     ${!manager ? linesView(r.self, t('reviews.my_view')) : ''}

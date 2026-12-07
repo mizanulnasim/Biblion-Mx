@@ -549,7 +549,7 @@ small code { font-size: 1em; }
 .field textarea { resize: vertical; }
 /* A line of words with its action at the end: the words wrap, the action stays beside them. */
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.panel-head .section-title { margin: 0; flex: 1 1 min-content; }
+.panel-head .section-title { margin: 0; flex: 1 1 10rem; }
 :is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
 /* A notification is a sentence: on a phone it keeps the width and its buttons go under it. */
@@ -578,6 +578,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .pair { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; }
 /* A shift's amounts keep one width: a field alone on its line is no wider than a pair's. */
 .shift-form .pair { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.pair > .panel { align-self: stretch; }
 .subhead, .kind-group { font-size: var(--fs-md); margin: var(--space-2) 0 0; }
 /* A group's heading stands off from the group before it and is not one more underlined line. */
 .subhead:not(:first-of-type) { margin-top: var(--space-4); }
@@ -672,6 +673,9 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .month-totals { margin: 0 0 var(--space-3); color: var(--text-muted); }
 .att-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .att-day { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+/* A day reads in columns: the date, its state, the hours, the action. */
+.day-head > strong { flex: 0 0 6rem; }
+@media (min-width: 601px) { .day-head > :nth-child(2) { min-width: 7rem; } }
 /* On a phone a day's facts go under its date, so every day reads the same. */
 @media (max-width: 600px) { .day-head > .muted { order: 1; flex-basis: 100%; } }
 .punches { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -700,6 +704,7 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 /* Rota and leave */
 /* The week as a table: the cells of a row are one height and the type shrinks with the space. */
 @container (min-width: 641px) {
+  .rota { table-layout: fixed; }
   .rota :is(th, td) { height: 1px; padding-inline: var(--space-1); font-size: clamp(var(--fs-xs), 1.55cqi, var(--fs-sm)); }
   .rota td > span { display: block; height: 100%; }
   .rota .rota-day { padding-inline: var(--space-1); }
@@ -709,6 +714,8 @@ fieldset.panel legend { padding: 0 var(--space-2); margin-left: calc(-1 * var(--
 .rota-day:hover { border-color: var(--accent-text); }
 .rota-day:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .leave-left { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
+/* My pay's weeks stay a narrow column on a computer. */
+.leave-left ~ .slip { max-width: 30rem; }
 /* A shareholder's account, opened under their name. */
 .sh-account { display: grid; gap: var(--space-2); min-width: 0; }
 .sh-account > p { margin: 0; }
@@ -831,8 +838,7 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .doc-stage { overflow: auto; max-height: 50vh; display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius); }
 .doc-image { max-width: 100%; transition: transform 0.15s ease; transform-origin: center; }
 
-/* One staff member's page: the photo beside the name; its own tabs, all in sight. */
-.staff-tabs { flex-wrap: wrap; overflow: visible; }
+/* One staff member's page: the photo beside the name. */
 .staff-head { grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
 /* On a phone the buttons take the width under the photo and the name. */
 @media (max-width: 600px) {

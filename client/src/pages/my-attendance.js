@@ -47,12 +47,15 @@ export const myAttendancePage = {
     }
     function draw() {
       const { today, cachedAt } = data;
+      // The PIN is for punching, so its button sits on the punch card when there is one.
+      const punching = today.staff && today.day;
+      const pin = html`<button type="button" class="btn btn-small" data-act="pin">${t(data.month.staff.pin_set ? 'hr.change_pin' : 'hr.set_pin')}</button>`;
       render(el, html`${staleNotice(cachedAt)}
-        ${today.staff && today.day ? punchCard(today) : ''}
+        ${punching ? punchCard(today, { extra: () => html`<p>${pin}</p>` }) : ''}
         <section class="panel">
           <div class="list-bar">
             <label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label>
-            <button type="button" class="btn" data-act="pin">${t(data.month.staff.pin_set ? 'hr.change_pin' : 'hr.set_pin')}</button>
+            ${punching ? '' : pin}
           </div>
           ${monthView(data.month, { fixLabel: t('hr.ask_fix') })}
         </section>

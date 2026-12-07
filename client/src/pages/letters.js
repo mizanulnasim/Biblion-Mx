@@ -26,6 +26,11 @@ export const staffLettersPage = {
   title: 'nav.letters',
   perm: 'staff.view',
   mount(el, { query }) {
+    // Letters are one person's: with nobody named, the staff list is where one is chosen.
+    if (!query.id) {
+      location.hash = '#/staff';
+      return null;
+    }
     async function load() {
       try {
         const { data } = await read('letters.list', { staff_id: query.id });

@@ -7,7 +7,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -177,7 +177,7 @@ export const staffPage = {
     let items = [];
     const columns = [
       { label: t('hr.number'), cell: (s) => s.number || '—', kind: 'nowrap' },
-      { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong>${s.position ? html` <span class="muted">${s.position}</span>` : ''}` },
+      { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong>${s.position ? html`<br><span class="muted">${s.position}</span>` : ''}` },
       { label: t('hr.sign_in'), cell: (s) => s.user_name || '—' },
       { label: t('hr.hours_label'), cell: (s) => hoursText(s), kind: 'nowrap' },
       { label: t('hr.pin'), cell: (s) => (s.pin_set ? chip(t('hr.pin_set'), 'ok') : chip(t('hr.pin_missing'), 'muted')), kind: 'nowrap' },
@@ -268,7 +268,7 @@ function headView(s, photoUrl) {
   return html`<section class="panel staff-head">
       <div class="staff-photo">${photoUrl ? html`<img src="${photoUrl}" alt="${s.name}">` : html`<span>${t('hr.no_photo')}</span>`}</div>
       <div><h2 class="section-title">${s.name} ${chip(t(STATUS[s.status][0]), STATUS[s.status][1])}</h2>
-        <p class="muted">${s.number || ''}${s.designation ? ` · ${s.designation}` : s.position ? ` · ${s.position}` : ''}${s.department ? ` · ${s.department}` : ''}</p>
+        <p class="muted">${facts([s.number, s.designation || s.position, s.department].filter(Boolean).join(' · '))}</p>
         <div class="check-actions">
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
           ${edit ? html`<button type="button" class="btn btn-small" data-act="edit">${t('common.edit')}</button>` : ''}
@@ -291,9 +291,9 @@ function detailsView(s) {
       ${row('hr.confirmed_on', s.confirmed_on && dateShort(s.confirmed_on))}${row('hr.skills', s.skills)}${row('hr.languages', s.languages)}${row('hr.computer_skills', s.computer_skills)}
       ${s.activation_note ? row('hr.activation_note', s.activation_note) : ''}</dl>
       ${Object.keys(BACKGROUND).filter((k) => (s.background[k] || []).length).map((k) => html`<h3 class="kind-group">${t(BACKGROUND[k])}</h3>
-        <ul class="moves">${s.background[k].map((r) => html`<li><span><strong>${r.what}</strong>${r.where ? ` · ${r.where}` : ''}</span><span class="muted">${[r.from, r.to].filter(Boolean).join('–')} ${r.note}</span></li>`)}</ul>`)}
-      ${s.probation.length ? html`<h3 class="kind-group">${t('hr.probation')}</h3><ul class="moves">${s.probation.map((p) => html`<li><span>${t(DECISION[p.decision])}${p.months ? ` (+${p.months})` : ''} · ${p.reason}</span>
-        <span class="muted">${dateShort(p.on)} · ${p.by}</span></li>`)}</ul>` : ''}</section>`;
+        <ul class="moves">${s.background[k].map((r) => html`<li><span class="pairs"><strong>${r.what}</strong>${r.where ? html`<span>${r.where}</span>` : ''}</span><span class="muted">${[r.from, r.to].filter(Boolean).join('–')} ${r.note}</span></li>`)}</ul>`)}
+      ${s.probation.length ? html`<h3 class="kind-group">${t('hr.probation')}</h3><ul class="moves">${s.probation.map((p) => html`<li><span class="pairs"><strong>${t(DECISION[p.decision])}${p.months ? ` (+${p.months})` : ''}</strong>${p.reason ? html`<span>${p.reason}</span>` : ''}</span>
+        <span class="pairs muted"><span>${dateShort(p.on)}</span><span>${p.by}</span></span></li>`)}</ul>` : ''}</section>`;
 }
 
 // What is kept about the person: documents on file, letters, what they
@@ -307,9 +307,9 @@ function recordsView(s) {
     : emptyState(t('hr.no_documents'))}</section>
     <div data-role="letters"></div>
     ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><ul class="moves">
-      ${s.assets.map((a) => html`<li><span><strong>${a.name}</strong>${a.serial ? ` · ${a.serial}` : ''}</span><span class="muted">${t('hr.holds')}</span></li>`)}
-      ${s.incidents.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t(r.kind === 'complaint' ? 'hrr.kind.complaint' : 'hrr.kind.incident')}</span></li>`)}
-      ${s.trainings.map((r) => html`<li><span>${r.title}</span><span class="muted">${dateShort(r.date, true)} · ${t('hr.training')}</span></li>`)}</ul></section>` : ''}
+      ${s.assets.map((a) => html`<li><span class="pairs"><strong>${a.name}</strong>${a.serial ? html`<span>${a.serial}</span>` : ''}</span><span class="muted">${t('hr.holds')}</span></li>`)}
+      ${s.incidents.map((r) => html`<li><span>${r.title}</span><span class="pairs muted"><span>${dateShort(r.date, true)}</span><span>${t(r.kind === 'complaint' ? 'hrr.kind.complaint' : 'hrr.kind.incident')}</span></span></li>`)}
+      ${s.trainings.map((r) => html`<li><span>${r.title}</span><span class="pairs muted"><span>${dateShort(r.date, true)}</span><span>${t('hr.training')}</span></span></li>`)}</ul></section>` : ''}
     <div data-role="records"></div>`;
 }
 
@@ -435,7 +435,7 @@ export const staffOnePage = {
           photoUrl = dataUrl(data.mime, data.data);
         }
         render(el, html`${headView(s, photoUrl)}
-          <nav class="tabs staff-tabs" aria-label="${s.name}">${tabs.map(([name, label]) => html`<button type="button" class="tab" data-act="tab" data-tab="${name}">${t(label)}</button>`)}</nav>
+          <nav class="tabs" aria-label="${s.name}">${tabs.map(([name, label]) => html`<button type="button" class="tab" data-act="tab" data-tab="${name}">${t(label)}</button>`)}</nav>
           <div data-role="tab-body"></div>`);
         showTab();
       } catch (err) {

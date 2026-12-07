@@ -96,8 +96,8 @@ export function monthView(data, { fixLabel = '' } = {}) {
     ${totals.overtime_min === undefined && totals.short_min ? html`<p class="muted">${t('hr.totals_short', { short: duration(totals.short_min) })}</p>` : ''}
     ${data.days.length ? html`<ul class="att-days">${data.days.map((d) => html`<li class="att-day">
       <div class="day-head">
-        <strong>${dateShort(`${d.date}T06:00:00Z`)}</strong> ${stateChip(d.state)}
-        ${d.waiting ? chip(t('hr.punch.check'), 'warn') : ''}
+        <strong>${dateShort(`${d.date}T06:00:00Z`)}</strong>
+        <span>${stateChip(d.state)} ${d.waiting ? chip(t('hr.punch.check'), 'warn') : ''}</span>
         <span class="muted">${dayFacts(d) || planText(d.plan)}</span>
         ${fixLabel ? html`<button type="button" class="btn btn-small" data-act="fix" data-date="${d.date}">${fixLabel}</button>` : ''}
       </div>

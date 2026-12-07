@@ -26,16 +26,16 @@ const nameOf = (p) => (getLang() === 'bn' && p.name_bn ? p.name_bn : p.name);
 
 // The name opens the person's page, at their attendance, for those who may.
 function personView(p) {
-  return html`<li class="check-item"><span>${can('staff.view') ? html`<a href="#/staff/one?id=${p.id}&tab=attendance"><strong>${nameOf(p)}</strong></a>` : html`<strong>${nameOf(p)}</strong>`}
-    ${p.start ? html`<span class="muted"> ${hours(p.start, p.end)}</span>` : ''}</span>
-    <span>${stateChip(p.state)} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></li>`;
+  return html`<li class="check-item">${can('staff.view') ? html`<a href="#/staff/one?id=${p.id}&tab=attendance"><strong>${nameOf(p)}</strong></a>` : html`<strong>${nameOf(p)}</strong>`}
+    <span class="pairs">${p.start ? html`<span class="muted">${hours(p.start, p.end)}</span>` : ''}
+      <span>${stateChip(p.state)} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></span></li>`;
 }
 
 function view(d) {
   const groups = GROUPS.map(([id, states]) => [id, d.people.filter((p) => states.includes(p.state))]).filter(([, people]) => people.length);
-  return html`<p class="muted">${dateShort(`${d.date}T06:00:00Z`)}</p>
-    <section class="panel"><h2 class="section-title">${t('team.people', { count: d.people.length })}</h2>
-      ${groups.length ? groups.map(([id, people]) => html`<h3 class="section-title">${t(id)} (${people.length})</h3>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('team.people', { count: d.people.length })}</h2>
+        <span class="muted">${dateShort(`${d.date}T06:00:00Z`)}</span></div>
+      ${groups.length ? groups.map(([id, people]) => html`<h3 class="subhead">${t(id)} (${people.length})</h3>
         <ul class="waiting-list">${people.map(personView)}</ul>`) : emptyState(t('team.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('team.checklists')}</h2><ul class="waiting-list">
       ${d.closing ? html`<li class="check-item"><a href="#/closing">${t('team.closing', { done: d.closing.done, total: d.closing.total })}</a>
