@@ -81,7 +81,7 @@ function announcementsView(list, count, shown, opened) {
 // today, and a day left without a punch out.
 function shiftLines(att, punch, slim) {
   if (!punch) return '';
-  return html`${slim ? '' : html`<p class="muted">${t('home.shift_today', { plan: planText(att.day.plan) })} · ${t('home.shift_tomorrow', { plan: planText(punch.tomorrow) })}</p>
+  return html`${slim ? '' : html`<p class="muted pairs"><span>${t('home.shift_today', { plan: planText(att.day.plan) })}</span><span>${t('home.shift_tomorrow', { plan: planText(punch.tomorrow) })}</span></p>
       ${punch.with.length ? html`<p class="muted">${t('home.with_you', { names: punch.with.join(', ') })}</p>` : ''}`}
     ${punch.no_out ? html`<p class="punch-fix"><span>${t('home.no_out', { date: day(punch.no_out.date) })}</span>
       <button type="button" class="btn btn-small" data-act="fix">${t('home.fix')}</button></p>` : ''}`;
