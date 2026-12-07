@@ -153,7 +153,7 @@ function ownDialog(key, users, onSaved) {
 function linksView() {
   const links = setupLinks(can);
   return html`<section class="panel" data-area="links"><h2 class="section-title">${t('set.more')}</h2>
-    <ul class="setup-links">${links.map((n) => html`<li class="setup-link"><a href="#${n.path}"><strong>${t(n.title)}</strong></a> <span class="muted">${t(n.hint)}</span></li>`)}</ul>
+    <ul class="setup-links">${links.map((n) => html`<li class="setup-link"><a href="#${n.path}"><strong>${t(n.title)}</strong></a><br><span class="muted">${t(n.hint)}</span></li>`)}</ul>
   </section>`;
 }
 
@@ -246,7 +246,7 @@ export const setupPage = {
     render(el, html`<div aria-busy="true"></div>`);
     read('settings.view').then((reply) => {
       data = reply.data;
-      render(el, html`<div class="field setup-find"><label for="setup-search">${t('set.search')}</label>
+      render(el, html`<div class="field setup-find find-box"><label for="setup-search">${t('set.search')}</label>
           <input id="setup-search" class="setup-search" type="search" autocomplete="off"></div>
         <div class="setup-none" hidden>${emptyState(t('set.search_none'))}</div>
         ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}

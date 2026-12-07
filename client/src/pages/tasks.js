@@ -6,7 +6,7 @@
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
-import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -56,8 +56,10 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
   const evidence = task.evidence || {};
   // Waiting to send: the button it was done with is not offered again.
   const sent = unsent.get(task.id);
-  return html`<li class="check-item task ${task.overdue ? 'is-overdue' : ''}">
-    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button>
+  return html`<li class="task ${task.overdue ? 'is-overdue' : ''}">
+    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button></span>
+    <span class="task-state"><span class="muted">${whenText(task)}</span>
+      ${task.moved_from ? html`<span class="muted">${t('tasks.moved_from', { date: shortDate(task.moved_from) })}</span>` : ''}
       ${status ? chip(t(status[0]), status[1]) : ''}
       ${open && task.started_at ? chip(t('tasks.in_progress', { name: task.started_by }), 'warn') : ''}
       ${open && sent ? chip(t('tasks.waiting_send'), 'warn') : ''}
@@ -66,9 +68,8 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
       ${open && task.checklist.length ? chip(t('tasks.has_checklist'), 'muted') : ''}
       ${PRIORITY[task.priority] ? chip(t(PRIORITY[task.priority][0]), PRIORITY[task.priority][1]) : ''}
       ${task.overdue ? chip(t('tasks.overdue'), 'danger') : ''}
-      ${task.move_flag === 'no_day' && open ? chip(t('tasks.no_earlier_day'), 'warn') : ''}
-      <span class="muted">${whenText(task)}${task.moved_from ? ` · ${t('tasks.moved_from', { date: shortDate(task.moved_from) })}` : ''}</span></span>
-    ${task.details ? html`<span>${task.details}</span>` : ''}
+      ${task.move_flag === 'no_day' && open ? chip(t('tasks.no_earlier_day'), 'warn') : ''}</span>
+    ${task.details ? facts(task.details) : ''}
     ${task.note ? html`<span class="muted">${t('hr.note', { note: task.note })}</span>` : ''}
     ${task.check_note ? html`<span class="muted">${t('tasks.check_note', { note: task.check_note })}</span>` : ''}
     ${link && open && !task.override_reason && !brief ? html`<span class="muted">${t('tasks.needs_record', { what: t(link.label) })}</span>` : ''}
@@ -376,8 +377,9 @@ function moveTask(task, staff, onDone) {
   });
 }
 
-function section(title, items, opts, empty) {
-  return html`<section class="panel"><h2 class="section-title">${title}</h2>
+// tools: the box's own date and buttons, beside its heading.
+function section(title, items, opts, empty, tools = '') {
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${title}</h2>${tools}</div>
     ${items.length ? html`<ul class="waiting-list">${items.map((x) => taskItem(x, opts))}</ul>` : emptyState(empty)}</section>`;
 }
 
@@ -419,7 +421,7 @@ export const tasksPage = {
         columns: [
           { label: t('money.field.date'), cell: (x) => shortDate(x.due_date), kind: 'nowrap' },
           { label: t('tasks.title'), cell: (x) => x.title },
-          { label: t('users.name'), cell: (x) => x.staff_name || x.team || '' },
+          { label: t('users.name'), cell: (x) => x.staff_name || x.team || '', kind: 'nowrap' },
           { label: t('users.status'), cell: (x) => (STATUS[x.status] ? chip(t(STATUS[x.status][0]), STATUS[x.status][1]) : '') },
         ],
         onRow: (x) => openTask(x, { onDone: () => history.reload() }),
@@ -446,15 +448,12 @@ export const tasksPage = {
         all = a;
         const own = mine ? mine.data.items : [];
         render(el, html`${mine ? staleNotice(mine.cachedAt) : ''}
-          ${all && all.to_check.length ? html`<section class="panel waiting"><h2 class="section-title">${t('tasks.to_check', { count: all.to_check.length })}</h2>
-            <ul class="waiting-list">${all.to_check.map((x) => taskItem(x, { who: true, check: true }))}</ul></section>` : ''}
+          ${all && all.to_check.length ? section(t('tasks.to_check', { count: all.to_check.length }), all.to_check, { who: true, check: true }) : ''}
           ${mine ? section(t('tasks.mine'), own.filter((x) => x.status === 'open'), { mine: true }, t('tasks.none_open')) : ''}
-          ${all ? html`<div class="list-bar">
-              <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
-              ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}
-            </div>
-            ${shown ? html`<p class="links"><a href="#/tasks">${t('home.see_all', { count: all.items.length })}</a></p>` : ''}
-            ${section(shown ? t(shown[0], { count: all.items.filter(shown[1]).length }) : t('tasks.everyone', { date: shortDate(date) }), shown ? all.items.filter(shown[1]) : all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'))}` : ''}
+          ${all ? section(shown ? t(shown[0], { count: all.items.filter(shown[1]).length }) : t('tasks.everyone', { date: shortDate(date) }), shown ? all.items.filter(shown[1]) : all.items, { who: true, manage: can('tasks.manage') }, t('tasks.none_day'), html`<div class="list-bar">
+            ${shown ? html`<a href="#/tasks">${t('home.see_all', { count: all.items.length })}</a>` : ''}
+            <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
+            ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}</div>`) : ''}
           ${mine ? section(t('tasks.recent'), own.filter((x) => x.status !== 'open'), {}, t('tasks.none_recent')) : ''}`);
         const asked = wanted && find(wanted);
         wanted = '';
@@ -630,7 +629,7 @@ export const repeatingTasksPage = {
         data = (await read('tasks.templates')).data;
         render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${t('tasks.add_repeating')}</button></div>
           <section class="panel">${data.items.length ? html`<ul class="punches">${data.items.map((x) => html`<li class="punch">
-            <span><strong>${x.title}</strong> <span class="muted">${whoText(x)} · ${repeatText(x)}${x.due_time ? ` · ${clock(x.due_time)}` : ''}</span></span>
+            <span><strong>${x.title}</strong> <span class="muted pairs"><span>${whoText(x)}</span><span>${repeatText(x)}</span>${x.due_time ? html`<span>${clock(x.due_time)}</span>` : ''}</span></span>
             ${chip(t(TEMPLATE_STATUS[x.status][0]), TEMPLATE_STATUS[x.status][1])}
             <button type="button" class="btn btn-small" data-act="edit" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_repeating'))}</section>
           ${teamsView(data)}`);
