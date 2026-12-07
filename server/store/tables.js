@@ -307,13 +307,18 @@ export const TABLES = Object.freeze({
       // Its title, place and description in Bangla, for customers reading
       // Bangla (each optional: the English is shown where empty).
       'title_bn', 'venue_bn', 'description_bn',
-      // The ways customers may pay for this event online (bkash, bank);
-      // empty: every way set up in Setup.
+      // The ways customers may pay for this event (bkash, bank; shop: cash
+      // at the entrance); empty: every online way set up in Setup.
       'pay_methods:j',
       // The event's own colour on its page, tickets and email; empty: the shop's.
       'colour',
       // One short line for the events list (optional), and in Bangla.
       'blurb', 'blurb_bn',
+      // Its own payment details, as chosen when it was made (owner's choice,
+      // 7 Dec 2026): the bKash number, the bank account, and one short line
+      // above the payment steps. No number or no account of its own: Setup's.
+      'bkash_number', 'bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch', 'bank_routing', 'bank_name_bn', 'bank_account_name_bn', 'bank_branch_bn',
+      'pay_note', 'pay_note_bn',
     ],
   },
   // A customer's place at one of the shop's events. method: bkash, bank,

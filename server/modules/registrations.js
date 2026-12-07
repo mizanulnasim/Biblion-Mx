@@ -7,6 +7,10 @@
 //     the hold ends unchecked the customer and the managers are told, and
 //     it can still be verified later if places remain;
 //   at the shop: registered by staff with the money taken there and then;
+//   at the entrance (owner's choice, 7 Dec 2026): where the event offers
+//     it, the customer registers to pay in cash when they come. No payment
+//     waits to be checked: the ticket goes at once, saying what to pay at
+//     the entrance, and a manager takes the money there;
 //   free events need no payment: the ticket goes at once.
 // Cancelling keeps the payment (owner's rule). In an exceptional case a
 // manager asks for a refund (full or part) and a shareholder approves, or a
@@ -32,7 +36,7 @@ import { customerFor } from './customers.js';
 import { closeSystemTask, systemTask } from './tasks.js';
 import { refundCategory, refundPaid } from './event-refunds.js';
 import { ticketLinkOf } from './event-ticket.js';
-import { ACTIVE, CONFIRMED, eventEmail, fieldError, holdEnds, holdHours, holds, lapsed, seatsTaken, today, waysFor } from './event-rules.js';
+import { ACTIVE, CONFIRMED, eventEmail, fieldError, holdEnds, holdHours, holds, lapsed, paymentOf, seatsTaken, today } from './event-rules.js';
 
 const METHOD_WORD = { bkash: 'sev.method.bkash', bank: 'sev.method.bank' };
 const WAY_WORD = { ...METHOD_WORD, shop: 'sev.method.shop' };
@@ -91,10 +95,10 @@ export function register(ctx, e, input, source) {
   if (e.capacity && seatsTaken(db, e.id) + seats > e.capacity) fields.seats = { code: 'val.seats_left', params: { left: Math.max(0, e.capacity - seatsTaken(db, e.id)) } };
   const free = !e.price;
   const method = free ? 'free' : input.method;
-  // Online only bKash or bank; at the counter cash too, but only with the
-  // money taken there and then (no place is held unpaid; owner's rule).
-  if (!free && !(source === 'public' ? waysFor(db, e) : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
-  if (!free && method === 'shop' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
+  // Online only the ways the event offers (cash at the entrance where it
+  // does); at the counter cash too, with the money taken there and then.
+  if (!free && !(source === 'public' ? paymentOf(db, e).ways : ['bkash', 'bank', 'shop']).includes(method)) fields.method = { code: 'val.required', params: {} };
+  if (!free && method === 'shop' && source !== 'public' && !input.account_id) fields.account_id = { code: 'val.required', params: {} };
   if (!free && method !== 'shop' && !input.txn_id) fields.txn_id = { code: 'val.required', params: {} };
   // A transaction ID pays for one registration only.
   const txn = String(input.txn_id || '').trim().toUpperCase();
@@ -113,7 +117,7 @@ export function register(ctx, e, input, source) {
     status: free ? 'free' : method === 'shop' ? 'pay_at_shop' : 'pending', entry_id: '', verified_by: '', verified_at: '', source, note: input.note || '', cancel_reason: '',
     site: SITE.test(input.site || '') ? input.site : '',
   });
-  if (free) eventEmail(db, row, 'ticket');
+  if (free || (row.status === 'pay_at_shop' && source === 'public')) eventEmail(db, row, 'ticket');
   if (row.status === 'pending') {
     patch(db, row.id, { task_id: paymentTask(db, e, row) });
     eventEmail(db, row, 'received', { hours: holdHours(db, row) });

@@ -24,6 +24,7 @@ import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import { hoursText, moneyText, text } from '../kernel/i18n.js';
 import { digitsFor } from '../../shared/lib/messages.js';
+import { latinDigits, mobileOf } from '../../shared/lib/digits.js';
 import { KINDS } from '../../shared/money/kinds.js';
 import { entrySeen, lookups, view as entryView } from './money.js';
 import { createTask } from './tasks.js';
@@ -32,7 +33,7 @@ import { bytesToBase64, fileBytes } from '../platform.js';
 import { eventBangla, eventWords, shopBangla } from './event-words.js';
 import { ticketCode, ticketPageOf } from './event-ticket.js';
 import { EVENT_MONTHS, eventFacts, ticketFacts } from './event-facts.js';
-import { CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds, lapsed, payment, placesOf, seatsTaken, today, waysFor } from './event-rules.js';
+import { BANK_FIELDS, CONFIRMED, addDays, cameOpen, fieldError, holdHours, holds, lapsed, paymentOf, placesOf, seatsTaken, today } from './event-rules.js';
 import { REGISTRATION_HANDLERS, cancelBookings, register, registrationView } from './registrations.js';
 import { GATE_HANDLERS } from './gate.js';
 
@@ -45,8 +46,9 @@ const PUBLIC_PER_HOUR = 60;
 
 // ---- Event types --------------------------------------------------------------
 
+// The types, and what a new event's payment details start from: Setup's.
 function types(ctx) {
-  return { items: ctx.db.all('Event_Types').sort((a, b) => a.name.localeCompare(b.name)) };
+  return { items: ctx.db.all('Event_Types').sort((a, b) => a.name.localeCompare(b.name)), pay: paymentOf(ctx.db, {}) };
 }
 
 function saveType(ctx, input) {
@@ -106,11 +108,10 @@ function get(ctx, { id }) {
   const mine = db.all('Event_Registrations').filter((r) => r.event_id === id);
   const out = { ...eventView(ctx, e), tasks, places: placesOf(db, mine), came_open: cameOpen(db, e) };
   if (!ctx.can('events.manage')) return out;
-  // How customers can pay on the public page now (bank only once set up).
-  const pay = payment(db);
-  out.pay_methods = waysFor(db, e);
+  // Its payment details, with how customers can pay on its page now
+  // (`ways`), and what was ticked for it.
+  out.pay = paymentOf(db, e);
   out.pay_choice = e.pay_methods || [];
-  out.pay_set_up = [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean);
   out.public_open = Boolean(setting(db, 'events.public'));
   // The photo, for the printed tickets.
   out.photo_id = e.photo_id || '';
@@ -130,24 +131,38 @@ function makeTasks(ctx, e, list) {
   });
 }
 
+// A bank account's numbers are kept in Latin digits, however typed.
+const NUMBERS = new Set(['bank_account_no', 'bank_routing']);
+
 // Saves an event (new: with its tasks; repeating: one for each date).
 function save(ctx, input) {
   const { db } = ctx;
   const type = db.get('Event_Types', input.type_id);
   if (!type) throw fieldError({ type_id: { code: 'val.not_found', params: {} } });
   if (input.end <= input.start) throw fieldError({ end: { code: 'val.end_after_start', params: {} } });
+  const old = input.id ? db.get('Shop_Events', input.id) : null;
+  if (input.id && !old) throw new AppError('NOT_FOUND');
+  // Its payment details: only of the ways ticked, each with what it needs;
+  // a priced event that customers see has a way to pay.
+  const ways = input.price ? ['bkash', 'bank', 'shop'].filter((m) => (input.pay_methods || []).some((x) => x.method === m)) : [];
+  const bkash = ways.includes('bkash') ? mobileOf(input.bkash_number) : '';
+  const fields = {};
+  if (input.price && !ways.length && (old ? old.status === 'published' : input.publish)) fields.pay_methods = { code: 'val.pay_way', params: {} };
+  if (ways.includes('bkash') && !bkash) fields.bkash_number = { code: input.bkash_number ? 'val.mobile' : 'val.required', params: {} };
+  const bank = (key) => (ways.includes('bank') ? (NUMBERS.has(key) ? latinDigits(input[key] || '') : input[key] || '').trim() : '');
+  for (const key of ['bank_name', 'bank_account_name', 'bank_account_no']) if (ways.includes('bank') && !bank(key)) fields[key] = { code: 'val.required', params: {} };
+  if (Object.keys(fields).length) throw fieldError(fields);
   const values = {
     type_id: type.id, title: input.title.trim(), description: input.description || '', date: input.date, start: input.start, end: input.end, venue: input.venue || '',
     title_bn: input.title_bn || '', venue_bn: input.venue_bn || '', description_bn: input.description_bn || '', blurb: input.blurb || '', blurb_bn: input.blurb_bn || '',
     capacity: input.capacity || 0, price: input.price || 0, listed: input.listed !== false,
-    pay_methods: (input.pay_methods || []).map((m) => m.method),
+    pay_methods: ways, bkash_number: bkash, ...Object.fromEntries(BANK_FIELDS.map((key) => [key, bank(key)])),
+    pay_note: (ways.length && input.pay_note) || '', pay_note_bn: (ways.length && input.pay_note_bn) || '',
     colour: input.colour && input.colour !== setting(db, 'shop.colour') ? input.colour : '',
   };
-  if (input.id) {
-    const e = db.get('Shop_Events', input.id);
-    if (!e) throw new AppError('NOT_FOUND');
-    if (e.status === 'cancelled' || e.status === 'done') throw new AppError('CONFLICT', { by: '' });
-    return saved(db.update('Shop_Events', e, values, input.version).id);
+  if (old) {
+    if (old.status === 'cancelled' || old.status === 'done') throw new AppError('CONFLICT', { by: '' });
+    return saved(db.update('Shop_Events', old, values, input.version).id);
   }
   // Its own tasks as given, else its type's (or none, if so chosen).
   const tasks = input.no_tasks ? [] : input.tasks && input.tasks.length ? input.tasks : type.tasks;
@@ -173,6 +188,7 @@ function setStatus(ctx, { id, status, reason }) {
   const allowed = { published: ['draft'], draft: ['published'], done: ['published'], cancelled: ['draft', 'published'] }[status];
   if (!allowed.includes(e.status)) throw new AppError('CONFLICT', { by: '' });
   if (status === 'cancelled' && !reason) throw fieldError({ reason: { code: 'val.required', params: {} } });
+  if (status === 'published' && e.price && !paymentOf(db, e).ways.length) throw fieldError({ pay_methods: { code: 'val.pay_way', params: {} } });
   if (reason) db.setReason(reason);
   db.update('Shop_Events', e, { status, cancel_reason: reason || '' });
   if (status === 'cancelled') cancelBookings(ctx, e, reason);
@@ -198,6 +214,13 @@ function removePhoto(ctx, { id }) {
 
 // ---- What is printed and shared ---------------------------------------------------
 
+// How to pay, on a poster: online by the ways the event offers, and at the entrance.
+const PAY_ONLINE = { 'bkash,bank': 'qr.pay', bkash: 'qr.pay.bkash', bank: 'qr.pay.bank' };
+function payLine(lang, ways) {
+  const online = PAY_ONLINE[ways.filter((m) => m !== 'shop').join()];
+  return [online && text(lang, online), ways.includes('shop') && text(lang, online ? 'qr.pay.or_door' : 'qr.pay.door')].filter(Boolean).join(' ');
+}
+
 const WEEKDAYS = ['date.wdl.sun', 'date.wdl.mon', 'date.wdl.tue', 'date.wdl.wed', 'date.wdl.thu', 'date.wdl.fri', 'date.wdl.sat'];
 
 // An event's words for its poster and its picture for sharing, in English
@@ -210,10 +233,11 @@ function printView(ctx, { id, lang }) {
   const e = db.get('Shop_Events', id);
   if (!e) throw new AppError('NOT_FOUND');
   const d = new Date(`${e.date}T00:00:00Z`);
+  const { ways } = paymentOf(db, e);
   const words = (l) => ({
     ...eventFacts(db, e, l), mon: text(l, EVENT_MONTHS[d.getUTCMonth()]), date: digitsFor(l, d.getUTCDate()), wd: text(l, WEEKDAYS[d.getUTCDay()]),
     price: e.price ? text(l, 'tkt.per_seat', { amount: moneyText(l, e.price) }) : text(l, 'tkt.state.free'), free: !e.price,
-    hold: text(l, 'tkt.share.hold'), register: text(l, 'tkt.share.register'), scan: text(l, 'qr.scan'), pay: e.price ? text(l, 'qr.pay') : '', no_refund: e.price ? text(l, 'tkt.no_refund') : '',
+    hold: text(l, 'tkt.share.hold'), register: text(l, 'tkt.share.register'), scan: text(l, 'qr.scan'), pay: payLine(l, ways), no_refund: e.price ? text(l, 'tkt.no_refund') : '',
     phone: digitsFor(l, setting(db, 'shop.phone')),
   });
   const mine = ctx.can('events.manage') ? db.all('Event_Registrations').filter((r) => r.event_id === id && CONFIRMED.has(r.status)).sort((a, b) => a.name.localeCompare(b.name)) : [];
@@ -400,7 +424,11 @@ function publicEvent(ctx, { id }) {
     const gone = db.get('Shop_Events', id);
     return { event: null, cancelled: Boolean(gone && gone.status === 'cancelled' && gone.listed), shop: shopContact(db) };
   }
-  return { event: { ...publicView(db, e), ways: waysFor(db, e) }, pay: payment(db), shop: shopContact(db) };
+  // How to pay: only of the ways this event offers.
+  const { ways, ...pay } = paymentOf(db, e);
+  if (!ways.includes('bkash')) pay.bkash_number = '';
+  if (!ways.includes('bank')) for (const key of BANK_FIELDS) pay[key] = '';
+  return { event: { ...publicView(db, e), ways }, pay, shop: shopContact(db) };
 }
 
 // A registration by its ticket's code and check (the whole link, or what
@@ -453,8 +481,10 @@ function publicRegister(ctx, input) {
     if (seats && seats.code === 'val.seats_left' && seats.params.left > SHOW_LEFT_FROM) seats.params.left = null;
     throw err;
   }
-  // A free registration is a ticket at once: the ticket comes back with it.
-  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: row.status === 'pending' ? holdHours(db, row) : 0, ...(row.status === 'pending' ? { page: ticketPageOf(row) } : {}), ...(row.status === 'free' ? { ticket: ticketView(db, row, input.lang) } : {}) });
+  // A free registration, or one to pay at the entrance, is a ticket at
+  // once: the ticket comes back with it.
+  const pending = row.status === 'pending';
+  return saved(row.id, { code: row.code, status: row.status, amount: row.amount, hours: pending ? holdHours(db, row) : 0, ...(pending ? { page: ticketPageOf(row) } : { ticket: ticketView(db, row, input.lang) }) });
 }
 
 export const SHOP_EVENT_HANDLERS = {

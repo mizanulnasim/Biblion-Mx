@@ -753,8 +753,12 @@ export const ACTIONS = Object.freeze({
       blurb: { type: 'text', max: 120 }, blurb_bn: { type: 'text', max: 120 },
       // The places: always set beforehand.
       venue: { type: 'text', max: 120 }, capacity: { type: 'int', required: true, min: 1, max: 10000 }, price: { type: 'money', zero: true }, listed: { type: 'bool' }, publish: { type: 'bool' },
-      // The ways to pay online for this event; none chosen: every way set up.
-      pay_methods: { type: 'list', max: 2, of: { method: { type: 'enum', required: true, values: ['bkash', 'bank'] } } },
+      // How customers pay for this event (shop: cash at the entrance), with
+      // its own bKash number, bank account and one line above the steps.
+      pay_methods: { type: 'list', max: 3, of: { method: { type: 'enum', required: true, values: ['bkash', 'bank', 'shop'] } } },
+      bkash_number: { type: 'text', max: 20 }, bank_name: { type: 'text', max: 80 }, bank_account_name: { type: 'text', max: 80 }, bank_account_no: { type: 'text', max: 40 },
+      bank_branch: { type: 'text', max: 80 }, bank_routing: { type: 'text', max: 20 }, bank_name_bn: { type: 'text', max: 80 }, bank_account_name_bn: { type: 'text', max: 80 },
+      bank_branch_bn: { type: 'text', max: 80 }, pay_note: { type: 'text', max: 160 }, pay_note_bn: { type: 'text', max: 160 },
       // The event's own colour; the shop's colour means none of its own.
       colour: { type: 'color' },
       // This event's preparation tasks (its type's, as changed); a staff member or a role each.

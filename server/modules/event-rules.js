@@ -53,33 +53,31 @@ export function placesOf(db, regs) {
 // Who came is ticked from the event's day on (not for a cancelled event).
 export const cameOpen = (db, e) => e.status !== 'cancelled' && e.date <= today(db);
 
-// How to pay, as set in Setup (only what is filled in is offered), with
-// the steps written there (a line each), if any. The bank's name, the
-// account's name and the branch also in Bangla, where written.
-export function payment(db) {
-  const bkash = setting(db, 'events.bkash_number');
-  const bank = setting(db, 'events.bank_account_no');
-  return {
-    bkash: bkash ? { number: bkash } : null,
-    bank: bank ? {
-      bank: setting(db, 'events.bank_name'), name: setting(db, 'events.bank_account_name'), number: bank, branch: setting(db, 'events.bank_branch'), routing: setting(db, 'events.bank_routing'),
-      bank_bn: setting(db, 'events.bank_name_bn'), name_bn: setting(db, 'events.bank_account_name_bn'), branch_bn: setting(db, 'events.bank_branch_bn'),
-    } : null,
+// An event's own account at the bank, or Setup's: each of these, as the
+// event and Setup both name them.
+export const BANK_FIELDS = ['bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch', 'bank_routing', 'bank_name_bn', 'bank_account_name_bn', 'bank_branch_bn'];
+
+// An event's payment details (owner's choice, 7 Dec 2026): its own bKash
+// number and bank account as chosen when it was made, or Setup's where it
+// has none of its own (an event from before, and a new event's form: `e`
+// empty); its one line above the payment steps; the steps written in Setup
+// (a line each), if any; and `ways`, how its customers can pay: of bKash,
+// bank and cash at the entrance (shop) those it has ticked and has the
+// details for (nothing ticked: every online way set up). None when it is free.
+export function paymentOf(db, e) {
+  const bank = e.bank_account_no ? (key) => e[key] || '' : (key) => setting(db, `events.${key}`);
+  const pay = {
+    bkash_number: e.bkash_number || setting(db, 'events.bkash_number'), ...Object.fromEntries(BANK_FIELDS.map((key) => [key, bank(key)])),
+    pay_note: e.pay_note || '', pay_note_bn: e.pay_note_bn || '',
     max_seats: setting(db, 'events.max_seats'),
     steps: {
       bkash: { en: setting(db, 'events.bkash_steps'), bn: setting(db, 'events.bkash_steps_bn') },
       bank: { en: setting(db, 'events.bank_steps'), bn: setting(db, 'events.bank_steps_bn') },
     },
   };
-}
-
-// The ways to pay an event online: those set up, narrowed to the event's own
-// choice when it has one.
-export function waysFor(db, e) {
-  const pay = payment(db);
-  const set = [pay.bkash && 'bkash', pay.bank && 'bank'].filter(Boolean);
-  const own = e.pay_methods || [];
-  return e.price ? set.filter((m) => !own.length || own.includes(m)) : [];
+  const ticked = e.pay_methods || [];
+  const ready = { bkash: pay.bkash_number, bank: pay.bank_account_no, shop: ticked.length };
+  return { ...pay, ways: e.price ? ['bkash', 'bank', 'shop'].filter((m) => ready[m] && (!ticked.length || ticked.includes(m))) : [] };
 }
 
 // ---- The event emails ---------------------------------------------------------

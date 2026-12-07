@@ -101,10 +101,10 @@ const WRITERS = { received: receivedMail, ticket: ticketMail, cancelled: cancell
 
 // One of them, written now from the registration as it stands. Null when it
 // is no longer wanted: the registration is gone, or a ticket whose
-// registration is no longer paid or free.
+// registration is no longer paid, free or to pay at the entrance.
 export function eventMail(db, what, regId, data) {
   const r = db.get('Event_Registrations', regId);
   const e = r && db.get('Shop_Events', r.event_id);
-  if (!e || !r.email || (what === 'ticket' && r.status !== 'paid' && r.status !== 'free')) return null;
+  if (!e || !r.email || (what === 'ticket' && !['paid', 'free', 'pay_at_shop'].includes(r.status))) return null;
   return { to: r.email, ...WRITERS[what](db, r, e, r.lang || 'en', data || {}) };
 }
