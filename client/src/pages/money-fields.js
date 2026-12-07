@@ -3,6 +3,7 @@
 
 import { html, on, render } from '../ui/html.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
+import { facts } from '../ui/feedback.js';
 import { bindForm, formView } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
@@ -167,7 +168,7 @@ export function duplicateDialog(prompt, { attach = false } = {}) {
       <ul class="warnings-list">${prompt.warnings.map((w, i) => html`<li class="warning">
         <p>${t(w.code, w.params)}</p>
         ${w.existing.length ? html`<ul class="existing">${w.existing.map((e) => html`<li>
-          <span>${dateShort(e.date)} · ${kindLabel(e.kind)} · <strong>${money(e.amount)}</strong> · ${details(e)}</span>
+          <span class="pairs"><span>${dateShort(e.date)}</span><span>${kindLabel(e.kind)}</span><strong>${money(e.amount)}</strong>${facts(details(e))}</span>
           <span class="muted">${t('money.by_name', { name: e.entered_by_name })} <code>${e.id}</code></span>
           ${attach ? html`<button type="button" class="btn btn-small" data-act="attach" data-id="${e.id}">${t('intake.attach_here')}</button>` : ''}</li>`)}</ul>` : ''}
         ${(w.claims || []).map((c) => html`<button type="button" class="btn btn-small" data-act="claim" data-id="${c.id}">${t('dup.pay_claim', { name: c.name, amount: money(c.amount) })}</button>`)}

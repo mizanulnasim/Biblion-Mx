@@ -98,7 +98,7 @@ function edit(p, onSaved) {
       if (mine !== finding) return;
       found = items;
       render(form.querySelector('.prm-found'), html`${items.filter((c) => !picked.some((x) => x.id === c.id)).map((c) => html`<li><span><strong>${c.name}</strong>
-        <span class="muted">${c.mobile} · ${c.email || t('prm.no_email')}</span></span><button type="button" class="btn btn-small" data-act="pick" data-id="${c.id}">${t('prm.add_one')}</button></li>`)}`);
+        <span class="pairs muted"><span>${c.mobile}</span><span>${c.email || t('prm.no_email')}</span></span></span><button type="button" class="btn btn-small" data-act="pick" data-id="${c.id}">${t('prm.add_one')}</button></li>`)}`);
     };
     if (!wordsOnly) {
       form.addEventListener('change', (e) => {
@@ -155,7 +155,7 @@ export const promotionsPage = {
         empty: t(tab === 'open' ? 'prm.none_open' : 'prm.none_done'), emptySearch: t('list.no_match'),
         tools: can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('prm.add')}</button>` : '',
         columns: [
-          { label: t('prm.subject'), cell: (p) => html`<strong>${p.subject}</strong><br><span class="muted">${p.number} · ${t(AUDIENCE[p.audience.kind])}</span>` },
+          { label: t('prm.subject'), cell: (p) => html`<strong>${p.subject}</strong><span class="pairs muted"><span>${p.number}</span><span>${t(AUDIENCE[p.audience.kind])}</span></span>` },
           { label: t('prm.by'), cell: (p) => html`${p.created_by}<br><span class="muted">${dateShort(p.created_at.slice(0, 10))}</span>` },
           { label: t('money.field.state'), cell: (p) => html`${chip(t(STATUS[p.status][0]), STATUS[p.status][1])}${p.total ? html`<br><span class="muted">${t('prm.progress', { sent: p.sent, total: p.total })}</span>` : ''}` },
         ],
@@ -184,7 +184,7 @@ function view(p) {
   const who = p.audience.kind === 'picked' ? html`: ${p.picked.map((c) => c.name).join(', ')}` : p.audience_name ? `: ${p.audience_name}` : '';
   const manage = can('customers.manage');
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${p.subject}</h2>${chip(t(STATUS[p.status][0]), STATUS[p.status][1])}</div>
-    <p class="muted">${p.number} · ${t('prm.written_by', { name: p.created_by })}${p.approved_by ? ` · ${t('prm.approved_by', { name: p.approved_by })}` : ''}</p>
+    <p class="pairs muted"><span>${p.number}</span><span>${t('prm.written_by', { name: p.created_by })}</span>${p.approved_by ? html`<span>${t('prm.approved_by', { name: p.approved_by })}</span>` : ''}</p>
     ${p.sent_back_reason ? html`<p class="notice">${t('prm.sent_back', { reason: p.sent_back_reason })}</p>` : ''}
     ${p.cancel_reason ? html`<p class="notice">${t('prm.stopped', { reason: p.cancel_reason })}</p>` : ''}
     <p><strong>${t('prm.audience')}:</strong> ${t(AUDIENCE[p.audience.kind])}${who}</p>

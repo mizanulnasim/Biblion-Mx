@@ -72,8 +72,10 @@ export const reportsPage = {
         render(el, html`<div class="list-bar no-print">
             <label class="field-inline">${t('rep.choose')} <select data-role="report">${mine.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</select></label>
             ${inputsView(report, data.input, data.choices, data.hr)}
-            <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
+          </div>
+          <div class="form-actions no-print">
             <button type="button" class="btn btn-primary" data-act="print">${t('pay.print')}</button>
+            <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
           </div>
           ${query.task ? html`<p class="notice no-print">${t('rep.task_note')}</p>` : ''}
           ${reportView(data.model)}`);

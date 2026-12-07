@@ -93,8 +93,8 @@ function changeView(c, me) {
       ${c.proposed_by_id !== me ? html`<button type="button" class="btn btn-small btn-primary" data-act="confirm" data-id="${c.id}">${t('shc.confirm')}</button>` : ''}
       <button type="button" class="btn btn-small" data-act="cancel" data-id="${c.id}">${t('shc.cancel')}</button>`
     : c.status === 'confirmed' && c.kind === 'leave' ? html`<button type="button" class="btn btn-small" data-act="complete" data-id="${c.id}">${t('shc.complete')}</button>` : '';
-  return html`<li class="check-item"><span><strong>${t(KIND[c.kind])} · ${c.name}</strong> ${chip(t(STATE[c.status][0]), STATE[c.status][1])}
-    <br><span class="muted">${t('shc.line', { date: day(c.date), by: c.proposed_by })}${c.cancel_reason ? ` · ${c.cancel_reason}` : ''}</span></span>
+  return html`<li class="check-item"><span class="pairs"><strong>${t(KIND[c.kind])}</strong><span><strong>${c.name}</strong> ${chip(t(STATE[c.status][0]), STATE[c.status][1])}</span></span>
+    <span class="pairs muted"><span>${t('shc.line', { date: day(c.date), by: c.proposed_by })}</span>${c.cancel_reason ? html`<span>${c.cancel_reason}</span>` : ''}</span>
     <span class="check-actions">${actions}${c.status === 'confirmed' || c.status === 'completed' ? html`<button type="button" class="btn btn-small" data-act="docs" data-id="${c.id}">${t('shc.documents')}</button>` : ''}</span></li>`;
 }
 

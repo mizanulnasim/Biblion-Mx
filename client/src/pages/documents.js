@@ -192,11 +192,11 @@ export const documentsPage = {
       },
       columns: [
         { label: '', cell: (f) => picture(f) },
-        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><br><span class="muted">${kindLabel(f.kind)}${f.records.length ? ` · ${f.records.map((r) => r.label || r.id).join(', ')}` : ''}</span>
-          ${f.records.length ? '' : html` ${chip(t('docs.not_linked'), 'muted')}`}` },
+        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${f.records.length ? html`<span>${kindLabel(f.kind)}</span><span>${f.records.map((r) => r.label || r.id).join(', ')}</span>`
+            : html`<span>${kindLabel(f.kind)} ${chip(t('docs.not_linked'), 'muted')}</span>`}</span>` },
         { label: t('intake.file.date'), cell: (f) => html`${f.doc_date ? dateShort(f.doc_date) : ''}${f.doc_no ? html`<br><span class="muted">${f.doc_no}</span>` : ''}`, kind: 'nowrap' },
         { label: t('money.field.amount'), cell: (f) => (f.amount ? money(f.amount) : ''), kind: 'num' },
-        { label: t('docs.uploaded'), cell: (f) => html`${f.uploaded_by}<br><span class="muted">${dateShort(f.created_at)}</span>${f.expires_on ? html`<br>${chip(t('docs.expires', { date: dateShort(f.expires_on) }), 'warn')}` : ''}` },
+        { label: t('docs.uploaded'), cell: (f) => html`${f.uploaded_by}<br><span class="muted">${dateShort(f.created_at)}</span>${f.expires_on ? html`<br>${chip(t('docs.expires', { date: dateShort(f.expires_on) }), 'warn')}` : ''}`, kind: 'nowrap' },
       ],
       onRow: (f) => viewer(f, () => list.reload()),
       onTool: () => photosAsPdf(items),

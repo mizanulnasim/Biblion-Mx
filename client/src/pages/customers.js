@@ -20,7 +20,7 @@ import { openStoredFile } from '../ui/open-file.js';
 
 const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.ending', 'warn'], expired: ['cust.state.expired', 'muted'] };
 const TABS = { members: 'cust.tab.members', loyalty: 'cust.tab.loyalty', all: 'cust.tab.all' };
-const cardText = (m) => html`${t('cust.card_no', { number: m.number })} · ${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}`;
+const cardText = (m) => html`<span class="pairs"><span>${t('cust.card_no', { number: m.number })}</span><span>${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}</span></span>`;
 
 // A customer's details; with `member`, a new customer's membership card too.
 function editCustomer(customer, onSaved, member = false) {
@@ -69,7 +69,10 @@ export const customersPage = {
     let list = null;
     const bar = () => html`<nav class="tabs" aria-label="${t('nav.customers')}">${Object.keys(TABS).map((k) => html`
       <button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}${counts ? ` (${counts[k]})` : ''}</button>`)}</nav>`;
-    render(el, html`<div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
+    // The whole list as a file, under it; the bar above keeps to finding and adding.
+    render(el, html`<div class="tab-slot">${bar()}</div><div class="list-slot"></div>
+      <div class="form-actions"><button type="button" class="btn btn-small" data-act="file" data-as="pdf">${t('cust.pdf')}</button>
+        <button type="button" class="btn btn-small" data-act="file" data-as="xlsx">${t('rep.download')}</button></div>`);
     function mount() {
       if (list) list.destroy();
       list = mountList(el.querySelector('.list-slot'), {
@@ -81,9 +84,7 @@ export const customersPage = {
         empty: t('cust.empty'),
         emptySearch: t('list.no_match'),
         filters: tab === 'members' ? [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }] : [],
-        tools: html`<button type="button" class="btn" data-act="tool" data-tool="pdf">${t('cust.pdf')}</button>
-          <button type="button" class="btn" data-act="tool" data-tool="xlsx">${t('rep.download')}</button>
-          ${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
+        tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
           <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>` : ''}`,
         columns: [
           { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
@@ -97,21 +98,19 @@ export const customersPage = {
         onRow: (c) => {
           location.hash = `#/customer?id=${c.id}`;
         },
-        onTool: async (name) => {
-          if (name !== 'pdf' && name !== 'xlsx') return editCustomer(null, () => list.reload(), name === 'member');
-          // Made and kept on the server (sensitive), then opened.
-          return openStoredFile(write('customers.export', {}).then((reply) => reply.data[name]));
-        },
+        onTool: (name) => editCustomer(null, () => list.reload(), name === 'member'),
       });
     }
     mount();
-    const off = on(el.querySelector('.tab-slot'), 'click', {
+    const off = on(el, 'click', {
       tab: (e, btn) => {
         tab = btn.dataset.tab;
         keepInAddress('tab', tab);
         render(el.querySelector('.tab-slot'), bar());
         mount();
       },
+      // Made and kept on the server (sensitive), then opened.
+      file: (e, btn) => openStoredFile(write('customers.export', {}).then((reply) => reply.data[btn.dataset.as])),
     });
     return () => {
       off();
@@ -160,7 +159,7 @@ function customerView(c) {
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-card">${t('cust.cancel_card')}</button>`
     : html`<button type="button" class="btn" data-act="add-card">${t('cust.add_card')}</button>`}</div>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('cust.loyalty')}</h2>
-      <p>${t('cust.loyalty_line', { count: c.loyalty.free, bought: c.loyalty.bought })}${c.loyalty.last ? ` · ${t('cust.last', { date: dateShort(c.loyalty.last) })}` : ''}</p>
+      <p class="pairs"><span>${t('cust.loyalty_line', { count: c.loyalty.free, bought: c.loyalty.bought })}</span>${c.loyalty.last ? html`<span>${t('cust.last', { date: dateShort(c.loyalty.last) })}</span>` : ''}</p>
       ${manage ? html`<button type="button" class="btn" data-act="free">${t('cust.record_free')}</button>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('cust.history')}</h2>
       ${c.history.length ? html`<ul class="moves">${c.history.map((h) => html`<li><span>${dateShort(h.date)} · ${HISTORY[h.what](h)}</span>

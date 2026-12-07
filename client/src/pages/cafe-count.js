@@ -26,14 +26,15 @@ function expiryView(list) {
   </section>`;
 }
 
-function lineRow(l, i) {
+// blindOnce: every item is counted blind, and the sheet says so once at the top.
+function lineRow(l, i, blindOnce) {
   const id = (f) => `f-lines.${i}.${f}`;
   const num = (f, label, value) => html`<div class="field"><label for="${id(f)}">${label}</label>
     <input id="${id(f)}" name="lines.${i}.${f}" inputmode="decimal" value="${value ?? ''}" aria-describedby="${id(f)}-err"><p class="field-error" id="${id(f)}-err"></p></div>`;
   return html`<div class="count-row">
     <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
     <div class="count-name"><strong>${itemName(l)}</strong>
-      <span class="muted">${l.blind ? t('cafe.blind') : l.expected === null ? t('cafe.first_count') : facts(t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) }))}</span>
+      <span class="muted">${l.blind ? (blindOnce ? '' : t('cafe.blind')) : l.expected === null ? t('cafe.first_count') : facts(t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) }))}</span>
       ${l.used !== null && l.counted !== null ? html`<span class="muted">${t('cafe.used_line', { used: qtyUnit(l.used, l.unit) })}</span>` : ''}
       ${l.forecast ? html`<span class="muted forecast-line">${forecastLine(l.forecast, l.unit)}</span>` : ''}</div>
     ${num('counted', t('cafe.counted', { unit: l.unit }), l.counted)}
@@ -76,18 +77,23 @@ export const cafeCountPage = {
     }
 
     function draw(sheet, expiring) {
+      const blindOnce = sheet.lines.every((l) => l.blind);
+      const day = html`<div class="panel-head"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label>
+        ${sheet.saved ? html`<span class="chip chip-ok">${t('cafe.count_saved')}</span>` : ''}</div>`;
       render(el, html`
         <datalist id="waste-reasons">${WASTE_REASONS.map((r) => html`<option value="${t(r)}"></option>`)}</datalist>
         ${expiryView(expiring)}
-        <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label>
-          ${sheet.saved ? html`<span class="chip chip-ok">${t('cafe.count_saved')}</span>` : ''}</div>
         ${sheet.lines.length ? html`<form class="form panel" novalidate>
-          <p class="help">${t('cafe.count_help')}</p>
-          <div class="count-rows">${sheet.lines.map(lineRow)}</div>
+          ${day}
+          <p class="help">${t('cafe.count_help')}${blindOnce ? html` ${t('cafe.blind')}` : ''}</p>
+          <div class="count-rows">${sheet.lines.map((l, i) => lineRow(l, i, blindOnce))}</div>
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn btn-primary">${t('cafe.save_count')}</button></div>
-        </form>` : emptyState(t('cafe.no_stock_items'))}`);
-      el.querySelector('[data-role="date"]').addEventListener('change', (e) => {
+        </form>` : html`<section class="panel">${day}${emptyState(t('cafe.no_stock_items'))}</section>`}`);
+      const dayInput = el.querySelector('[data-role="date"]');
+      // The day is not part of the count: choosing another leaves nothing unsaved.
+      dayInput.addEventListener('input', (e) => e.stopPropagation());
+      dayInput.addEventListener('change', (e) => {
         if (e.target.value) location.hash = `#/cafe/count?date=${e.target.value}`;
       });
       const form = el.querySelector('form');

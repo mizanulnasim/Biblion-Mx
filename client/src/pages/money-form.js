@@ -256,10 +256,10 @@ export const moneyFormPage = {
       render(el, html`
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
-        ${!replaces && can('intake.upload') ? html`<div class="list-bar"><label class="btn">${t('money.bill_photo')}
+        <section class="panel">${!replaces && can('intake.upload') ? html`<div class="panel-head"><label class="btn">${t('money.bill_photo')}
           <input type="file" accept="image/*,application/pdf" capture="environment" data-role="bill-photo" hidden></label>
           <span class="muted">${t('money.bill_photo_help')}</span></div>` : ''}
-        <section class="panel">${formView({
+        ${formView({
           fields: [...fieldsFor(values.kind, boot, { links: true, values }), ...eventField(values.kind, boot, keptEvent)],
           values,
           submit: replaces ? t('money.save_correction') : t('common.save'),
