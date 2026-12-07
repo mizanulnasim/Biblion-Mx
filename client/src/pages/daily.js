@@ -52,8 +52,8 @@ function formHtml(prep, v) {
   const money_ = (name, label, extra = {}) => f({ name, label, inputmode: 'decimal', ...extra });
   return html`<form class="form shift-form" novalidate>
     <fieldset class="panel"><legend class="section-title">${t('shift.sales')}</legend>
-      ${money_('net_sales', t('shift.net_sales'), { required: true, help: t('shift.net_sales_help') })}
-      ${money_('books_sales', t('shift.books_sales'), { help: t('shift.books_sales_help', { amount: money(prep.books_entered) }) })}
+      <div class="pair">${money_('net_sales', t('shift.net_sales'), { required: true, help: t('shift.net_sales_help') })}
+        ${money_('books_sales', t('shift.books_sales'), { help: t('shift.books_sales_help', { amount: money(prep.books_entered) }) })}</div>
     </fieldset>
     <fieldset class="panel"><legend class="section-title">${t('shift.paid_how')}</legend>
       <div class="pair">${money_('cash', t('shift.cash'))}</div>
@@ -67,18 +67,21 @@ function formHtml(prep, v) {
       <p class="split-line" aria-live="polite"></p>
     </fieldset>
     <fieldset class="panel"><legend class="section-title">${drawerTitle(prep.drawer.name)}</legend>
-      <div class="pair">${money_('handed', t('shift.handed'), { help: t('shift.handed_help') })}
+      <p class="help" id="f-handed-help">${t('shift.handed_help')}</p>
+      <div class="pair">${money_('handed', t('shift.handed'))}
         ${f({ name: 'handed_to', label: t('shift.handed_to'), type: 'select', placeholder: t('money.choose'), options: [...accountOptions(prep, (a) => a.kind === 'owner'), ...accountOptions(prep, (a) => a.kind !== 'owner' && a.kind !== 'drawer')] })}</div>
       <details class="notes-count" ${CASH_NOTES.some((n) => v[`notes.${n}`]) ? 'open' : ''}><summary>${t('shift.by_notes')}</summary>
         <div class="notes-grid">${CASH_NOTES.map((n) => html`<label class="field-inline">${t('shift.note_of', { value: n })}
           <input name="notes.${n}" inputmode="numeric" value="${v[`notes.${n}`] || ''}" autocomplete="off"></label>`)}</div></details>
-      ${money_('actual_cash', t('shift.actual_cash'), { required: true, help: t('shift.actual_cash_help') })}
-      ${money_('pos_expected', t('shift.pos_expected'), { help: t('shift.pos_expected_help') })}
+      <div class="pair">${money_('actual_cash', t('shift.actual_cash'), { required: true, help: t('shift.actual_cash_help') })}
+        ${money_('pos_expected', t('shift.pos_expected'), { help: t('shift.pos_expected_help') })}</div>
       <div class="drawer-line" aria-live="polite"></div>
     </fieldset>
-    ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
-    <div class="form-error" role="alert"></div>
-    <div class="form-actions"><button type="submit" class="btn btn-primary">${v.replaces ? t('money.save_correction') : t('shift.save')}</button></div>
+    <div class="panel">
+      ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
+      <div class="form-error" role="alert"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">${v.replaces ? t('money.save_correction') : t('shift.save')}</button></div>
+    </div>
   </form>`;
 }
 
@@ -169,12 +172,12 @@ export const dailyPage = {
     const draft = formDraft(el, '/daily', { date, edit: query.edit, replaces: query.replaces });
     let watching = false;
 
-    render(el, html`
-      <div class="list-bar">
+    render(el, html`<div class="form">
+      <div class="panel"><div class="panel-head">
         <label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" data-role="date" max="${today()}"></label>
-        <nav class="links"><a href="#/closing?date=${date}">${t('shift.go_closing')}</a></nav>
-      </div>
-      <div class="shift-body" aria-busy="true"></div>`);
+        <a class="btn btn-small" href="#/closing?date=${date}">${t('shift.go_closing')}</a>
+      </div></div>
+      <div class="shift-body" aria-busy="true"></div></div>`);
     const body = el.querySelector('.shift-body');
     el.querySelector('[data-role="date"]').addEventListener('change', (e) => {
       if (!e.target.value) return;

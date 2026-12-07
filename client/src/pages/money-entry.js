@@ -2,7 +2,7 @@
 // person may do with it (approve, correct, cancel with a reason).
 
 import { html, on, render } from '../ui/html.js';
-import { errorBox } from '../ui/feedback.js';
+import { errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -57,7 +57,7 @@ function detailsView({ entry: e, history, can }) {
       <strong>${t('money.waits_because')}</strong>
       <ul class="reasons">${reasonTexts(e.wait_reasons).map((r) => html`<li>${r}</li>`)}</ul></div></div>` : ''}
     ${history.length ? html`<h3 class="section-title">${t('money.history')}</h3>
-      <ul class="history">${history.map((h) => html`<li>${dateShort(h.date)} · ${kindLabel(h.kind)} · ${money(h.amount)} · ${details(h)} <code>${h.id}</code></li>`)}</ul>` : ''}
+      <ul class="history">${history.map((h) => html`<li><span class="pairs"><span>${dateShort(h.date)}</span><span>${kindLabel(h.kind)}</span><span>${money(h.amount)}</span>${facts(details(h))}<code>${h.id}</code></span></li>`)}</ul>` : ''}
     ${e.file_id ? html`<button type="button" class="btn btn-small" data-act="file">${t('intake.open_document')}</button>` : ''}
     <div class="entry-error"></div>
     <div class="dialog-actions">

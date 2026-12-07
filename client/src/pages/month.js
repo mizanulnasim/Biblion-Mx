@@ -176,7 +176,7 @@ function unlinkedView(data) {
   return html`<section class="panel"><h2 class="section-title">${t('sh.unlinked', { count: data.unlinked.length })}</h2><p class="help">${t('sh.unlinked_help')}</p>
     <ul class="punches">${data.unlinked.map((e) => {
     const loans = data.loans.filter((l) => l.shareholder_id === e.shareholder_id);
-    return html`<li class="punch"><span><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${e.name} · ${day(e.date)}</span></span>
+    return html`<li class="punch"><span class="pairs"><strong>${kindLabel(e.kind)}</strong><strong>${money(e.amount)}</strong><span class="muted">${e.name}</span><span class="muted">${day(e.date)}</span></span>
       ${can('acc.loans') && loans.length ? html`<span class="field-inline"><select data-role="loan-for" data-id="${e.id}" aria-label="${t('money.field.loan')}">
         ${loans.map((l) => html`<option value="${l.id}">${l.number}</option>`)}</select>
         <button type="button" class="btn btn-small" data-act="link" data-id="${e.id}">${t('sh.link')}</button></span>` : html`<span class="muted">${t('sh.no_loan_for')}</span>`}</li>`;
@@ -259,7 +259,7 @@ export const shareholdersPage = {
             ${can('closing.month') ? html`<div class="form-actions"><button type="button" class="btn" data-act="shares">${t('sh.change_shares')}</button></div>` : ''}</section>
           <section class="panel"><h2 class="section-title">${t('sh.loans')}</h2><p class="help">${t('sh.loans_help')}</p>
             ${data.loans.length ? html`<ul class="punches">${data.loans.map((l) => html`<li class="punch"><span><strong>${l.number} · ${l.name}</strong>
-              <span class="muted">${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')} · ${t('sh.rate_line', { rate: l.rate })} · ${t('sh.balance', { amount: money(l.balance) })}</span></span>
+              <span class="pairs muted"><span>${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')}</span><span>${t('sh.rate_line', { rate: l.rate })}</span><span>${t('sh.balance', { amount: money(l.balance) })}</span></span></span>
               ${l.status === 'open' ? '' : chip(t('sh.closed'), 'muted')}
               ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan" data-id="${l.id}">${t('common.edit')}</button>` : ''}</li>`)}</ul>` : emptyState(t('sh.no_loans'))}
             ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>

@@ -160,6 +160,8 @@ export const deliveryPage = {
                 name: 'requisition_id', label: t('books.against_req'), type: 'select', placeholder: t('books.no_req'),
                 options: reqs.filter((r) => r.publisher_id === values.publisher_id).map((r) => ({ value: r.id, label: `${r.number} · ${dateShort(r.date)}` })),
               })}
+            </div>
+            <div class="pair">
               ${f({ name: 'date', label: t('money.field.date'), type: 'date', required: true })}
               ${f({ name: 'challan', label: t('books.challan') })}
             </div>
@@ -194,11 +196,13 @@ export const deliveryPage = {
             </div>
             ${money_ ? '' : html`<p class="help">${t('books.paid_by_other_help')}</p>`}
           </section>
-          ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
-          <!-- Where "add at least one title" is shown. -->
-          <input type="hidden" name="lines">
-          <div class="form-error" role="alert"></div>
-          <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_delivery')}</button></div>
+          <section class="panel">
+            ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
+            <!-- Where "add at least one title" is shown. -->
+            <input type="hidden" name="lines">
+            <div class="form-error" role="alert"></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_delivery')}</button></div>
+          </section>
         </form>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);

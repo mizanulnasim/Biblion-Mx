@@ -109,10 +109,10 @@ export const cafeItemsPage = {
       const vendorName = (id) => (vendors.find((v) => v.id === id) || {}).name || '';
       return html`<section class="panel"><h2 class="section-title">${t(KIND[kind])}</h2>
         ${rows.length ? html`<div class="list-body"><table class="table">
-          <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('cafe.unit')}</th><th scope="col">${t('money.field.vendor')}</th><th scope="col">${t('cafe.shelf_life')}</th><th scope="col">${t('users.status')}</th></tr></thead>
+          <thead><tr><th scope="col" width="46%">${t('users.name')}</th><th scope="col" width="15%">${t('cafe.unit')}</th><th scope="col" width="15%">${t('money.field.vendor')}</th><th scope="col" width="14%">${t('cafe.shelf_life')}</th><th scope="col">${t('users.status')}</th></tr></thead>
           <tbody>${rows.map((i) => html`<tr data-act="${can('cafe.setup') ? 'edit' : ''}" data-id="${i.id}" tabindex="0">
             <td data-label="${t('users.name')}"><span><strong>${itemName(i)}</strong>${i.name_bn && itemName(i) !== i.name_bn ? html` <span class="muted">${i.name_bn}</span>` : ''}
-              ${i.forecast ? html`<br><small class="muted">${forecastLine(i.forecast, i.unit)}</small>` : ''}</span></td>
+              ${i.forecast ? html`<small class="muted">${forecastLine(i.forecast, i.unit)}</small>` : ''}</span></td>
             <td data-label="${t('cafe.unit')}"><span>${i.pieces_per > 1 ? t('cafe.bought_as', { buy_unit: i.buy_unit, count: i.pieces_per, unit: i.unit }) : i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
             <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>

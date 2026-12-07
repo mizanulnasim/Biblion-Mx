@@ -180,7 +180,7 @@ export const payPage = {
     const draw = () => {
       render(slot('who'), kinds.length > 1 ? html`<nav class="tabs" aria-label="${t('paynow.col.who')}">${tabView('', t('paynow.who.all'))}${kinds.map((who) => tabView(who, t(WHO[who].label)))}</nav>` : '');
       if (!data) return;
-      render(slot('total'), data.total ? html`<p class="notice"><strong>${data.overdue ? t('paynow.total_overdue', { total: money(data.total), overdue: money(data.overdue) }) : t('paynow.total', { total: money(data.total) })}</strong></p>` : '');
+      render(slot('total'), data.total ? html`<p><strong>${data.overdue ? t('paynow.total_overdue', { total: money(data.total), overdue: money(data.overdue) }) : t('paynow.total', { total: money(data.total) })}</strong></p>` : '');
       render(slot('list'), html`${staleNotice(cachedAt)}${listView(data.rows.filter((r) => !shown.length || shown.includes(r.who)), queued)}`);
     };
     // Drawn again in place, so the person stays where they were on the list.

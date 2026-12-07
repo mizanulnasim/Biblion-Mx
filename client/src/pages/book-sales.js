@@ -95,8 +95,7 @@ export const bookSalesPage = {
         }
         render(slot, html`${data.items.length ? html`
           <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
-          <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day'))}
-          <p><a href="#/books/moves?kind=sale">${t('books.all_sales')}</a></p>`);
+          <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day'))}`);
       } catch (err) {
         render(slot, errorBox(errorText(err), true));
       }
@@ -150,8 +149,8 @@ export const bookSalesPage = {
       render(el, html`
         <div class="no-stock"></div>
         ${bookList(boot.books, boot.publishers)}
-        <div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label></div>
         <form class="form panel" novalidate>
+          <label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label>
           <div class="lines">${lines.map((l, i) => lineRow(l, i, findBook(l.book, boot.books, boot.publishers)))}</div>
           <!-- Where "add at least one title" is shown. -->
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
@@ -161,8 +160,12 @@ export const bookSalesPage = {
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_sales')}</button></div>
         </form>
-        <section class="panel"><h2 class="section-title">${t('books.typed_on', { date: dateShort(date) })}</h2><div class="day-sales" aria-busy="true"></div></section>`);
-      el.querySelector('[data-role="date"]').addEventListener('change', (e) => {
+        <section class="panel"><div class="panel-head"><h2 class="section-title">${t('books.typed_on', { date: dateShort(date) })}</h2>
+          <a href="#/books/moves?kind=sale">${t('books.all_sales')}</a></div><div class="day-sales" aria-busy="true"></div></section>`);
+      const day = el.querySelector('[data-role="date"]');
+      // The day is not part of the entry: choosing another leaves nothing unsaved.
+      day.addEventListener('input', (e) => e.stopPropagation());
+      day.addEventListener('change', (e) => {
         if (!e.target.value) return;
         location.hash = `#/books/sales?date=${e.target.value}`;
         // Asked about unsaved changes, the person may stay: the field then

@@ -79,7 +79,7 @@ function changeStock(book, onSaved) {
 function movesView(items, book) {
   if (!items.length) return html`<p class="empty">${t('books.no_moves')}</p>`;
   return html`<ul class="moves">${items.map((m) => html`<li class="${m.status === 'cancelled' ? 'is-cancelled' : ''}">
-    <span>${dateShort(m.date)} · ${t(MOVE_KINDS[m.kind])} · <strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${severalPrices(book) && m.printed_price ? ` · ${money(m.printed_price)}` : ''}${m.reason ? html` · ${m.reason}` : ''}</span>
+    <span class="pairs"><span>${dateShort(m.date)}</span><span>${t(MOVE_KINDS[m.kind])}</span><strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${severalPrices(book) && m.printed_price ? html`<span>${money(m.printed_price)}</span>` : ''}${m.reason ? html`<span>${m.reason}</span>` : ''}</span>
     <span class="muted">${m.entered_by}${m.status === 'cancelled' ? html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}` : ''}</span>
     ${m.status === 'waiting' ? chip(t('books.delivery_status.waiting'), 'warn') : ''}
     ${m.can_approve ? html`<button type="button" class="btn btn-small" data-act="approve-move" data-id="${m.id}">${t(m.kind === 'sale' ? 'books.approve_sales' : 'books.delivery_approve')}</button>` : ''}
@@ -214,8 +214,7 @@ export const booksPage = {
   perm: 'books.view',
   mount(el, { query }) {
     let publishers = [];
-    // The other book pages are the subject's tabs; taking an order is not one.
-    render(el, html`${can('books.order') ? html`<nav class="links"><a href="#/books/order">${t('order.new_title')}</a></nav>` : ''}<div class="book-list"></div>`);
+    render(el, html`<div class="book-list"></div>`);
     const listEl = el.querySelector('.book-list');
     let list = null;
     (async () => {
@@ -237,7 +236,9 @@ export const booksPage = {
           { name: 'publisher_id', label: t('books.all_publishers'), options: publishers.map((p) => ({ value: p.id, label: p.name })) },
           { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }, { value: 'waiting', label: t('books.waiting') }] },
         ],
-        tools: can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('books.add')}</button>` : '',
+        // The other book pages are the subject's tabs; taking an order is not one.
+        tools: html`${can('books.order') ? html`<a class="btn" href="#/books/order">${t('order.new_title')}</a>` : ''}
+          ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('books.add')}</button>` : ''}`,
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },
           { label: t('books.publisher'), cell: (b) => b.publisher },
