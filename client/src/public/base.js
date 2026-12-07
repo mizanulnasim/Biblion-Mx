@@ -66,7 +66,7 @@ export function accent(e) {
 // The designed cover: the longer the title, the smaller its letters.
 function cover(type, title) {
   const n = title.length;
-  return `<div class="pub-cover"><div class="pub-cover-in"><span class="pub-cover-type">${esc(type)}</span><span class="pub-cover-title s${n <= 12 ? 1 : n <= 22 ? 2 : n <= 34 ? 3 : 4}">${esc(title)}</span></div></div>`;
+  return `<div class="pub-cover"><div class="pub-cover-in"><span class="pub-cover-type">${esc(type)}</span><span class="pub-cover-title s${n <= 12 ? 1 : n <= 22 ? 2 : n <= 34 ? 3 : n <= 48 ? 4 : 5}">${esc(title)}</span></div></div>`;
 }
 // An event's picture: the photo's place (it loads after the page shows),
 // or the cover. A photo that can't be fetched gives way to the cover.

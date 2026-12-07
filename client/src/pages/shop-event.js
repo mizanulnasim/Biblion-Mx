@@ -8,7 +8,7 @@
 import { keepInAddress } from '../core/router.js';
 import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -207,19 +207,21 @@ const placesLine = (e) => t(e.came_open ? 'sev.places_came' : 'sev.places_line',
 function aboutView(e) {
   const manage = can('events.manage');
   const open = e.status === 'draft' || e.status === 'published';
+  const shared = e.status === 'published' && e.listed;
+  const gate = e.came_open && e.status !== 'draft' && e.status !== 'cancelled';
   return html`
     <section class="panel"><div class="panel-head"><h2 class="section-title">${e.title}</h2>${chip(t(STATUS[e.status][0]), STATUS[e.status][1])}</div>
-      <p class="muted">${e.type} · ${dateShort(e.date)}, ${hours(e.start, e.end)}${e.venue ? ` · ${e.venue}` : ''} · ${e.price ? money(e.price) : t('sev.free')}
-        · ${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</p>
-      <p>${placesLine(e)}</p>
+      <p class="muted pairs"><span>${e.type}</span><span>${dateShort(e.date)}, ${hours(e.start, e.end)}</span>${e.venue ? html`<span>${e.venue}</span>` : ''}<span>${e.price ? money(e.price) : t('sev.free')}</span>
+        <span>${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</span></p>
+      <p>${facts(placesLine(e))}</p>
       ${e.blurb ? html`<p><strong>${e.blurb}</strong></p>` : ''}
       ${e.description ? html`<p>${e.description}</p>` : ''}
       ${e.pay ? html`<p class="help">${e.public_open ? '' : html`<strong>${t('sev.public_off')}</strong> `}${!e.price ? '' : e.pay.ways.length ? t('sev.pay_methods', { methods: e.pay.ways.map((m) => t(OFFERED[m])).join(', ') }) : t('sev.no_way')}
         ${e.pay_choice.filter((m) => e.price && !e.pay.ways.includes(m)).map((m) => ` ${t('sev.way_missing', { way: t(OFFERED[m]) })}`)}</p>` : ''}
-      ${e.status === 'published' && e.listed ? html`<p><a href="${publicLink(e.id)}" target="_blank" rel="noopener noreferrer">${t('sev.public_link')}</a>
+      ${shared || gate ? html`<p class="links">${shared ? html`<a href="${publicLink(e.id)}" target="_blank" rel="noopener noreferrer">${t('sev.public_link')}</a>
         <button type="button" class="btn btn-small" data-act="copy-link">${t('sev.copy_link')}</button>
-        <a class="btn btn-small" href="#/event-print?id=${e.id}">${t('nav.event_print')}</a></p>` : ''}
-      ${e.came_open && e.status !== 'draft' && e.status !== 'cancelled' ? html`<p><a href="#/gate?event=${e.id}">${t('nav.gate')}</a></p>` : ''}
+        <a href="#/event-print?id=${e.id}">${t('nav.event_print')}</a>` : ''}
+        ${gate ? html`<a href="#/gate?event=${e.id}">${t('nav.gate')}</a>` : ''}</p>` : ''}
       ${e.photo ? html`<img class="event-photo" data-role="event-photo" alt="" width="1500" height="1000" hidden>` : ''}
       ${manage && open ? html`<p class="help">${t('sev.photo_help')}</p><div class="form-actions">
         <button type="button" class="btn" data-act="edit">${t('common.edit')}</button>
@@ -231,13 +233,13 @@ function aboutView(e) {
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-event">${t('sev.cancel_event')}</button></div>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('sev.tasks')}</h2>
       ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
-        <span class="muted">${dateShort(x.due_date)} · ${ROLE[x.who] ? t(ROLE[x.who]) : x.who} ${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
+        <span class="muted pairs"><span>${dateShort(x.due_date)}</span><span>${ROLE[x.who] ? t(ROLE[x.who]) : x.who}</span>${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
 }
 
 // How a registration's ticket email stands, with "Send again".
 function mailLine(r) {
   if (!confirmed(r) || !r.email) return '';
-  return html`<br><span class="muted">${r.mail in MAIL ? t(MAIL[r.mail], { reason: r.mail_error }) : ''}</span> <button type="button" class="link-btn" data-act="resend" data-id="${r.id}">${t('sev.mail.again')}</button>`;
+  return html`<span class="muted">${r.mail in MAIL ? t(MAIL[r.mail], { reason: r.mail_error }) : ''}</span> <button type="button" class="link-btn" data-act="resend" data-id="${r.id}">${t('sev.mail.again')}</button>`;
 }
 
 // An exceptional refund as it stands: a shareholder decides one asked by someone else.
@@ -257,22 +259,22 @@ function regsView(e) {
   const tickets = e.registrations.filter(confirmed);
   const left = e.registrations.filter((r) => r.status === 'pending' || r.status === 'pay_at_shop').length;
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
-        <span class="form-actions">${tickets.length ? html`<a class="btn btn-small" href="#/event-print?id=${e.id}">${t('tkt.print_all')}</a>` : ''}
-          ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
+        ${open ? html`<button type="button" class="btn btn-primary" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</div>
+      <p>${facts(placesLine(e))}</p>
+      <p class="check-actions">${tickets.length ? html`<a class="btn btn-small" href="#/event-print?id=${e.id}">${t('tkt.print_all')}</a>` : ''}
+        ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
           <button type="button" class="btn btn-small" data-act="download" data-kind="xlsx">${t('rep.download')}</button>` : ''}
-        ${e.came_open && tickets.some((r) => !r.came) ? html`<button type="button" class="btn btn-small" data-act="all-came">${t('sev.all_came')}</button>` : ''}
-        ${open ? html`<button type="button" class="btn btn-small" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</span></div>
-      <p>${placesLine(e)}</p>
+        ${e.came_open && tickets.some((r) => !r.came) ? html`<button type="button" class="btn btn-small" data-act="all-came">${t('sev.all_came')}</button>` : ''}</p>
       ${tickets.length && left ? html`<p class="help">${t('tkt.print_hint', { count: left })}</p>` : ''}
       ${e.registrations.length ? html`<div class="list-bar"><label class="search"><span class="visually-hidden">${t('sev.find_reg')}</span><input type="search" placeholder="${t('sev.find_reg')}" autocomplete="off" data-role="find"></label>
           ${e.came_open ? html`<label class="field-check"><input type="checkbox" data-role="not-came"> ${t('sev.not_came')}</label>` : ''}</div>
         <div class="list-body"><table class="table reg-rows"><thead><tr>
-          <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th>
+          <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col" class="nowrap">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th>
           ${e.came_open ? html`<th scope="col">${t('tkt.state.came')}</th>` : ''}<th scope="col"></th></tr></thead>
         <tbody>${e.registrations.map((r) => html`<tr data-reg="${r.id}" data-find="${`${r.name} ${r.code} ${r.phone} ${r.email} ${r.txn_id}`.toLowerCase()}" data-came="${confirmed(r) && !r.came ? 'no' : ''}">
-          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code><br><span class="muted">${r.phone}${r.email ? ` · ${r.email}` : ''}</span>${mailLine(r)}</span></td>
+          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code><span class="muted pairs"><span>${r.phone}</span>${r.email ? html`<span>${r.email}</span>` : ''}</span>${mailLine(r)}</span></td>
           <td data-label="${t('sev.seats')}" class="num reg-seats"><span>${r.seats}</span></td>
-          <td data-label="${t('sev.how_pay')}" class="reg-how"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
+          <td data-label="${t('sev.how_pay')}" class="nowrap reg-how"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap reg-amt${r.amount ? '' : ' is-none'}"><span>${r.amount ? money(r.amount) : ''}</span></td>
           <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0], { amount: r.amount }), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}${refundLine(r)}</span></td>
           ${e.came_open ? html`<td data-label="${t('tkt.state.came')}" class="reg-came"><span>${confirmed(r) ? html`<button type="button" class="gate-tick" data-act="came" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}"
@@ -289,7 +291,7 @@ function regsView(e) {
 const WAY = { shop: 'sev.money.cash', bkash: 'sev.method.bkash', bank: 'sev.money.bank' };
 const entryLine = (x) => html`<li><span><button type="button" class="link-btn" data-act="entry" data-id="${x.id}">${dateShort(x.date)} · ${[details(x), x.note].filter(Boolean).join(' · ')}</button>
   <br><span class="muted">${t('money.by_name', { name: x.entered_by_name })}</span></span><span class="amount">${money(x.amount)}</span></li>`;
-const line = (label, value, sub = '') => html`<dt>${label}</dt><dd><span class="amount">${value}</span>${sub ? html`<br><span class="muted">${sub}</span>` : ''}</dd>`;
+const line = (label, value, sub = '') => html`<dt>${label}</dt><dd><strong>${facts(value)}</strong>${sub ? html`<span class="muted">${facts(sub)}</span>` : ''}</dd>`;
 
 function moneyView(e, m) {
   const ways = Object.keys(WAY).filter((w) => m.collected[w]).map((w) => `${t(WAY[w])} ${money(m.collected[w])}`).join(' · ');
@@ -306,7 +308,7 @@ function moneyView(e, m) {
       </dl>
       ${m.all ? html`<p class="${m.result < 0 ? 'alert' : 'approval approval-final'}"><strong>${t(m.result < 0 ? 'sev.money.lost' : 'sev.money.made', { amount: money(Math.abs(m.result)) })}</strong></p>`
     : html`<p class="help">${t('sev.money.partial')}</p>`}
-      <p>${placesLine(e)}</p></section>
+      <p>${facts(placesLine(e))}</p></section>
     <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.money.spent')}</h2>
         ${m.can_add ? html`<a class="btn btn-primary" href="${payLink({ kind: 'expense', event_id: e.id })}">${t('sev.money.add_cost')}</a>` : ''}</div>
       ${m.costs.length ? html`<ul class="moves">${m.costs.map(entryLine)}</ul>` : emptyState(t('sev.money.no_costs'))}
