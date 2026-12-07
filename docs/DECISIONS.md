@@ -596,6 +596,21 @@ The owner asked for the font of the word in the logo instead of Squada One, and 
 - **Sizes:** both title faces are drawn at 80% of the size asked for (`size-adjust` in fonts.css), because they run wider than the faces they replace; so the layouts made for the old faces still fit. On a 360 px phone four long page titles end in "…", as long titles already could.
 - **Wording:** the ID card's labels and the poster's "Scan to see our events and register" were stored in capitals and are now in normal letters.
 
+## Tidy screens (owner's request, 7 Dec 2026)
+
+The owner marked two screens (a box with some parts centred and some left; one grey line that listed two shifts and broke inside a time) and asked for the whole app to be checked and organised. Every page was pictured on a phone and a computer and read for the same kinds of mess. What was changed, as rules for new screens too:
+
+- **A time, a date or an amount never breaks across two lines** (their spaces do not break; `client/src/core/format.js`).
+- **A line that lists several facts keeps each fact whole** and breaks between facts (`facts()` in `client/src/ui/feedback.js`, `.pairs`): attendance totals, the pay account, leave balances, review figures, a task's payment details, the gate's guest rows, an event's header line.
+- **A box's own controls sit in its head**: its date picker, its "add" or "record" button and its "see all" link are beside the heading, not floating above or below the box.
+- **One shape for siblings**: small buttons all have an outline; the links under a heading are small chips; read and unread notifications have the same shape; rows of a list are title first, then one line of date and state.
+- **No box inside a box**: a list inside a box is rows with a rule between them (tasks, Home).
+- **What a box says when empty sits left**, with the rest of the box.
+- **On a computer** a form stops at a readable width, amounts are half-width pairs, a row's button sits near what it acts on, search boxes stop at about 480px, and the tabs stay on one line.
+- **Moved, to know where to look:** on Customers, "Print as PDF" and "Download Excel" are under the list; on an event's Registrations, "Register someone" is the main button and the prints are small buttons under the count; "Change my punch PIN" is on the punch card; on the customers' list of events the tagline sits under the heading on a computer; `/staff/letters` opened without a person goes to Staff.
+
+Left as they are (each would need new wording, a shared part redrawn, or more stylesheet than its limit allows): the link the menu draws under the tab bar on a few pages ("Daily shift", "Today's team", "Assets"); number columns are not right-aligned; on a phone the Tasks page is a little longer because each date has its own line; payslip and payroll lines still use "·".
+
 ## The same lettering on the files Google makes (owner's choice, 7 Dec 2026)
 
 The owner asked for the same look on everything. What a browser draws already has it (screens, tickets, posters, share pictures, ID cards, payslips, letters, and reports printed from the Reports page); this was checked in the preview on the tickets' PDF, the poster's PDF and a report printed in English and in Bangla. Two things are not drawn by a browser, and the owner chose:
