@@ -534,6 +534,8 @@ small code { font-size: 1em; }
 .panel-head .section-title { margin: 0; flex: 1 1 min-content; }
 :is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
+/* A notification is a sentence: on a phone it keeps the width and its buttons go under it. */
+.notify-item > :first-child:not(:only-child) { flex-basis: 16rem; }
 .warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
 .warning p { margin: 0 0 var(--space-2); }
