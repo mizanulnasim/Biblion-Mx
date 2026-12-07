@@ -319,6 +319,13 @@ export const TABLES = Object.freeze({
       // above the payment steps. No number or no account of its own: Setup's.
       'bkash_number', 'bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch', 'bank_routing', 'bank_name_bn', 'bank_account_name_bn', 'bank_branch_bn',
       'pay_note', 'pay_note_bn',
+      // Its co-hosts (owner's choice, 7 Dec 2026): partners (Event_Partners)
+      // in the order chosen; how they are introduced (with, association,
+      // hosted or own, with the event's own words in English and Bangla).
+      'cohost_ids:j', 'cohost_intro', 'cohost_words', 'cohost_words_bn',
+      // The emails' title band as drawn by a browser: {key, en, bn}, the
+      // pictures' file ids and what they were drawn from (event-cohosts.js).
+      'band:j',
     ],
   },
   // A customer's place at one of the shop's events. method: bkash, bank,

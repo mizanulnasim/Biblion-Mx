@@ -3,7 +3,8 @@
 // bKash or bank, take payment at the counter, cancel: the payment is kept
 // unless a refund is asked for in this case), the ticket email of each, who
 // came, and its money: collected, waiting, refunded, what was spent on it
-// and what it made or lost.
+// and what it made or lost. Opened by someone who runs events, it also has
+// the emails' title band drawn and kept whenever the event's words changed.
 
 import { keepInAddress } from '../core/router.js';
 import { pageAt } from '../core/pages.js';
@@ -12,7 +13,7 @@ import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { ownWords, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { dateShort, dateShortTime, hours, money } from '../core/format.js';
@@ -213,6 +214,7 @@ function aboutView(e) {
     <section class="panel"><div class="panel-head"><h2 class="section-title">${e.title}</h2>${chip(t(STATUS[e.status][0]), STATUS[e.status][1])}</div>
       <p class="muted pairs"><span>${e.type}</span><span>${dateShort(e.date)}, ${hours(e.start, e.end)}</span>${e.venue ? html`<span>${e.venue}</span>` : ''}<span>${e.price ? money(e.price) : t('sev.free')}</span>
         <span>${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</span></p>
+      ${e.with ? html`<p>${ownWords(e, 'with')}</p>` : ''}
       <p>${facts(placesLine(e))}</p>
       ${e.blurb ? html`<p><strong>${e.blurb}</strong></p>` : ''}
       ${e.description ? html`<p>${e.description}</p>` : ''}
@@ -331,6 +333,8 @@ export const shopEventPage = {
     let view = wanted ? 'regs' : views.includes(query.tab) ? query.tab : 'about';
     // What is typed to find a registration, and "not yet came": kept while the list is drawn again.
     const filter = { find: '', notCame: false };
+    // The words the emails' title band was last drawn from here.
+    let banded = '';
     function applyFilter() {
       const typed = latinDigits(filter.find).trim().toLowerCase();
       for (const row of el.querySelectorAll('tr[data-reg]')) row.hidden = (typed && !row.dataset.find.includes(typed)) || (filter.notCame && row.dataset.came !== 'no');
@@ -341,6 +345,11 @@ export const shopEventPage = {
         m = view === 'money' ? (await read('shop_events.money', { id: query.id })).data : null;
         render(el, html`${views.length ? html`<nav class="tabs">${views.map((k) => html`<button type="button" class="tab ${k === view ? 'is-active' : ''}" data-act="view" data-view="${k}" aria-pressed="${k === view}">${t(VIEWS[k])}</button>`)}</nav>` : ''}
           ${view === 'money' ? moneyView(e, m) : view === 'regs' ? regsView(e) : aboutView(e)}`);
+        if (e.band && e.band.key !== banded && navigator.onLine) {
+          banded = e.band.key;
+          const shown = e;
+          pageAt('/event-print').then((page) => page.band(shown.id, shown.band)).then(({ data }) => { shown.version = data.version; }).catch(() => {});
+        }
         const shown = el.querySelector('[data-role="event-photo"]');
         if (shown) read('files.get', { id: e.photo_id }).then(({ data }) => { shown.src = dataUrl(data.mime, data.data); shown.hidden = false; }).catch(() => {});
         const find = el.querySelector('[data-role="find"]');
@@ -400,7 +409,7 @@ export const shopEventPage = {
       }),
       'refund-decide': (ev, btn) => tapWrite(btn, () => write('registrations.refund_decide', { id: btn.dataset.id, decision: btn.dataset.decision }), load),
       entry: (ev, btn) => openEntry(btn.dataset.id, load),
-      edit: () => Promise.all([pageAt('/shop-events'), read('event_types.list')]).then(([page, { data }]) => page.edit(e, data.items, load)).catch((err) => toast(errorText(err), 'error')),
+      edit: () => Promise.all([pageAt('/shop-events'), read('event_types.list')]).then(([page, { data }]) => page.edit(e, data, load)).catch((err) => toast(errorText(err), 'error')),
       status: (ev, btn) => tapWrite(btn, () => write('shop_events.status', { id: e.id, status: btn.dataset.status, reason: null }), () => {
         toast(t('setup.saved'));
         load();

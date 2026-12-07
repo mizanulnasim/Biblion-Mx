@@ -7,7 +7,7 @@
 // (more.js). Text comes from the build (pub.* messages, English and Bangla).
 
 import { latinDigits, mobileOf } from '../../../shared/lib/digits.js';
-import { S, accent, call, dateParts, dayLong, digits, esc, frame, icon, lines, mapLink, own, photos, picture, root, t } from './base.js';
+import { S, accent, call, dateParts, dayLong, digits, esc, frame, hostRow, icon, lines, mapLink, own, photos, picture, root, t, withLine } from './base.js';
 
 const METHOD = { bkash: 'pub.method.bkash', bank: 'pub.method.bank', shop: 'pub.method.shop' };
 const HINT = { bkash: 'pub.hint.bkash', bank: 'pub.hint.bank', shop: 'pub.hint.shop' };
@@ -34,9 +34,9 @@ function stub(date, full, month = true) {
 }
 // An event's picture and, where that is a photo, its type and title in
 // writing (a designed cover says them itself, so they are kept for screen
-// readers only).
-const pic = (e) => picture(e, own(e, 'type'), own(e, 'title'));
-const head = (e, tag) => (e.photo ? `<span class="pub-type">${esc(own(e, 'type'))}</span><${tag} class="pub-d">${esc(own(e, 'title'))}</${tag}>` : `<${tag} class="pub-sr">${esc(own(e, 'title'))}</${tag}>`);
+// readers only). The line that introduces its co-hosts goes with the title.
+const pic = (e) => picture(e, own(e, 'type'), own(e, 'title'), e.with[S.lang]);
+const head = (e, tag) => (e.photo ? `<span class="pub-type">${esc(own(e, 'type'))}</span><${tag} class="pub-d">${esc(own(e, 'title'))}</${tag}>${withLine(e.with[S.lang])}` : `<${tag} class="pub-sr">${esc(own(e, 'title'))}</${tag}>`);
 const blurb = (e) => (own(e, 'blurb') ? `<p class="pub-blurb">${esc(own(e, 'blurb'))}</p>` : '');
 const stamp = (e) => (e.sold_out ? `<span class="pub-stamp">${t('pub.full')}</span>` : '');
 
@@ -138,6 +138,7 @@ async function eventPage(id) {
   const chip = (act, name, label) => `<button type="button" class="pub-chip" data-more="${act}">${icon(name)}${t(label)}</button>`;
   frame(`<main class="pub-wrap pub-event" ${accent(e)}><div class="pub-detail"><div class="pub-hero"><div class="pub-pic">${pic(e)}${stamp(e)}</div></div>
     <div class="pub-event-head">${head(e, 'h1')}</div>
+    ${e.cohosts.length ? `<div class="pub-hosted"><b>${t('pub.hosted')}</b>${hostRow(e.id, e.cohosts, `<img src="assets/biblion-logo.png" alt="${esc(own(S.shop, 'name'))}" width="120" height="144">`)}</div>` : ''}
     <div class="pub-factcard">${stub(e.date, true)}<dl><dt>${t('pub.time')}</dt><dd>${e.hours[S.lang]}</dd>
       <dt>${t('pub.venue')}</dt><dd>${esc(own(e, 'venue') || own(S.shop, 'name'))}<small>${esc(own(S.shop, 'address'))}</small></dd>
       <dt>${t('pub.entry')}</dt><dd>${perSeat(e)}${few(e)}</dd></dl></div>

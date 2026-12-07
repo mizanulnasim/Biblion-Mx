@@ -863,6 +863,8 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .qr-light { fill: var(--qr-light); }
 .qr-dark { fill: var(--qr-dark); }
 /* An event's photo, always 3 wide by 2 high: as it stands, and while the part to keep is chosen. */
+/* A small stored picture in a row or on a button (a partner's logo). */
+.logo { width: auto; max-width: 7rem; height: 1.75rem; vertical-align: middle; }
 .event-photo { display: block; width: min(100%, 24rem); height: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: var(--space-3); border-radius: var(--radius); }
 .crop img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); cursor: grab; touch-action: none; user-select: none; }
 .qr-scan { margin: 0; font: 1.1rem var(--font-label); color: var(--brand-sage); }

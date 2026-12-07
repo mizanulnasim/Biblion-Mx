@@ -2,8 +2,9 @@
 // the call to the server, the page's frame (Biblion's logo and the
 // language switch on top, the shop at the foot) and an event's picture:
 // its photo, always 3 wide by 2 high, or the designed cover that stands in
-// for one (a block of the event's colour with its type and title). The
-// page is Biblion's own: its ground, ink and green never change with an
+// for one (a block of the event's colour with its type and title, and the
+// line that introduces its co-hosts), and the co-hosts' logos in a row.
+// The page is Biblion's own: its ground, ink and green never change with an
 // event; an event's colour shows only on its type and the top of its date.
 
 import { digitsFor, formatMessage } from '../../../shared/lib/messages.js';
@@ -63,23 +64,41 @@ export function accent(e) {
   return `style="--ac:${esc(dark.matches ? s.onDark : s.onLight)};--acb:${esc(s.onLight)}"`;
 }
 
-// The designed cover: the longer the title, the smaller its letters.
-function cover(type, title) {
+// The designed cover: the longer the title, the smaller its letters. said:
+// the line that introduces the co-hosts, under the title.
+function cover(type, title, said) {
   const n = title.length;
-  return `<div class="pub-cover"><div class="pub-cover-in"><span class="pub-cover-type">${esc(type)}</span><span class="pub-cover-title s${n <= 12 ? 1 : n <= 22 ? 2 : n <= 34 ? 3 : n <= 48 ? 4 : 5}">${esc(title)}</span></div></div>`;
+  return `<div class="pub-cover"><div class="pub-cover-in"><span class="pub-cover-type">${esc(type)}</span><span class="pub-cover-title s${n <= 12 ? 1 : n <= 22 ? 2 : n <= 34 ? 3 : n <= 48 ? 4 : 5}">${esc(title)}${said ? `<small>${esc(said)}</small>` : ''}</span></div></div>`;
 }
 // An event's picture: the photo's place (it loads after the page shows),
 // or the cover. A photo that can't be fetched gives way to the cover.
-export const picture = (e, type, title) => (e.photo ? `<img class="pub-photo" data-photo="${esc(e.id)}" data-type="${esc(type)}" data-title="${esc(title)}" alt="" width="1500" height="1000">` : cover(type, title));
+export const picture = (e, type, title, said = '') => (e.photo ? `<img class="pub-photo" data-photo="${esc(e.id)}" data-type="${esc(type)}" data-title="${esc(title)}" data-with="${esc(said)}" alt="" width="1500" height="1000">` : cover(type, title, said));
+// The line that introduces the co-hosts, under a title in writing.
+export const withLine = (said) => (said ? `<span class="pub-with">${esc(said)}</span>` : '');
+// An event's co-hosts in a row: each one's logo (shown once fetched, by
+// photos()) over its name; before them (`first`) the shop's own logo.
+export const hostRow = (id, list, first = '') => (list.length ? `<div class="pub-hosts" data-logos="${esc(id)}">${first}${list.map((c, i) => `<span>${c.logo ? `<img data-logo="${i}" alt="" hidden>` : ''}${esc(own(c, 'name'))}</span>`).join('')}</div>` : '');
 
-// Each photo on the page, fetched and shown (ticket: the ticket whose event it is, where the page is a ticket's).
+// Each photo on the page, fetched and shown (ticket: the ticket whose event
+// it is, where the page is a ticket's); then the co-hosts' logos of the
+// event on it, all in one call.
 export async function photos(ticket) {
+  const of = ticket ? { t: ticket } : {};
   for (const img of root.querySelectorAll('img[data-photo]')) {
     try {
-      const p = await call('public.photo', { id: img.dataset.photo, ...(ticket ? { t: ticket } : {}) });
+      const p = await call('public.photo', { id: img.dataset.photo, ...of });
       img.src = `data:${p.mime};base64,${p.data}`;
     } catch (err) {
-      img.outerHTML = cover(img.dataset.type, img.dataset.title);
+      img.outerHTML = cover(img.dataset.type, img.dataset.title, img.dataset.with);
+    }
+  }
+  const row = root.querySelector('[data-logos]');
+  const d = row && row.querySelector('[data-logo]') ? await call('public.logos', { id: row.dataset.logos, ...of }).catch(() => null) : null;
+  for (const img of d ? row.querySelectorAll('[data-logo]') : []) {
+    const p = d.logos[img.dataset.logo];
+    if (p) {
+      img.src = `data:${p.mime};base64,${p.data}`;
+      img.hidden = false;
     }
   }
 }

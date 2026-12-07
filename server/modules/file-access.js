@@ -20,6 +20,8 @@ const BY_PREFIX = {
   CEX: (ctx) => ctx.can('customers.view'),
   // An event's photo, and its registrations list.
   SEV: (ctx) => ctx.can('events.manage') || ctx.can('customers.view'),
+  // A partner's logo.
+  EPT: (ctx) => ctx.can('events.manage'),
   MCD: (ctx) => ctx.can('customers.view'),
   FDR: (ctx) => ctx.can('customers.view'),
   CUS: (ctx) => ctx.can('customers.view'),
@@ -33,7 +35,7 @@ const BY_PREFIX = {
   MAC: (ctx) => ctx.can('acc.view_all'),
 };
 const TABLE = {
-  TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events',
+  TRX: 'Transactions', TSK: 'Tasks', DLV: 'Deliveries', MCL: 'Month_Closings', TTP: 'Task_Templates', ECL: 'Expense_Claims', CEX: 'Customer_Exports', SEV: 'Shop_Events', EPT: 'Event_Partners',
   MCD: 'Member_Cards', FDR: 'Free_Drinks', CUS: 'Customers', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
 };
 

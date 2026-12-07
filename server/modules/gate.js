@@ -16,6 +16,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { eventBangla } from './event-words.js';
+import { cohostLine } from './event-cohosts.js';
 import { ticketCode } from './event-ticket.js';
 import { CONFIRMED, addDays, cameOpen, fieldError, today } from './event-rules.js';
 
@@ -58,7 +59,7 @@ function list(ctx, { event_id: eventId }) {
   if (eventId && (!e || !mayGate(ctx, e))) throw new AppError(e ? 'FORBIDDEN' : 'NOT_FOUND');
   return {
     today: todays.map((x) => eventLine(db, x)), others: others.map((x) => eventLine(db, x)),
-    event: e ? { ...eventLine(db, e), ...count(db, e) } : null,
+    event: e ? { ...eventLine(db, e), ...count(db, e), with: cohostLine(db, e, 'en'), with_bn: cohostLine(db, e, 'bn') } : null,
     rows: e ? regsOf(db, e).sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({
       id: r.id, name: r.name, seats: r.seats, code: r.code, phone4: r.phone.slice(-4), state: stateOf(r), came: Boolean(r.came), came_at: r.came_at || '',
       ...(r.status === 'pay_at_shop' ? { due: r.amount } : {}),

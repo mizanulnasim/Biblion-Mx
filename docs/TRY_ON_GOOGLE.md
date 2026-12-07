@@ -66,7 +66,7 @@ These can't be checked on the computer stand-in: please try each and tell me wha
 | 1 | **Speed:** open Home, Money in & out and Books on a phone on mobile data | Each opens within a few seconds; a second visit is quicker |
 | 2 | **Owner device code:** sign in on a second phone | The code email arrives within a minute; a wrong code is refused |
 | 3 | **A4 PDFs:** print a payslip, a letter, a report (Download → PDF), tickets and an event poster | Each PDF is A4 (in a PDF viewer: page size 210 × 297 mm), with the letterhead |
-| 4 | **Ticket email:** register yourself for a free event with your own email | The ticket arrives with the event's picture; in Gmail the titles show in a plain font (expected) |
+| 4 | **Ticket email:** register yourself for a free event with your own email | The ticket arrives with the event's picture and, at the top of the card, the title band as a picture in the title lettering (open the event's page once after saving the event, so the band is drawn). An event with co-hosts shows their line in the band and their logos beside Biblion's. The other titles show in a plain font in Gmail (expected) |
 | 5 | **Reading papers:** upload a photo of a real bill and a Loyverse shift slip | The figures are filled in for you to check; nothing is saved until you confirm |
 | 6 | **Gemini** (if you added the key): a handwritten card or a blurry bill | It reads more than without Gemini |
 | 7 | **GPS punching:** punch in at the shop, then 500 m away | Inside: accepted. Outside: refused or flagged, by your setting |

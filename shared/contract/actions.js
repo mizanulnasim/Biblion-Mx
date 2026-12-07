@@ -98,6 +98,8 @@ const FILE_UPLOAD = {
   name: { type: 'text', required: true, max: 120 }, mime: { type: 'enum', required: true, values: UPLOAD_TYPES },
   data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
 };
+// An email's title band is a picture of at most 300,000 bytes, sent as base64.
+const BAND_CHARS = Math.ceil(300000 * 4 / 3) + 4;
 const DECISION = {
   id: { type: 'id', required: true },
   decision: { type: 'enum', required: true, values: ['accept', 'reject'] },
@@ -761,6 +763,10 @@ export const ACTIONS = Object.freeze({
       bank_branch_bn: { type: 'text', max: 80 }, pay_note: { type: 'text', max: 160 }, pay_note_bn: { type: 'text', max: 160 },
       // The event's own colour; the shop's colour means none of its own.
       colour: { type: 'color' },
+      // Its co-hosts (saved partners, in order) and how they are introduced:
+      // one of the usual words, or the event's own in English and Bangla.
+      cohosts: { type: 'list', max: 100, of: { id: { type: 'id', required: true } } },
+      cohost_intro: { type: 'enum', values: ['with', 'association', 'hosted', 'own'] }, cohost_words: { type: 'text', max: 60 }, cohost_words_bn: { type: 'text', max: 60 },
       // This event's preparation tasks (its type's, as changed); a staff member or a role each.
       tasks: { type: 'list', max: 30, of: { title: { type: 'text', required: true, max: 120 }, days_before: { type: 'int', min: 0, max: 60 }, role: { type: 'enum', values: ['manager', 'staff'] }, staff_id: { type: 'id' }, details: { type: 'text', max: 500 } } },
       // The same event each week or month, `count` times in all.
@@ -780,6 +786,12 @@ export const ACTIONS = Object.freeze({
   'shop_events.export': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
   'shop_events.photo': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true }, ...FILE_UPLOAD } },
   'shop_events.photo_remove': { write: true, perm: 'events.manage', area: 'core', schema: { id: { type: 'id', required: true } } },
+  // The emails' title band, drawn by the browser in the title lettering:
+  // a picture in English and one in Bangla, for the words `key` stands for.
+  'shop_events.band': {
+    write: true, perm: 'events.manage', area: 'core',
+    schema: { id: { type: 'id', required: true }, key: { type: 'text', required: true, max: 64 }, en: { type: 'text', required: true, max: BAND_CHARS }, bn: { type: 'text', required: true, max: BAND_CHARS } },
+  },
   // An event's words for its poster and picture for sharing, and its tickets to print.
   'shop_events.print': { schema: { id: { type: 'id', required: true }, lang: { type: 'enum', values: ['en', 'bn'] } } },
   'registrations.add': {
@@ -825,6 +837,8 @@ export const ACTIONS = Object.freeze({
   'public.events': { public: true },
   'public.event': { public: true, schema: { id: { type: 'id', required: true } } },
   'public.photo': { public: true, schema: { id: { type: 'id', required: true }, t: { type: 'text', max: 20 } } },
+  // Its co-hosts' logos, in their order (as the photo: a listed event's, or a ticket's event's).
+  'public.logos': { public: true, schema: { id: { type: 'id', required: true }, t: { type: 'text', max: 20 } } },
   // A customer's own ticket, by its code and check (shared/lib/ticket.js).
   'public.ticket': { public: true, schema: { t: { type: 'text', required: true, max: 20 }, lang: { type: 'enum', values: ['en', 'bn'] } } },
   'public.register': {

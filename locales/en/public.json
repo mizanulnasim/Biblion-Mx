@@ -1,4 +1,5 @@
 {
+  "pub.hosted": "Hosted by",
   "pub.date": "{weekday}, {day} {month} {year}",
   "pub.wd.sun": "Sun",
   "pub.wd.mon": "Mon",

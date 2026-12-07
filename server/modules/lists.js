@@ -2,6 +2,7 @@
 // delete-if-unused. Rules shared by all lists:
 // - names are unique (ignoring case), and a name that is nearly another's
 //   ("Utility" and "Utilities") needs confirming;
+// - a picture is taken only if it is one, and small enough (files.js);
 // - a reference must name a record of the other list that isn't deleted
 //   (and is active, unless it is the one already chosen);
 // - only a shareholder deletes, and only a record nothing refers to.
@@ -9,6 +10,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
 import { LISTS, listFields, refTable } from '../../shared/lists/lists.js';
+import { storePicture } from './files.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 
@@ -56,8 +58,14 @@ function save(key) {
     const close = others.find((r) => stem(r.name) === stem(input.name));
     if (close && !input.confirm_similar) throw fieldError('name', 'val.similar', { name: close.name });
     const record = { status: input.status };
+    const pictures = [];
     for (const [name, f] of Object.entries(fields)) {
       const value = input[name];
+      if (f.kind === 'picture') {
+        record[name] = current ? current[name] : '';
+        if (value) pictures.push([name, f, value]);
+        continue;
+      }
       if (f.kind === 'ref' && value) {
         const target = db.get(refTable(f), value);
         const usable = target && target.status !== 'deleted' && (target.status === 'active' || (current && current[name] === value));
@@ -65,7 +73,9 @@ function save(key) {
       }
       record[name] = f.kind === 'bool' ? Boolean(value) : value === null ? (f.kind === 'int' || f.kind === 'number' ? null : '') : value;
     }
-    const row = current ? db.update(list.table, current, record, input.version) : db.insert(list.table, record);
+    let row = current ? db.update(list.table, current, record, input.version) : db.insert(list.table, record);
+    // A picture is filed on its record, so those who may see the list may open it.
+    for (const [name, f, value] of pictures) row = db.update(list.table, row, { [name]: storePicture(ctx, value, { ...f, name: input.name, field: name }, [row.id]).id });
     return saved(row.id, view(key, row));
   };
 }
@@ -77,7 +87,7 @@ function remove(key) {
     if (ctx.level !== 3) throw new AppError('FORBIDDEN');
     const current = db.get(list.table, input.id);
     if (!current || current.status === 'deleted') throw new AppError('NOT_FOUND');
-    const uses = list.usedBy.reduce((n, [table, column]) => n + live(db.all(table)).filter((r) => r[column] === current.id).length, 0);
+    const uses = list.usedBy.reduce((n, [table, column]) => n + live(db.all(table)).filter((r) => [].concat(r[column]).includes(current.id)).length, 0);
     if (uses) throw new AppError('IN_USE', { count: uses });
     db.update(list.table, current, { status: 'deleted' }, input.version);
     return saved(current.id);

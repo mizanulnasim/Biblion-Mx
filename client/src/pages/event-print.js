@@ -5,6 +5,8 @@
 // sheet with cutting marks, every ticket of the event in one file (a
 // payment still to check is not a ticket and is left out). Opened without
 // an event, it is the code and the poster of the page of all events.
+// An event's co-hosts' logos are drawn on each piece. The emails' title
+// band is drawn here too, for the event's own page to send (`band`).
 //
 // The tickets' file stays small: each sheet is one picture of its writing
 // and codes in a few flat colours, packed without loss, and the event's
@@ -15,11 +17,11 @@ import { errorBox } from '../ui/feedback.js';
 import { errorText, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { ownWords, t } from '../core/i18n.js';
-import { read } from '../core/api.js';
+import { read, write } from '../core/api.js';
 import { getState } from '../core/state.js';
-import { A4, pdfPages } from '../ui/files.js';
+import { A4, pdfPages, toBase64 } from '../ui/files.js';
 import { brandReady, imageOf, sheet } from '../ui/brand-print.js';
-import { qrPoster, sharePicture, stripPicture, ticketStrip } from '../ui/event-art.js';
+import { mailBand, qrPoster, sharePicture, stripPicture, ticketStrip } from '../ui/event-art.js';
 import { qrMatrix } from '../../../shared/lib/qr.js';
 import { SHEET, sheetCount, sheetMarks, stripAt } from '../../../shared/lib/ticket-sheet.js';
 import { publicLink } from './event-common.js';
@@ -87,7 +89,7 @@ async function flat(canvas) {
 }
 
 // The paper tickets of these registrations (their ticket facts) as a PDF.
-async function ticketsPdf(tickets, photo, logo) {
+async function ticketsPdf(tickets, photo, logo, logos) {
   const pictures = {};
   const pages = [];
   for (let n = 0; n < sheetCount(tickets.length); n += 1) {
@@ -96,7 +98,7 @@ async function ticketsPdf(tickets, photo, logo) {
     const images = [];
     for (const [i, f] of mine.entries()) {
       const at = stripAt(i);
-      ticketStrip(p, f, at.x, at.y, Boolean(photo), logo);
+      ticketStrip(p, f, at.x, at.y, Boolean(photo), logo, logos);
       // The event's picture: one for the file (one more where a ticket is in the other language).
       pictures[f.lang] = pictures[f.lang] || await stripPicture(f, photo).jpeg();
       images.push({ ...pictures[f.lang], x: (at.x + SHEET.safe) * MM, y: A4.h - (at.y + SHEET.safe + 32) * MM, w: 48 * MM, h: 32 * MM });
@@ -112,16 +114,25 @@ async function ticketsPdf(tickets, photo, logo) {
 export const eventPrintPage = {
   path: '/event-print',
   title: 'nav.event_print',
+  // The emails' title band of an event (band: its words in English and
+  // Bangla, and their key), drawn in both languages and sent to be kept.
+  async band(id, band) {
+    await brandReady(JSON.stringify(band));
+    const drawn = async (lang) => toBase64((await mailBand(band[lang]).jpeg()).bytes);
+    return write('shop_events.band', { id, key: band.key, en: await drawn('en'), bn: await drawn('bn') });
+  },
   mount(el, { query }) {
     const shop = getState().meta.shop;
     const link = publicLink(query.id);
     let d = null;
     let lang = getState().lang === 'bn' ? 'bn' : 'en';
     let photo = null;
+    let logos = [];
     // The words of the poster: the event's, or those of the page of all events.
     const words = () => (d ? d[lang] : { title: t('qr.all_title'), line: t('qr.all_line'), scan: t('qr.scan_all') });
     const art = async (sample) => {
       photo = photo || (d && d.photo_id ? await read('files.get', { id: d.photo_id }).then(({ data }) => imageOf(data.mime, data.data)).catch(() => null) : null);
+      if (d && !logos.length) logos = await Promise.all(d.logos.map((x) => (x ? imageOf(x.mime, x.data).catch(() => null) : null)));
       return brandReady(sample);
     };
     const name = () => (d ? d.title : 'events').replace(/[^\p{L}\p{N}]+/gu, '-');
@@ -141,7 +152,7 @@ export const eventPrintPage = {
     const tickets = async (btn, only) => {
       const list = d.tickets.filter((f) => !only || f.id === only);
       const { logo } = await art(JSON.stringify(list));
-      download(new Blob([await ticketsPdf(list, photo, logo)], { type: 'application/pdf' }), `tickets-${name()}.pdf`);
+      download(new Blob([await ticketsPdf(list, photo, logo, logos)], { type: 'application/pdf' }), `tickets-${name()}.pdf`);
     };
     const busy = (btn, work) => whileBusy(btn, t('tkt.making'), () => work().catch((err) => toast(errorText(err), 'error')));
     const off = on(el, 'click', {
@@ -153,12 +164,12 @@ export const eventPrintPage = {
       poster: (ev, btn) => busy(btn, async () => {
         const w = words();
         const { logo } = await art(JSON.stringify(w));
-        const p = qrPoster(w, link, photo, logo, [ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '));
+        const p = qrPoster(w, link, photo, logo, [ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '), logos);
         download(new Blob([pdfPages([{ images: [{ ...await p.jpeg(), x: 0, y: 0, w: A4.w, h: A4.h }] }])], { type: 'application/pdf' }), `poster-${name()}.pdf`);
       }),
       picture: (ev, btn) => busy(btn, async () => {
         const { logo } = await art(JSON.stringify(d[lang]));
-        download(await pngOf(sharePicture(d[lang], link, Boolean(btn.dataset.tall), photo, logo)), `${name()}-${btn.dataset.tall ? '1350' : '1080'}.png`);
+        download(await pngOf(sharePicture(d[lang], link, Boolean(btn.dataset.tall), photo, logo, logos)), `${name()}-${btn.dataset.tall ? '1350' : '1080'}.png`);
       }),
       tickets: (ev, btn) => busy(btn, () => tickets(btn)),
     });

@@ -11,6 +11,7 @@ import { hoursText, text } from '../kernel/i18n.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { codeShown } from '../../shared/lib/ticket.js';
 import { eventWords, shopWords } from './event-words.js';
+import { cohostLine, cohostNames } from './event-cohosts.js';
 import { ticketLinkOf, ticketPageOf } from './event-ticket.js';
 
 const WEEKDAYS = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
@@ -33,6 +34,9 @@ export function eventFacts(db, e, lang) {
   return {
     lang, colour: e.colour || setting(db, 'shop.colour'), type: words.type, title: words.title, day: eventDay(lang, e.date), hours: hoursText(lang, e.start, e.end),
     place: words.venue, address: shopWords(db, lang).address,
+    // Its co-hosts: the line that introduces them (and the short one, for
+    // where room is short), and each one's name.
+    with: cohostLine(db, e, lang), with_short: cohostLine(db, e, lang, true), cohosts: cohostNames(db, e, lang),
     labels: { date: t('tkt.l.date'), time: t('tkt.l.time'), place: t('tkt.l.place'), name: t('tkt.name'), seats: t('tkt.l.seats'), entry: t('tkt.l.entry'), show: t('tkt.show') },
   };
 }

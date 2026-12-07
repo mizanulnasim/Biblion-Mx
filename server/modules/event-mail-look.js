@@ -12,6 +12,8 @@ import { shades } from '../../shared/lib/colour.js';
 import { digitsFor } from '../../shared/lib/messages.js';
 import { base64ToBytes, fileBytes } from '../platform.js';
 import { shopBangla, shopWords } from './event-words.js';
+import { bandFile, cohostLogos } from './event-cohosts.js';
+import { smallPicture } from './files.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // The brand's colours from the design tokens (the build puts them in).
@@ -23,9 +25,17 @@ const QR_CELL = 4;
 // The white margin around the code, in squares.
 const QR_MARGIN = 2;
 
-// The event's photo and the logo, as pictures inside the email.
-export function pictures(db, e) {
+// A small stored picture ({mime, data}) as one inside the email.
+const inline = (p, name) => ({ bytes: base64ToBytes(p.data), mime: p.mime, name: `${name}.${p.mime.slice(6)}` });
+
+// The pictures inside the email, each once: the event's photo, its title
+// band in the reader's language where one is drawn (owner's choice, 7 Dec
+// 2026), the logo, and its co-hosts' logos (cohost0, cohost1 …).
+export function pictures(db, e, lang) {
   const images = {};
+  const band = e ? smallPicture(db, bandFile(db, e, lang)) : null;
+  if (band) images.band = inline(band, 'title');
+  if (e) cohostLogos(db, e).forEach((logo, i) => { if (logo) images[`cohost${i}`] = inline(logo, `cohost${i}`); });
   const photo = e && e.photo_id ? db.get('Files', e.photo_id) : null;
   if (photo) {
     try {
@@ -66,7 +76,7 @@ function qrTable(matrix) {
 // An email from its parts:
 //   opening   the one sentence (or the sender's own words, lines apart)
 //   event     its facts (event-facts.js) for the card's picture and head
-//   images    {photo, logo} (pictures()); faded: a cancelled registration's
+//   images    {photo, band, logo, cohost0 …} (pictures()); faded: a cancelled registration's
 //   band      a warning across the card ("This is not a ticket")
 //   text      a paragraph in the card, before the rows
 //   rows, who [label, value, {small, strong, tone: 'ok' | 'warn'}] each
@@ -95,14 +105,26 @@ export function eventMailLook(db, lang, m) {
     + `<a href="${esc(b.href)}" style="display:block;padding:14px 18px;${font(16, 700, 1.3)};color:${b.quiet ? ink : paper};text-decoration:none">${esc(b.label)}</a></td></tr></table>`;
   const buttons = (m.buttons || []).map(button).join('<div style="height:10px;line-height:10px;font-size:0">&nbsp;</div>');
   const top = 'border-radius:6px 6px 0 0';
-  const picture = !e ? '' : images.photo
-    ? `<tr><td><img src="cid:photo" width="560" alt="" style="display:block;width:100%;height:auto;border:0;${top};${m.faded ? 'opacity:.55' : ''}"></td></tr>`
+  // The photo, then the title band as a picture (its title is its alt
+  // text); with neither, the designed cover in the reader's own font.
+  const whole = (name, alt, first) => `<tr><td><img src="cid:${name}" width="560" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0;${first ? `${top};` : ''}${m.faded ? 'opacity:.55' : ''}"></td></tr>`;
+  const said = e && e.with ? esc(e.with) : '';
+  const picture = !e ? '' : images.photo || images.band
+    ? `${images.photo ? whole('photo', '', true) : ''}${images.band ? whole('band', e.title, !images.photo) : ''}`
     : `<tr><td bgcolor="${accent}" height="200" valign="bottom" style="background-color:${accent};${top};padding:26px 28px"><div style="${font(13, 700, 1.4)};color:${token('--cover-ink')};padding-bottom:54px">${esc(e.type)}</div>`
-      + `<div style="${font(bn ? 30 : 34, 800, bn ? 1.35 : 1.08)};color:${token('--cover-ink')}">${esc(e.title)}</div></td></tr>`;
+      + `<div style="${font(bn ? 30 : 34, 800, bn ? 1.35 : 1.08)};color:${token('--cover-ink')}">${esc(e.title)}</div>${said ? `<div style="${font(13, 700)};color:${token('--cover-ink')};padding-top:10px">${said}</div>` : ''}</td></tr>`;
   const logo = images.logo ? `<td width="60" align="right" valign="top"><img src="cid:logo" width="50" alt="Biblion" style="display:block;width:50px;height:auto;border:0"></td>` : '';
-  // The designed cover already says the type and title: the head keeps the logo only.
-  const head = !e ? '' : `<tr><td style="padding:18px 22px 4px"><table ${TABLE}><tr><td valign="top">${images.photo
-    ? `<div style="${font(12, 700, 1.4)};color:${accent}">${esc(e.type)}</div><div style="${font(26, 800, bn ? 1.4 : 1.15)};color:${ink};padding-top:2px">${esc(e.title)}</div>` : '&nbsp;'}</td>${logo}</tr></table></td></tr>`;
+  // A cover or a band already says the type and title: the head keeps the logo only.
+  const titled = e && images.photo && !images.band
+    ? `<div style="${font(12, 700, 1.4)};color:${accent}">${esc(e.type)}</div><div style="${font(26, 800, bn ? 1.4 : 1.15)};color:${ink};padding-top:2px">${esc(e.title)}</div>${said ? `<div style="${font(13)};color:${muted};padding-top:4px">${said}</div>` : ''}` : '';
+  // Co-hosts: their logos in a row with the shop's (a name where one has no logo), on more rows as they need.
+  const tile = `display:inline-block;vertical-align:middle;margin:0 0 8px 8px;border:1px solid ${line};border-radius:6px;background:${paper}`;
+  const hosts = !e ? [] : e.cohosts.map((p, i) => (images[`cohost${i}`]
+    ? `<img src="cid:cohost${i}" height="36" alt="${esc(p.name)}" style="${tile};height:36px;width:auto;max-width:140px;padding:3px 6px">`
+    : `<span style="${tile};padding:9px 8px;${font(13, 700, 1.4)};color:${ink}">${esc(p.name)}</span>`));
+  const head = !e ? '' : !hosts.length ? `<tr><td style="padding:18px 22px 4px"><table ${TABLE}><tr><td valign="top">${titled || '&nbsp;'}</td>${logo}</tr></table></td></tr>`
+    : `<tr><td style="padding:18px 22px 4px">${titled ? `<div style="padding-bottom:12px">${titled}</div>` : ''}<div style="text-align:right">${
+      images.logo ? `<img src="cid:logo" height="48" alt="Biblion" style="display:inline-block;vertical-align:middle;height:48px;width:auto;border:0;margin-bottom:8px">` : ''}${hosts.join('')}</div></td></tr>`;
   const card = [
     picture,
     m.band ? `<tr><td bgcolor="${token('--brand-band')}" style="${font(14, 700)};color:${token('--brand-band-ink')};padding:9px 22px">${esc(m.band)}</td></tr>` : '',
@@ -129,7 +151,7 @@ ${!m.inside && buttons ? `<tr><td style="padding:18px 0 0">${buttons}</td></tr>`
   const facts = [...(m.rows || []), ...(m.who || [])].map(([label, value, o = {}]) => `${label}: ${[value, o.small].filter(Boolean).join(', ')}`);
   const body = [
     ...opening, '',
-    ...(e ? [[e.type, e.title].filter(Boolean).join(': ')] : []), ...(m.band ? [m.band] : []), ...(m.text ? [m.text] : []), ...facts,
+    ...(e ? [[e.type, e.title].filter(Boolean).join(': '), ...(e.with ? [e.with] : [])] : []), ...(m.band ? [m.band] : []), ...(m.text ? [m.text] : []), ...facts,
     ...(m.qr ? [`${m.qr.show}: ${m.qr.code}`] : []), ...(m.note ? ['', m.note] : []),
     ...(m.buttons && m.buttons.length ? ['', ...m.buttons.map((b) => `${b.label}: ${b.href}`)] : []),
     '', [shop.name, ...foot, ...reach].join(' · '), ...(m.last ? ['', `${m.last.text} ${m.last.label}: ${m.last.href}`] : []),
