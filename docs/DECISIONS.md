@@ -645,6 +645,28 @@ The owner asked that every way of paying be chosen when an event is made: its ow
 - **Its places are held without money** until a manager cancels the registration: there is no hold to run out, since there is no payment to look for. This is the one exception to "a registration counts only with its money", and only for events that tick it.
 - **The poster's line** names the ways the event takes: bKash, bank transfer or both "on your own phone", then "Or pay at the entrance." (alone: "Pay at the entrance.").
 
+## Events: co-hosts, and the email's title band as a picture (owner's choice, 7 Dec 2026)
+
+The owner chose: a saved list of partners under Setup and adding one from the event form; the introduction chosen per event ("With", "In association with", "Hosted by Biblion and", or own words); no limit; where they show; one line of words under the title and the logos in a row beside the shop's logo; and the email's title band drawn as a picture in the title lettering. The specification (13.2, 13.3) marks what changed. Where a choice had to be made in building it:
+
+- **The partners list** is one more list of the list engine (`event_partners`, table `Event_Partners`, Setup → Event partners), asked for with the events permission. Setup's page now lists it for those who run events. The engine gained one field kind, `picture`.
+- **A logo** is kept on Drive like an event's photo (folder `partners`) and its bytes are checked to be PNG, JPEG or WebP. The browser makes it small first (fitted in 320 × 200, PNG, or JPEG on the paper colour when the PNG would be over the limit); the server takes at most 60 KB. Small logos are also kept in the script cache for six hours, so emails and pages don't ask Drive each time.
+- **Order:** co-hosts are named in the order they were picked on the form.
+- **"Hosted by Biblion and"** joins the shop into the list: "Hosted by Biblion, A and B".
+- **Own words** must be written in both languages, since the line shows on both pages.
+- **The short line** (ticket strip, downloaded ticket, poster, share pictures): with more than three co-hosts the first two are named, "and N more". At most four logos are sent to those drawings; each draws as many as fit.
+- **A technical ceiling of 100 co-hosts** an event, only so that a request can't be endless.
+- **An inactive partner** stays on the events that have it; it can't be picked for another.
+- **The public pages** get the logos of an event in one request (`public.logos`), separate from the page's words, so the page shows at once.
+- **The band** is the designed cover, 1120 × 600, as a JPEG; one for English, one for Bangla. It is drawn by the page that draws the tickets and posters (`client/src/ui/event-art.js`), so there is one drawing of a cover.
+- **When it is drawn:** the server keeps, with the pictures, a fingerprint of the words they were drawn from (colour, type, title, co-hosts' line, both languages). The event's page is told when the fingerprint no longer matches, draws the two pictures and sends them. So a renamed type or partner makes the band old by itself, and an old band is never sent: the email falls back to the text band. A photo isn't part of the band, so changing the photo doesn't redraw it.
+- **Repeating events:** each occasion gets its band when its own page is first opened; until then its emails show the text band.
+- **Saving the band** answers with the event's new version, so a form already open on the page still saves.
+- **A band that is replaced** goes to Drive's bin, and its row is marked removed.
+- **Every event email** uses the band, the promotion for an event included.
+- **Search, backup, reset:** partners are not searched. The table is backed up like every table and is cleared with "customers" by the reset, beside the event types. It holds no personal data, so `DATA_TO_CLEAR.md` has no rule for it.
+- **Bangla wording:** "সঙ্গে …", "সহযোগিতায় …", "আয়োজনে …", "… ও আরও Nটি"; the row on the page is headed "আয়োজনে".
+
 ## Times on a 12-hour clock (owner's choice, 3 Dec 2026)
 
 The owner asked for 12-hour times across the app. Where a choice had to be made in building it:

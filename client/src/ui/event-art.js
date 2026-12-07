@@ -3,9 +3,12 @@
 // event has no photo (a block of the event's colour, a halftone, its type
 // and title), the phone ticket (the downloaded picture), the paper ticket
 // (a strip with a tear-off stub), the picture for sharing (square and
-// tall) and the QR poster. Each takes the words already made for it (the
-// server's ticket facts, or the event's words), so the same ticket reads
-// the same on the screen, in the email, as a picture and on paper.
+// tall), the QR poster and the emails' title band. Each takes the words
+// already made for it (the server's ticket facts, or the event's words), so
+// the same ticket reads the same on the screen, in the email, as a picture
+// and on paper. An event's co-hosts (owner's choice, 7 Dec 2026) are one
+// line of words under its title, and their logos in a row by the shop's:
+// as many as fit, each on its own white tile.
 
 import { sheet } from './brand-print.js';
 import { qrMatrix } from '../../../shared/lib/qr.js';
@@ -69,8 +72,43 @@ function dotted(p, x1, y1, x2, y2, size, colour) {
   ctx.restore();
 }
 
-// The designed cover in a 3:2 box. inset: the cream paper showing around
-// the block, as a part of the width (none on a ticket).
+// The line that introduces the co-hosts, under a written title from
+// baseline y; returns the baseline after it (y itself with no co-hosts).
+const hosted = (p, f, x, y, o) => (f.with_short ? para(p, f.with_short, x, y, o) : y);
+
+// The co-hosts' logos in a row from x (with `right`: up to x), each on a
+// white tile `h` high: as many as fit in `width`. Returns the row's width.
+function drawLogos(p, logos, x, y, h, width, right) {
+  const { ctx, B, k } = p;
+  const pad = h * 0.14;
+  const tiles = [];
+  let total = 0;
+  for (const img of logos.filter(Boolean)) {
+    const w = Math.min(h * 3, ((h - 2 * pad) * img.width) / img.height) + 2 * pad;
+    if (total + w > width) break;
+    tiles.push([img, w]);
+    total += w + pad;
+  }
+  let at = right ? x - total : x;
+  for (const [img, w] of tiles) {
+    ctx.fillStyle = B.paper;
+    ctx.strokeStyle = B.dots;
+    ctx.lineWidth = h * 0.03 * k;
+    ctx.beginPath();
+    ctx.roundRect(at * k, y * k, w * k, h * k, pad * k);
+    ctx.fill();
+    ctx.stroke();
+    const tall = Math.min(h - 2 * pad, ((w - 2 * pad) * img.height) / img.width);
+    ctx.drawImage(img, (at + pad) * k, (y + (h - tall) / 2) * k, (w - 2 * pad) * k, tall * k);
+    at += w + pad;
+  }
+  return total;
+}
+
+// The designed cover in a 3:2 box (or a shallower one: the emails' band).
+// inset: the cream paper showing around the block, as a part of the width
+// (none on a ticket). Under the title, the line that introduces the
+// co-hosts: the short one where the piece has one, else the whole line.
 function drawCover(p, x, y, w, h, f, inset) {
   const { ctx, B, k } = p;
   const m = inset * w;
@@ -94,13 +132,32 @@ function drawCover(p, x, y, w, h, f, inset) {
     }
   }
   ctx.globalAlpha = 1;
-  const pad = bw * 0.055;
+  // The writing's measure: the block's width, or what a 3:2 block as high would have.
+  const u = Math.min(bw, bh * 1.5);
+  const pad = u * 0.055;
   const bn = bangla(f.title);
-  display(p, f.type, bx + pad, by + pad + bw * 0.036, { size: bw * (bangla(f.type) ? 0.05 : 0.046), colour: B.coverInk, width: bw - 2 * pad });
-  dotted(p, bx + pad, by + pad + bw * 0.066, bx + bw - pad, by + pad + bw * 0.066, bw * 0.005, B.coverInk);
-  const t = fit(p, f.title, B.label, bw * (bn ? 0.115 : 0.135), (bw - 2 * pad) * 0.93, 3);
+  display(p, f.type, bx + pad, by + pad + u * 0.036, { size: u * (bangla(f.type) ? 0.05 : 0.046), colour: B.coverInk, width: bw - 2 * pad });
+  dotted(p, bx + pad, by + pad + u * 0.066, bx + bw - pad, by + pad + u * 0.066, u * 0.005, B.coverInk);
+  let foot = by + bh - pad * (bn ? 1.2 : 0.9);
+  const said = f.with_short || f.with;
+  if (said) {
+    const s = fit(p, said, B.label, u * 0.034, bw - 2 * pad, 2);
+    const step = s.size * (bangla(said) ? 1.5 : 1.3);
+    s.out.forEach((l, i) => display(p, l, bx + pad, foot - (s.out.length - 1 - i) * step, { size: s.size, colour: B.coverInk }));
+    foot -= s.out.length * step + u * 0.014;
+  }
+  const t = fit(p, f.title, B.label, u * (bn ? 0.115 : 0.135), (bw - 2 * pad) * 0.93, 3);
   const lead = t.size * (bn ? 1.22 : 0.98);
-  t.out.forEach((l, i) => display(p, l, bx + pad, by + bh - pad * (bn ? 1.2 : 0.9) - (t.out.length - 1 - i) * lead, { size: t.size, colour: B.coverInk }));
+  t.out.forEach((l, i) => display(p, l, bx + pad, foot - (t.out.length - 1 - i) * lead, { size: t.size, colour: B.coverInk }));
+}
+
+// The emails' title band (owner's choice, 7 Dec 2026): the designed cover,
+// shallower, 1120 × 600 for an email 560 wide. w: its words (colour, type,
+// title, with).
+export function mailBand(w) {
+  const p = sheet(1120, 600, 1120);
+  drawCover(p, 0, 0, 1120, 600, w, 0);
+  return p;
 }
 
 // The event's picture in a 3:2 box: its photo (filled, never stretched) or
@@ -157,8 +214,9 @@ const statusColour = (p, f) => (f.link ? p.B.sageDeep : f.state === 'checking' ?
 // The phone ticket: the picture a customer downloads, 1080 wide. Laid out
 // 78 mm wide: the picture, the event, who it is for, the tear line, the QR
 // code beside the reference code, the small print. Without a QR link
-// (cancelled, or not yet a ticket) it has no code to scan.
-export function phoneTicket(f, photo, logo) {
+// (cancelled, or not yet a ticket) it has no code to scan. logos: its
+// co-hosts' (those on the customer's page), in a row under the place.
+export function phoneTicket(f, photo, logo, logos) {
   const W = 78;
   const p = sheet(1080, 2800, W);
   const { ctx, B, k } = p;
@@ -168,7 +226,7 @@ export function phoneTicket(f, photo, logo) {
   let y = 55;
   if (photo) {
     display(p, f.type, x, y + 3, { size: 9 * PT, colour: accentOf(f), width: wide - 15 });
-    y = title(p, f.title, x, y + 9.5, { size: 18 * PT, width: wide - 15 }) - 4;
+    y = hosted(p, f, x, title(p, f.title, x, y + 9.5, { size: 18 * PT, width: wide - 15 }) - 3, { size: 7.5 * PT, width: wide - 15 }) - 1;
   }
   drawLogo(p, logo, W - x, 54.5, 12);
   y = Math.max(y, photo ? 68 : 55) + 3;
@@ -180,6 +238,7 @@ export function phoneTicket(f, photo, logo) {
   y += 8.8;
   fact(p, f.labels.place, f.place || f.address, x, y, { width: wide });
   y = f.place && f.address ? para(p, f.address, x, y + 7.6, { size: 7.5 * PT, width: wide }) + 0.5 : y + 6.5;
+  if (drawLogos(p, logos, x, y - 1, 7, wide)) y += 9;
   dotted(p, x, y, W - x, y, 0.45);
   y += 3.5;
   const nameWide = fact(p, f.labels.name, f.name, x, y, { size: 11, weight: 600, width: wide - 22 });
@@ -217,8 +276,10 @@ export function phoneTicket(f, photo, logo) {
 // millimetres, everything 3 mm in from its edges. The picture's own place
 // is left empty (the sheet puts the one picture there, the same for every
 // strip); the stub to tear off holds the QR code (28 mm) and the code.
-// head: the type and title are written (they are on a designed cover already).
-export function ticketStrip(p, f, x, y, head, logo) {
+// head: the type and title are written (they are on a designed cover
+// already), with the co-hosts' line. logos: the co-hosts', in a row by the
+// shop's under the picture (the small print then goes under them).
+export function ticketStrip(p, f, x, y, head, logo, logos) {
   const { ctx, B, k } = p;
   const bx = x + 56;
   const perf = x + 147;
@@ -227,7 +288,7 @@ export function ticketStrip(p, f, x, y, head, logo) {
   if (head) {
     display(p, f.type, bx, y + 6, { size: 9 * PT, colour: accentOf(f), width: wide });
     display(p, f.title, bx, y + 12.6, { size: 16 * PT, width: wide });
-    fy = y + 17.6;
+    fy = hosted(p, f, bx, y + 16, { size: 6.6 * PT, width: wide, max: 1 }) + 1.6;
   }
   const dateWide = fact(p, f.labels.date, f.day, bx, fy);
   fact(p, f.labels.time, f.hours, bx + dateWide + 7, fy, { width: wide - dateWide - 7 });
@@ -239,8 +300,10 @@ export function ticketStrip(p, f, x, y, head, logo) {
   const seatsWide = fact(p, f.labels.seats, f.seats, bx + nameWide + 6, y + 43.6);
   fact(p, f.labels.entry, f.status, bx + nameWide + seatsWide + 12, y + 43.6, { weight: 600, colour: statusColour(p, f), width: wide - nameWide - seatsWide - 12 });
   // Under the picture: the logo and the small print.
-  const logoWide = drawLogo(p, logo, x + 3, y + 40, 11, true);
-  if (f.foot) para(p, f.foot, x + 5.5 + logoWide, y + 43.4, { size: 6.6 * PT, width: 45 - logoWide, max: 4 });
+  const hosts = logos.some(Boolean);
+  const logoWide = drawLogo(p, logo, x + 3, y + (hosts ? 37 : 40), hosts ? 8 : 11, true);
+  if (hosts) drawLogos(p, logos, x + 4.5 + logoWide, y + 37.5, 7, 46.5 - logoWide);
+  if (f.foot) para(p, f.foot, hosts ? x + 3 : x + 5.5 + logoWide, y + (hosts ? 48.5 : 43.4), { size: 6.6 * PT, width: hosts ? 48 : 45 - logoWide, max: hosts ? 2 : 4 });
   dotted(p, perf, y + 1, perf, y + 54, 0.4);
   const cx = perf + 21.5;
   drawQr(p, f.link, cx - 14, y + 5, 28);
@@ -275,9 +338,10 @@ function stub(p, w, cx, y, s) {
 // The picture for sharing an event, 1080 wide: square (1080) or tall
 // (1350). The photo or the designed cover, the date as a stub, the event,
 // its hours, place and price, a QR code to its page with the short link,
-// and the logo. w: the event's words (title, type, mon, date, wd, hours,
-// place, price, hold, register, colour).
-export function sharePicture(w, link, tall, photo, logo) {
+// and the logo, its co-hosts' logos in a row beside it. w: the event's
+// words (title, type, mon, date, wd, hours, place, price, hold, register,
+// colour, with_short).
+export function sharePicture(w, link, tall, photo, logo, logos) {
   const p = sheet(1080, tall ? 1350 : 1080, 1080);
   const { ctx, B } = p;
   const short = link.replace(/^https?:\/\//, '');
@@ -289,6 +353,7 @@ export function sharePicture(w, link, tall, photo, logo) {
   ctx.fillStyle = B.paper;
   ctx.fillRect(at[0], at[1], 140, 152);
   drawLogo(p, logo, at[0] + 116, at[1] + 18, 116);
+  drawLogos(p, logos, at[0] - 4, at[1] + 18, 58, 440, true);
   const place = [w.place, w.address].filter(Boolean)[0] || '';
   if (!tall) {
     stub(p, w, 140, 752, 104);
@@ -296,7 +361,7 @@ export function sharePicture(w, link, tall, photo, logo) {
     let y = 800;
     if (photo) {
       display(p, w.type, 320, y, { size: 28, colour: accentOf(w), width: 480 });
-      y = title(p, w.title, 320, y + 66, { size: 62, width: 500 }) - 14;
+      y = hosted(p, w, 320, title(p, w.title, 320, y + 66, { size: 62, width: 500, max: w.with_short ? 1 : 2 }) - 22, { size: 22, width: 500, max: 1 }) + 8;
       p.text(w.hours, 320, y, { size: 27, weight: 600, align: 'left', width: 500 });
     } else {
       display(p, w.hours, 320, y + 76, { size: 58, width: 500 });
@@ -314,7 +379,7 @@ export function sharePicture(w, link, tall, photo, logo) {
   let y = 826;
   if (photo) {
     display(p, w.type, 372, y, { size: 32, colour: accentOf(w), width: 650 });
-    y = title(p, w.title, 372, y + 82, { size: 78, width: 660 }) - 4;
+    y = hosted(p, w, 372, title(p, w.title, 372, y + 82, { size: 78, width: 660, max: w.with_short ? 1 : 2 }) - 20, { size: 26, width: 650, max: 1 }) + 16;
     p.text(w.hours, 372, y, { size: 32, weight: 600, align: 'left', width: 650 });
   } else {
     display(p, w.hours, 372, y + 90, { size: 72, width: 650 });
@@ -334,7 +399,8 @@ export function sharePicture(w, link, tall, photo, logo) {
 // the top, the event and its day, hours, place and price on the left, the
 // code to scan on the right, how to pay under them, Biblion at the foot.
 // For the page of all events (no event's words), the title and one line.
-export function qrPoster(w, link, photo, logo, shop) {
+// logos: the co-hosts', in a row by Biblion's at the foot.
+export function qrPoster(w, link, photo, logo, shop, logos = []) {
   const W = 595.28;
   const H = 841.89;
   const p = sheet(1240, 1754, W);
@@ -346,7 +412,7 @@ export function qrPoster(w, link, photo, logo, shop) {
     y = W / 1.5 + 50;
     if (photo) {
       display(p, w.type, pad, y, { size: 17, colour: accentOf(w), width: 290 });
-      y = title(p, w.title, pad, y + 42, { size: 40, width: 300, max: 3 }) - 10;
+      y = hosted(p, w, pad, title(p, w.title, pad, y + 42, { size: 40, width: 300, max: 3 }) - 22, { size: 12.5, width: 290 }) + 12;
     }
     p.text(w.day, pad, y, { size: 18, weight: 600, align: 'left', width: 290 });
     p.text(w.hours, pad, y + 26, { size: 17, align: 'left', width: 290 });
@@ -365,6 +431,9 @@ export function qrPoster(w, link, photo, logo, shop) {
   if (w.pay) para(p, `${w.pay} ${w.no_refund}`, pad, H - 122, { size: 12.5, width: W - 2 * pad, max: 2 });
   dotted(p, pad, H - 76, W - pad, H - 76, 1.4);
   const logoWide = w.type !== undefined ? drawLogo(p, logo, pad, H - 64, 40, true) : 0;
-  p.text(shop, pad + (logoWide ? logoWide + 12 : 0), H - 38, { size: 10.5, colour: B.muted, align: 'left', width: W - 2 * pad - logoWide - 12 });
+  const hostsWide = drawLogos(p, logos, pad + logoWide + 10, H - 60, 32, 260);
+  const left = pad + (logoWide ? logoWide + 12 : 0) + hostsWide;
+  if (hostsWide) para(p, shop, left, H - 46, { size: 9.5, width: W - pad - left, max: 3 });
+  else p.text(shop, left, H - 38, { size: 10.5, colour: B.muted, align: 'left', width: W - 2 * pad - logoWide - 12 });
   return p;
 }

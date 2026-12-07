@@ -32,6 +32,19 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .bn .pub-type { font-weight: 600; font-size: 1.1rem; line-height: 1.35; }
 .pub-flag { display: block; font-weight: 600; font-size: 0.95rem; color: var(--brand-warn); }
 .bn .pub-flag { font-size: 1.08rem; }
+.pub-with { display: block; margin-top: 6px; font: 0.95rem/1.3 var(--font-label); color: var(--brand-muted); }
+.bn .pub-with { font-weight: 600; line-height: 1.5; }
+.pub-cover-title small { display: block; margin-top: 2.6cqw; font-size: 3.4cqw; line-height: 1.3; }
+.bn .pub-cover-title small { line-height: 1.5; }
+/* An event's co-hosts: Biblion's logo, then each one's logo on a white tile over its name. */
+.pub-hosted { margin-bottom: 18px; }
+.pub-hosted b { font: 1.05rem/1.2 var(--font-label); color: var(--brand-muted); }
+.bn .pub-hosted b { font-weight: 600; line-height: 1.4; }
+.pub-hosts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-top: 8px; }
+.pub-hosts span { display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: 9rem; font-size: 0.85rem; font-weight: 500; line-height: 1.25; text-align: center; }
+.pub-hosts span img { width: auto; max-width: 100%; height: 48px; padding: 5px 9px; border-radius: 8px; background: var(--qr-light); box-shadow: var(--brand-lift); object-fit: contain; }
+.pub-hosts > img { width: auto; height: 62px; filter: var(--pub-logo-filter); }
+.tk .pub-hosts { margin: calc(3 * var(--u)) 0 0; }
 .pub-blurb { margin: 2px 0 12px; font-size: 1.02rem; line-height: 1.4; }
 .bn .pub-blurb { line-height: 1.6; }
 

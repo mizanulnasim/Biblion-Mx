@@ -1,17 +1,20 @@
 // The shop's own events: upcoming and earlier, the participants (members
 // and loyalty customers marked), and event types with the preparation tasks
 // their events start with. A new event takes its type's tasks (changeable
-// for this event) and can repeat each week or month. One event's own page
-// is shop-event.js; it borrows the event form from here.
+// for this event) and can repeat each week or month. An event's co-hosts
+// are picked from the saved partners, or a new partner is added there and
+// then. One event's own page is shop-event.js; it borrows the event form
+// from here.
 
 import { keepInAddress } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, typed } from '../ui/form.js';
+import { bindForm, errorText, fieldView, formView, typed } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { ownWords, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -113,15 +116,38 @@ const payFields = () => ({
   ],
 });
 
+// How an event introduces its co-hosts.
+const INTRO = { with: 'sev.intro.with', association: 'sev.intro.association', hosted: 'sev.intro.hosted', own: 'sev.intro.own' };
+
+// An event's co-hosts: those chosen (a tap takes one out), the saved
+// partners to pick from, a new partner, and how they are introduced.
+// lists: the Setup page of partners, for their logos.
+function cohostsEditor(hosts, partners, values, lists) {
+  const chosen = hosts.map((id) => partners.find((p) => p.id === id)).filter(Boolean);
+  const free = partners.filter((p) => p.status === 'active' && !hosts.includes(p.id));
+  return html`<fieldset class="panel"><legend class="section-title">${t('sev.cohosts')}</legend><p class="help">${t('sev.cohosts_help')}</p>
+    ${chosen.length ? html`<p class="links">${chosen.map((p) => html`<button type="button" class="btn btn-small" data-act="drop-host" data-id="${p.id}" aria-label="${t('sev.cohost_drop', { name: ownWords(p, 'name') })}">${lists.logo(p.logo)} ${ownWords(p, 'name')} ×</button>`)}</p>` : ''}
+    <div class="form-actions">${free.length ? html`<select name="host_pick" aria-label="${t('sev.cohost_pick')}"><option value="">${t('sev.cohost_pick')}</option>${free.map((p) => html`<option value="${p.id}">${ownWords(p, 'name')}</option>`)}</select>` : ''}
+      <button type="button" class="btn" data-act="new-host">${t('sev.cohost_new')}</button></div>
+    ${chosen.length ? html`${fieldView({ name: 'cohost_intro', label: t('sev.cohost_intro'), type: 'select', required: true, options: Object.keys(INTRO).map((k) => ({ value: k, label: t(INTRO[k], { shop: ownWords(getState().meta.shop, 'name') }) })) }, values.cohost_intro)}
+      ${values.cohost_intro === 'own' ? html`<div class="pair">${fieldView({ name: 'cohost_words', label: t('sev.cohost_words'), required: true, help: t('sev.cohost_words_help') }, values.cohost_words)}
+        ${fieldView({ name: 'cohost_words_bn', label: t('sev.cohost_words_bn'), required: true }, values.cohost_words_bn)}</div>` : ''}` : ''}</fieldset>`;
+}
+
 // A new event (its type's tasks, a repeat; its payment details start from
-// Setup's: `pay`) or an event's details.
-function editEvent(event, types, onSaved, pay = event.pay) {
-  const active = types.filter((x) => x.status === 'active' || (event && x.id === event.type_id));
+// Setup's) or an event's details. setup: the types, the saved partners and
+// Setup's payment details (event_types.list).
+async function editEvent(event, setup, onSaved) {
+  const pay = event ? event.pay : setup.pay;
+  const partners = [...setup.partners];
+  const hosts = event ? [...event.cohost_ids] : [];
+  const lists = await pageAt('/setup/partners');
+  const active = setup.items.filter((x) => x.status === 'active' || (event && x.id === event.type_id));
   if (!active.length) return toast(t('sev.no_types'), 'error');
   let type = active.find((x) => x.id === (event ? event.type_id : active[0].id));
   const tasks = event ? [] : type.tasks.map((x) => ({ ...x }));
   let values = event ? { ...event, ...pay, capacity: event.capacity ? String(event.capacity) : '', price: event.price ? String(event.price) : '', pay_methods: pay.ways }
-    : { ...pay, pay_methods: [pay.bkash_number && 'bkash', pay.bank_account_no && 'bank'].filter(Boolean), type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4', colour: getState().meta.shop.colour };
+    : { ...pay, pay_methods: [pay.bkash_number && 'bkash', pay.bank_account_no && 'bank'].filter(Boolean), type_id: type.id, description: type.description, price: type.price ? String(type.price) : '', capacity: type.capacity ? String(type.capacity) : '', start: '17:00', end: '19:00', listed: true, repeat_count: '4', colour: getState().meta.shop.colour, cohost_intro: 'with' };
   const dialog = formDialog(event ? event.title : t('sev.add'), html`<div class="event-form"></div>`);
   const draw = () => {
     render(dialog.querySelector('.event-form'), formView({
@@ -147,9 +173,10 @@ function editEvent(event, types, onSaved, pay = event.pay) {
           { name: 'repeat_count', label: t('sev.repeat_count'), inputmode: 'numeric', help: t('sev.repeat_help') },
         ]),
       ],
-      extra: event ? '' : tasksEditor(tasks),
+      extra: html`${cohostsEditor(hosts, partners, values, lists)}${event ? '' : tasksEditor(tasks)}`,
     }));
     const form = dialog.querySelector('form.form');
+    lists.show(form);
     // How to pay is asked only for an event with a price.
     const priced = () => {
       form.querySelector('fieldset.panel').hidden = !(Number(latinDigits(form.elements.price.value)) > 0);
@@ -170,6 +197,7 @@ function editEvent(event, types, onSaved, pay = event.pay) {
         blurb: v.blurb || null, blurb_bn: v.blurb_bn || null, date: v.date, start: v.start, end: v.end,
         venue: v.venue || null, capacity: num(v.capacity), price: num(v.price), listed: Boolean(v.listed), colour: v.colour, pay_methods: v.pay_methods.map((method) => ({ method })),
         ...Object.fromEntries(PAY_DETAILS.map((name) => [name, v[name] || null])),
+        cohosts: hosts.map((id) => ({ id })), cohost_intro: v.cohost_intro || null, cohost_words: v.cohost_words || null, cohost_words_bn: v.cohost_words_bn || null,
         ...(event ? {} : { publish: Boolean(v.publish), tasks: tasksFrom(v), no_tasks: !tasksFrom(v).length, repeat_every: v.repeat_every || null, repeat_count: v.repeat_every ? num(v.repeat_count) : null }),
       }),
       onSubmit: (v) => write('shop_events.save', v),
@@ -180,9 +208,30 @@ function editEvent(event, types, onSaved, pay = event.pay) {
       },
     });
   };
-  withTasks(dialog, tasks, () => {
+  const redraw = () => {
     values = { ...values, ...typed(dialog.querySelector('form')) };
     draw();
+  };
+  withTasks(dialog, tasks, redraw);
+  // Co-hosts: one picked, one taken out, a new partner (kept in Setup's
+  // list too), or another way to introduce them.
+  dialog.addEventListener('change', (e) => {
+    if (e.target.name === 'host_pick' && e.target.value) hosts.push(e.target.value);
+    if (e.target.name === 'host_pick' || e.target.name === 'cohost_intro') redraw();
+  });
+  dialog.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act="drop-host"], [data-act="new-host"]');
+    if (!act) return;
+    if (act.dataset.act === 'new-host') {
+      lists.add((p) => {
+        partners.push(p);
+        hosts.push(p.id);
+        redraw();
+      });
+    } else {
+      hosts.splice(hosts.indexOf(act.dataset.id), 1);
+      redraw();
+    }
   });
   draw();
   return null;
@@ -196,18 +245,17 @@ export const shopEventsPage = {
   mount(el, { query }) {
     const tabs = Object.keys(TABS).filter((k) => (k === 'participants' ? can('customers.view') : k === 'types' ? can('events.manage') : true));
     let tab = tabs.includes(query.tab) ? query.tab : 'upcoming';
-    let types = [];
-    let pay;
+    let setup = { items: [] };
     let list = null;
     const bar = () => html`<nav class="tabs">${tabs.map((k) => html`<button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
     render(el, html`<div class="tab-slot">${bar()}</div><div class="body-slot"></div>`);
     const slot = el.querySelector('.body-slot');
     async function loadTypes() {
-      if (can('events.manage')) ({ items: types, pay } = (await read('event_types.list')).data);
+      if (can('events.manage')) setup = (await read('event_types.list')).data;
     }
     function drawTypes() {
       render(slot, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add-type">${t('sev.add_type')}</button></div>
-        ${types.length ? html`<ul class="moves">${types.map((x) => html`<li><button type="button" class="link-btn" data-act="edit-type" data-id="${x.id}"><strong>${x.name}</strong></button>
+        ${setup.items.length ? html`<ul class="moves">${setup.items.map((x) => html`<li><button type="button" class="link-btn" data-act="edit-type" data-id="${x.id}"><strong>${x.name}</strong></button>
           <span class="muted">${t('sev.type_line', { count: x.tasks.length })}${x.status === 'active' ? '' : ` · ${t('users.inactive')}`}</span></li>`)}</ul>` : emptyState(t('sev.no_types'))}`);
     }
     function mount() {
@@ -246,16 +294,16 @@ export const shopEventsPage = {
         onRow: (e) => {
           location.hash = `#/shop-event?id=${e.id}`;
         },
-        onTool: () => loadTypes().then(() => editEvent(null, types, (id) => {
+        onTool: () => loadTypes().then(() => editEvent(null, setup, (id) => {
           location.hash = `#/shop-event?id=${id}`;
-        }, pay)).catch((err) => toast(errorText(err), 'error')),
+        })).catch((err) => toast(errorText(err), 'error')),
       });
       return null;
     }
     mount();
     const off = on(el, 'click', {
       'add-type': () => editType(null, () => loadTypes().then(drawTypes)),
-      'edit-type': (e, btn) => editType(types.find((x) => x.id === btn.dataset.id), () => loadTypes().then(drawTypes)),
+      'edit-type': (e, btn) => editType(setup.items.find((x) => x.id === btn.dataset.id), () => loadTypes().then(drawTypes)),
     });
     const onTab = (e) => {
       const btn = e.target.closest('[data-tab]');

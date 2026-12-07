@@ -1,7 +1,8 @@
 // Setup pages drawn from the list descriptions in shared/lists/lists.js:
 // one section per list, a table of its records and a form to add or edit
 // one. A shareholder can delete a record nothing refers to; otherwise a
-// record no longer used is made inactive.
+// record no longer used is made inactive. A record's picture (a partner's
+// logo) is made small here before it is sent, and shown from its file.
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
@@ -10,11 +11,45 @@ import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { getLang, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
+import { dataUrl, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { LISTS, listFields } from '../../../shared/lists/lists.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
 const nameOf = (r) => (getLang() === 'bn' && r.name_bn ? r.name_bn : r.name);
+
+// A picture as it is sent: no larger than this box, and a PNG (see-through
+// parts kept) unless that is too heavy, then a JPEG on white.
+const PICTURE_BOX = [320, 200];
+async function pictureData(file, max) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PICTURE_BOX[0] / bitmap.width, PICTURE_BOX[1] / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  const blobOf = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  let blob = await blobOf('image/png');
+  if (blob.size > max) {
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand-paper');
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await blobOf('image/jpeg');
+  }
+  return toBase64(new Uint8Array(await blob.arrayBuffer()));
+}
+
+// Each stored picture drawn in `el` (img[data-file]), fetched and shown.
+function showPictures(el) {
+  for (const img of el.querySelectorAll('img[data-file]')) {
+    read('files.get', { id: img.dataset.file }).then(({ data }) => {
+      img.src = dataUrl(data.mime, data.data);
+      img.hidden = false;
+    }).catch(() => {});
+  }
+}
+const pictureView = (id) => (id ? html`<img class="logo" data-file="${id}" alt="" hidden>` : '');
 
 const CONTROL = {
   text: () => ({}),
@@ -23,6 +58,7 @@ const CONTROL = {
   int: () => ({ inputmode: 'numeric' }),
   number: () => ({ inputmode: 'decimal' }),
   date: () => ({ type: 'date' }),
+  picture: () => ({ type: 'file', accept: 'image/*' }),
   choice: (f) => ({ type: 'select', options: Object.keys(f.choices).map((value) => ({ value, label: t(f.choices[value]) })) }),
   ref: (f, data, value) => ({
     type: 'select', placeholder: '—',
@@ -39,6 +75,7 @@ function formFields(key, data, record) {
 
 function cell(f, value, data) {
   if (f.kind === 'bool') return value ? t('common.yes') : '';
+  if (f.kind === 'picture') return pictureView(value);
   if (f.kind === 'choice') return value ? t(f.choices[value]) : '';
   if (f.kind === 'ref') return nameOf(data.refs[f.ref].find((r) => r.id === value) || { name: '' });
   return value ?? '';
@@ -70,16 +107,23 @@ function openRecord(key, record, data, onSaved) {
   const values = record ? { ...record } : { status: 'active' };
   const remove = record && data.can_delete ? html`<button type="button" class="btn" data-act="remove">${t('lists.delete')}</button>` : '';
   const dialog = formDialog(record ? nameOf(record) : t(LISTS[key].add), formView({ fields: formFields(key, data, record), values, submit: t('common.save'), extra: remove }));
-  const done = (message) => {
+  const done = (message, row) => {
     dialog.close();
     toast(message);
-    onSaved();
+    onSaved(row);
   };
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS[action].schema,
     busyLabel: t('common.saving'),
     mapValues: (v) => ({ ...v, id: record ? record.id : null, version: record ? record.version : null }),
-    onSubmit: async (payload) => {
+    onSubmit: async (values) => {
+      const payload = { ...values };
+      for (const [name, f] of Object.entries(listFields(key))) {
+        if (f.kind !== 'picture') continue;
+        const [file] = dialog.querySelector(`[name="${name}"]`).files;
+        payload[name] = file ? await pictureData(file, f.max).catch(() => '') : null;
+        if (payload[name] === '') return { status: 'rejected', error: { code: 'VALIDATION', fields: { [name]: { code: 'val.photo_only', params: {} } } } };
+      }
       const reply = await write(action, payload);
       const similar = reply.status === 'rejected' && reply.error.fields && reply.error.fields.name && reply.error.fields.name.code === 'val.similar';
       if (!similar) return reply;
@@ -92,7 +136,7 @@ function openRecord(key, record, data, onSaved) {
       }
       return write(action, { ...payload, confirm_similar: true });
     },
-    onSaved: () => done(t('setup.saved')),
+    onSaved: (reply) => done(t('setup.saved'), reply.data),
   });
   const off = on(dialog, 'click', {
     remove: async (e, btn) => {
@@ -113,6 +157,7 @@ function mountLists(el, page) {
     try {
       data[key] = (await read(`list.${key}`)).data;
       render(region, sectionView(key, data[key]));
+      showPictures(region);
       region.removeAttribute('aria-busy');
     } catch (err) {
       render(notice, errorBox(errorText(err), true));
@@ -164,6 +209,19 @@ export const setupCafeListsPage = {
   title: 'nav.setup_cafe',
   perm: 'cafe.setup',
   mount: (el) => mountLists(el, 'cafe'),
+};
+
+// The partners events are held with. The event's form adds a new one with
+// the same form (`add`: onSaved gets the saved record) and shows their
+// logos the same way (`show`).
+export const setupPartnersPage = {
+  path: '/setup/partners',
+  title: 'nav.setup_partners',
+  perm: 'events.manage',
+  add: (onSaved) => openRecord('event_partners', null, { refs: {} }, onSaved),
+  logo: pictureView,
+  show: showPictures,
+  mount: (el) => mountLists(el, 'partners'),
 };
 
 export const vacanciesPage = {

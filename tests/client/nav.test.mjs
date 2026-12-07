@@ -28,7 +28,7 @@ const mayOpen = (can, path) => ROUTES.has(path) && (!ROUTES.get(path) || ROUTES.
 
 // The menu before the redesign: every path it listed (Setup's pages too),
 // with the permission it asked for there.
-const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage';
+const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage|events.manage';
 const OLD_MENU = [['/', ''], ['/tasks', 'tasks.view_all|self.staff'], ['/notices', ''], ['/team', 'attendance.view'], ['/dashboard', 'acc.view_all'],
   ['/reports', 'acc.view_all|payroll.view|closing.month|acc.shareholders|books.view|books.requisition|reports.view'], ['/stars', ''], ['/me/attendance', 'self.staff'],
   ['/me/pay', 'self.staff'], ['/upload', 'intake.upload'], ['/cafe/count', 'cafe.count'], ['/daily', 'acc.daily'], ['/closing', 'closing.day'], ['/books/sales', 'books.sell'],

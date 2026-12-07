@@ -36,11 +36,11 @@ function controlView(f, id, value, describedBy, values) {
       ${o.fields ? html`<div class="checks-under">${o.fields.map((x) => fieldView(x, values[x.name]))}</div>` : ''}`)}</div>`;
   }
   return html`<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${value ?? ''}"
-    ${f.inputmode ? html`inputmode="${f.inputmode}"` : ''}
+    ${f.inputmode ? html`inputmode="${f.inputmode}"` : ''} ${f.accept ? html`accept="${f.accept}"` : ''}
     autocomplete="${f.autocomplete || 'off'}" ${f.required ? 'required' : ''} aria-describedby="${describedBy}">`;
 }
 
-// field: {name, label, type: text|password|date|select|textarea|checkbox|checks|color,
+// field: {name, label, type: text|password|date|select|textarea|checkbox|checks|color|file (with accept),
 //         options:[{value,label,disabled}] or groups:[{label, options}],
 //         placeholder (an empty first choice), help, autocomplete, inputmode, required}
 // values: the form's, for the fields under a ticked option (type checks).

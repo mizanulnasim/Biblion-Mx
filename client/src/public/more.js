@@ -3,7 +3,7 @@
 // the phone's calendar, sharing an event (with its picture, drawn here),
 // and the unsubscribe page of a promotional email.
 
-import { S, accent, call, dateParts, dayLong, esc, frame, icon, own, photos, picture, root, t } from './base.js';
+import { S, accent, call, dateParts, dayLong, esc, frame, hostRow, icon, own, photos, picture, root, t, withLine } from './base.js';
 import { brandReady } from '../ui/brand-print.js';
 import { phoneTicket, sharePicture } from '../ui/event-art.js';
 import { qrMatrix } from '../../../shared/lib/qr.js';
@@ -23,6 +23,8 @@ const shownPhoto = (within) => {
   const img = root.querySelector(`${within} img[src]`);
   return img ? createImageBitmap(img).catch(() => null) : null;
 };
+// The co-hosts' logos already on the page, for drawing.
+const shownLogos = () => Promise.all([...root.querySelectorAll('[data-logo][src]')].map((img) => createImageBitmap(img).catch(() => null)));
 const eventLink = (id) => `${location.href.replace(/#.*$/, '')}#/e/${id}`;
 
 // The event as a calendar file the phone's own calendar opens.
@@ -39,10 +41,10 @@ async function eventPicture(e, tall) {
   const p = dateParts(e.date);
   const w = {
     colour: e.colour || S.shop.colour, type: own(e, 'type'), title: own(e, 'title'), mon: p.mon, date: p.day, wd: p.weekday, hours: e.hours[S.lang], place: own(e, 'venue') || own(S.shop, 'name'),
-    price: e.price ? t('pub.per_seat', { amount: e.price }) : t('pub.free'), free: !e.price, hold: t('pub.share.hold'), register: t('pub.share.register'),
+    price: e.price ? t('pub.per_seat', { amount: e.price }) : t('pub.free'), free: !e.price, hold: t('pub.share.hold'), register: t('pub.share.register'), with_short: e.with[S.lang],
   };
-  const [{ logo }, photo] = await Promise.all([brandReady(JSON.stringify(w)), shownPhoto('.pub-hero')]);
-  return new File([await pngOf(sharePicture(w, eventLink(e.id), tall, photo, logo))], `biblion-${e.id}.png`, { type: 'image/png' });
+  const [{ logo }, photo, logos] = await Promise.all([brandReady(JSON.stringify(w)), shownPhoto('.pub-hero'), shownLogos()]);
+  return new File([await pngOf(sharePicture(w, eventLink(e.id), tall, photo, logo, logos))], `biblion-${e.id}.png`, { type: 'image/png' });
 }
 
 // Sharing an event: the phone's own share sheet with the link, a line
@@ -100,10 +102,10 @@ export function ticketScreen(view, fresh = false) {
   const fact = (label, value, more = '') => `<div class="tk-f${more}"><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
   frame(`<main class="pub-wrap pub-after pub-tk-page"><div class="pub-tk-grid"><div class="pub-tk-head"><h1 class="pub-d">${live ? t('pub.ticket.title') : checking ? t('pub.received') : esc(f.status)}</h1>
       <p class="pub-lead">${t(fresh ? 'pub.ticket.fresh' : live ? 'pub.ticket.show' : checking ? 'pub.ticket.checking' : 'pub.ticket.over')}</p></div>
-    <article class="tk${live ? '' : ' is-off'}" ${accent(e)}><div class="tk-pic">${picture(e, f.type, f.title)}</div>
+    <article class="tk${live ? '' : ' is-off'}" ${accent(e)}><div class="tk-pic">${picture(e, f.type, f.title, f.with)}</div>
       ${checking ? `<div class="pub-band">${icon('clock')}${t('pub.not_ticket')}</div>` : ''}
-      <div class="tk-body"><div class="tk-hrow"><div>${e.photo ? `<span class="pub-type">${esc(f.type)}</span><h2 class="pub-d">${esc(f.title)}</h2>` : ''}</div><img class="tk-logo" src="assets/biblion-logo.png" alt="" width="120" height="144"></div>
-        <dl class="tk-facts tk-stack">${fact(f.labels.date, esc(f.day))}${fact(f.labels.time, esc(f.hours))}${fact(f.labels.place, `${esc(f.place || f.address)}${f.place ? `<small>${esc(f.address)}</small>` : ''}`, ' tk-wide')}</dl>
+      <div class="tk-body"><div class="tk-hrow"><div>${e.photo ? `<span class="pub-type">${esc(f.type)}</span><h2 class="pub-d">${esc(f.title)}</h2>${withLine(f.with)}` : ''}</div><img class="tk-logo" src="assets/biblion-logo.png" alt="" width="120" height="144"></div>
+        <dl class="tk-facts tk-stack">${fact(f.labels.date, esc(f.day))}${fact(f.labels.time, esc(f.hours))}${fact(f.labels.place, `${esc(f.place || f.address)}${f.place ? `<small>${esc(f.address)}</small>` : ''}`, ' tk-wide')}</dl>${hostRow(e.id, f.cohosts)}
         <i class="tk-rule"></i>
         <dl class="tk-facts tk-who">${fact(f.labels.name, esc(f.name), ' tk-name')}${fact(f.labels.seats, esc(f.seats))}${fact(f.labels.entry, esc(f.status), ' tk-wide tk-status')}</dl></div>
       ${f.scan ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.scan, f.labels.show)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
@@ -115,8 +117,8 @@ export function ticketScreen(view, fresh = false) {
     const b = ev.target.closest('[data-do]');
     if (!b) return;
     if (b.dataset.do === 'calendar') return calendar(e);
-    const [{ logo }, photo] = await Promise.all([brandReady(JSON.stringify(f)), shownPhoto('.tk-pic')]);
-    return download(await pngOf(phoneTicket(f, photo, logo)), `biblion-ticket-${f.code.replace(' ', '')}.png`);
+    const [{ logo }, photo, logos] = await Promise.all([brandReady(JSON.stringify(f)), shownPhoto('.tk-pic'), shownLogos()]);
+    return download(await pngOf(phoneTicket(f, photo, logo, logos)), `biblion-ticket-${f.code.replace(' ', '')}.png`);
   });
   return photos(f.page.split('#/t/')[1]);
 }

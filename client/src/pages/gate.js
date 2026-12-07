@@ -212,7 +212,7 @@ export const gatePage = {
       render(el, html`<p class="alert" data-slot="offline" ${navigator.onLine ? 'hidden' : ''}>${t('gate.offline')}</p>
         <div class="gate-head"><h2 class="section-title">${ownWords(event, 'title')}</h2>
           <a class="icon-btn" href="#${can('events.manage') ? `/shop-event?id=${event.id}` : '/'}" aria-label="${t('common.close')}" title="${t('common.close')}">${icon('close')}</a>
-          <small class="muted">${facts(`${t('nav.gate')} · ${dayOf(event)}`)}</small><div data-slot="count"></div></div>
+          <small class="muted">${facts(`${t('nav.gate')} · ${dayOf(event)}`)}${event.with ? html`<br>${ownWords(event, 'with')}` : ''}</small><div data-slot="count"></div></div>
         <div class="gate-stage"><div data-slot="camera"></div><div data-slot="result" role="status" aria-live="assertive"></div></div>
         <label class="search"><span class="visually-hidden">${t('gate.search')}</span><input type="search" placeholder="${t('gate.search')}" autocomplete="off" data-role="find"></label>
         <div data-slot="rows"></div>

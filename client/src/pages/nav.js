@@ -9,7 +9,7 @@
 // listed on it (SETUP), not in the menu.
 
 // Everyone who may change any setting, users, the activity log or devices.
-const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage';
+const SETUP_PERM = 'settings.manage|setup.hr|setup.books|setup.tasks|acc.setup|users.manage|audit.view|attendance.manage|backup.manage|events.manage';
 
 const SUBJECTS = Object.freeze([
   { id: 'home', title: 'nav.home', icon: 'home', tabs: [{ path: '/', title: 'nav.home' }] },
@@ -112,6 +112,7 @@ const SETUP = Object.freeze([
   { path: '/setup/money', title: 'nav.setup_money', hint: 'nav.setup_money_hint', perm: 'acc.setup' },
   { path: '/setup/hr', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', perm: 'setup.hr' },
   { path: '/setup/tasks', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', perm: 'setup.tasks' },
+  { path: '/setup/partners', title: 'nav.setup_partners', hint: 'nav.setup_partners_hint', perm: 'events.manage' },
   { path: '/settings/attendance', title: 'hr.devices', hint: 'nav.devices_hint', perm: 'attendance.manage' },
   { path: '/settings/leave', title: 'nav.leave_types', hint: 'nav.leave_types_hint', perm: 'setup.hr' },
   { path: '/settings/letters', title: 'nav.settings_letters', hint: 'nav.settings_letters_hint', perm: 'setup.hr' },
