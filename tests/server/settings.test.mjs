@@ -11,6 +11,7 @@ test('a shareholder sees every section, with every setting described for it', ()
   const s = shop();
   const { areas } = s.call(s.owner, 'settings.view').data;
   assert.deepEqual(Object.keys(areas), Object.keys(SETTING_AREAS));
+  assert.deepEqual(Object.keys(areas), ['shop', 'display', 'security', 'approvals', 'closing', 'books', 'cafe', 'customers', 'events', 'tasks', 'attendance', 'leave', 'payroll', 'leaving', 'stars', 'reading', 'backup']);
   for (const area of Object.keys(areas)) {
     assert.deepEqual(areas[area].map((i) => i.key), Object.keys(SETTINGS).filter((k) => SETTINGS[k].area === area));
   }

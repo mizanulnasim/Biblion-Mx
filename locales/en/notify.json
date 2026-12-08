@@ -13,7 +13,7 @@
   "ntf.done_by": "Done: decided by {name}",
   "ntf.mail_subject": "Biblion: {count, plural, one {# new notification} other {# new notifications}}",
   "ntf.mail_footer": "Open the app to see them. Turn email off or change the address in My settings.",
-  "ntf.area.accounts": "Accounts",
+  "ntf.area.accounts": "Money",
   "ntf.area.books": "Books",
   "ntf.area.cafe": "Café",
   "ntf.area.hr": "Staff",

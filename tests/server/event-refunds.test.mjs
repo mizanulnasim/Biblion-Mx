@@ -77,6 +77,8 @@ test('an exceptional refund: a manager asks, a shareholder approves, it is paid 
   assert.equal(s.call(s.manager, 'registrations.refund_decide', { id, decision: 'approve' }).error.code, 'FORBIDDEN');
   // It waits in the shareholder's approvals.
   assert.deepEqual(asked(s, s.owner).map((i) => [i.text.p.by, i.text.p.name, i.text.p.amount.m]), [['Manager', 'Nadia', 300]]);
+  // In Notifications it is under Events, not Money.
+  assert.deepEqual(s.call(s.owner, 'notify.list', { area: 'events' }).data.items.map((n) => n.text.t), ['ntf.refund_asked']);
   assert.deepEqual(asked(s, s.manager), []);
   assert.equal(s.call(s.owner, 'registrations.refund_decide', { id, decision: 'approve' }).data.status, 'saved');
   assert.equal(code(s.call(s.owner, 'registrations.refund_decide', { id, decision: 'refuse' })).code, 'ALREADY_DECIDED');

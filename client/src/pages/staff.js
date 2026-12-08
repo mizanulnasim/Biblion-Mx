@@ -43,69 +43,81 @@ const bgText = (rows) => (rows || []).map((r) => [r.what, r.where, r.from, r.to,
 const bgRows = (text) => String(text || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((c) => c[0] || c[1])
   .map(([what = '', where = '', from = '', to = '', note = '']) => ({ what, where, from, to, note }));
 
+// The form's fields under their headings; a heading none of whose fields
+// this person may see is left out. The later, less used groups are folded.
 function fieldsFor(staff, users, shifts, lists) {
   const opts = (rows) => rows.map((r) => ({ value: r.id, label: r.name }));
-  const fields = [
-    { name: 'name', label: t('users.name'), required: true },
-    { name: 'name_bn', label: t('cafe.name_bn') },
-    { name: 'father_name', label: t('hr.father') },
-    { name: 'mother_name', label: t('hr.mother') },
-    { name: 'gender', label: t('hr.gender'), type: 'select', placeholder: t('money.choose'), options: choices(GENDER) },
-    { name: 'blood_group', label: t('hr.blood_group'), type: 'select', placeholder: t('money.choose'), options: BLOOD.map((b) => ({ value: b, label: b })) },
-    { name: 'marital_status', label: t('hr.marital'), type: 'select', placeholder: t('money.choose'), options: choices(MARITAL) },
-    { name: 'phone', label: t('setup.phone'), inputmode: 'tel' },
-    { name: 'phone2', label: t('hr.phone2'), inputmode: 'tel' },
-    { name: 'email', label: t('shop.email'), inputmode: 'email' },
-    { name: 'designation_id', label: t('hr.designation'), type: 'select', placeholder: t('money.choose'), options: opts(lists.designations), help: t('hr.designation_help') },
-    { name: 'employment_type_id', label: t('hr.employment_type'), type: 'select', placeholder: t('money.choose'), options: opts(lists.employment_types) },
-    { name: 'supervisor_id', label: t('hr.supervisor'), type: 'select', placeholder: t('hr.no_supervisor'), options: opts(lists.staff.filter((x) => !staff || x.id !== staff.id)) },
-    {
-      name: 'user_id', label: t('hr.sign_in'), type: 'select', placeholder: t('hr.no_sign_in'), help: t('hr.sign_in_help'),
-      options: users.filter((u) => !u.linked || (staff && staff.user_id === u.id)).map((u) => ({ value: u.id, label: u.name })),
-    },
-    { name: 'joined_on', label: t('hr.joined_on'), type: 'date' },
-    { name: 'left_on', label: t('hr.left_on'), type: 'date', help: t('hr.left_on_help') },
-    { name: 'work_start', label: t('hr.work_start'), type: 'time', help: t('hr.work_help') },
-    { name: 'work_end', label: t('hr.work_end'), type: 'time' },
-    ...WEEKDAYS.map((wd, day) => ({ name: `off_${day}`, label: t('hr.day_off', { day: t(wd) }), type: 'checkbox' })),
-    ...shifts.map((s, i) => ({ name: `shift_${s.id}`, label: t('hr.may_choose', { shift: s.name }), type: 'checkbox', help: i ? '' : t('hr.shift_list_help') })),
-    { name: 'pin', label: t(staff && staff.pin_set ? 'hr.new_pin' : 'hr.pin'), type: 'password', inputmode: 'numeric', autocomplete: 'new-password', help: t(staff && staff.pin_set ? 'hr.new_pin_help' : 'hr.pin_help') },
-    {
-      name: 'status', label: t('users.status'), type: 'select', required: true, help: t('hr.status_help'),
-      options: (staff && staff.status !== 'draft' ? ['active', 'left'] : ['draft', 'active']).map((k) => ({ value: k, label: t(STATUS[k][0]) })),
-    },
-    { name: 'skills', label: t('hr.skills'), type: 'textarea' },
-    { name: 'languages', label: t('hr.languages') },
-    { name: 'computer_skills', label: t('hr.computer_skills') },
-    ...Object.keys(BACKGROUND).map((k) => ({ name: `bg_${k}`, label: t(BACKGROUND[k]), type: 'textarea', help: t('hr.bg_help') })),
-  ];
-  if (can('staff.identity')) {
-    fields.push(
-      { name: 'nid', label: t('hr.nid') },
-      { name: 'birth_date', label: t('hr.birth_date'), type: 'date' },
-      { name: 'address', label: t('hr.address'), type: 'textarea' },
-      { name: 'permanent_address', label: t('hr.permanent_address'), type: 'textarea' },
-    );
-  }
+  const choose = t('money.choose');
+  const emergency = [];
   if (can('staff.emergency')) {
     for (let i = 0; i < EMERGENCY_ROWS; i++) {
-      fields.push(
+      emergency.push(
         { name: `em_name_${i}`, label: t('hr.emergency_name', { n: i + 1 }) },
         { name: `em_relation_${i}`, label: t('hr.emergency_relation') },
         { name: `em_phone_${i}`, label: t('setup.phone'), inputmode: 'tel' },
       );
     }
   }
-  if (can('staff.family')) fields.push({ name: 'family', label: t('hr.family'), type: 'textarea', help: t('hr.family_help') });
-  if (can('salary.edit')) {
-    fields.push(
+  if (can('staff.family')) emergency.push({ name: 'family', label: t('hr.family'), type: 'textarea', help: t('hr.family_help') });
+  return [
+    { section: t('hr.form.person'), fields: [
+      { name: 'name', label: t('users.name'), required: true },
+      { name: 'name_bn', label: t('cafe.name_bn') },
+      { name: 'phone', label: t('setup.phone'), inputmode: 'tel' },
+      { name: 'phone2', label: t('hr.phone2'), inputmode: 'tel' },
+      { name: 'email', label: t('shop.email'), inputmode: 'email' },
+    ] },
+    { section: t('hr.form.job'), fields: [
+      { name: 'designation_id', label: t('hr.designation'), type: 'select', placeholder: choose, options: opts(lists.designations), help: t('hr.designation_help') },
+      { name: 'employment_type_id', label: t('hr.employment_type'), type: 'select', placeholder: choose, options: opts(lists.employment_types) },
+      { name: 'supervisor_id', label: t('hr.supervisor'), type: 'select', placeholder: t('hr.no_supervisor'), options: opts(lists.staff.filter((x) => !staff || x.id !== staff.id)) },
+      { name: 'joined_on', label: t('hr.joined_on'), type: 'date' },
+      {
+        name: 'status', label: t('users.status'), type: 'select', required: true, help: t('hr.status_help'),
+        options: (staff && staff.status !== 'draft' ? ['active', 'left'] : ['draft', 'active']).map((k) => ({ value: k, label: t(STATUS[k][0]) })),
+      },
+      { name: 'left_on', label: t('hr.left_on'), type: 'date', help: t('hr.left_on_help') },
+    ] },
+    { section: t('hr.hours_label'), fields: [
+      { name: 'work_start', label: t('hr.work_start'), type: 'time', help: t('hr.work_help') },
+      { name: 'work_end', label: t('hr.work_end'), type: 'time' },
+      ...WEEKDAYS.map((wd, day) => ({ name: `off_${day}`, label: t('hr.day_off', { day: t(wd) }), type: 'checkbox' })),
+      ...shifts.map((s, i) => ({ name: `shift_${s.id}`, label: t('hr.may_choose', { shift: s.name }), type: 'checkbox', help: i ? '' : t('hr.shift_list_help') })),
+    ] },
+    { section: t('hr.form.sign_in'), fields: [
+      {
+        name: 'user_id', label: t('hr.sign_in'), type: 'select', placeholder: t('hr.no_sign_in'), help: t('hr.sign_in_help'),
+        options: users.filter((u) => !u.linked || (staff && staff.user_id === u.id)).map((u) => ({ value: u.id, label: u.name })),
+      },
+      { name: 'pin', label: t(staff && staff.pin_set ? 'hr.new_pin' : 'hr.pin'), type: 'password', inputmode: 'numeric', autocomplete: 'new-password', help: t(staff && staff.pin_set ? 'hr.new_pin_help' : 'hr.pin_help') },
+    ] },
+    { section: t('hr.form.pay'), fields: can('salary.edit') ? [
       { name: 'salary', label: t('hr.salary'), inputmode: 'decimal', help: t('hr.salary_help') },
       { name: 'overtime_rate', label: t('hr.overtime_rate'), inputmode: 'decimal', help: t('hr.overtime_rate_help') },
-      { name: 'pay_method', label: t('hr.pay_method'), type: 'select', placeholder: t('money.choose'), options: choices(PAY_METHOD) },
+      { name: 'pay_method', label: t('hr.pay_method'), type: 'select', placeholder: choose, options: choices(PAY_METHOD) },
       { name: 'pay_account', label: t('hr.pay_account'), help: t('hr.pay_account_help') },
-    );
-  }
-  return fields;
+    ] : [] },
+    { group: t('hr.form.personal'), fields: [
+      { name: 'father_name', label: t('hr.father') },
+      { name: 'mother_name', label: t('hr.mother') },
+      { name: 'gender', label: t('hr.gender'), type: 'select', placeholder: choose, options: choices(GENDER) },
+      { name: 'blood_group', label: t('hr.blood_group'), type: 'select', placeholder: choose, options: BLOOD.map((b) => ({ value: b, label: b })) },
+      { name: 'marital_status', label: t('hr.marital'), type: 'select', placeholder: choose, options: choices(MARITAL) },
+      ...(can('staff.identity') ? [
+        { name: 'birth_date', label: t('hr.birth_date'), type: 'date' },
+        { name: 'nid', label: t('hr.nid') },
+        { name: 'address', label: t('hr.address'), type: 'textarea' },
+        { name: 'permanent_address', label: t('hr.permanent_address'), type: 'textarea' },
+      ] : []),
+    ] },
+    { group: t('hr.form.emergency'), fields: emergency },
+    { group: t('hr.form.skills'), fields: [
+      { name: 'skills', label: t('hr.skills'), type: 'textarea' },
+      { name: 'languages', label: t('hr.languages') },
+      { name: 'computer_skills', label: t('hr.computer_skills') },
+      ...Object.keys(BACKGROUND).map((k) => ({ name: `bg_${k}`, label: t(BACKGROUND[k]), type: 'textarea', help: t('hr.bg_help') })),
+    ] },
+  ].filter((part) => part.fields.length);
 }
 
 function valuesOf(staff) {

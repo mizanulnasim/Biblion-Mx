@@ -43,7 +43,7 @@
   "bkp.group.books": "Books",
   "bkp.group.cafe": "Café",
   "bkp.group.hr": "Staff",
-  "bkp.group.customers": "Customers and events",
+  "bkp.group.customers": "Customers & events",
   "bkp.working": "Working…",
   "bkp.done": "Backed up: {rows} rows.",
   "bkp.restore_title": "Restore a backup",

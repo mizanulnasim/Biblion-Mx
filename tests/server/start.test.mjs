@@ -23,7 +23,9 @@ test('the checklist: the start date, steps ticked by hand, and only for sharehol
   const s = shop();
   assert.equal(s.call(s.manager, 'start.view').error.code, 'FORBIDDEN');
   const first = s.call(s.owner, 'start.view').data;
-  assert.equal(first.steps.length, 14);
+  // Staff and café items come right after users: the staff advances, leave
+  // balances and first café count further down need them.
+  assert.deepEqual(first.steps.map((x) => x.id), ['business', 'date', 'users', 'lists', 'accounts', 'shareholders', 'loans', 'dues', 'suppliers', 'advances', 'leave', 'stock', 'cafe', 'policies']);
   assert.equal(first.done, 0);
   // The shop's accounts already have one opening balance (the drawer).
   assert.deepEqual(step(s, 'accounts').info, { count: 1 });

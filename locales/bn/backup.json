@@ -43,7 +43,7 @@
   "bkp.group.books": "বই",
   "bkp.group.cafe": "ক্যাফে",
   "bkp.group.hr": "স্টাফ",
-  "bkp.group.customers": "গ্রাহক আর ইভেন্ট",
+  "bkp.group.customers": "গ্রাহক ও ইভেন্ট",
   "bkp.working": "একটু অপেক্ষা করুন…",
   "bkp.done": "ব্যাকআপ নেওয়া হয়েছে: {rows}টি সারি।",
   "bkp.restore_title": "ব্যাকআপ রিস্টোর করুন",

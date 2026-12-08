@@ -69,11 +69,11 @@ Setup page     Getting started · Café lists · Repeating bills · Money lists 
 | Home | your day, by role | ✓ | ✓ | ✓ |
 | Tasks | Today · History · Repeating | ✓ | ✓ | ✓ |
 | My work | Rota · Attendance · Leave · More: Pay, Reviews, Expense claims, Notices and procedures, Resigning | if he has a staff record | ✓ | ✓ |
-| Money | Money in & out · To pay · Closing · More: Vendors & publishers, Shareholders, Match a bank statement | ✓ | Money in & out, To pay (what she may), Closing (day) | – |
+| Money | Money in & out · To pay · Closing · More: Vendors & publishers, Expense claims, Shareholders, Match a bank statement | ✓ | Money in & out, To pay (what she may), Closing (day) | – |
 | Books | Book list · Sales · Deliveries · More: Customer orders, Orders to publishers, Stock count, Stock changes | ✓ | ✓ | Book list, with "Take a customer order" |
 | Café | Daily count · Supply orders · Items | ✓ | ✓ | Daily count |
 | Customers | Customers & cards · Emails to customers | ✓ | ✓ | – |
-| Events | Our events · Space bookings · More: Participants, Event types | ✓ | ✓ | first two |
+| Events | Our events · Space bookings · Gate · More: Participants, Event types | ✓ | ✓ | first two |
 | Staff | Everyone · Attendance · Rota · More: Leave, Salaries & payslips, Overview, Reviews, Biblion Stars, Incidents & training, Assets, Hiring, Leaving | ✓ | ✓ (no salaries) | – |
 | Documents | To check · All documents | ✓ | ✓ | – |
 | Reports | every report, by subject | ✓ | ✓ | his two |

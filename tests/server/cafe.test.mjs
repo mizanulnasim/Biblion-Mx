@@ -120,8 +120,11 @@ test('a manager\'s order waits when a shareholder must confirm; nobody approves 
 
 test('day closing asks for the café count', () => {
   const s = cafe();
-  const step = () => s.call(s.manager, 'closing.day', { date: day(0) }).data.steps.find((x) => x.id === 'cafe').state;
+  const steps = () => s.call(s.manager, 'closing.day', { date: day(0) }).data.steps;
+  const step = () => steps().find((x) => x.id === 'cafe').state;
   assert.equal(step(), 'todo');
+  // The checklist runs like a manager's "Today's work": the café count first.
+  assert.deepEqual(steps().map((x) => x.id).filter((id) => id !== 'tasks'), ['cafe', 'shift', 'cash', 'deliveries', 'waiting']);
   count(s, s.staff, day(0), [{ item_id: s.ids.milk_item, counted: 3 }]);
   assert.equal(step(), 'done');
 });
