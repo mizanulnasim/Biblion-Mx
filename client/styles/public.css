@@ -181,7 +181,8 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .pub-bank { margin: 8px 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
 .pub-bank dt { color: var(--brand-muted); }
 .pub-bank dd { margin: 0; font-weight: 600; }
-.pub-submit { width: 100%; justify-content: space-between; margin-top: 22px; min-height: 58px; }
+.pub-submit { width: 100%; margin-top: 22px; min-height: 58px; }
+.pub-submit [data-total]:not(:empty)::before { content: "·"; margin-right: 10px; }
 .pub-fine { margin: 12px 0 0; font-size: 0.92rem; color: var(--brand-muted); }
 .pub-key { color: var(--brand-ink); display: flex; gap: 10px; align-items: flex-start; }
 .pub-key svg { flex: none; margin-top: 2px; color: var(--brand-sage-deep); }
