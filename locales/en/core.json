@@ -65,6 +65,7 @@
   "setup.busy": "Creating…",
   "signout.title": "Sign out?",
   "signout.body": "Figures kept on this phone for you will be removed.",
+  "signout.papers": "{count, plural, one {# paper} other {# papers}} waiting on this phone {count, plural, one {hasn't} other {haven't}} been sent yet. They stay on this phone and are sent the next time you sign in here.",
   "signout.unsent": "{count, plural, one {# entry} other {# entries}} saved on this phone {count, plural, one {hasn't} other {haven't}} been sent yet. They stay on this phone and are sent the next time you sign in here.",
   "guard.title": "Leave without saving?",
   "guard.body": "The changes on this page will be lost.",

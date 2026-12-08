@@ -69,8 +69,11 @@ export const KIND_GROUPS = Object.freeze([
 // Money in & out's types (its type buttons): the groups, and the day's
 // sales; and the colour family each is drawn in (shared/lists/order.js).
 export const KIND_TYPES = Object.freeze([...KIND_GROUPS.map((g) => g.id), 'daily']);
-const GROUP_FAMILY = { vendors: 'buying', publishers: 'indigo', staff: 'staff', shareholders: 'olive', daily: 'sky' };
+const GROUP_FAMILY = { vendors: 'buying', publishers: 'buying', staff: 'staff' };
 export const groupFamily = (group) => GROUP_FAMILY[group] || 'money';
+// On the money screen itself each type has a colour of its own.
+const GROUP_COLOUR = { publishers: 'indigo', shareholders: 'olive', daily: 'sky' };
+export const groupColour = (group) => GROUP_COLOUR[group] || groupFamily(group);
 
 // The kinds offered on the money screen.
 export const SCREEN_KINDS = Object.freeze(Object.keys(KINDS).filter((id) => KIND_GROUPS.some((g) => g.id === KINDS[id].group)));

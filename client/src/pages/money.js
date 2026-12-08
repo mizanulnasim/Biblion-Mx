@@ -10,7 +10,7 @@ import { read } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
 import { onArea } from '../core/live.js';
-import { KINDS, KIND_GROUPS, KIND_TYPES, groupFamily } from '../../../shared/money/kinds.js';
+import { KINDS, KIND_GROUPS, KIND_TYPES, groupColour } from '../../../shared/money/kinds.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { ACCOUNT_KINDS, amountCell, details, kindLabel, stateChip } from './money-common.js';
 import { openEntry } from './money-entry.js';
@@ -58,7 +58,7 @@ export const moneyPage = {
       empty: t('money.empty'),
       emptySearch: t('list.no_match'),
       initial: { state: query.state },
-      types: KIND_TYPES.map((id) => ({ id, label: t((KIND_GROUPS.find((g) => g.id === id) || KINDS.daily_shift).label), family: groupFamily(id) })),
+      types: KIND_TYPES.map((id) => ({ id, label: t((KIND_GROUPS.find((g) => g.id === id) || KINDS.daily_shift).label), family: groupColour(id) })),
       typeOf: (e) => KINDS[e.kind].group,
       sorts: LIST_SORTS.money,
       filters: [

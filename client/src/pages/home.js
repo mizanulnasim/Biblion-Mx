@@ -153,14 +153,15 @@ function workView(work) {
 }
 
 function entriesGroup(entries, count) {
+  const more = count - entries.length;
   return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a></h3>
-    <ul class="home-list">${entries.map((e) => html`<li style="${edge('money')}">
+    <ul class="home-list">${entries.map((e) => html`<li style="${edge(e.type)}">
       <button type="button" class="waiting-item" data-act="open" data-id="${e.id}">
         <span class="waiting-main"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${details(e)}</span></span>
         <span class="muted">${t('money.by_at', { name: e.entered_by_name, time: dateShortTime(e.created_at) })}</span>
         <span class="waiting-why">${reasonTexts(e.wait_reasons).join(' · ')}</span>
       </button></li>`)}</ul>
-    ${count > entries.length ? html`<ul class="home-lines">${row(t('home.more', { count: count - entries.length }), '/money?state=waiting', 'money')}</ul>` : ''}</div>`;
+    ${more > 0 ? html`<ul class="home-lines">${row(t('home.more', { count: more }), '/money?state=waiting')}</ul>` : ''}</div>`;
 }
 
 // What waits for the person, by kind, with a button for each type that
@@ -177,14 +178,17 @@ function waitingView(v, always) {
     pay.month ? row(t('home.month_to_close', { month: monthLabel(pay.month) }), '/closing/month', 'money') : '',
   ].filter(Boolean);
   if (!always && !count && !lines.length) return '';
-  const of = (type) => (type === 'money' ? w.entries_count : 0) + w.groups.filter((g) => g.type === type).reduce((n, g) => n + g.count, 0);
+  const of = (type) => (w.entry_types[type] || 0) + w.groups.filter((g) => g.type === type).reduce((n, g) => n + g.count, 0);
   const types = familyTypes().map((x) => ({ ...x, count: of(x.id) })).filter((x) => x.count);
   const one = chosen('home-waiting').type;
   const shows = (type) => type === one || !types.some((x) => x.id === one);
+  // The money entries of the type shown, and how many there are in all.
+  const entries = w.entries.filter((e) => shows(e.type));
+  const entryCount = types.some((x) => x.id === one) ? w.entry_types[one] || 0 : w.entries_count;
   return html`<section class="panel"><h2 class="section-title">${v.shop ? t('home.your_work') : t('home.waiting_for_you', { count })}</h2>
     ${v.shop && count ? html`<p class="muted">${t('home.waiting_for_you', { count })}</p>` : ''}
     ${count ? typeBar('home-waiting', { types, total: count }) : html`<p class="muted">${t('home.nothing_waiting')}</p>`}
-    ${w.entries.length && shows('money') ? entriesGroup(w.entries, w.entries_count) : ''}
+    ${entries.length || entryCount ? entriesGroup(entries, entryCount) : ''}
     ${w.groups.filter((g) => shows(g.type)).map((g) => html`<div><h3 class="subhead"><a href="#${g.link}">${t('home.group_count', { name: t(GROUP[g.kind]), count: g.count })}</a></h3>
       ${g.items.length ? html`<ul class="home-lines">${g.items.map((i) => row(messageText(i.text), i.link, g.type))}
         ${g.count > g.items.length ? row(t('home.more', { count: g.count - g.items.length }), g.link, g.type) : ''}</ul>` : ''}</div>`)}

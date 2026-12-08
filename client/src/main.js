@@ -5,6 +5,7 @@ import { loadLang, t } from './core/i18n.js';
 import { ApiError, clearUserData, onApiEvent, read, refreshQueueCount, write } from './core/api.js';
 import { startRouter, stopRouter } from './core/router.js';
 import { startLive, stopLive } from './core/live.js';
+import { idbStore } from './offline/idb.js';
 import { applyLook, applyShop } from './core/look.js';
 import { mountShell } from './ui/shell.js';
 import { confirmDialog, passwordDialog } from './ui/dialog.js';
@@ -34,8 +35,11 @@ function pageFailed(err, el) {
 async function signOut() {
   await refreshQueueCount();
   const unsent = getState().queued;
-  const ok = await confirmDialog(unsent
-    ? { title: t('signout.title'), body: t('signout.unsent', { count: unsent }), ok: t('shell.sign_out'), tone: 'danger' }
+  const me = getState().meta.user.id;
+  const papers = (await idbStore('papers').all().catch(() => [])).filter((p) => !p.shared && p.owner === me).length;
+  const waiting = [unsent ? t('signout.unsent', { count: unsent }) : '', papers ? t('signout.papers', { count: papers }) : ''].filter(Boolean).join(' ');
+  const ok = await confirmDialog(waiting
+    ? { title: t('signout.title'), body: waiting, ok: t('shell.sign_out'), tone: 'danger' }
     : { title: t('signout.title'), body: t('signout.body'), ok: t('shell.sign_out') });
   if (!ok) return;
   try {

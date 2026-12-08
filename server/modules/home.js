@@ -29,6 +29,7 @@ import { cashOn, lastNight, sales, staffToday } from './dashboard.js';
 import { docsWaiting } from './docs.js';
 import { papersOpen } from './intake.js';
 import { balanceOf } from './leave.js';
+import { KINDS, groupFamily } from '../../shared/money/kinds.js';
 import { moneyWaiting } from './money.js';
 import { monthToClose, profitOverdue, withShares } from './month.js';
 import { unread } from './notifications.js';
@@ -161,9 +162,13 @@ function workBlock(ctx, today, steps) {
   ];
 }
 
+// A waiting money entry's type, as the Dashboard counts it.
+const entryType = (e) => groupFamily(KINDS[e.kind].group);
+
 // What waits for this person, by kind. type: the group's colour family
 // (shared/lists/order.js); count: everything in the group;
-// items: the first few (money entries likewise: entries, entries_count).
+// items: the first few (money entries likewise: entries, entries_count, and entry_types:
+// how many of each type).
 function waitingBlock(ctx) {
   const money = moneyWaiting(ctx);
   const groups = new Map();
@@ -178,8 +183,9 @@ function waitingBlock(ctx) {
   }
   const reviews = reviewsWaiting(ctx);
   return {
-    entries: money.waiting.slice(0, GROUP_ITEMS),
+    entries: money.waiting.slice(0, GROUP_ITEMS).map((e) => ({ ...e, type: entryType(e) })),
     entries_count: money.waiting.length,
+    entry_types: money.waiting.reduce((n, e) => ({ ...n, [entryType(e)]: (n[entryType(e)] || 0) + 1 }), {}),
     groups: [...groups.values(), ...(reviews ? [{ kind: 'reviews', link: '/reviews', type: 'staff', count: reviews, items: [] }] : [])],
     mine: money.mine_waiting,
   };
