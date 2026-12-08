@@ -305,10 +305,14 @@ export function ticketStrip(p, f, x, y, head, logo, logos) {
   const seatsWide = fact(p, f.labels.seats, f.seats, bx + nameWide + 6, y + 43.6);
   fact(p, f.labels.entry, f.status, bx + nameWide + seatsWide + 12, y + 43.6, { weight: 600, colour: statusColour(p, f), width: wide - nameWide - seatsWide - 12 });
   // Under the picture: the logo and the small print.
-  const hosts = logos.some(Boolean);
-  const logoWide = drawLogo(p, logo, x + 3, y + (hosts ? 37 : 40), hosts ? 8 : 11, true);
-  if (hosts) drawLogos(p, logos, x + 4.5 + logoWide, y + 37.5, 7, 46.5 - logoWide);
-  if (f.foot) para(p, f.foot, hosts ? x + 3 : x + 5.5 + logoWide, y + (hosts ? 48.5 : 43.4), { size: 6.6 * PT, width: hosts ? 48 : 45 - logoWide, max: hosts ? 2 : 4 });
+  // More than three co-hosts' logos go on two rows, to stay readable (owner's choice, 8 Dec 2026).
+  const shown = logos.filter(Boolean);
+  const hosts = shown.length > 0;
+  const rows = shown.length > 3 ? 2 : 1;
+  const logoWide = drawLogo(p, logo, x + 3, y + (hosts ? 37 : 40), hosts ? 6 + 2 * rows : 11, true);
+  const half = Math.ceil(shown.length / rows);
+  for (let r = 0; r < (hosts ? rows : 0); r += 1) drawLogos(p, shown.slice(r * half, (r + 1) * half), x + 4.5 + logoWide, y + 37.5 + r * 5.4, rows > 1 ? 4.8 : 7, 46.5 - logoWide);
+  if (f.foot) para(p, f.foot, hosts ? x + 3 : x + 5.5 + logoWide, y + (hosts ? 46.5 + 2 * rows : 43.4), { size: 6.6 * PT, width: hosts ? 48 : 45 - logoWide, max: hosts ? 2 : 4 });
   dotted(p, perf, y + 1, perf, y + 54, 0.4);
   const cx = perf + 21.5;
   drawQr(p, f.link, cx - 14, y + 5, 28);
