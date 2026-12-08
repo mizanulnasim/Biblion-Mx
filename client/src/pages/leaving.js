@@ -90,8 +90,8 @@ export const leavingPage = {
       try {
         const [{ data }, people] = await Promise.all([read('separation.list'), read('staff.list', { status: 'active', limit: 100 })]);
         staff = people.data.items;
-        render(el, html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.leaving')}</h2>
-          <button type="button" class="btn btn-small" data-act="record">${adds(t('leaving.record'), true)}</button></div>
+        render(el, html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.leaving')}</h2></div>
+          <div class="list-bar"><button type="button" class="btn btn-primary" data-act="record">${adds(t('leaving.record'))}</button></div>
           ${data.items.length ? html`<ul class="waiting-list">${data.items.map((s) => html`<li class="check-item">
             <span class="pairs"><a href="#/leaving/one?id=${s.id}"><strong>${s.staff.name}</strong></a><span>${t(KIND[s.kind])}</span>${statusChip(s.status)}</span>
             <span class="muted">${t('leaving.last_day_on', { date: shortDate(s.last_day) })}</span></li>`)}</ul>` : emptyState(t('leaving.none'))}</section>`);
