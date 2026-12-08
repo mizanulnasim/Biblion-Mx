@@ -4,6 +4,8 @@
 
 import { html } from './html.js';
 
+// A phone's outline: the handset, before what shows on it.
+const HANDSET = 'M7.5 3h9A1.5 1.5 0 0 1 18 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3Z';
 const PATHS = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   check: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.8 2.8L16 9.5',
@@ -26,7 +28,10 @@ const PATHS = {
   daily: 'M3.5 5h17v16h-17zM3.5 10h17M8 3v4M16 3v4',
   upload: 'M12 16V3.5M6.5 9 12 3.5 17.5 9M3.5 20.5h17',
   lock: 'M4.5 10.5h15V21h-15zM8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5',
-  phone: 'M7.5 3h9A1.5 1.5 0 0 1 18 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3ZM12 8v6.5M9.5 12 12 14.5 14.5 12',
+  phone: `${HANDSET}M12 8v6.5M9.5 12 12 14.5 14.5 12`,
+  mobile: `${HANDSET}M10.5 17.5h3`,
+  bank: 'M3 9.5 12 3l9 6.5zM5.5 9.5V17.5M10 9.5V17.5M14 9.5V17.5M18.5 9.5V17.5M3 21h18',
+  cash: 'M3 6h18v12H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6.5 9.5v.5M17.5 14v.5',
   signout: 'M13.5 3H19a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5.5M8 16.5 3.5 12 8 7.5M3.5 12H15',
   close: 'M5 5l14 14M19 5 5 19',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z',
@@ -37,3 +42,8 @@ const PATHS = {
 export function icon(name, style = '') {
   return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ${style ? html`style="${style}"` : ''}><path d="${PATHS[name]}"/></svg>`;
 }
+
+// What a button that opens a new entry's form says: a plus, then its words.
+export const adds = (label) => html`${icon('plus')}${label}`;
+// A small icon among a chip's words.
+export const tiny = (name) => icon(name, 'width:14px;height:14px;vertical-align:-2px');

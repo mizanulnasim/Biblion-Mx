@@ -3,6 +3,7 @@
 // items to add in one go.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -122,7 +123,7 @@ export const cafeItemsPage = {
     function draw() {
       render(el, html`${can('cafe.setup') ? html`<div class="list-bar">
           <button type="button" class="btn" data-act="checklist">${t('cafe.checklist')}</button>
-          <button type="button" class="btn btn-primary" data-act="add">${t('cafe.add_item')}</button></div>` : ''}
+          <button type="button" class="btn btn-primary" data-act="add">${adds(t('cafe.add_item'))}</button></div>` : ''}
         ${unlistedView()}${section('stock')}${section('supply')}`);
     }
     // Names typed on bills that are no item: make one, or link to one.

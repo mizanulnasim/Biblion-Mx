@@ -2,6 +2,7 @@
 // a year. How leave is earned is in Setup → Leave and rota.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -56,7 +57,7 @@ function holidaysView(data) {
     <div class="list-bar">
       <button type="button" class="btn" data-act="year" data-by="-1">${t('leave.year_before')}</button>
       <button type="button" class="btn" data-act="year" data-by="1">${t('leave.year_after')}</button>
-      <button type="button" class="btn btn-primary" data-act="holiday">${t('leave.add_holiday')}</button>
+      <button type="button" class="btn btn-primary" data-act="holiday">${adds(t('leave.add_holiday'))}</button>
     </div>
     ${data.items.length ? html`<ul class="punches">${data.items.map((h) => html`<li class="punch">
       <span><strong>${dateShort(`${h.date}T06:00:00Z`)}</strong> ${h.name}${h.name_bn ? html` <span class="muted">${h.name_bn}</span>` : ''}</span>

@@ -1,5 +1,6 @@
 {
   "intake.group.legal": "ব্যবসার কাগজপত্র (শুধু শেয়ারহোল্ডারদের জন্য)",
+  "docs.tab.legal": "ব্যবসার কাগজপত্র",
   "intake.kind.licence": "লাইসেন্স বা নিবন্ধন",
   "intake.kind.tax_paper": "কর বা ভ্যাটের কাগজ",
   "intake.kind.deed": "চুক্তিপত্র বা দলিল",

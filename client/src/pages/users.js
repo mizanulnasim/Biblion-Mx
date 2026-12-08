@@ -4,6 +4,7 @@
 // Risky changes ask for the password again (the server says when).
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -168,7 +169,7 @@ export const usersPage = {
         searchLabel: t('users.search'),
         empty: t('users.empty'),
         emptySearch: t('list.no_match'),
-        tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('users.add')}</button>`,
+        tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('users.add'))}</button>`,
         columns: [
           { label: t('users.name'), cell: (u) => u.display_name },
           { label: t('signin.username'), cell: (u) => u.username, kind: 'code' },

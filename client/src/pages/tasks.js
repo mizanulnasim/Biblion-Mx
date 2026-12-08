@@ -6,6 +6,7 @@
 
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -231,7 +232,7 @@ export const tasksPage = {
         ${all ? section(shown ? t(shown[0], { count: all.items.filter(shown[1]).length }) : t('tasks.everyone', { date: shortDate(date) }), pick(shown ? all.items.filter(shown[1]) : all.items), { who: true, manage: can('tasks.manage') }, t('tasks.none_day'), html`<div class="list-bar">
           ${shown ? html`<a href="#/tasks">${t('home.see_all', { count: all.items.length })}</a>` : ''}
           <label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}"></label>
-          ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${t('tasks.give')}</button>` : ''}</div>`) : ''}
+          ${can('tasks.create') ? html`<button type="button" class="btn btn-primary" data-act="give">${adds(t('tasks.give'))}</button>` : ''}</div>`) : ''}
         ${mine ? section(t('tasks.recent'), pick(own.filter((x) => x.status !== 'open')), {}, t('tasks.none_recent')) : ''}`);
     }
     async function load() {
@@ -418,7 +419,7 @@ export const repeatingTasksPage = {
     async function load() {
       try {
         data = (await read('tasks.templates')).data;
-        render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${t('tasks.add_repeating')}</button></div>
+        render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${adds(t('tasks.add_repeating'))}</button></div>
           <section class="panel">${data.items.length ? html`<ul class="punches">${data.items.map((x) => html`<li class="punch">
             <span><strong>${x.title}</strong> <span class="muted pairs"><span>${whoText(x)}</span><span>${repeatText(x)}</span>${x.due_time ? html`<span>${clock(x.due_time)}</span>` : ''}</span></span>
             ${chip(t(TEMPLATE_STATUS[x.status][0]), TEMPLATE_STATUS[x.status][1])}

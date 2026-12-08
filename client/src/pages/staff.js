@@ -6,6 +6,7 @@
 // for their details, attendance, leave, pay, reviews and records.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -200,7 +201,7 @@ export const staffPage = {
         items = data.items;
       },
       tools: html`<button type="button" class="btn" data-act="tool" data-tool="cards">${t('card.print_all')}</button>
-        ${can('staff.edit') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('hr.add_staff')}</button>` : ''}`,
+        ${can('staff.edit') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('hr.add_staff'))}</button>` : ''}`,
       columns,
       onRow: (staff) => {
         location.hash = `#/staff/one?id=${staff.id}`;

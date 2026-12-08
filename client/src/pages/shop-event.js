@@ -9,6 +9,7 @@
 import { keepInAddress } from '../core/router.js';
 import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -264,7 +265,7 @@ function regsView(e) {
   const tickets = e.registrations.filter(confirmed);
   const left = e.registrations.filter((r) => r.status === 'pending' || r.status === 'pay_at_shop').length;
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.registrations')}</h2>
-        ${open ? html`<button type="button" class="btn btn-primary" data-act="add-reg">${t('sev.add_reg')}</button>` : ''}</div>
+        ${open ? html`<button type="button" class="btn btn-primary" data-act="add-reg">${adds(t('sev.add_reg'))}</button>` : ''}</div>
       <p>${facts(placesLine(e))}</p>
       <p class="check-actions">${tickets.length ? html`<a class="btn btn-small" href="#/event-print?id=${e.id}">${t('tkt.print_all')}</a>` : ''}
         ${e.registrations.length ? html`<button type="button" class="btn btn-small" data-act="download" data-kind="pdf">${t('cust.pdf')}</button>
@@ -315,7 +316,7 @@ function moneyView(e, m) {
     : html`<p class="help">${t('sev.money.partial')}</p>`}
       <p>${facts(placesLine(e))}</p></section>
     <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sev.money.spent')}</h2>
-        ${m.can_add ? html`<a class="btn btn-primary" href="${payLink({ kind: 'expense', event_id: e.id })}">${t('sev.money.add_cost')}</a>` : ''}</div>
+        ${m.can_add ? html`<a class="btn btn-primary" href="${payLink({ kind: 'expense', event_id: e.id })}">${adds(t('sev.money.add_cost'))}</a>` : ''}</div>
       ${m.costs.length ? html`<ul class="moves">${m.costs.map(entryLine)}</ul>` : emptyState(t('sev.money.no_costs'))}
       ${m.other.length ? html`<h3 class="section-title">${t('sev.money.other')}</h3><ul class="moves">${m.other.map(entryLine)}</ul>` : ''}
       ${m.all ? html`<p><a href="#/reports?report=events_result">${t('rep.title.events_result')}</a></p>` : ''}</section>`;

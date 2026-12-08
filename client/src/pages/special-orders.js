@@ -5,6 +5,7 @@
 
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, savedBack, whileBusy } from '../ui/form.js';
@@ -175,7 +176,7 @@ export const ordersPage = {
       emptySearch: t('list.no_match'),
       initial: { status: 'active' },
       filters: [{ name: 'status', label: t('order.all'), options: [{ value: 'active', label: t('order.filter.active') }, { value: 'open', label: t('order.filter.open') }, { value: 'arrived', label: t('order.filter.arrived') }, { value: 'done', label: t('order.filter.done') }] }],
-      tools: can('books.order') ? html`<a class="btn btn-primary" href="#/books/order">${t('order.new')}</a>` : '',
+      tools: can('books.order') ? html`<a class="btn btn-primary" href="#/books/order">${adds(t('order.new'))}</a>` : '',
       columns: [
         { label: t('order.number'), cell: (o) => o.number, kind: 'nowrap code' },
         { label: t('order.customer'), cell: (o) => html`${o.customer_name}<br><span class="muted">${o.phone}</span>` },

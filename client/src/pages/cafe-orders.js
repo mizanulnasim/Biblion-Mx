@@ -6,6 +6,7 @@
 // expiry dates); what isn't being bought is closed with a reason.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -69,7 +70,7 @@ export const cafeOrdersPage = {
       empty: t('cafe.no_orders'),
       emptySearch: t('list.no_match'),
       filters: [{ name: 'status', label: t('money.filter.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }],
-      tools: can('cafe.order') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="new">${t('cafe.new_order')}</button>` : '',
+      tools: can('cafe.order') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="new">${adds(t('cafe.new_order'))}</button>` : '',
       columns: [
         { label: t('req.number'), cell: (o) => o.number, kind: 'nowrap code' },
         { label: t('money.field.date'), cell: (o) => dateShort(o.date), kind: 'nowrap' },

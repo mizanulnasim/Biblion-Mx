@@ -27,11 +27,23 @@ export const mark = (family, name, inline = false) => icon(name || PART_ICONS[fa
 // A row that starts with its mark: the mark, then all else beside it.
 export const MARKED = 'display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:baseline';
 // The tabs: one line of equal widths over a thin rule, moved sideways when
-// there are more than fit. A tab: icon, name, count; the chosen one bold
-// and underlined in its colour. Its focus ring is drawn inside, where the
-// row does not cut it off.
+// there are more than fit (an edge then fades where more lies beyond it).
+// A tab: icon, name (a long one on two lines, never cut), count; the
+// chosen one bold and underlined in its colour. Its focus ring is drawn
+// inside, where the row does not cut it off.
 const TABS = 'display:flex;overflow-x:auto;position:relative;margin-bottom:var(--space-2);border-bottom:1px solid var(--border)';
-const TAB = 'flex:1 0 0;display:grid;justify-items:center;gap:2px;min-width:max-content;min-height:var(--control);padding:6px 8px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;white-space:nowrap;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
+const TAB = 'flex:1 0 0;display:grid;justify-items:center;align-content:start;gap:2px;min-width:max-content;min-height:var(--control);padding:6px 8px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
+const NAME = 'min-width:28px;max-width:7.5em;text-wrap:balance';
+// How wide an edge fades where the tabs go on beyond it.
+const FADE = 36;
+// Shows at which edges a row of tabs has more to the side.
+function cue(row) {
+  const before = row.scrollLeft > 1;
+  const after = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+  const fade = before || after ? `linear-gradient(90deg,${before ? 'transparent' : 'black'},black ${FADE}px,black calc(100% - ${FADE}px),${after ? 'transparent' : 'black'})` : '';
+  row.style.webkitMaskImage = fade;
+  row.style.maskImage = fade;
+}
 
 // The families as a list's types, with whatever belongs to none last.
 export const familyTypes = () => [...FAMILIES.map((id) => ({ id, label: t(FAMILY[id]), family: id })), { id: 'other', label: t('types.other'), family: 'other' }];
@@ -49,16 +61,17 @@ export function chosen(key, sorts = []) {
   return { type: last.type || '', sort: sorts.includes(last.sort) ? last.sort : sorts[0] || '' };
 }
 
-// types: those present, [{id, label, family, icon, count}] (icon: the
-// type's own, else its part's; a count not known is left out); total: how
+// types: those present, [{id, label, title, family, icon, count}] (icon:
+// the type's own, else its part's; title: its full wording, where the
+// label is a short form of it; a count not known is left out); total: how
 // many rows in all.
 export function typeBar(key, { types, total, sorts = [] }) {
   const now = chosen(key, sorts);
   const on = types.some((x) => x.id === now.type) ? now.type : '';
-  const tab = (id, label, count, glyph, tint) => html`<button type="button" data-type="${id}" aria-pressed="${id === on}" style="${TAB}${id === on ? `${tint};font-weight:700` : 'transparent'}">${icon(glyph, `color:${tint}`)}<span style="min-width:28px">${label}</span>${count === null ? '' : html`<span class="muted" style="font-weight:400">${localDigits(String(count))}</span>`}</button>`;
+  const tab = (id, label, count, glyph, tint, title) => html`<button type="button" data-type="${id}" aria-pressed="${id === on}" ${title ? html`title="${title}" aria-label="${title}"` : ''} style="${TAB}${id === on ? `${tint};font-weight:700` : 'transparent'}">${icon(glyph, `color:${tint}`)}<span style="${NAME}">${label}</span>${count === null ? '' : html`<span class="muted" style="font-weight:400">${localDigits(String(count))}</span>`}</button>`;
   if (types.length < 2 && sorts.length < 2) return '';
   return html`<div class="type-bar" data-key="${key}">
-    ${types.length > 1 ? html`<div style="${TABS}">${tab('', t('types.all'), total, 'menu', 'var(--text)')}${types.map((x) => tab(x.id, x.label, x.count, x.icon || PART_ICONS[x.family] || PART_ICONS.other, colour(x.family)))}</div>` : ''}
+    ${types.length > 1 ? html`<div data-tabs style="${TABS}">${tab('', t('types.all'), total, 'menu', 'var(--text)')}${types.map((x) => tab(x.id, x.label, x.count, x.icon || PART_ICONS[x.family] || PART_ICONS.other, colour(x.family), x.title))}</div>` : ''}
     ${sorts.length > 1 ? html`<div class="links"><label class="field-inline">${t('sort.by')} <select>${sorts.map((s) => html`<option value="${s}" ${s === now.sort ? 'selected' : ''}>${t(SORT[s])}</option>`)}</select></label></div>` : ''}
   </div>`;
 }
@@ -76,7 +89,8 @@ export function typedRows(key, rows, { types, sorts = [], of = (row) => row }) {
 }
 
 // Keeps a choice made in any bar under root, then tells which list changed.
-// Whenever a bar is drawn, its chosen tab is brought into view.
+// Whenever a bar is drawn, its chosen tab is brought into view; as its tabs
+// are moved or the window changes size, its edges say where more lies.
 export function onTypes(root, changed) {
   const pick = (e) => {
     const bar = e.target.closest('.type-bar');
@@ -85,17 +99,25 @@ export function onTypes(root, changed) {
     choose(bar.dataset.key, button ? { type: button.dataset.type } : { sort: e.target.value });
     changed(bar.dataset.key);
   };
+  const rows = () => root.querySelectorAll('[data-tabs]');
   const drawn = new MutationObserver(() => {
-    for (const tab of root.querySelectorAll('.type-bar [aria-pressed="true"]')) {
-      const row = tab.parentElement;
+    for (const row of rows()) {
+      const tab = row.querySelector('[aria-pressed="true"]');
       row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+      cue(row);
     }
   });
+  const moved = (e) => e.target.matches && e.target.matches('[data-tabs]') && cue(e.target);
+  const resized = () => rows().forEach(cue);
   drawn.observe(root, { childList: true, subtree: true });
   root.addEventListener('click', pick);
   root.addEventListener('change', pick);
+  root.addEventListener('scroll', moved, true);
+  window.addEventListener('resize', resized);
   return () => {
     drawn.disconnect();
+    root.removeEventListener('scroll', moved, true);
+    window.removeEventListener('resize', resized);
     root.removeEventListener('click', pick);
     root.removeEventListener('change', pick);
   };

@@ -8,6 +8,7 @@
 // deliveries.
 
 import { html, on, render } from '../ui/html.js';
+import { adds, icon } from '../ui/icons.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, fieldView, formView, savedBack, whileBusy } from '../ui/form.js';
@@ -46,7 +47,7 @@ function lineRow(line, i, hint) {
     ${input('damaged', t('books.damaged'), 'inputmode="numeric"')}
     ${input('unit_cost', t('books.unit_cost'), 'inputmode="decimal"')}
     ${input('discount_pct', t('books.line_discount'), 'inputmode="decimal"')}
-    <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
+    <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button>
     <div class="line-choices">
       <input type="hidden" name="lines.${i}.req_line" value="${line.req_line}">
       ${select(id('damaged_action'), `lines.${i}.damaged_action`, line.damaged_action,
@@ -445,7 +446,7 @@ export const deliveriesPage = {
       searchLabel: t('books.search_deliveries'),
       empty: t('books.no_deliveries'),
       emptySearch: t('list.no_match'),
-      tools: can('books.receive') ? html`<a class="btn btn-primary" href="#/books/delivery">${t('books.new_delivery')}</a>` : '',
+      tools: can('books.receive') ? html`<a class="btn btn-primary" href="#/books/delivery">${adds(t('books.new_delivery'))}</a>` : '',
       columns: [
         { label: t('money.field.date'), cell: (d) => dateShort(d.date), kind: 'nowrap' },
         { label: t('books.publisher'), cell: (d) => d.publisher },

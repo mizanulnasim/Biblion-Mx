@@ -7,6 +7,7 @@
 
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
+import { adds, icon } from '../ui/icons.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -77,7 +78,7 @@ function edit(p, onSaved) {
       form.elements.type_id.closest('.field').hidden = kind !== 'event_type';
       form.querySelector('.prm-picker').hidden = kind !== 'picked';
       render(form.querySelector('.prm-picked'), html`${picked.map((c, i) => html`<li><span><strong>${c.name}</strong> <span class="muted">${c.email ? `${t('cust.email')}: ${c.email}` : t('prm.no_email')}</span></span>
-        <button type="button" class="icon-btn" data-act="unpick" data-i="${i}" aria-label="${t('books.remove_line')}">×</button></li>`)}`);
+        <button type="button" class="icon-btn" data-act="unpick" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button></li>`)}`);
       const a = audienceOf();
       const mine = ++counting;
       const slot = form.querySelector('.prm-count');
@@ -153,7 +154,7 @@ export const promotionsPage = {
       list = mountList(el.querySelector('.body-slot'), {
         key: `promotions-${tab}`, action: 'promotions.list', area: 'core', fixed: { state: tab }, searchLabel: t('prm.search'),
         empty: t(tab === 'open' ? 'prm.none_open' : 'prm.none_done'), emptySearch: t('list.no_match'),
-        tools: can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('prm.add')}</button>` : '',
+        tools: can('customers.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('prm.add'))}</button>` : '',
         columns: [
           { label: t('prm.subject'), cell: (p) => html`<strong>${p.subject}</strong><span class="pairs muted"><span>${t('prm.number', { number: p.number })}</span><span>${t('prm.to_line', { who: t(AUDIENCE[p.audience.kind]) })}</span></span>` },
           { label: t('prm.by'), cell: (p) => html`${p.created_by}<br><span class="muted">${t('prm.written_on', { date: dateShort(p.created_at.slice(0, 10)) })}</span>` },

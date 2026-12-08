@@ -6,6 +6,7 @@
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { CASH_NOTES, notesTotal } from '../../../shared/money/cash.js';
 import { html, on, render } from '../ui/html.js';
+import { icon } from '../ui/icons.js';
 import { errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, savedBack } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -43,7 +44,7 @@ function dueRow(prep, row, i) {
     <div class="field"><label for="f-dues.${i}.amount">${t('shift.due_amount')}</label>
       <input id="f-dues.${i}.amount" name="dues.${i}.amount" inputmode="decimal" value="${row.amount ?? ''}" aria-describedby="f-dues.${i}.amount-err">
       <p class="field-error" id="f-dues.${i}.amount-err"></p></div>
-    <button type="button" class="icon-btn" data-act="remove-due" data-i="${i}" aria-label="${t('shift.remove_due')}">×</button>
+    <button type="button" class="icon-btn" data-act="remove-due" data-i="${i}" aria-label="${t('shift.remove_due')}">${icon('close')}</button>
   </div>`;
 }
 

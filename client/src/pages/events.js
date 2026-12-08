@@ -6,6 +6,7 @@
 
 import { keepInAddress } from '../core/router.js';
 import { html, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -132,7 +133,7 @@ export const eventsPage = {
         searchLabel: t('ev.search'),
         empty: t(when === 'upcoming' ? 'ev.none_upcoming' : 'ev.none_earlier'),
         emptySearch: t('list.no_match'),
-        tools: can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('ev.add')}</button>` : '',
+        tools: can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('ev.add'))}</button>` : '',
         columns: [
           { label: t('money.field.date'), cell: (b) => html`${dateShort(b.date)}<br><span class="muted">${hours(b.start, b.end)}</span>`, kind: 'nowrap' },
           { label: t('ev.title'), cell: (b) => html`<strong>${b.title}</strong>${b.kind ? html`<br><span class="muted">${b.kind}</span>` : ''}` },

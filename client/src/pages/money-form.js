@@ -8,6 +8,7 @@
 // one of the shop's recent or upcoming events.
 
 import { html, render } from '../ui/html.js';
+import { icon } from '../ui/icons.js';
 import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { holdDropped } from '../ui/files.js';
@@ -92,7 +93,7 @@ function linesView(lines, boot) {
       <input data-k="unit" value="${l.unit}" placeholder="${t('items.unit')}" aria-label="${t('items.unit')}">
       <input data-k="rate" inputmode="decimal" value="${l.rate}" placeholder="${t('items.rate')}" aria-label="${t('items.rate')}">
       <input data-k="expiry" type="date" value="${l.expiry}" aria-label="${t('items.expiry')}">
-      <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">×</button>
+      <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('items.remove')}">${icon('close')}</button>
       ${itemHint(l, i, boot)}</div>`)}
     <p><button type="button" class="btn btn-small" data-act="add-line">${t('items.add')}</button>
       ${lines.length ? html` <strong>${t('items.total', { amount: money(total) })}</strong>` : ''}</p></section>`;

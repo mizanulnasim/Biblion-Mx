@@ -5,6 +5,7 @@
 // changed, added and taken out; one Confirm makes them.
 
 import { html, on, render } from '../ui/html.js';
+import { icon } from '../ui/icons.js';
 import { errorText, fieldView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
@@ -26,7 +27,7 @@ function lineRows(target, lines) {
       <label for="l-${i}-${key}">${t(label)}</label>
       <input id="l-${i}-${key}" name="l.${i}.${key}" value="${l[key] ?? ''}" autocomplete="off"
         ${kind === 'title' ? html`list="book-titles"` : kind === 'item' ? html`list="cafe-items"` : kind === 'date' ? html`type="date"` : kind ? html`inputmode="${kind}"` : ''}></div>`)}
-    <button type="button" class="icon-btn" data-act="drop-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button></div>`)}</div>
+    <button type="button" class="icon-btn" data-act="drop-line" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button></div>`)}</div>
     <button type="button" class="btn btn-small" data-act="add-line">${t('intake.add_line')}</button>`;
 }
 

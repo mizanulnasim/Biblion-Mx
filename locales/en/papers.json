@@ -1,5 +1,6 @@
 {
   "intake.group.legal": "Business papers (shareholders only)",
+  "docs.tab.legal": "Business papers",
   "intake.kind.licence": "Licence or registration",
   "intake.kind.tax_paper": "Tax or VAT paper",
   "intake.kind.deed": "Agreement or deed",

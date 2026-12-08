@@ -106,20 +106,22 @@ const OTHER = Object.freeze([
   { path: '/me', title: 'nav.me', hint: 'nav.me_hint', icon: 'settings' },
 ]);
 
-// Listed on the Setup page.
+// Listed on the Setup page, each with the part of the app it sets up
+// (`part`; `icon` where the part's own would not tell it apart). One with
+// no part is the app's own.
 const SETUP = Object.freeze([
   { path: '/start', title: 'nav.start', hint: 'nav.start_hint', perm: 'acc.setup' },
-  { path: '/setup/cafe', title: 'nav.setup_cafe', hint: 'nav.setup_cafe_hint', perm: 'cafe.setup' },
-  { path: '/setup/recurring', title: 'lists.recurring', hint: 'nav.recurring_hint', perm: 'acc.setup' },
-  { path: '/setup/money', title: 'nav.setup_money', hint: 'nav.setup_money_hint', perm: 'acc.setup' },
-  { path: '/setup/hr', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', perm: 'setup.hr' },
-  { path: '/setup/tasks', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', perm: 'setup.tasks' },
-  { path: '/setup/partners', title: 'nav.setup_partners', hint: 'nav.setup_partners_hint', perm: 'events.manage' },
-  { path: '/settings/attendance', title: 'hr.devices', hint: 'nav.devices_hint', perm: 'attendance.manage' },
-  { path: '/settings/leave', title: 'nav.leave_types', hint: 'nav.leave_types_hint', perm: 'setup.hr' },
-  { path: '/settings/letters', title: 'nav.settings_letters', hint: 'nav.settings_letters_hint', perm: 'setup.hr' },
-  { path: '/settings/reviews', title: 'nav.settings_reviews', hint: 'nav.settings_reviews_hint', perm: 'setup.hr' },
-  { path: '/settings/onboarding', title: 'nav.settings_onboarding', hint: 'nav.settings_onboarding_hint', perm: 'setup.hr' },
+  { path: '/setup/cafe', part: 'stock', icon: 'cup', title: 'nav.setup_cafe', hint: 'nav.setup_cafe_hint', perm: 'cafe.setup' },
+  { path: '/setup/recurring', part: 'money', title: 'lists.recurring', hint: 'nav.recurring_hint', perm: 'acc.setup' },
+  { path: '/setup/money', part: 'money', title: 'nav.setup_money', hint: 'nav.setup_money_hint', perm: 'acc.setup' },
+  { path: '/setup/hr', part: 'staff', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', perm: 'setup.hr' },
+  { path: '/setup/tasks', part: 'tasks', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', perm: 'setup.tasks' },
+  { path: '/setup/partners', part: 'events', title: 'nav.setup_partners', hint: 'nav.setup_partners_hint', perm: 'events.manage' },
+  { path: '/settings/attendance', part: 'staff', title: 'hr.devices', hint: 'nav.devices_hint', perm: 'attendance.manage' },
+  { path: '/settings/leave', part: 'staff', title: 'nav.leave_types', hint: 'nav.leave_types_hint', perm: 'setup.hr' },
+  { path: '/settings/letters', part: 'staff', title: 'nav.settings_letters', hint: 'nav.settings_letters_hint', perm: 'setup.hr' },
+  { path: '/settings/reviews', part: 'staff', title: 'nav.settings_reviews', hint: 'nav.settings_reviews_hint', perm: 'setup.hr' },
+  { path: '/settings/onboarding', part: 'staff', title: 'nav.settings_onboarding', hint: 'nav.settings_onboarding_hint', perm: 'setup.hr' },
   { path: '/users', title: 'nav.users', hint: 'nav.users_hint', perm: 'users.manage' },
   { path: '/activity', title: 'nav.activity', hint: 'nav.activity_hint', perm: 'audit.view' },
   { path: '/backup', title: 'nav.backup', hint: 'nav.backup_hint', perm: 'backup.manage' },

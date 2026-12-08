@@ -3,6 +3,7 @@
 // onboarding checklists of new people, and Settings → Onboarding.
 
 import { html, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, errorBox, facts } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
@@ -278,7 +279,7 @@ export const recruitmentPage = {
         { value: 'open', label: t('jobs.open') }, { value: 'hired', label: t('jobs.stage.hired') },
         { value: 'rejected', label: t('jobs.stage.rejected') }, { value: 'withdrawn', label: t('jobs.stage.withdrawn') }] }],
       initial: { stage: 'open' },
-      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('jobs.add')}</button>`,
+      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('jobs.add'))}</button>`,
       onData: (d) => {
         data = d;
       },

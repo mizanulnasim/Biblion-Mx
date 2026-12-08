@@ -5,6 +5,7 @@
 // is left can be closed with a reason.
 
 import { html, on, render } from '../ui/html.js';
+import { adds, icon } from '../ui/icons.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
@@ -62,7 +63,7 @@ export const requisitionsPage = {
       empty: t('req.empty'),
       emptySearch: t('list.no_match'),
       filters: [{ name: 'status', label: t('money.filter.all_states'), options: Object.keys(REQ_STATES).map((k) => ({ value: k, label: t(REQ_STATES[k][0]) })) }],
-      tools: can('books.requisition') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="new">${t('req.new')}</button>` : '',
+      tools: can('books.requisition') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="new">${adds(t('req.new'))}</button>` : '',
       columns: [
         { label: t('req.number'), cell: (r) => r.number, kind: 'nowrap code' },
         { label: t('money.field.date'), cell: (r) => dateShort(r.date), kind: 'nowrap' },
@@ -96,7 +97,7 @@ function draftRow(l, i) {
         : html`<input id="f-lines.${i}.title" name="lines.${i}.title" list="book-titles" value="${l.title || ''}" autocomplete="off">`}</div>
     <div class="field"><label for="f-lines.${i}.qty">${t('books.copies')}</label>
       <input id="f-lines.${i}.qty" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}" aria-describedby="f-lines.${i}.qty-err"><p class="field-error" id="f-lines.${i}.qty-err"></p></div>
-    <button type="button" class="icon-btn" data-act="remove" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
+    <button type="button" class="icon-btn" data-act="remove" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button>
   </div>`;
 }
 

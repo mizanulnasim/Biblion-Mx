@@ -18,6 +18,7 @@ import { letterhead } from '../ui/letterhead.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS, SETTING_AREAS, settingRule } from '../../../shared/schema/settings.js';
 import { finder, setupLinks } from './nav.js';
+import { MARKED, mark } from '../ui/types.js';
 
 // Saved rates plus empty rows for new ones.
 const SPARE_RATES = 2;
@@ -102,10 +103,18 @@ function areaForm(area, items) {
   return formView({ fields, values, submit: t('common.save'), extra: html`${rateHelp}${EXTRAS[area] ? EXTRAS[area]() : ''}` });
 }
 
+// The part of the app each section sets up (the app's own have none), and
+// a section's own icon where its part's is another's.
+const AREA_PART = {
+  approvals: 'money', closing: 'money', payroll: 'staff', attendance: 'staff', leave: 'staff', leaving: 'staff', cafe: 'stock',
+  customers: 'events', events: 'events', books: 'stock', tasks: 'tasks', stars: 'staff', reading: 'indigo',
+};
+const AREA_ICON = { cafe: 'cup', customers: 'users', security: 'lock' };
+
 function areaView(area, items) {
   const a = SETTING_AREAS[area];
   return html`<section class="panel" data-area="${area}">
-    <h2 class="section-title">${t(a.title)}</h2>
+    <h2 class="section-title">${mark(AREA_PART[area], AREA_ICON[area], true)} ${t(a.title)}</h2>
     ${a.intro ? html`<p class="help">${t(a.intro)}</p>` : ''}
     ${areaForm(area, items)}
     ${items.filter((i) => i.own).map(ownView)}
@@ -153,7 +162,7 @@ function ownDialog(key, users, onSaved) {
 function linksView() {
   const links = setupLinks(can);
   return html`<section class="panel" data-area="links"><h2 class="section-title">${t('set.more')}</h2>
-    <ul class="setup-links">${links.map((n) => html`<li class="setup-link"><a href="#${n.path}"><strong>${t(n.title)}</strong></a><br><span class="muted">${t(n.hint)}</span></li>`)}</ul>
+    <ul class="setup-links">${links.map((n) => html`<li class="setup-link" style="${MARKED}">${mark(n.part, n.icon)}<span><a href="#${n.path}"><strong>${t(n.title)}</strong></a><br><span class="muted">${t(n.hint)}</span></span></li>`)}</ul>
   </section>`;
 }
 

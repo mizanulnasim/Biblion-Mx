@@ -9,6 +9,7 @@
 import { keepInAddress } from '../core/router.js';
 import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
+import { adds, icon } from '../ui/icons.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, fieldView, formView, typed } from '../ui/form.js';
@@ -32,7 +33,7 @@ function tasksEditor(tasks) {
       <input name="tasks.${i}.title" value="${x.title}" aria-label="${t('tasks.title')}" placeholder="${t('tasks.title')}">
       <input name="tasks.${i}.days_before" value="${x.days_before ?? 0}" inputmode="numeric" aria-label="${t('sev.days_before')}" title="${t('sev.days_before')}">
       <select name="tasks.${i}.role" aria-label="${t('sev.for')}">${Object.keys(ROLE).map((r) => html`<option value="${r}" ${r === x.role ? 'selected' : ''}>${t(ROLE[r])}</option>`)}</select>
-      <button type="button" class="icon-btn" data-act="drop-task" data-i="${i}" aria-label="${t('books.remove_line')}">×</button></div>`)}
+      <button type="button" class="icon-btn" data-act="drop-task" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button></div>`)}
     <button type="button" class="btn btn-small" data-act="add-task">${t('sev.add_task')}</button></fieldset>`;
 }
 const tasksFrom = (v) => Object.keys(v).filter((k) => /^tasks\.\d+\.title$/.test(k)).map((k) => k.split('.')[1]).sort((a, b) => a - b)
@@ -254,7 +255,7 @@ export const shopEventsPage = {
       if (can('events.manage')) setup = (await read('event_types.list')).data;
     }
     function drawTypes() {
-      render(slot, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add-type">${t('sev.add_type')}</button></div>
+      render(slot, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add-type">${adds(t('sev.add_type'))}</button></div>
         ${setup.items.length ? html`<ul class="moves">${setup.items.map((x) => html`<li><button type="button" class="link-btn" data-act="edit-type" data-id="${x.id}"><strong>${x.name}</strong></button>
           <span class="muted">${t('sev.type_line', { count: x.tasks.length })}${x.status === 'active' ? '' : ` · ${t('users.inactive')}`}</span></li>`)}</ul>` : emptyState(t('sev.no_types'))}`);
     }
@@ -283,7 +284,7 @@ export const shopEventsPage = {
         empty: t(tab === 'upcoming' ? 'sev.none_upcoming' : 'ev.none_earlier'), emptySearch: t('list.no_match'),
         tools: html`<a class="btn" href="${publicLink()}" target="_blank" rel="noopener noreferrer">${t('sev.public_page')}</a>
           <a class="btn" href="#/event-print">${t('qr.button')}</a>
-          ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('sev.add')}</button>` : ''}`,
+          ${can('events.manage') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('sev.add'))}</button>` : ''}`,
         columns: [
           { label: t('money.field.date'), cell: (e) => html`${dateShort(e.date)}<br><span class="muted">${hours(e.start, e.end)}</span>`, kind: 'nowrap' },
           { label: t('ev.title'), cell: (e) => html`<strong>${e.title}</strong><br><span class="muted">${e.type}</span>` },

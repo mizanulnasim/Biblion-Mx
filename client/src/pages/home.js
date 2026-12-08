@@ -102,11 +102,11 @@ function shopView(v) {
   const part = (label, amount, href) => (amount ? html`<li><a href="#${href}">${label}</a> <span>${money(amount)}</span></li>` : '');
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('home.shop_now')}</h2><a href="#/dashboard">${t('home.all_figures')}</a></div>
     <ul class="tiles figures">
-      ${stat(t('dash.sales_today'), s.sales.today.amount === null ? t('dash.no_shift') : money(s.sales.today.amount), `/reports?report=daily&date=${v.today}`, against(s.sales.today, s.sales.last_week))}
-      ${stat(t('home.cash'), money(s.on_hand), '/money')}
-      ${stat(t('dash.month_so_far', { month: monthLabel(s.month.key) }), money(s.month.total), monthHref, t('home.month_dates', { from: day(s.month.from), to: day(s.month.to) }))}
-      ${stat(t(s.profit < 0 ? 'home.loss_so_far' : 'home.profit_so_far'), money(Math.abs(s.profit)), monthHref)}
-      ${stat(t('home.we_owe'), money(s.owe.total), can(PAYS) ? '/pay' : '/suppliers')}
+      ${stat(t('dash.sales_today'), s.sales.today.amount === null ? t('dash.no_shift') : money(s.sales.today.amount), `/reports?report=daily&date=${v.today}`, against(s.sales.today, s.sales.last_week), 'cash')}
+      ${stat(t('home.cash'), money(s.on_hand), '/money', '', 'money')}
+      ${stat(t('dash.month_so_far', { month: monthLabel(s.month.key) }), money(s.month.total), monthHref, t('home.month_dates', { from: day(s.month.from), to: day(s.month.to) }), 'daily')}
+      ${stat(t(s.profit < 0 ? 'home.loss_so_far' : 'home.profit_so_far'), money(Math.abs(s.profit)), monthHref, '', 'chart')}
+      ${stat(t('home.we_owe'), money(s.owe.total), can(PAYS) ? '/pay' : '/suppliers', '', 'clock')}
     </ul>
     ${s.owe.total ? html`<ul class="owe-parts">${part(t('home.owe_suppliers'), s.owe.suppliers, suppliersHref())}${part(t('home.owe_salaries'), s.owe.salaries, '/pay?who=salary')}${part(t('paynow.who.food'), s.owe.food, '/pay?who=food')}${part(t('home.owe_claims'), s.owe.claims, '/pay?who=claim')}${part(t('paynow.who.shareholder'), s.owe.shareholders, '/pay?who=shareholder')}</ul>` : ''}
   </section>`;

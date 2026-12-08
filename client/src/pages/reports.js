@@ -1,4 +1,5 @@
-// Reports: choose one (only those this person may see) and what it is for;
+// Reports: choose one (only those this person may see; the icon beside
+// the choice is that of the part of the app it reports on) and what it is for;
 // it shows on the letterhead, prints (or saves as PDF from the print
 // dialog) and downloads as Excel. Opened from a report-printing task, the
 // print is what the task is done with.
@@ -12,6 +13,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { REPORTS } from '../../../shared/reports/reports.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
+import { mark } from '../ui/types.js';
 
 const TITLES = {
   daily: 'rep.title.daily', monthly: 'month.report', shareholders: 'rep.title.shareholders', salary: 'rep.title.salary',
@@ -22,6 +24,9 @@ const TITLES = {
   hr_attendance: 'rep.title.hr_attendance', hr_hours: 'rep.title.hr_hours', hr_leave: 'rep.title.hr_leave', hr_weekly: 'rep.title.hr_weekly', hr_schedule: 'rep.title.hr_schedule',
   hr_tasks: 'rep.title.hr_tasks', hr_performance: 'rep.title.hr_performance', hr_staff: 'rep.title.hr_staff', hr_employment: 'rep.title.hr_employment',
 };
+// The part of the app a report is about.
+const PARTS = [['staff', /^(hr_|salary|payroll)/], ['stock', /^(book|publisher)/], ['buying', /^(vendor|requisitions)/], ['olive', /^shareholders/], ['events', /^events/]];
+const partOf = (id) => (PARTS.find(([, ids]) => ids.test(id)) || ['money'])[0];
 const HR_KEYS = ['who', 'department_id', 'designation_id', 'staff_id'];
 const WHO = { current: 'rep.hr.current', former: 'rep.hr.former', all: 'rep.hr.all' };
 // What each kind of report is asked for, as query keys.
@@ -70,7 +75,7 @@ export const reportsPage = {
       try {
         data = (await read('reports.get', { report, ...asked })).data;
         render(el, html`<div class="list-bar no-print">
-            <label class="field-inline">${t('rep.choose')} <select data-role="report">${mine.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</select></label>
+            <label class="field-inline">${mark(partOf(report), '', true)} ${t('rep.choose')} <select data-role="report">${mine.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</select></label>
             ${inputsView(report, data.input, data.choices, data.hr)}
           </div>
           <div class="form-actions no-print">
