@@ -8,7 +8,8 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { page } from '../kernel/paging.js';
+import { typedPage } from '../kernel/paging.js';
+import { INTAKE_GROUPS, INTAKE_KINDS } from '../../shared/intake/kinds.js';
 import { setting } from '../kernel/settings.js';
 import { notify } from '../kernel/notify.js';
 import { logOpen } from '../kernel/opened.js';
@@ -70,6 +71,12 @@ export function libraryFiles(ctx) {
 }
 export const fileText = (f) => `${f.name} ${f.title} ${f.note} ${f.doc_no} ${f.amount || ''} ${f.records.map((r) => r.label).join(' ')} ${f.uploaded_by} ${f._text}`;
 
+// A file's facts for the list's types and "Sort by" (shared/lists/order.js):
+// its type is its kind's group; a file with no amount comes last by amount.
+const fileFacts = (f) => ({ type: (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group, at: f.created_at, amount: f.amount || '', person: f.uploaded_by, name: f.title || f.name });
+
+// type: one of INTAKE_GROUPS; sort: one of LIST_SORTS.documents (newest
+// first when not given). Only the files the person may open, in any order.
 function list(ctx, query) {
   const { db } = ctx;
   const soon = addDays(today(db), setting(db, 'docs.expiry_warn_days'));
@@ -77,7 +84,7 @@ function list(ctx, query) {
   if (query.kind) items = items.filter((f) => f.kind === query.kind);
   if (query.linked === 'no') items = items.filter((f) => !f.records.length);
   if (query.linked === 'expiring') items = items.filter((f) => f.expires_on && f.expires_on <= soon);
-  const result = page(items, query, fileText, (f) => f.created_at, false);
+  const result = typedPage(items, query, fileText, { of: fileFacts, order: Object.keys(INTAKE_GROUPS), usual: 'newest', keyOf: (f) => f.created_at });
   return { ...result, items: result.items.map(({ _row, _text, ...f }) => f) };
 }
 

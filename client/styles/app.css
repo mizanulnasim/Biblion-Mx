@@ -257,7 +257,7 @@ small code { font-size: 1em; }
 }
 .dialog::backdrop { background: var(--scrim); }
 .dialog-body { display: grid; gap: var(--space-4); padding: var(--space-5); }
-.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.dialog-head, .message { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .dialog-title { font-size: var(--fs-lg); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 .toasts {
@@ -305,7 +305,7 @@ small code { font-size: 1em; }
 
 /* ---- Home ---- */
 /* An announcement to read: two lines of it, the rest under "Read more". */
-.ann-list, .home-lines, .owe-parts { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
+.ann-list, .home-lines, .owe-parts, .messages { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
 .ann { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .ann-head { margin: 0; }
 .ann summary { list-style: none; cursor: pointer; }
@@ -362,8 +362,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .bar { width: min(32px, 70%); min-height: 2px; background: var(--accent-text); border-radius: 4px 4px 0 0; }
 .bar-col:hover .bar { opacity: 0.8; }
 .bar-label { font-size: var(--fs-xs); color: var(--text-muted); padding-top: var(--space-1); }
-.tile:hover { border-color: var(--accent-text); }
-.tile-title { font-weight: 600; }
+.tile:hover, .waiting-item:hover, .rota-day:hover { border-color: var(--accent-text); }
 .tile-text { color: var(--text-muted); font-size: var(--fs-sm); }
 
 /* A page's own tabs (Customers & cards). */
@@ -471,7 +470,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .fold[open] > summary { margin-bottom: var(--space-3); }
 .fold > summary .section-title { margin: 0; }
 .intro { margin-top: 0; color: var(--text-muted); }
-.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.cards, .warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .card { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .card p { margin: var(--space-1) 0; }
@@ -577,19 +576,17 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
 /* A notification is a sentence: on a phone it keeps the width and its buttons go under it. */
 .notify-item > :first-child:not(:only-child) { flex-basis: 16rem; }
-.warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
 .warning p { margin: 0 0 var(--space-2); }
 .existing { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-1); }
 .existing li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); background: var(--surface); color: var(--text); border-radius: var(--radius); }
 .history { margin: 0; padding-left: var(--space-5); color: var(--text-muted); }
 .waiting { border-color: var(--warn-bg); }
-.waiting-list, .home-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.waiting-list, .home-list, .att-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .waiting-item {
   display: grid; gap: 2px; width: 100%; padding: var(--space-3); text-align: left;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
 }
-.waiting-item:hover { border-color: var(--accent-text); }
 .waiting-why { color: var(--warn-text); font-size: var(--fs-sm); }
 
 /* ---- Daily shift and day closing ---- */
@@ -608,7 +605,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 }
 :is(.subhead, .kind-group):not(:first-child) { margin-top: var(--space-4); }
 .subhead a { color: inherit; text-decoration: none; }
-.dues { display: grid; gap: var(--space-2); }
+.dues, .count-rows, .choice-list, .own-values { display: grid; gap: var(--space-2); }
 .due-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
 .due-row .icon-btn { margin-bottom: 4px; }
 .split-line { margin: 0; }
@@ -677,7 +674,6 @@ fieldset.panel { margin: 0; min-width: 0; }
 @media (max-width: 960px) { .doc-check { grid-template-columns: minmax(0, 1fr); } .doc-check .scan { position: static; } }
 
 /* ---- Café ---- */
-.count-rows { display: grid; gap: var(--space-2); }
 .count-row {
   display: grid; gap: var(--space-2); align-items: end; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border);
   grid-template-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr) minmax(0, 1fr);
@@ -696,7 +692,6 @@ fieldset.panel { margin: 0; min-width: 0; }
 .punch-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .punch-state, .task-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .month-totals { margin: 0 0 var(--space-3); color: var(--text-muted); }
-.att-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .att-day { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
 /* A day reads in columns: the date, its state, the hours, the action. */
 .day-head > strong { flex: 0 0 6rem; }
@@ -706,7 +701,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 .punches { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-1); }
 .punch { padding: var(--space-1) 0; }
 .check-item { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.check-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.check-actions, .thumbs, .hand-to { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A faint line between the rows of a plain list (boxed items have their own edge). */
 :is(.punches, .comments ul, ul.comments, .history) > li + li,
 .task + .task, .sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
@@ -736,7 +731,6 @@ fieldset.panel { margin: 0; min-width: 0; }
 }
 .rota-cell.muted { color: var(--text-muted); }
 .rota-day { width: 100%; height: 100%; min-height: var(--control); padding: var(--space-1) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.rota-day:hover { border-color: var(--accent-text); }
 .rota-day:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .leave-left { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
 /* My pay's weeks stay a narrow column on a computer. */
@@ -769,8 +763,6 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .doc th { font-family: var(--font-label); font-weight: 400; background: none; border-bottom: 2px dotted var(--brand-dots); }
 .doc-foot { margin-top: var(--space-5); }
 /* Messages on Home, each dismissed on its own. */
-.messages { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); }
-.message { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
 /* Reports: figures and dates stay on one line; words wrap, so a table keeps to its sheet. */
 .report { max-width: 1100px; }
@@ -818,13 +810,11 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
 }
 .notify-list { list-style: none; margin-top: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.notify-item { padding: var(--space-3); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--surface); }
-.notify-item.is-unread { border-left-color: var(--accent-text); }
+.notify-item { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .checks { display: flex; flex-direction: column; gap: var(--space-1); }
 .check-item [data-act="tick"] { align-self: flex-start; }
 .link-btn { position: relative; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .link-btn:hover strong { text-decoration: underline; }
-.thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .thumb { padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); width: 88px; height: 88px; overflow: hidden; cursor: zoom-in; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-slot { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-2) 0; }
@@ -876,9 +866,7 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 .staff-photo img { width: 100%; height: 100%; object-fit: cover; }
 
 /* A short list of choices in a dialog, one under the other. */
-.choice-list { display: grid; gap: var(--space-2); }
 .choice-list .btn { width: 100%; justify-content: center; }
-.hand-to { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .hand-to select, .hand-to input { min-width: 0; flex: 1 1 10rem; }
 /* Print and share: everything on the middle line; the tickets are a part of their own under a rule. */
 .qr-box { text-align: center; }
@@ -898,8 +886,6 @@ dialog.dialog-wide { width: min(960px, 96vw); }
 /* Bangla headings: the label face has no Bangla letters, so they are set
    heavier in the Bangla face to still read as headings. */
 .bn :is(.page-title, .section-title, .doc-title, .signature, .doc dt, .doc th, .qr-scan) { font-weight: 600; }
-/* The parts of one setting that people may set for themselves. */
-.own-values { display: grid; gap: var(--space-2); }
 
 /* A finger needs more room than a mouse: on a touch screen every small
    button, and every link that stands on its own line, is a full-height target. */

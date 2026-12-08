@@ -11,10 +11,11 @@
 //   schema   payload rules (shared/lib/validate.js)
 
 import { PERMISSIONS } from '../schema/permissions.js';
-import { KINDS, SCREEN_KINDS } from '../money/kinds.js';
+import { KINDS, KIND_TYPES, SCREEN_KINDS } from '../money/kinds.js';
+import { CUSTOMER_TYPES, FAMILIES, LIST_SORTS } from '../lists/order.js';
 import { UTILITIES } from '../money/utility.js';
 import { SCHEDULES } from '../money/terms.js';
-import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../intake/kinds.js';
+import { INTAKE_GROUPS, INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../intake/kinds.js';
 import { LETTER_KINDS } from '../hr/letters.js';
 import { PUNCH_TYPES } from '../hr/attendance.js';
 import { PRIORITIES, REPEATS, TASK_ROLES } from '../tasks/tasks.js';
@@ -189,7 +190,10 @@ export const ACTIONS = Object.freeze({
   },
   // Notifications: history (newest first, 30 at a time), the unread count,
   // marking read (one, or all with no id), and dismissing one.
-  'notify.list': { schema: { offset: { type: 'int', min: 0 }, area: { type: 'enum', values: NOTIFY_AREAS }, unread: { type: 'bool' }, q: { type: 'text', max: 100 } } },
+  // area: the type shown (a notification's type is its part of the app).
+  'notify.list': {
+    schema: { offset: { type: 'int', min: 0 }, area: { type: 'enum', values: NOTIFY_AREAS }, unread: { type: 'bool' }, q: { type: 'text', max: 100 }, sort: { type: 'enum', values: LIST_SORTS.notifications } },
+  },
   'notify.count': {},
   'notify.read': { write: true, area: 'core', schema: { id: { type: 'id' } } },
   'notify.dismiss': { write: true, area: 'core', schema: { id: { type: 'id', required: true } } },
@@ -333,7 +337,10 @@ export const ACTIONS = Object.freeze({
   'money.boot': { perm: 'acc.entry', cache: true },
   'money.list': {
     perm: 'acc.entry', cache: true,
-    schema: { ...PAGED, kind: { type: 'enum', values: Object.keys(KINDS) }, state: { type: 'enum', values: ['waiting', 'final', 'cancelled'] } },
+    schema: {
+      ...PAGED, kind: { type: 'enum', values: Object.keys(KINDS) }, state: { type: 'enum', values: ['waiting', 'final', 'cancelled'] },
+      type: { type: 'enum', values: KIND_TYPES }, sort: { type: 'enum', values: LIST_SORTS.money },
+    },
   },
   'money.get': { perm: 'acc.entry', schema: { id: { type: 'id', required: true } } },
   // Saved offline too. `reason` answers a duplicate warning; `replaces`
@@ -712,7 +719,12 @@ export const ACTIONS = Object.freeze({
   'files.get': { schema: { id: { type: 'id', required: true } } },
   // The document library: every file the person may open, its details,
   // emailing one, and removing one with a reason.
-  'files.list': { schema: { ...PAGED, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, linked: { type: 'enum', values: ['no', 'expiring'] } } },
+  'files.list': {
+    schema: {
+      ...PAGED, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, linked: { type: 'enum', values: ['no', 'expiring'] },
+      type: { type: 'enum', values: Object.keys(INTAKE_GROUPS) }, sort: { type: 'enum', values: LIST_SORTS.documents },
+    },
+  },
   'files.update': {
     write: true, area: 'intake',
     schema: {
@@ -876,7 +888,10 @@ export const ACTIONS = Object.freeze({
   'public.unsubscribe': { public: true, write: true, replay: false, area: 'core', schema: { token: { type: 'text', required: true, max: 80 } } },
 
   // Customers and their cards (managers and shareholders only).
-  'customers.list': { perm: 'customers.view', schema: { ...PAGED, tab: { type: 'enum', values: ['members', 'loyalty', 'all'] }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } } },
+  'customers.list': {
+    perm: 'customers.view',
+    schema: { ...PAGED, type: { type: 'enum', values: CUSTOMER_TYPES }, sort: { type: 'enum', values: LIST_SORTS.customers }, state: { type: 'enum', values: ['active', 'ending', 'expired'] } },
+  },
   'customers.get': { perm: 'customers.view', schema: { id: { type: 'id', required: true } } },
   'customers.save': {
     write: true, perm: 'customers.manage', area: 'core',
@@ -1317,7 +1332,9 @@ export const ACTIONS = Object.freeze({
   // ---- Tasks ----
   'tasks.mine': { cache: true },
   'tasks.list': { perm: 'tasks.view_all', schema: { date: { type: 'date' }, staff_id: { type: 'id' } } },
-  'tasks.history': { schema: { ...PAGED, which: { type: 'enum', required: true, values: ['done', 'given', 'team'] } } },
+  'tasks.history': {
+    schema: { ...PAGED, which: { type: 'enum', required: true, values: ['done', 'given', 'team'] }, type: { type: 'enum', values: FAMILIES }, sort: { type: 'enum', values: LIST_SORTS.task_history } },
+  },
   'tasks.create': {
     write: true, perm: 'tasks.create', area: 'hr',
     schema: { ...TASK_FIELDS, due_date: { type: 'date', required: true } },

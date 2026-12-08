@@ -1,7 +1,8 @@
 // The document library: every file the person may open, with a small
 // picture, what it is, its date, number, amount and what it is filed on.
-// Search by any of these or by a word read from the scan; filters for the
-// kind, files not filed on anything yet, and files expiring soon. A file
+// Search by any of these or by a word read from the scan; a button for
+// each type of document and "Sort by" (ui/types.js: the server filters and
+// orders); filters for files not filed on anything yet, and files expiring soon. A file
 // opens in a viewer (zoom and turn a photo; a PDF pages in the browser's
 // own viewer) with download, print, email, its details, and removing it
 // with a reason. Photos chosen together can be saved as one PDF.
@@ -18,9 +19,13 @@ import { dateShort, money } from '../core/format.js';
 import { dataUrl, photosToPdf } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { LIST_SORTS } from '../../../shared/lists/order.js';
 
 const kindLabel = (k) => t((INTAKE_KINDS[k] || INTAKE_KINDS.other).label);
+const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group;
+// The colour family of each type of document (the others have none).
+const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff' };
 const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
 
 function picture(f) {
@@ -179,8 +184,10 @@ export const documentsPage = {
     let wanted = query.id;
     const list = mountList(el, {
       key: 'documents', action: 'files.list', area: 'intake', searchLabel: t('docs.search'), empty: t('docs.none'), emptySearch: t('list.no_match'),
+      types: Object.keys(INTAKE_GROUPS).map((id) => ({ id, label: t(INTAKE_GROUPS[id]), family: GROUP_FAMILY[id] })),
+      typeOf: groupOf,
+      sorts: LIST_SORTS.documents,
       filters: [
-        { name: 'kind', label: t('docs.all_kinds'), options: kindOptions() },
         { name: 'linked', label: t('docs.all_files'), options: [{ value: 'no', label: t('docs.not_linked') }, { value: 'expiring', label: t('docs.expiring') }] },
       ],
       tools: html`<button type="button" class="btn" data-act="tool" data-tool="pdf">${t('docs.one_pdf')}</button>`,

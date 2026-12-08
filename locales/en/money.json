@@ -77,7 +77,6 @@
   "money.saved_on_phone": "No connection. Saved on this phone; it will be sent when you're online.",
   "money.search": "Search money entries",
   "money.empty": "No money entries here.",
-  "money.filter.all_kinds": "All kinds",
   "money.filter.all_states": "All states",
   "money.filter.cancelled": "Cancelled or corrected",
   "money.state.final": "Checked",

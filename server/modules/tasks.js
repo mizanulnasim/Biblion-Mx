@@ -17,7 +17,7 @@ import { saved } from '../../shared/contract/reply.js';
 import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
-import { TASK_LINKS, occursOn } from '../../shared/tasks/tasks.js';
+import { TASK_LINKS, occursOn, taskFamily } from '../../shared/tasks/tasks.js';
 import { REPORTS } from '../../shared/reports/reports.js';
 import { setting } from '../kernel/settings.js';
 import { planner } from './rota.js';
@@ -26,7 +26,8 @@ import { storeFile } from './files.js';
 import { alertOwners, notify, tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
 import { alreadyDecided } from '../kernel/decided.js';
-import { page } from '../kernel/paging.js';
+import { typedPage } from '../kernel/paging.js';
+import { FAMILIES } from '../../shared/lists/order.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 const today = (db) => dhakaDate(db.now.getTime());
@@ -310,7 +311,9 @@ function history(ctx, query) {
     given: (t) => t.created_by === ctx.user.id,
     team: (t) => t.team_id && (all || myTeams.has(t.team_id)),
   }[query.which];
-  const result = page(db.all('Tasks').filter(keep), query, taskText(db, n), (t) => `${t.due_date} ${t.due_time || ''}`);
+  // type: a family (taskFamily); sort: one of LIST_SORTS.task_history.
+  const of = (t) => ({ type: taskFamily(t.link), person: n.get(t.staff_id) || n.get(t.user_id) || teamName(db, t), name: t.title });
+  const result = typedPage(db.all('Tasks').filter(keep), query, taskText(db, n), { of, order: FAMILIES, usual: 'newest', keyOf: (t) => `${t.due_date} ${t.due_time || ''}` });
   return { ...result, items: result.items.map((t) => taskView(db, t, n)) };
 }
 

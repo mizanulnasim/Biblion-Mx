@@ -23,7 +23,7 @@ import { checklist } from '../kernel/steps.js';
 import { approvalItems } from './approvals.js';
 import { attendanceMonth, board } from './attendance.js';
 import { upcomingBookings } from './bookings.js';
-import { lastCheck } from './checks.js';
+import { findingType, lastCheck } from './checks.js';
 import { isDayClosed } from './closing.js';
 import { cashOn, lastNight, sales, staffToday } from './dashboard.js';
 import { docsWaiting } from './docs.js';
@@ -94,26 +94,27 @@ function shopBlock(ctx, today) {
   };
 }
 
-// Warnings, as stored messages: [{text: {t, p}, link}].
+// Warnings, as stored messages: [{text: {t, p}, link, type}] (type: the
+// colour family, shared/lists/order.js).
 function warnings(ctx) {
   const { db } = ctx;
   const out = [];
-  const say = (t, p, link = '') => out.push({ text: { t, p }, link });
+  const say = (type, t, p, link = '') => out.push({ text: { t, p }, link, type });
   const check = ctx.can('acc.view_all') ? lastCheck(db) : null;
-  for (const i of check ? check.items : []) say(i.code, i.params, i.link);
+  for (const i of check ? check.items : []) say(findingType(i.code), i.code, i.params, i.link);
   const salaries = salaryOverdue(ctx);
-  if (salaries) say('home.salary_overdue', { count: salaries }, '/payroll');
+  if (salaries) say('staff', 'home.salary_overdue', { count: salaries }, '/payroll');
   const profit = profitOverdue(ctx);
-  if (profit) say('home.profit_overdue', { amount: { m: profit } }, '/shareholders');
+  if (profit) say('money', 'home.profit_overdue', { amount: { m: profit } }, '/shareholders');
   for (const x of publishersOverdue(ctx)) {
     // Managers are told but can't open the tracker.
-    say('home.publisher_overdue', { name: x.name, since: { d: x.since }, amount: { m: x.owed } }, ctx.can('acc.view_all') ? `/reports?report=${x.kind === 'vendor' ? 'vendor_tracker' : 'tracker'}` : '');
+    say('buying', 'home.publisher_overdue', { name: x.name, since: { d: x.since }, amount: { m: x.owed } }, ctx.can('acc.view_all') ? `/reports?report=${x.kind === 'vendor' ? 'vendor_tracker' : 'tracker'}` : '');
   }
-  for (const x of overCreditLimit(ctx)) say('home.over_limit', { name: x.name, owed: { m: x.owed }, limit: { m: x.limit } }, ctx.can('acc.view_all') ? '/suppliers' : '');
-  for (const x of probationsDue(ctx)) say('home.probation', { name: x.name, date: { d: x.end } }, `/staff/one?id=${x.id}`);
+  for (const x of overCreditLimit(ctx)) say('buying', 'home.over_limit', { name: x.name, owed: { m: x.owed }, limit: { m: x.limit } }, ctx.can('acc.view_all') ? '/suppliers' : '');
+  for (const x of probationsDue(ctx)) say('staff', 'home.probation', { name: x.name, date: { d: x.end } }, `/staff/one?id=${x.id}`);
   const order = toOrder(ctx);
-  if (order.cafe.length) say('home.cafe_to_order', { count: order.cafe.length }, '/cafe/orders');
-  if (order.books.length) say('home.books_to_order', { count: order.books.length }, '/books/reqs');
+  if (order.cafe.length) say('buying', 'home.cafe_to_order', { count: order.cafe.length }, '/cafe/orders');
+  if (order.books.length) say('buying', 'home.books_to_order', { count: order.books.length }, '/books/reqs');
   return out;
 }
 
@@ -160,7 +161,8 @@ function workBlock(ctx, today, steps) {
   ];
 }
 
-// What waits for this person, by kind. count: everything in the group;
+// What waits for this person, by kind. type: the group's colour family
+// (shared/lists/order.js); count: everything in the group;
 // items: the first few (money entries likewise: entries, entries_count).
 function waitingBlock(ctx) {
   const money = moneyWaiting(ctx);
@@ -169,7 +171,7 @@ function waitingBlock(ctx) {
     const [table] = i.key.split(':');
     if (!GROUPS[table]) continue;
     const [kind, link] = GROUPS[table];
-    if (!groups.has(kind)) groups.set(kind, { kind, link, count: 0, items: [] });
+    if (!groups.has(kind)) groups.set(kind, { kind, link, type: i.type, count: 0, items: [] });
     const g = groups.get(kind);
     g.count++;
     if (g.items.length < GROUP_ITEMS) g.items.push({ text: i.text, link: i.link });
@@ -178,7 +180,7 @@ function waitingBlock(ctx) {
   return {
     entries: money.waiting.slice(0, GROUP_ITEMS),
     entries_count: money.waiting.length,
-    groups: [...groups.values(), ...(reviews ? [{ kind: 'reviews', link: '/reviews', count: reviews, items: [] }] : [])],
+    groups: [...groups.values(), ...(reviews ? [{ kind: 'reviews', link: '/reviews', type: 'staff', count: reviews, items: [] }] : [])],
     mine: money.mine_waiting,
   };
 }

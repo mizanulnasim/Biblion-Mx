@@ -166,8 +166,8 @@ test('five rows a kind with its count; beyond fifty the count says so', () => {
   assert.deepEqual([regulars.kind, regulars.items.length, regulars.total, regulars.more], ['customers', 5, 7, false]);
   // A to Z, like the list; "See all" opens that list.
   assert.deepEqual(regulars.items.map((r) => r.title), ['Regular 1', 'Regular 2', 'Regular 3', 'Regular 4', 'Regular 5']);
-  assert.deepEqual(regulars.all, { link: '/customers?tab=all', total: 7 });
-  assert.equal(s.call(s.owner, 'customers.list', { tab: 'all', q: 'regular' }).data.total, 7);
+  assert.deepEqual(regulars.all, { link: '/customers', total: 7 });
+  assert.equal(s.call(s.owner, 'customers.list', { q: 'regular' }).data.total, 7);
   for (let i = 10; i < 62; i++) s.call(s.manager, 'customers.save', { name: `Walker ${i}`, mobile: `01813000${String(i).padStart(3, '0')}`, status: 'active' });
   const [walkers] = groupsOf(s, s.owner, 'walker');
   assert.deepEqual([walkers.items.length, walkers.total, walkers.more], [5, 50, true]);

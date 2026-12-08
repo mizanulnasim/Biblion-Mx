@@ -217,7 +217,6 @@
   "nav.documents_hint": "Every file: search, view, print, email",
   "docs.search": "Party, number, amount or any word on the scan",
   "docs.none": "No documents yet.",
-  "docs.all_kinds": "All kinds",
   "docs.all_files": "All files",
   "docs.not_linked": "not filed on anything yet",
   "docs.number": "No. {number}",

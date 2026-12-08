@@ -37,6 +37,13 @@
   --gold: #9a6f00;
   --silver: #6b6f78;
   --bronze: #8b4a1f;
+  /* A type of thing in a mixed list: its row's edge and its button. */
+  --type-money: #0b6b45;
+  --type-buying: #1d4fb8;
+  --type-staff: #7a2fb5;
+  --type-events: #b0246a;
+  --type-tasks: #8a5a00;
+  --type-stock: #0b6f78;
   /* Biblion's printed look (ID cards, letterhead): the same whatever the
      theme, as on the shop's membership cards and posters. */
   --brand-ink: #262626;
@@ -44,8 +51,6 @@
   --brand-muted: #5b5b57;
   --brand-paper: #ffffff;
   --brand-cream: #faf8f3;
-  --brand-mist: #dcebdf;
-  --brand-shade: rgb(0 0 0 / 55%);
   --brand-line: #d9d6cc;
   --brand-dots: #b9b6ad;
   --brand-tint: #f1f6f2;
@@ -54,9 +59,6 @@
   /* Biblion's green for small writing on white, and the red-brown of "few seats left". */
   --brand-sage-deep: #3f6b59;
   --brand-warn: #b4472e;
-  /* Biblion's green as a filled button under white writing (the same in both themes), and the soft shade above a bar. */
-  --brand-sage-fill: #4f7a68;
-  --brand-shade-soft: rgb(40 36 20 / 10%);
   /* The band that says "this is not a ticket". */
   --brand-band: #f6e7c6;
   --brand-band-2: #f8edd4;
@@ -128,6 +130,12 @@
   --gold: #e0b84a;
   --silver: #b9bdc7;
   --bronze: #d99566;
+  --type-money: #7fd0a8;
+  --type-buying: #8ab4ff;
+  --type-staff: #d3a6ff;
+  --type-events: #ff9ec4;
+  --type-tasks: #f2c66d;
+  --type-stock: #6fd3d9;
     color-scheme: dark;
   }
 }
@@ -158,5 +166,11 @@
   --gold: #e0b84a;
   --silver: #b9bdc7;
   --bronze: #d99566;
+  --type-money: #7fd0a8;
+  --type-buying: #8ab4ff;
+  --type-staff: #d3a6ff;
+  --type-events: #ff9ec4;
+  --type-tasks: #f2c66d;
+  --type-stock: #6fd3d9;
   color-scheme: dark;
 }

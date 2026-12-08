@@ -1,6 +1,9 @@
 // Notifications: the last 12 months, newest first, grouped by day. Search
-// by any word, filter by part of the app, or show only unread; "Load more"
-// brings older ones; "Mark all read" clears the bell; each can be dismissed.
+// by any word, or show only unread; a button for each part of the app
+// shows only its own, and "Sort by" puts unread or urgent ones first, or
+// groups them by part (ui/types.js: the server filters and orders, as it
+// sends a page at a time). "Load more" brings older ones; "Mark all read"
+// clears the bell; each can be dismissed.
 
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
@@ -10,8 +13,9 @@ import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
 import { setState } from '../core/state.js';
 import { dateShort } from '../core/format.js';
-import { NOTIFY_AREAS } from '../../../shared/contract/actions.js';
-import { notificationItem } from './notify-common.js';
+import { AREA_FAMILY, notificationItem } from './notify-common.js';
+import { choose, chosen, onTypes, typeBar } from '../ui/types.js';
+import { LIST_SORTS } from '../../../shared/lists/order.js';
 
 const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks', core: 'ntf.area.core' };
 const SEARCH_WAIT_MS = 300;
@@ -19,15 +23,16 @@ const SEARCH_WAIT_MS = 300;
 // The day a notification came, in Bangladesh.
 const dayOf = (at) => new Date(Date.parse(at) + 6 * 3600000).toISOString().slice(0, 10);
 
-function listView(items) {
+// byDay: under a heading for each day (only newest first runs day by day).
+function listView(items, byDay) {
   if (!items.length) return emptyState(t('ntf.none'));
   const days = [];
   for (const n of items) {
-    const day = dayOf(n.at);
+    const day = byDay ? dayOf(n.at) : '';
     if (!days.length || days[days.length - 1].day !== day) days.push({ day, items: [] });
     days[days.length - 1].items.push(n);
   }
-  return days.map((d) => html`<h2 class="section-title">${dateShort(`${d.day}T06:00:00Z`)}</h2>
+  return days.map((d) => html`${d.day ? html`<h2 class="section-title">${dateShort(`${d.day}T06:00:00Z`)}</h2>` : ''}
     <ul class="notify-list">${d.items.map((n) => notificationItem(n, html`
       ${n.read ? '' : html`<button type="button" class="btn btn-small" data-act="read" data-id="${n.id}">${t('ntf.mark_read')}</button>`}
       <button type="button" class="btn btn-small" data-act="dismiss" data-id="${n.id}">${t('msg.dismiss')}</button>`))}</ul>`);
@@ -37,31 +42,40 @@ export const notificationsPage = {
   path: '/notifications',
   title: 'nav.notifications',
   mount(el) {
-    const filters = { area: null, unread: false, q: '' };
+    const KEY = 'notifications';
+    const filters = { unread: false, q: '' };
     let items = [];
     let more = false;
     let asked = 0;
     render(el, html`<div class="list-bar">
         <label class="search"><input type="search" class="ntf-search" aria-label="${t('ntf.search')}" placeholder="${t('ntf.search')}" autocomplete="off"></label>
-        <label class="filter"><select class="ntf-area" aria-label="${t('ntf.area')}"><option value="">${t('ntf.area.all')}</option>
-          ${NOTIFY_AREAS.map((a) => html`<option value="${a}">${t(AREA_LABEL[a])}</option>`)}</select></label>
         <label class="filter field-check"><input type="checkbox" class="ntf-unread"> ${t('ntf.unread_only')}</label>
         <button type="button" class="btn" data-act="all">${t('ntf.mark_all')}</button>
       </div>
+      <div class="ntf-types"></div>
       <div class="ntf-body" aria-busy="true"></div>
       <div class="form-actions ntf-more" hidden><button type="button" class="btn" data-act="more">${t('ntf.more')}</button></div>`);
+    const bar = el.querySelector('.ntf-types');
     const body = el.querySelector('.ntf-body');
     const moreBar = el.querySelector('.ntf-more');
 
     // Only the newest request may draw.
     async function load(append = false) {
       const mine = ++asked;
+      const now = chosen(KEY, LIST_SORTS.notifications);
       try {
-        const { data } = await read('notify.list', { ...filters, offset: append ? items.length : 0 });
+        const { data } = await read('notify.list', { ...filters, area: now.type || null, sort: now.sort, offset: append ? items.length : 0 });
         if (mine !== asked) return;
+        // The part chosen last time has nothing now: every part is shown.
+        if (now.type && !data.types.some((x) => x.id === now.type)) {
+          choose(KEY, { type: '' });
+          load();
+          return;
+        }
         items = append ? [...items, ...data.items] : data.items;
         more = data.more;
-        render(body, listView(items));
+        render(bar, typeBar(KEY, { types: data.types.map((x) => ({ ...x, label: t(AREA_LABEL[x.id]), family: AREA_FAMILY[x.id] })), total: data.all, sorts: LIST_SORTS.notifications }));
+        render(body, listView(items, now.sort === 'newest'));
         body.removeAttribute('aria-busy');
         moreBar.hidden = !more;
       } catch (err) {
@@ -85,9 +99,8 @@ export const notificationsPage = {
       }
     };
     const onChange = (e) => {
-      if (e.target.matches('.ntf-area')) filters.area = e.target.value || null;
-      else if (e.target.matches('.ntf-unread')) filters.unread = e.target.checked;
-      else return;
+      if (!e.target.matches('.ntf-unread')) return;
+      filters.unread = e.target.checked;
       load();
     };
     el.addEventListener('input', onInput);
@@ -100,6 +113,7 @@ export const notificationsPage = {
       more: () => load(true),
     });
     const offArea = onArea('core', () => load());
+    const offTypes = onTypes(bar, () => load());
     load();
     return () => {
       clearTimeout(timer);
@@ -107,6 +121,7 @@ export const notificationsPage = {
       el.removeEventListener('change', onChange);
       offClick();
       offArea();
+      offTypes();
     };
   },
 };

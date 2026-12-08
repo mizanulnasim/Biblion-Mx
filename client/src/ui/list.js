@@ -18,11 +18,13 @@ import { device, tab } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { takeFromAddress } from '../core/router.js';
 import { PAGE_SIZES } from '../../../shared/contract/actions.js';
+import { choose, chosen, edge, onTypes, typeBar } from './types.js';
 
-function tableView(columns, rows) {
+// edgeOf: a row's type colour, where the list has types.
+function tableView(columns, rows, edgeOf) {
   return html`<table class="table">
     <thead><tr>${columns.map((c) => html`<th scope="col" class="${c.kind || ''}">${c.label}</th>`)}</tr></thead>
-    <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0">
+    <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0" ${edgeOf ? html`style="${edgeOf(row)}"` : ''}>
       ${columns.map((c) => html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`)}
     </tr>`)}</tbody>
   </table>`;
@@ -61,7 +63,10 @@ function filterView(f, value) {
 //           searchLabel, tools (html for the bar), onRow(row), onTool(name),
 //           filters: [{name, label, options:[{value,label}]}], initial: {name: value},
 //           onData(reply) (the whole reply, for anything sent beside the rows),
-//           fixed: {name: value} sent with every query (a page's own tabs)}
+//           fixed: {name: value} sent with every query (a page's own tabs),
+//           types: [{id, label, family}], typeOf(row), sorts: [id] (ui/types.js):
+//           the server is sent `type` and `sort`, and answers with `types`
+//           ([{id, count}] present) and `all` (how many rows of every type)}
 // A filter's empty choice shows everything; chosen values are sent with the query.
 export function mountList(el, options) {
   const [asked, open] = takeFromAddress('q', 'open');
@@ -79,6 +84,12 @@ export function mountList(el, options) {
     if (value) query[f.name] = value;
   }
   Object.assign(query, options.fixed || {});
+  const types = options.types || [];
+  const typed = types.length || options.sorts;
+  // A link that hands over a search or a filter shows every type.
+  if (typed && (asked || Object.values(options.initial || {}).some(Boolean))) choose(options.key, { type: '' });
+  // In a box a row has no room of its own beside its edge.
+  const edgeOf = types.length ? (row) => edge((types.find((x) => x.id === options.typeOf(row)) || {}).family, !el.closest('.panel')) : null;
   let rows = [];
 
   render(el, html`
@@ -88,18 +99,25 @@ export function mountList(el, options) {
       ${filters.map((f) => filterView(f, query[f.name]))}
       ${options.tools || ''}
     </div>
+    <div class="list-types"></div>
     <div class="list-notice"></div>
     <div class="list-body" data-paged aria-live="polite"></div>
     <div class="list-pager"></div>`);
   const notice = el.querySelector('.list-notice');
+  const bar = el.querySelector('.list-types');
   const body = el.querySelector('.list-body');
   const pager = el.querySelector('.list-pager');
   const load = latestOnly(body);
 
   function reload() {
-    const chosen = {};
-    for (const f of filters) if (query[f.name]) chosen[f.name] = query[f.name];
-    tab.set(`page:${options.key}`, { q: query.q, offset: query.offset, filters: chosen });
+    const picked = {};
+    for (const f of filters) if (query[f.name]) picked[f.name] = query[f.name];
+    tab.set(`page:${options.key}`, { q: query.q, offset: query.offset, filters: picked });
+    if (typed) {
+      const now = chosen(options.key, options.sorts);
+      query.type = now.type || undefined;
+      query.sort = now.sort || undefined;
+    }
     return load(
       () => read(options.action, query),
       ({ data, cachedAt }) => {
@@ -107,16 +125,17 @@ export function mountList(el, options) {
         query.offset = data.offset;
         if (options.onData) options.onData(data);
         render(notice, staleNotice(cachedAt));
+        if (typed) render(bar, typeBar(options.key, { types: data.types.map((x) => ({ ...types.find((y) => y.id === x.id), count: x.count })), total: data.all, sorts: options.sorts }));
         if (!data.total) {
           // Narrowed by a search or a filter, the way out is one tap.
-          const narrowed = query.q || filters.some((f) => query[f.name]);
+          const narrowed = query.q || query.type || filters.some((f) => query[f.name]);
           render(body, narrowed
             ? emptyState(options.emptySearch, html`<button type="button" class="btn" data-act="show-all">${t('list.show_all')}</button>`)
             : emptyState(options.empty));
           render(pager, '');
           return;
         }
-        render(body, tableView(options.columns, rows));
+        render(body, tableView(options.columns, rows, edgeOf));
         render(pager, pagerView(data));
         const row = wanted && rows.find((r) => r.id === wanted);
         wanted = '';
@@ -165,6 +184,7 @@ export function mountList(el, options) {
       query.q = '';
       query.offset = 0;
       for (const f of filters) delete query[f.name];
+      if (typed) choose(options.key, { type: '' });
       el.querySelector('[data-role="search"]').value = '';
       for (const select of el.querySelectorAll('[data-role="filter"]')) select.value = '';
       reload();
@@ -178,6 +198,10 @@ export function mountList(el, options) {
   el.addEventListener('keydown', onKey);
 
   const offArea = onArea(options.area, reload);
+  const offTypes = onTypes(bar, () => {
+    query.offset = 0;
+    reload();
+  });
 
   reload();
   return {
@@ -185,6 +209,7 @@ export function mountList(el, options) {
     destroy() {
       offClick();
       offArea();
+      offTypes();
       clearTimeout(searchTimer);
       el.removeEventListener('keydown', onKey);
     },

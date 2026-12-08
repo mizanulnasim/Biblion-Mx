@@ -8,6 +8,7 @@
   "cust.tab.members": "Membership",
   "cust.tab.loyalty": "Loyalty",
   "cust.tab.all": "All",
+  "cust.tab.others": "Others",
   "cust.card_no": "No. {number}",
   "cust.until": "until {date}",
   "cust.add": "Add a customer",

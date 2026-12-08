@@ -98,7 +98,7 @@ const KINDS = {
       rows: byName(ctx.db.all('Customers').filter((c) => c.status === 'active')),
       text: (c) => customerText(withCard(c)),
       names: (c) => c.name,
-      list: () => '/customers?tab=all',
+      list: () => '/customers',
       hit: (c) => ({ id: c.id, title: c.name, sub: join(c.mobile, (cards.get(c.id) || {}).number), link: `/customer?id=${c.id}` }),
     };
   },

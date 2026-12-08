@@ -32,7 +32,7 @@ test('membership cards: paper numbers once each, two years, renewed from expiry 
   assert.equal(s.call(s.manager, 'members.add', { customer_id: b, number: 106 }).data.error.fields.number.code, 'val.number_taken');
   assert.equal(s.call(s.manager, 'members.next').data.number, 107);
   // Issued 720 days ago, it ends within 30 days.
-  assert.deepEqual(s.call(s.manager, 'customers.list', { tab: 'members', state: 'ending' }).data.items.map((c) => c.name), ['Arif']);
+  assert.deepEqual(s.call(s.manager, 'customers.list', { type: 'members', state: 'ending' }).data.items.map((c) => c.name), ['Arif']);
   const renewed = s.call(s.manager, 'members.renew', { id: card.record_id }).data.data.expires_on;
   assert.equal(renewed, `${Number(card.data.expires_on.slice(0, 4)) + 2}${card.data.expires_on.slice(4)}`);
   // A lapsed card renews from the day of renewal.
@@ -53,7 +53,7 @@ test('loyalty: one free drink per full card; a second the same day is asked abou
   const got = s.call(s.manager, 'customers.get', { id: c }).data;
   assert.equal(got.loyalty.free, 1);
   assert.ok(got.history.some((h) => h.what === 'free_cancelled' && h.reason === 'Typed twice'));
-  assert.equal(s.call(s.manager, 'customers.list', { tab: 'loyalty' }).data.counts.loyalty, 1);
+  assert.equal(s.call(s.manager, 'customers.list', { type: 'loyalty' }).data.types.find((x) => x.id === 'loyalty').count, 1);
 });
 
 test('bookings: a clash is flagged; deposit and the rest come in as other income; a cancelled one refunds as an expense; upcoming on everyone\'s Home', () => {
