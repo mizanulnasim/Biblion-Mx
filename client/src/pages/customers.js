@@ -21,7 +21,7 @@ import { openStoredFile } from '../ui/open-file.js';
 const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.ending', 'warn'], expired: ['cust.state.expired', 'muted'] };
 // Each type's name and colour family: a member as customers are, loyalty
 // (free drinks) as the café is.
-const TYPES = { members: ['cust.tab.members', 'events'], loyalty: ['cust.tab.loyalty', 'stock'], others: ['cust.tab.others'] };
+const TYPES = { members: ['cust.tab.members', 'events'], loyalty: ['cust.tab.loyalty', 'stock'], others: ['cust.tab.others', 'other'] };
 const cardText = (m) => html`<span class="pairs"><span>${t('cust.card_no', { number: m.number })}</span><span>${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}</span></span>`;
 
 // A customer's details; with `member`, a new customer's membership card too.

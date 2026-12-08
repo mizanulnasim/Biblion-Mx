@@ -44,6 +44,10 @@
   --type-events: #b0246a;
   --type-tasks: #8a5a00;
   --type-stock: #0b6f78;
+  --type-indigo: #43a;
+  --type-olive: #560;
+  --type-sky: #069;
+  --type-other: #456;
   /* Biblion's printed look (ID cards, letterhead): the same whatever the
      theme, as on the shop's membership cards and posters. */
   --brand-ink: #262626;
@@ -136,6 +140,10 @@
   --type-events: #ff9ec4;
   --type-tasks: #f2c66d;
   --type-stock: #6fd3d9;
+  --type-indigo: #bbf;
+  --type-olive: #cd6;
+  --type-sky: #7cf;
+  --type-other: #bcd;
     color-scheme: dark;
   }
 }
@@ -172,5 +180,9 @@
   --type-events: #ff9ec4;
   --type-tasks: #f2c66d;
   --type-stock: #6fd3d9;
+  --type-indigo: #bbf;
+  --type-olive: #cd6;
+  --type-sky: #7cf;
+  --type-other: #bcd;
   color-scheme: dark;
 }

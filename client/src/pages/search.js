@@ -30,14 +30,14 @@ const KINDS = {
   reviews: 'nav.reviews', records: 'hr.tab_records', letters: 'nav.letters', applicants: 'nav.recruitment', hr_records: 'nav.hr_records', leaving: 'nav.leaving',
   users: 'nav.users',
 };
-// Each kind's colour family (ui/types.js); documents, notices and set-up
-// lists belong to none.
+// Each kind's colour (ui/types.js); notices, set-up lists and pages take
+// the colour of "other".
 const KIND_FAMILY = {
   money: 'money', loans: 'money', claims: 'money',
   suppliers: 'buying', orders: 'buying', deliveries: 'buying', requisitions: 'buying', cafe_orders: 'buying',
   staff: 'staff', leave: 'staff', payslips: 'staff', reviews: 'staff', records: 'staff', letters: 'staff', applicants: 'staff', hr_records: 'staff', leaving: 'staff', users: 'staff',
   customers: 'events', events: 'events', bookings: 'events', registrations: 'events', promotions: 'events',
-  tasks: 'tasks', repeating: 'tasks', books: 'stock', stocktakes: 'stock', cafe_items: 'stock',
+  documents: 'indigo', tasks: 'tasks', repeating: 'tasks', books: 'stock', stocktakes: 'stock', cafe_items: 'stock',
 };
 // The server is asked after this pause in typing, from this many characters.
 const PAUSE_MS = 350;
@@ -102,7 +102,7 @@ function recentView(recent) {
 function recordsView(found, typed) {
   const one = chosen('search').type;
   const groups = found.some((g) => g.kind === one) ? found.filter((g) => g.kind === one) : found;
-  const bar = typeBar('search', { types: found.map((g) => ({ id: g.kind, label: t(KINDS[g.kind]), family: KIND_FAMILY[g.kind] || '', count: g.total })), total: found.reduce((n, g) => n + g.total, 0) });
+  const bar = typeBar('search', { types: found.map((g) => ({ id: g.kind, label: t(KINDS[g.kind]), family: KIND_FAMILY[g.kind] || 'other', count: g.total })), total: found.reduce((n, g) => n + g.total, 0) });
   const view = (g) => {
     const name = t(KINDS[g.kind]);
     const rows = g.items.map((r) => ({
@@ -111,7 +111,7 @@ function recordsView(found, typed) {
     }));
     const all = g.all && g.total > g.items.length
       ? html`<p><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
-    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, KIND_FAMILY[g.kind] || '');
+    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, KIND_FAMILY[g.kind] || 'other');
   };
   const close = groups.filter((g) => g.close);
   return html`${bar}${groups.filter((g) => !g.close).map(view)}${close.length ? html`<p class="muted">${t('search.close')}</p>${close.map(view)}` : ''}`;

@@ -16,8 +16,10 @@ const SORT = {
 };
 const FAMILY = { money: 'types.money', buying: 'types.buying', staff: 'types.staff', events: 'types.events', tasks: 'types.tasks', stock: 'types.stock' };
 
-// A family's colour (no family: grey on a button, nothing on a row).
-const colour = (family, none) => (FAMILY[family] ? `var(--type-${family})` : none);
+// A colour's name: a family's own, or one of the further colours for types
+// that belong to no family, so that a list's types can be told apart.
+const COLOURS = new Set([...FAMILIES, 'indigo', 'olive', 'sky', 'other']);
+const colour = (family, none) => (COLOURS.has(family) ? `var(--type-${family})` : none);
 // A row's style: a thin strip of its family's colour down its left edge,
 // and the row moved clear of it; plain: a row with room of its own (a
 // table's row outside a box).
@@ -28,7 +30,7 @@ const PILL = 'border:2px solid;border-radius:999px;color:';
 const CHOSEN = 'var(--on-fill);background:var(--accent-text);border-color:var(--accent-text)';
 
 // The families as a list's types, with whatever belongs to none last.
-export const familyTypes = () => [...FAMILIES.map((id) => ({ id, label: t(FAMILY[id]), family: id })), { id: 'other', label: t('types.other') }];
+export const familyTypes = () => [...FAMILIES.map((id) => ({ id, label: t(FAMILY[id]), family: id })), { id: 'other', label: t('types.other'), family: 'other' }];
 
 const keyOf = (key) => `list:${getState().meta.user.id}:${key}`;
 const kept = (key) => device.get(keyOf(key)) || {};
