@@ -982,3 +982,9 @@ The owner asked "Is there anything left to build?" then "Ask me questions one by
 - **Searches:** the café count and the Stars board show one once they have 8 rows.
 - **Book sales:** the label reads "Discount" with an (i) that says "In Tk, or as a share of the price, such as 10%."
 - **"New title" on one line at 1280 px:** a list bar's filter box is 10rem wide everywhere, not 12rem.
+
+## Online payments and a domain (owner's request, 8 Dec 2026)
+
+The owner asked for a payment gateway and the shop's own domain, planned for the easiest use by customers and staff. Plan shown as a picture: customers tap one "Pay" button and pay on the gateway's page (bKash, Nagad, Rocket or card) and come back to the shop's own address with their ticket; the gateway's word is double-checked with the gateway by the app before anything counts; the money and the gateway's fee are recorded by themselves and the payout to the bank is matched; staff can send a payment link; refunds follow the present approval rule, then go back through the gateway. Sending by bKash yourself and paying at the entrance stay. The online bookshop stays for the next version (the 7 Dec decision stands) unless the owner says otherwise. Asked one by one; not built yet.
+
+- **Gateway:** one aggregator (owner's choice, 8 Dec 2026): bKash, Nagad, Rocket and cards on one page, one contract and one payout to the bank.
