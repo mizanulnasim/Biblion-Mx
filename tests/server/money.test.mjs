@@ -190,10 +190,13 @@ test('an expense claim: sent with its receipt, approved by the ladder, paid thro
   const users = s.call(s.owner, 'users.list', {}).data.items;
   s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01' });
   const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-  const sent = s.call(s.staff, 'claims.send', { date, category_id: s.ids.milk, amount: 340, note: 'Milk for the café', name: 'receipt.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data;
+  // The receipt picked in the form is kept first, and filed on the claim once it is sent.
+  const receipt = s.call(s.staff, 'files.stage', { name: 'receipt.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data.record_id;
+  const sent = s.call(s.staff, 'claims.send', { date, category_id: s.ids.milk, amount: 340, note: 'Milk for the café' }).data;
   const id = sent.record_id;
+  assert.equal(s.call(s.staff, 'files.link', { record_id: id, files: [{ id: receipt }] }).data.status, 'saved');
   const mine = () => s.call(s.staff, 'claims.mine').data.items[0];
-  assert.ok(mine().file_id);
+  assert.equal(mine().file_id, receipt);
   // Waiting for a manager: the staff member can't decide their own.
   assert.ok(s.call(s.manager, 'notify.list', {}).data.items.some((n) => n.text.t === 'ntf.claim_waiting'));
   assert.equal(s.call(s.manager, 'claims.decide', { id, decision: 'reject' }).data.error.fields.note.code, 'val.required');

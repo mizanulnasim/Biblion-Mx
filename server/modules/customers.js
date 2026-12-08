@@ -103,7 +103,9 @@ function get(ctx, { id }) {
   const orders = db.all('Special_Orders').filter((o) => mobileOf(o.phone) && mobileOf(o.phone) === c.mobile)
     .map((o) => ({ id: o.id, number: o.number, date: o.date, title: o.title, qty: o.qty, status: o.status }));
   const bookings = db.all('Bookings').filter((b) => b.customer_id === id).map((b) => ({ id: b.id, number: b.number, date: b.date, title: b.title, status: b.status }));
-  return { ...row(db, c, today(db)), history, orders, bookings };
+  // A member's discounts, as set and given in Loyverse (shown, never worked out here).
+  const offers = activeCard(db, id) ? { books: setting(db, 'members.discount_books'), food: setting(db, 'members.discount_food'), drinks: setting(db, 'members.discount_drinks') } : null;
+  return { ...row(db, c, today(db)), history, orders, bookings, offers };
 }
 
 function save(ctx, input) {
@@ -139,9 +141,20 @@ export function addCard(ctx, input) {
   const issued = input.issued_on || today(db);
   const row = db.insert('Member_Cards', {
     customer_id: c.id, number: input.number, issued_on: issued, expires_on: addYears(issued, setting(db, 'members.valid_years')),
-    renewals: [], file_id: input.file_id || '', status: 'active', cancel_reason: '',
+    renewals: [], file_id: input.file_id || '', status: 'active', cancel_reason: '', purchase: input.purchase || 0,
   });
   return saved(row.id, { expires_on: row.expires_on });
+}
+
+// A card given at the counter, with the purchase it was given for: under
+// the minimum (members.min_purchase) the person is warned, and only a
+// shareholder may give it anyway (below_min).
+function addMember(ctx, input) {
+  const min = setting(ctx.db, 'members.min_purchase');
+  if (input.purchase < min && !(input.below_min && ctx.level >= 3)) {
+    throw fieldError({ purchase: { code: ctx.level >= 3 ? 'val.below_min_purchase' : 'val.below_min_owner', params: { min } } });
+  }
+  return addCard(ctx, input);
 }
 
 // Renewed from its expiry, or from the day of renewal if it had lapsed. The
@@ -212,8 +225,8 @@ export const CUSTOMER_HANDLERS = {
   'customers.list': list,
   'customers.get': get,
   'customers.save': save,
-  'members.next': (ctx) => ({ number: nextNumber(ctx.db) }),
-  'members.add': addCard,
+  'members.next': (ctx) => ({ number: nextNumber(ctx.db), min_purchase: setting(ctx.db, 'members.min_purchase') }),
+  'members.add': addMember,
   'members.renew': renew,
   'members.cancel': cancelCard,
   'loyalty.free': freeDrink,

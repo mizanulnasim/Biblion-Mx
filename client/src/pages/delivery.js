@@ -20,6 +20,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { count, dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -147,6 +148,11 @@ export const deliveryPage = {
       render(form.querySelector('.delivery-total'), html`${t('books.delivery_total', { copies, cost: money(cost) })}`);
     }
 
+    // The challan's or bill's papers (attach.js), kept in their box across redraws.
+    const papers = document.createElement('div');
+    let attach = null;
+    pageAt('/attach').then((page) => { attach = page.box(papers); }).catch(() => {});
+
     function draw() {
       const old = el.querySelector('form');
       const wasDirty = Boolean(old && isDirty(old));
@@ -172,7 +178,8 @@ export const deliveryPage = {
             ${headed(t('books.lines'), t('books.lines_help'))}
             <div class="lines">${values.lines.map((l, i) => lineRow(l, i, hintFor(l)))}</div>
             <p class="field-error" id="f-lines-err"></p>
-            <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
+            <div class="form-actions"><button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
+              ${'BarcodeDetector' in window ? html`<button type="button" class="btn btn-small" data-act="scan">${t('scan.button')}</button>` : ''}</div>
             <div class="pair">
               ${f({ name: 'discount_pct', label: t('books.challan_discount'), inputmode: 'decimal', help: t('books.challan_discount_help') })}
               ${f({ name: 'less', label: t('books.challan_less'), inputmode: 'decimal' })}
@@ -206,6 +213,7 @@ export const deliveryPage = {
           </section>
         </form>`);
       const form = el.querySelector('form');
+      form.querySelector('.form-error').before(papers);
       if (wasDirty) markDirty(form, true);
       totals(form);
       form.addEventListener('input', () => {
@@ -255,6 +263,20 @@ export const deliveryPage = {
           draw();
           markDirty(el.querySelector('form'), true);
         },
+        // A scanned title: one more copy on its line, else a line of its own
+        // at its printed price (and its publisher, when none is chosen yet).
+        scan: () => {
+          values = collect(form);
+          pageAt('/scan').then((page) => page.pickBook(boot, (book, fresh) => {
+            boot = fresh;
+            const label = bookLabel({ ...book, publisher: (boot.publishers.find((p) => p.id === book.publisher_id) || {}).name });
+            const line = values.lines.find((l) => l.book === label) || values.lines.find((l) => !l.book) || values.lines[values.lines.push(emptyLine()) - 1];
+            Object.assign(line, line.book ? { qty: String(num(line.qty) + 1) } : { book: label, qty: '1', printed_price: String(book.printed_price) });
+            values.publisher_id = values.publisher_id || book.publisher_id;
+            draw();
+            markDirty(el.querySelector('form'), true);
+          })).catch((err) => toast(errorText(err), 'error'));
+        },
       });
       bindForm(form, {
         schema: { publisher_id: ACTIONS['books.delivery.save'].schema.publisher_id, date: ACTIONS['books.delivery.save'].schema.date },
@@ -288,6 +310,7 @@ export const deliveryPage = {
         onSubmit: (payload) => write('books.delivery.save', payload, { opId }),
         onSaved: async (reply) => {
           await draft.clear();
+          if (attach && reply.status === 'saved') await attach.link(reply.record_id);
           // A delivery task is done with this delivery.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
           savedBack(reply.data.status === 'waiting' ? t('books.delivery_waiting') : t('books.delivery_saved', { cost: money(reply.data.total_cost) }), query.task ? '/tasks' : '/books/deliveries');

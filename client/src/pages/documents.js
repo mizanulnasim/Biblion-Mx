@@ -15,6 +15,7 @@ import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
+import { can } from '../core/state.js';
 import { dateDoc, dateShort, money } from '../core/format.js';
 import { dataUrl, photosToPdf } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
@@ -117,7 +118,8 @@ function viewer(f, onChanged) {
         ${f.expires_on ? html`<dt>${t('intake.file.expires')}</dt><dd>${dateDoc(f.expires_on)}</dd>` : ''}
         ${f.reply_by ? html`<dt>${t('paper.field.reply_by')}</dt><dd>${dateDoc(f.reply_by)}</dd>` : ''}
         ${f.original_at ? html`<dt>${t('paper.field.original')}</dt><dd>${f.original_at}</dd>` : ''}
-        ${f.records.length || !filedAtOnce(f.kind) ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `) : t('docs.not_linked')}</dd>` : ''}
+        ${f.records.length || !filedAtOnce(f.kind) ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `)
+          : html`${t('docs.not_linked')}${can('intake.upload') && !f.sensitive && !f.to_sort ? html` · <a href="#/attach?id=${f.id}">${t('nav.attach')}</a>` : ''}`}</dd>` : ''}
         <dt>${t('docs.uploaded')}</dt><dd>${f.by_email ? t('paper.by_email_from', { from: f.mail_from || '—' }) : f.uploaded_by} · ${dateShort(f.created_at)}</dd>
         ${f.note ? html`<dt>${t('money.field.note')}</dt><dd>${f.note}</dd>` : ''}
       </dl>

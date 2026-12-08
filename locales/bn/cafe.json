@@ -168,5 +168,13 @@
   "cafe.bought_as": "{count} {unit}-এর {buy_unit}",
   "cafe.why.pieces": "{pieces} {unit} লাগবে: {wholes} {buy_unit}",
   "cafe.blind": "যা আছে তা গুনুন; কত থাকার কথা, তা সেভ করার পর দেখা যাবে।",
-  "cafe.why.unused": "ইদানীং ব্যবহার হয়নি"
+  "cafe.why.unused": "ইদানীং ব্যবহার হয়নি",
+  "nav.cafe_waste": "ক্যাফের মেয়াদ ও অপচয়",
+  "nav.cafe_waste_hint": "শিগগির যার মেয়াদ শেষ হবে, আর মাসের অপচয় ও তার দাম",
+  "cafe.left": "বাকি",
+  "cafe.none_expiring": "সামনের কয়েক দিনে কোনো কিছুর মেয়াদ শেষ হচ্ছে না।",
+  "cafe.waste_of": "{month}-এর অপচয়",
+  "cafe.waste_cost": "দাম",
+  "cafe.waste_total": "মোট অপচয়: {total}",
+  "cafe.no_waste": "এই মাসে কোনো অপচয় গোনা হয়নি।"
 }

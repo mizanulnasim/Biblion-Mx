@@ -35,19 +35,20 @@ function bookFields(publishers) {
   ];
 }
 
-function editBook(book, publishers, onSaved) {
+// A title's details; a new one may start with some filled (its scanned ISBN).
+function editBook(book, publishers, onSaved, start = {}) {
   const text = (n) => (n === null || n === undefined || n === 0 ? '' : String(n));
-  const values = book ? { ...book, printed_price: String(book.printed_price), sell_price: text(book.sell_price), low_stock: book.low_stock === null ? '' : String(book.low_stock), loyverse_price: text(book.loyverse_price) } : { status: 'active' };
+  const values = book ? { ...book, printed_price: String(book.printed_price), sell_price: text(book.sell_price), low_stock: book.low_stock === null ? '' : String(book.low_stock), loyverse_price: text(book.loyverse_price) } : { status: 'active', ...start };
   const dialog = formDialog(book ? t('books.edit_title') : t('books.add'), formView({ fields: bookFields(publishers), values, submit: t('common.save') }));
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['books.save'].schema,
     busyLabel: t('common.saving'),
     mapValues: (v) => ({ ...v, id: book ? book.id : null, version: book ? book.version : null, sell_price: v.sell_price || null, low_stock: v.low_stock === '' ? null : v.low_stock, loyverse_price: v.loyverse_price || null }),
     onSubmit: (v) => write('books.save', v),
-    onSaved: () => {
+    onSaved: (reply) => {
       dialog.close();
       toast(t('books.saved'));
-      onSaved();
+      onSaved(reply);
     },
   });
 }
@@ -213,6 +214,9 @@ export const booksPage = {
   path: '/books',
   title: 'nav.books',
   perm: 'books.view',
+  // For the barcode scanner (scan.js): a title found, and a new one with its ISBN.
+  open: openBook,
+  addTitle: (start, publishers, onSaved) => editBook(null, publishers, onSaved, start),
   mount(el, { query }) {
     let publishers = [];
     render(el, html`<div class="book-list"></div>`);
@@ -238,7 +242,8 @@ export const booksPage = {
           { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }, { value: 'waiting', label: t('books.waiting') }] },
         ],
         // The other book pages are the subject's tabs; taking an order is not one.
-        tools: html`${can('books.order') ? html`<a class="btn" href="#/books/order">${adds(t('order.new_title'))}</a>` : ''}
+        tools: html`${'BarcodeDetector' in window ? html`<a class="btn" href="#/scan">${t('scan.button')}</a>` : ''}
+          ${can('books.order') ? html`<a class="btn" href="#/books/order">${adds(t('order.new_title'))}</a>` : ''}
           ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('books.add'))}</button>` : ''}`,
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },

@@ -70,5 +70,10 @@ export const UPLOAD_TYPES = Object.freeze(['image/jpeg', 'image/png', 'image/web
 // The largest file the server takes: a 10 MB PDF, sent as base64.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+// Without these a Loyverse "Receipts by item" file can't be used (date,
+// what, how many, for how much): here, so the check screen needn't load
+// the file's reader (loyverse.js).
+export const RECEIPT_NEEDS = ['date', 'item', 'qty', 'net'];
+
 // A paper kept as it is, on no record: filed the moment its kind is known.
 export const filedAtOnce = (kind) => Boolean(INTAKE_KINDS[kind] && INTAKE_KINDS[kind].target === 'file' && !INTAKE_KINDS[kind].link);

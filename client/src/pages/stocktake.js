@@ -16,6 +16,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { count, dateShort, money } from '../core/format.js';
 import { markDirty } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 
@@ -70,7 +71,8 @@ function countView(take, filter) {
         <span class="muted">${t('take.progress', { counted, total: take.lines.length })}</span>
         <button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel">${t('take.cancel')}</button></div>
       ${take.sent_back_reason ? html`<p class="notice notice-warn">${t('take.sent_back', { reason: take.sent_back_reason })}</p>` : ''}
-      <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label></div>
+      <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label>
+        ${'BarcodeDetector' in window ? html`<button type="button" class="btn" data-act="scan">${t('scan.button')}</button>` : ''}</div>
       <form class="take-form" novalidate>
         ${rows.length ? html`<div class="list-body"><table class="table">
           <thead><tr><th scope="col">${t('books.title')}</th>${blind ? '' : html`<th scope="col">${t('take.expected')}</th>`}<th scope="col">${t('take.counted')}</th></tr></thead>
@@ -99,7 +101,7 @@ export const stocktakePage = {
 
     function draw() {
       if (!data.take) {
-        render(el, startView(data.publishers, data.recent, data.opening));
+        render(el, startView(data.boot.publishers, data.recent, data.opening));
         bindForm(el.querySelector('form'), {
           schema: ACTIONS['books.stocktake.start'].schema,
           busyLabel: t('common.saving'),
@@ -139,7 +141,7 @@ export const stocktakePage = {
     async function load() {
       try {
         const [take, boot] = await Promise.all([read('books.stocktake').then((r) => r.data), read('books.boot').then((r) => r.data)]);
-        data = { ...take, publishers: boot.publishers };
+        data = { ...take, boot };
         draw();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
@@ -185,6 +187,14 @@ export const stocktakePage = {
     }
 
     const off = on(el, 'click', {
+      // A scanned book: its title alone, its count ready to type.
+      scan: () => pageAt('/scan').then((page) => page.pickBook(data.boot, (book, boot) => {
+        data.boot = boot;
+        filter = book.title;
+        draw();
+        const input = el.querySelector(`.take-form [name^="${book.id}@"]`);
+        if (input) input.focus();
+      })).catch((err) => toast(errorText(err), 'error')),
       save: (e, btn) => tapWrite(btn, async () => {
         if (await save()) {
           toast(t('take.saved'));

@@ -101,3 +101,50 @@ test('the item list keeps Loyverse names and prices on the titles, and lists pri
   const book = s.call(s.manager, 'books.list', { q: 'Padma' }).data.items[0];
   assert.deepEqual([book.loyverse_sku, book.loyverse_price], ['BK-1', 400]);
 });
+
+// Loyverse's three reports for a day (made-up figures in its export layout):
+// each recognised by itself, read together into one daily shift.
+const SHIFTS = (date) => ['Shift number,Store,POS,Opened,Closed,Opened by,Closed by,Starting cash,Cash payments,Cash refunds,Paid in,Paid out,Expected cash amount,Actual cash amount,Difference,Gross sales,Refunds,Discounts,Net sales',
+  `41,Biblion,POS 1,${dmy(date)} 10:02,${dmy(date)} 22:41,Rina,Rina,"2,000.00","14,250.00",0.00,0.00,500.00,"15,750.00","15,700.00",-50.00,"28,940.00",250.00,"1,190.00","27,500.00"`].join('\n');
+const SUMMARY = (date) => ['Date,Gross sales,Refunds,Discounts,Net sales,Cost of goods,Gross profit,Margin,Taxes',
+  `${dmy(day(-3))},"25,100.00",0.00,900.00,"24,200.00","15,300.00","8,900.00",36.78%,0.00`,
+  `${dmy(date)},"28,940.00",250.00,"1,190.00","27,500.00","17,120.00","10,380.00",37.75%,0.00`].join('\n');
+const PAYMENTS = ['Payment type,Payment transactions,Payment amount,Refund transactions,Refund amount,Net amount',
+  'Cash,58,"14,250.00",0,0.00,"14,250.00"', 'bKash,21,"8,300.00",1,250.00,"8,050.00"', 'Card,9,"5,200.00",0,0.00,"5,200.00"', 'Nagad,1,150.00,0,0.00,150.00',
+  'Total,89,"27,900.00",1,250.00,"27,650.00"'].join('\n');
+
+test('the shift report, sales summary and payment types CSVs fill one daily shift, each filed on it', () => {
+  const s = books();
+  const date = day(-1);
+  const shifts = upload(s, 'shifts.csv', SHIFTS(date));
+  assert.deepEqual([shifts.doc.kind, shifts.doc.status], ['shift_report', 'ready']);
+  const alone = shifts.doc.proposal;
+  assert.deepEqual([alone.shift.date, alone.shift.cash, alone.shift.actual_cash, alone.shift.expected_cash, alone.shift.net_sales, alone.shift.shift_no, alone.with], [date, 14250, 15700, 15750, 27500, '41', []]);
+  // The payment types report has no date of its own: it goes with the day waiting.
+  const payments = upload(s, 'sales-by-payment-type.csv', PAYMENTS);
+  assert.deepEqual([payments.doc.proposal.shift.date, payments.doc.proposal.unsure], [date, []]);
+  const summary = upload(s, 'sales-summary.csv', SUMMARY(date));
+  const p = summary.doc.proposal;
+  assert.deepEqual([p.shift.date, p.shift.net_sales, p.shift.cash, p.shift.bkash, p.shift.card, p.shift.actual_cash, p.shift.expected_cash], [date, 27500, 14250, 8050, 5200, 15700, 15750]);
+  assert.deepEqual(p.shift.others, [{ name: 'Nagad', amount: 150 }]);
+  assert.deepEqual([...p.shift.reports].sort(), ['payments', 'shifts', 'summary']);
+  assert.deepEqual([...p.with].sort(), [payments.id, shifts.id].sort());
+  const shift = s.call(s.manager, 'shift.save', { date, net_sales: 27500, cash: 14250, bkash: 8050, card: 5200, actual_cash: 15700, bkash_account_id: s.ids.bkash, card_account_id: s.ids.bkash, dues: [] }).data;
+  for (const id of [...p.with, summary.id]) assert.equal(s.call(s.manager, 'intake.attach', { id, record_id: shift.record_id }).data.status, 'saved');
+  assert.deepEqual([shifts.id, payments.id, summary.id].map((id) => s.call(s.manager, 'intake.get', { id }).data.status), ['attached', 'attached', 'attached']);
+});
+
+test('a payment types report takes the day in its file name, else that of a dated report waiting, else today (to check)', () => {
+  const s = books();
+  upload(s, 'shifts.csv', SHIFTS(day(-5)));
+  const { doc } = upload(s, 'payments.csv', PAYMENTS);
+  // The waiting shift report is dated, so a dateless one takes its day.
+  assert.equal(doc.proposal.shift.date, day(-5));
+  const fresh = books();
+  const named = upload(fresh, `sales-by-payment-type-${day(-2)}-${day(-2)}.csv`, PAYMENTS).doc.proposal;
+  assert.deepEqual([named.shift.date, named.unsure], [day(-2), ['actual_cash']]);
+  const bare = upload(fresh, 'payments.csv', PAYMENTS.replace('Cash,58', 'Cash ,58')).doc.proposal;
+  assert.equal(bare.shift.date, day(-2));
+  const lone = upload(books(), 'payments.csv', PAYMENTS).doc.proposal;
+  assert.deepEqual([lone.shift.date, lone.unsure], [day(0), ['actual_cash', 'date']]);
+});

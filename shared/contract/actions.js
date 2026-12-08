@@ -394,7 +394,6 @@ export const ACTIONS = Object.freeze({
     write: true, area: 'money',
     schema: {
       date: { type: 'date', required: true }, category_id: { type: 'id', required: true }, amount: { type: 'money', required: true }, note: { type: 'text', max: 300 },
-      name: { type: 'text', max: 120 }, mime: { type: 'enum', values: UPLOAD_TYPES }, data: { type: 'text', max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
     },
   },
   'claims.withdraw': { write: true, area: 'money', schema: { id: { type: 'id', required: true } } },
@@ -743,6 +742,11 @@ export const ACTIONS = Object.freeze({
   'files.not_same': { write: true, area: 'intake', schema: { id: { type: 'id', required: true } } },
   'files.remove': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'files.email': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, to: { type: 'email', required: true }, message: { type: 'text', max: 1000 } } },
+  // A paper picked in a form (kept until the form is saved), linking papers
+  // to a record, and the records of a kind one can go on (server/modules/attach.js).
+  'files.stage': { write: true, area: 'intake', schema: { name: { type: 'text', required: true, max: 120 }, mime: { type: 'enum', required: true, values: UPLOAD_TYPES }, data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 }, thumb: { type: 'text', max: 40000 } } },
+  'files.link': { write: true, area: 'intake', schema: { record_id: { type: 'id', required: true }, files: { type: 'list', max: 20, of: { id: { type: 'id', required: true } } } } },
+  'files.choices': { schema: { kind: { type: 'enum', required: true, values: ['money', 'delivery', 'claim'] }, q: { type: 'text', max: 100 }, file_id: { type: 'id' } } },
 
   // Biblion Stars: the month's board for everyone; a shareholder decides
   // what a month's winner gets.
@@ -916,7 +920,8 @@ export const ACTIONS = Object.freeze({
   'members.next': { perm: 'customers.manage' },
   'members.add': {
     write: true, perm: 'customers.manage', area: 'core',
-    schema: { customer_id: { type: 'id', required: true }, number: { type: 'int', required: true, min: 1, max: 999999 }, issued_on: { type: 'date' }, file_id: { type: 'id' } },
+    // purchase: what the card was given for; below_min: a shareholder gives it under the minimum anyway.
+    schema: { customer_id: { type: 'id', required: true }, number: { type: 'int', required: true, min: 1, max: 999999 }, issued_on: { type: 'date' }, file_id: { type: 'id' }, purchase: { type: 'money', required: true, zero: true }, below_min: { type: 'bool' } },
   },
   'members.renew': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, on: { type: 'date' } } },
   'members.cancel': { write: true, perm: 'customers.manage', area: 'core', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
@@ -998,6 +1003,7 @@ export const ACTIONS = Object.freeze({
     },
   },
   'cafe.expiry': { perm: 'cafe.view' },
+  'cafe.waste': { perm: 'cafe.view', schema: { month: { type: 'month' } } },
   'cafe.orders': { perm: 'cafe.view', schema: { ...PAGED, status: { type: 'enum', values: ['draft', 'waiting', 'approved', 'part', 'bought', 'closed'] } } },
   'cafe.order.get': { perm: 'cafe.view', schema: { id: { type: 'id', required: true } } },
   'cafe.order.new': { write: true, perm: 'cafe.order', area: 'cafe', schema: { vendor_id: { type: 'id' }, cover: { type: 'enum', required: true, values: ['auto', 'item', '7', '14', '30', '60', '90'] } } },

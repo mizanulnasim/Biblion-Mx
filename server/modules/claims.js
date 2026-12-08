@@ -10,7 +10,6 @@ import { saved } from '../../shared/contract/reply.js';
 import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { assertMonthOpen } from '../kernel/locks.js';
-import { storeFile } from './files.js';
 import { mayDecideFor, staffOfUser } from './staff.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
@@ -47,7 +46,6 @@ function send(ctx, input) {
     date: input.date, staff_id: me.id, category_id: category.id, amount: input.amount, note: input.note || '', file_id: '', status: 'waiting',
     decided_by: '', decided_at: '', decide_note: '', entry_id: '',
   });
-  if (input.data) db.update('Expense_Claims', row, { file_id: storeFile(ctx, input, 'Claims', [row.id]).id });
   return saved(row.id);
 }
 

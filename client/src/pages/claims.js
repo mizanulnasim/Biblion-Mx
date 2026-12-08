@@ -1,4 +1,4 @@
-// Expense claims: a staff member's own (sent with a photo of the receipt,
+// Expense claims: a staff member's own (sent with the receipt's papers,
 // withdrawn while waiting) and, for those who enter expenses, the claims
 // waiting for them (approve, or decline with a note) and the approved ones
 // to pay, each opening the money screen filled in to pay it.
@@ -12,7 +12,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
-import { shrinkPhoto, toBase64 } from '../ui/files.js';
+import { pageAt } from '../core/pages.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { payHere } from './money-common.js';
@@ -42,7 +42,7 @@ function myView(d) {
       { name: 'amount', label: t('money.field.amount'), inputmode: 'decimal', required: true },
       { name: 'note', label: t('money.field.note'), type: 'textarea' },
     ],
-    extra: html`<div class="field"><label for="claim-photo">${t('claims.photo')}</label><input id="claim-photo" type="file" accept="image/*" data-role="photo"></div>`,
+    extra: html`<div data-slot="papers"></div>`,
   })}</section>
   <section class="panel"><h2 class="section-title">${t('claims.mine')}</h2>
     ${d.items.length ? html`<ul class="waiting-list">${d.items.map((c) => claimLine(c, c.status === 'waiting' ? html`<button type="button" class="btn btn-small" data-act="withdraw" data-id="${c.id}">${t('claims.withdraw')}</button>` : ''))}</ul>` : emptyState(t('claims.none'))}</section>`;
@@ -71,16 +71,15 @@ export const claimsPage = {
       const slot = el.querySelector('[data-slot="mine"]');
       try {
         render(slot, myView((await read('claims.mine')).data));
+        // The receipt: a photo, a file or a paper from the documents (attach.js).
+        const attach = await pageAt('/attach').then((page) => page.box(slot.querySelector('[data-slot="papers"]'))).catch(() => null);
         bindForm(slot.querySelector('form.form'), {
           schema: ACTIONS['claims.send'].schema,
           busyLabel: t('common.saving'),
           mapValues: (v) => ({ date: v.date, category_id: v.category_id, amount: v.amount, note: v.note || null }),
-          onSubmit: async (values) => {
-            const file = slot.querySelector('[data-role="photo"]').files[0];
-            const photo = file ? { name: 'receipt.jpg', mime: 'image/jpeg', data: toBase64((await shrinkPhoto(file)).bytes) } : {};
-            return write('claims.send', { ...values, ...photo });
-          },
-          onSaved: () => {
+          onSubmit: (values) => write('claims.send', values),
+          onSaved: async (reply) => {
+            if (attach) await attach.link(reply.record_id);
             toast(t('claims.sent'));
             loadMine();
           },

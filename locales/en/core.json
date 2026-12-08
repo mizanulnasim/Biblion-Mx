@@ -332,5 +332,6 @@
   "date.wdl.wed": "Wednesday",
   "date.wdl.thu": "Thursday",
   "date.wdl.fri": "Friday",
-  "date.wdl.sat": "Saturday"
+  "date.wdl.sat": "Saturday",
+  "tab.cafe_waste": "Expiry & waste"
 }

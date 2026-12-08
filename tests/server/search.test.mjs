@@ -33,7 +33,7 @@ function busyShop() {
   setSettings(s, 'reading', { 'intake.gemini_key': KEY });
 
   s.ids.arif = id(s.call(s.manager, 'customers.save', { name: 'Arif Hossain', mobile: '01811000001', status: 'active' }));
-  s.call(s.manager, 'members.add', { customer_id: s.ids.arif, number: 4106, issued_on: plus(today, -30) });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: s.ids.arif, number: 4106, issued_on: plus(today, -30) });
   for (let i = 1; i <= 7; i++) s.call(s.manager, 'customers.save', { name: `Regular ${i}`, mobile: `0181200000${i}`, status: 'active' });
 
   s.ids.sheba = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Sheba Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }));

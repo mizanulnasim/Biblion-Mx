@@ -84,7 +84,7 @@ test('the shop now: sales and cash as on the Dashboard, profit as on the monthly
   // approved claim, and a shareholder's salary for a closed month.
   const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active' }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 1500, party_id: dairy, ref: 'MV-1', category_id: s.ids.milk });
-  const claim = s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk', name: 'r.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg').toString('base64') }).data.record_id;
+  const claim = s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk' }).data.record_id;
   s.call(s.manager, 'claims.decide', { id: claim, decision: 'accept' });
   const dash = s.call(s.owner, 'dashboard.get').data;
   const net = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month: dash.sales.month.key, unpaid_absent_days: 0 }).data.data.net;

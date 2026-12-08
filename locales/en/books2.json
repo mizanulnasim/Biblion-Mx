@@ -130,5 +130,12 @@
   "req.no_email": "Add the publisher's email in Setup first.",
   "req.emailed": "Emailed to {to}, with the PDF and Excel kept in Drive.",
   "val.no_publisher_email": "The publisher has no email address yet.",
-  "take.at_price": "printed {price}"
+  "take.at_price": "printed {price}",
+  "nav.scan": "Scan a book",
+  "scan.title": "Scan the book's barcode",
+  "scan.button": "Scan a barcode",
+  "scan.frame": "Hold the barcode on the back of the book inside the frame",
+  "scan.unknown": "No title in the book list has the barcode {isbn}.",
+  "scan.no_camera": "The camera can't be used here: type the title instead.",
+  "scan.cannot": "This phone's browser can't read barcodes: find the title on Books instead."
 }

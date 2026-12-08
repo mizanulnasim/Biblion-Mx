@@ -15,6 +15,7 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
 import { bookLabel, bookList, findBook, forecastText as lineForecast } from './books-common.js';
 
@@ -33,6 +34,11 @@ function discountOf(typed, price) {
 }
 // What the copies on a line sell for before its discount.
 const linePrice = (line, book) => (line.printed_price ? (book.price * Number(line.printed_price)) / book.printed_price : book.price) * (num(line.qty) || 1);
+// The line's amount: the selling price for its copies, less the customer's discount.
+const lineAmount = (line, book) => {
+  const price = linePrice(line, book);
+  return String(Math.max(0, Math.round(price - num(discountOf(line.discount, price)))));
+};
 const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: '', printed_price: '' });
 
 // A title's forecast and stock, under its line.
@@ -156,7 +162,8 @@ export const bookSalesPage = {
           <div class="lines">${lines.map((l, i) => lineRow(l, i, findBook(l.book, boot.books, boot.publishers)))}</div>
           <!-- Where "add at least one title" is shown. -->
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
-          <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
+          <div class="form-actions"><button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>
+            ${'BarcodeDetector' in window ? html`<button type="button" class="btn btn-small" data-act="scan">${t('scan.button')}</button>` : ''}</div>
           <p class="sales-total"></p>
           <div class="upload-reason"></div>
           <div class="form-error" role="alert"></div>
@@ -200,10 +207,8 @@ export const bookSalesPage = {
           const line = lines[Number(m[1])];
           const book = findBook(line.book, boot.books, boot.publishers);
           if (book) {
-            // The selling price for the copies (at the chosen printed price),
-            // less the customer's discount.
-            const price = linePrice(line, book);
-            line.amount = String(Math.max(0, Math.round(price - num(discountOf(line.discount, price)))));
+            // At the chosen printed price.
+            line.amount = lineAmount(line, book);
             form.elements[`lines.${m[1]}.amount`].value = line.amount;
             form.querySelector(`#${CSS.escape(`f-lines.${m[1]}.forecast`)}`).textContent = forecastText(book);
             // A title with copies at several prices: its price choice appears.
@@ -231,6 +236,19 @@ export const bookSalesPage = {
           lines.splice(Number(btn.dataset.i), 1);
           if (!lines.length) lines.push(emptyLine());
           draw();
+        },
+        // A scanned title: one more copy on its line, else on the first empty line.
+        scan: () => {
+          lines = collect(form);
+          pageAt('/scan').then((page) => page.pickBook(boot, (book, fresh) => {
+            boot = fresh;
+            const label = bookLabel({ ...book, publisher: (boot.publishers.find((p) => p.id === book.publisher_id) || {}).name });
+            const line = lines.find((l) => l.book === label) || lines.find((l) => !l.book) || lines[lines.push(emptyLine()) - 1];
+            Object.assign(line, line.book ? { qty: String(num(line.qty) + 1) } : { book: label, qty: '1' });
+            line.amount = lineAmount(line, book);
+            draw();
+            markDirty(el.querySelector('form'), true);
+          })).catch((err) => toast(errorText(err), 'error'));
         },
       });
       bindForm(form, {

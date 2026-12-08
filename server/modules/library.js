@@ -40,6 +40,7 @@ const LABEL = {
   SEV: ['Shop_Events', (r) => r.title],
   RQN: ['Requisitions', (r) => r.number],
   COR: ['Cafe_Orders', (r) => r.number],
+  ECL: ['Expense_Claims', (r) => r.note],
 };
 
 function recordsOf(db, f) {

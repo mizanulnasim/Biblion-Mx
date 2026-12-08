@@ -34,6 +34,7 @@ import { mobileOf } from '../../shared/lib/digits.js';
 import { readCard, readLedger, readListLines } from '../../shared/intake/lists.js';
 import { matchItem, similarItem } from '../../shared/cafe/match.js';
 import { isBookCategory, loyverseKind, readItemList, readReceipts } from '../../shared/intake/loyverse.js';
+import { readShiftCsv, shiftReportKind } from '../../shared/intake/shift-csv.js';
 import { dhakaDate } from './requisitions.js';
 import { createTask } from './tasks.js';
 import { text } from '../kernel/i18n.js';
@@ -52,7 +53,7 @@ const required = (name) => fieldError({ [name]: { code: 'val.required', params: 
 // Uploads left unconfirmed this long are set aside by the hourly job.
 const SET_ASIDE_DAYS = 30;
 
-const LOYVERSE_GUESS = { receipts: 'loyverse_receipts', items: 'loyverse_items' };
+const LOYVERSE_GUESS = { receipts: 'loyverse_receipts', items: 'loyverse_items', shifts: 'shift_report', summary: 'shift_report', payments: 'shift_report' };
 
 // ---- Upload ------------------------------------------------------------------
 
@@ -84,7 +85,8 @@ export function takeIn(ctx, { name, mime, data, thumb }, mailFrom = '') {
   const jpeg = thumb && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(thumb);
   if (jpeg || mailFrom) db.update('Files', file, { ...(jpeg ? { thumb } : {}), mail_from: mailFrom });
   const text = textOf(file);
-  const guess = LOYVERSE_GUESS[loyverseKind(text)] ? { kind: LOYVERSE_GUESS[loyverseKind(text)], sure: true } : decideKind(text);
+  const loyverse = LOYVERSE_GUESS[loyverseKind(text) || shiftReportKind(text)];
+  const guess = loyverse ? { kind: loyverse, sure: true } : decideKind(text);
   const doc = db.insert('Intake_Docs', {
     // A sheet cell holds 50,000 characters: a longer reading is cut (the
     // file itself is kept whole).
@@ -321,6 +323,28 @@ function prepareList(db, doc, def) {
   };
 }
 
+// A Loyverse report for the daily shift (a shift report, the sales summary
+// or the payment types), read with the others uploaded for the same day and
+// not used yet: each fills what this one lacks. A payment types report has
+// no date of its own (unless its file's name has one): it is for the day of
+// the latest dated report waiting, else today, to check. `with`: the others.
+function prepareShiftCsv(db, doc, read) {
+  const others = db.all('Intake_Docs').filter((d) => d.id !== doc.id && d.status === 'ready' && d.kind === 'shift_report' && d.proposal && d.proposal.read)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const date = read.date || (others.find((d) => d.proposal.read.date) || { proposal: { read: {} } }).proposal.read.date || dhakaDate(db.now);
+  // A dateless one goes with the day's others when uploaded within a day.
+  const lately = new Date(db.now.getTime() - 86400000).toISOString();
+  const same = others.filter((d) => d.proposal.read.date === date || (!d.proposal.read.date && d.created_at > lately));
+  const shift = { ...read, date };
+  for (const d of same) {
+    for (const [k, v] of Object.entries(d.proposal.read)) if (shift[k] === undefined) shift[k] = v;
+    shift.others = shift.others.length ? shift.others : d.proposal.read.others;
+  }
+  const reports = [...new Set([read.report, ...same.map((d) => d.proposal.read.report)])];
+  const unsure = [...['net_sales', 'cash', 'actual_cash'].filter((f) => shift[f] === undefined), ...(read.date || same.length ? [] : ['date'])];
+  return { target: 'shift', shift: { ...shift, reports }, read, with: same.map((d) => d.id), unsure };
+}
+
 const LIST_TARGETS = new Set(['book_sale', 'requisition', 'cafe_order', 'member_card', 'free_drink', 'members']);
 
 function prepare(db, doc, kind, columns = {}) {
@@ -331,6 +355,8 @@ function prepare(db, doc, kind, columns = {}) {
   }
   if (def.target === 'loyverse_sales') return { aiUsed: false, proposal: prepareReceipts(db, doc, columns) };
   if (def.target === 'loyverse_items') return { aiUsed: false, proposal: prepareItems(db, doc, columns) };
+  const csv = def.target === 'shift' ? readShiftCsv(doc.text, { dateOrder: setting(db, 'pos.date_order'), name: db.get('Files', doc.file_id).name }) : null;
+  if (csv) return { aiUsed: false, proposal: prepareShiftCsv(db, doc, csv) };
   const supplierKind = kind === 'book_delivery' ? 'publisher' : kind === 'vendor_bill' ? 'vendor' : null;
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active' && (!supplierKind || s.kind === supplierKind));
   const found = { ...extract(doc.text, kind, suppliers), text: doc.text };

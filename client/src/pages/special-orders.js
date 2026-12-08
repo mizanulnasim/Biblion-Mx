@@ -18,7 +18,8 @@ import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
-import { bookList, findBook } from './books-common.js';
+import { bookLabel, bookList, findBook } from './books-common.js';
+import { pageAt } from '../core/pages.js';
 
 const STATES = {
   open: ['order.state.open', 'muted'], requested: ['order.state.requested', 'warn'], arrived: ['order.state.arrived', 'ok'],
@@ -68,6 +69,16 @@ export const orderFormPage = {
         })}</section>`);
       const form = el.querySelector('form');
       form.elements.book.setAttribute('list', 'book-titles');
+      // A book's barcode scanned picks its title.
+      if ('BarcodeDetector' in window) {
+        const field = form.elements.book.closest('.field');
+        render(field.appendChild(document.createElement('p')), html`<button type="button" class="btn btn-small" data-act="scan">${t('scan.button')}</button>`);
+        field.querySelector('[data-act="scan"]').addEventListener('click', () => pageAt('/scan').then((page) => page.pickBook(boot, (book, fresh) => {
+          boot = fresh;
+          form.elements.book.value = bookLabel({ ...book, publisher: (boot.publishers.find((x) => x.id === book.publisher_id) || {}).name });
+          form.elements.book.dispatchEvent(new Event('input', { bubbles: true }));
+        })).catch((err) => toast(errorText(err), 'error')));
+      }
       bindForm(form, {
         schema: ACTIONS['books.order.save'].schema,
         busyLabel: t('common.saving'),
