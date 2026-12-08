@@ -335,10 +335,13 @@ function prepareShiftCsv(db, doc, read) {
   // A dateless one goes with the day's others when uploaded within a day.
   const lately = new Date(db.now.getTime() - 86400000).toISOString();
   const same = others.filter((d) => d.proposal.read.date === date || (!d.proposal.read.date && d.created_at > lately));
-  const shift = { ...read, date };
-  for (const d of same) {
-    for (const [k, v] of Object.entries(d.proposal.read)) if (shift[k] === undefined) shift[k] = v;
-    shift.others = shift.others.length ? shift.others : d.proposal.read.others;
+  // Where two reports give a figure, the shift report's counts, then the
+  // sales summary's, whichever was opened.
+  const rank = { shifts: 0, summary: 1, payments: 2 };
+  const shift = { date, others: [] };
+  for (const r of [read, ...same.map((d) => d.proposal.read)].sort((a, b) => rank[a.report] - rank[b.report])) {
+    for (const [k, v] of Object.entries(r)) if (shift[k] === undefined) shift[k] = v;
+    if (!shift.others.length) shift.others = r.others;
   }
   const reports = [...new Set([read.report, ...same.map((d) => d.proposal.read.report)])];
   const unsure = [...['net_sales', 'cash', 'actual_cash'].filter((f) => shift[f] === undefined), ...(read.date || same.length ? [] : ['date'])];
@@ -500,7 +503,9 @@ function docView(db, d) {
 function get(ctx, { id }) {
   const d = ctx.db.get('Intake_Docs', id);
   if (!d || hidden(ctx, d)) throw new AppError('NOT_FOUND');
-  return { ...docView(ctx.db, d), can_ai: hasGeminiKey() };
+  // A Loyverse shift CSV: the day's other reports may have come since, merged afresh.
+  const fresh = d.status === 'ready' && d.proposal && d.proposal.target === 'shift' && d.proposal.read;
+  return { ...docView(ctx.db, d), ...(fresh ? { proposal: prepareShiftCsv(ctx.db, d, d.proposal.read) } : {}), can_ai: hasGeminiKey() };
 }
 
 // Waiting to be confirmed (and set aside when left too long).

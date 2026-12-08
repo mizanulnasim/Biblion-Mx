@@ -129,6 +129,11 @@ test('the shift report, sales summary and payment types CSVs fill one daily shif
   assert.deepEqual(p.shift.others, [{ name: 'Nagad', amount: 150 }]);
   assert.deepEqual([...p.shift.reports].sort(), ['payments', 'shifts', 'summary']);
   assert.deepEqual([...p.with].sort(), [payments.id, shifts.id].sort());
+  // The first one, opened again, has the others merged too.
+  const again = s.call(s.manager, 'intake.get', { id: shifts.id }).data.proposal;
+  assert.deepEqual([again.shift.bkash, [...again.with].sort()], [8050, [payments.id, summary.id].sort()]);
+  // Net sales are the shift report's (not the payment types' total), whichever report is opened.
+  assert.equal(s.call(s.manager, 'intake.get', { id: payments.id }).data.proposal.shift.net_sales, 27500);
   const shift = s.call(s.manager, 'shift.save', { date, net_sales: 27500, cash: 14250, bkash: 8050, card: 5200, actual_cash: 15700, bkash_account_id: s.ids.bkash, card_account_id: s.ids.bkash, dues: [] }).data;
   for (const id of [...p.with, summary.id]) assert.equal(s.call(s.manager, 'intake.attach', { id, record_id: shift.record_id }).data.status, 'saved');
   assert.deepEqual([shifts.id, payments.id, summary.id].map((id) => s.call(s.manager, 'intake.get', { id }).data.status), ['attached', 'attached', 'attached']);

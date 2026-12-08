@@ -42,13 +42,15 @@ const whyNot = (err) => {
 // A paper from the documents: the person's own search, one picked.
 function fromLibrary(onPick) {
   const dialog = formDialog(t('attach.library'), html`<label class="search"><span class="sr-only">${t('docs.search')}</span><input type="search" data-role="q" placeholder="${t('docs.search')}"></label>
-    <ul class="home-lines" data-slot="rows" aria-busy="true"></ul>`);
+    <ul class="moves one-line" data-slot="rows" aria-busy="true"></ul>`);
   const rows = dialog.querySelector('[data-slot="rows"]');
   const load = async (q) => {
     try {
       const { data } = await read('files.list', { q, limit: 25 });
-      render(rows, data.items.length ? data.items.filter((f) => !f.sensitive).map((f) => html`<li><button type="button" class="btn btn-small" data-act="pick" data-id="${f.id}" data-name="${f.title || f.name}">${t('attach.pick')}</button>
-        ${f.title || f.name} <span class="muted">${dateShort(f.doc_date || f.created_at.slice(0, 10))}</span></li>`) : emptyState(t('list.no_match')));
+      // Private staff papers stay where they are filed.
+      const papers = data.items.filter((f) => !f.sensitive);
+      render(rows, papers.length ? papers.map((f) => html`<li><span>${f.title || f.name} · ${dateShort(f.doc_date || f.created_at.slice(0, 10))}</span>
+        <button type="button" class="btn btn-small" data-act="pick" data-id="${f.id}" data-name="${f.title || f.name}">${t('attach.pick')}</button></li>`) : emptyState(t(q ? 'list.no_match' : 'common.empty')));
     } catch (err) {
       render(rows, errorBox(errorText(err)));
     } finally {
@@ -76,8 +78,8 @@ function box(slot) {
   let papers = [];
   let sending = 0;
   const [about, words] = tips(t('attach.help'));
-  const draw = (error = '') => render(slot, html`<div class="field"><div><span>${t('attach.papers')} <span class="optional">${t('form.optional')}</span></span>${about}</div>${words}
-    ${papers.length ? html`<ul class="moves">${papers.map((p, i) => html`<li><span>${p.name}</span><button type="button" class="icon-btn" data-act="drop" data-i="${i}" aria-label="${t('attach.drop', { name: p.name })}">${icon('close')}</button></li>`)}</ul>` : ''}
+  const draw = (error = '') => render(slot, html`<div class="field"><div><span class="field-name">${t('attach.papers')} <span class="optional">${t('form.optional')}</span></span>${about}</div>${words}
+    ${papers.length ? html`<ul class="moves one-line">${papers.map((p, i) => html`<li><span>${p.name}</span><button type="button" class="icon-btn" data-act="drop" data-i="${i}" aria-label="${t('attach.drop', { name: p.name })}">${icon('close')}</button></li>`)}</ul>` : ''}
     ${sending ? html`<p class="muted" aria-live="polite">${t('attach.sending')}</p>` : ''}
     <div class="form-actions">
       <label class="btn btn-small">${t('attach.photo')}<input type="file" accept="image/*" capture="environment" data-role="pick" hidden></label>
@@ -141,14 +143,14 @@ export const attachPage = {
       <p class="muted" data-slot="paper"></p>
       <div class="list-bar"><label class="field-inline"><span class="sr-only">${t('attach.kind')}</span><select data-role="kind">${kinds.map(([id, label]) => html`<option value="${id}">${t(label)}</option>`)}</select></label>
         <label class="search"><span class="sr-only">${t('attach.find')}</span><input type="search" data-role="q" placeholder="${t('attach.find')}"></label></div>
-      <ul class="home-lines" data-slot="rows" aria-busy="true"></ul></section>`);
+      <ul class="moves one-line" data-slot="rows" aria-busy="true"></ul></section>`);
     const rows = el.querySelector('[data-slot="rows"]');
     const load = async () => {
       try {
         const { data } = await read('files.choices', { kind, q, file_id: query.id });
         render(el.querySelector('[data-slot="paper"]'), data.paper ? t('attach.paper', { name: data.paper }) : '');
-        render(rows, data.items.length ? data.items.map((r) => html`<li><button type="button" class="btn btn-small" data-act="link" data-id="${r.id}">${t('attach.here')}</button>
-          ${dateShort(r.date)} · ${money(r.amount)}${r.title ? ` · ${r.title}` : ''}</li>`) : emptyState(t('list.no_match')));
+        render(rows, data.items.length ? data.items.map((r) => html`<li><span>${dateShort(r.date)} · ${money(r.amount)}${r.title ? ` · ${r.title}` : ''}</span>
+          <button type="button" class="btn btn-small" data-act="link" data-id="${r.id}">${t('attach.here')}</button></li>`) : emptyState(t(q ? 'list.no_match' : 'common.empty')));
       } catch (err) {
         render(rows, errorBox(errorText(err), true));
       } finally {

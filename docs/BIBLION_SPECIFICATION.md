@@ -517,7 +517,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
   - the accounts bKash and card sales went to.
 - **The drawer's expected cash** = the drawer's balance before the shift + cash sales + other cash in − cash paid out, from the entries of the day.
 - **Short / over** is measured against the app's own expected cash. Loyverse's expected cash, and the gap between the two, are shown beside it. Short/over counts in profit.
-- **Filling from Loyverse:** from the printed shift slip (photo or PDF) or from Loyverse's CSV reports (shifts, sales summary, sales by payment type, sales by category). The app fills net sales, cash, bKash, card, due, expected cash and cash counted, checks the slip's own sums (payment types add up to net sales; the drawer figures add up), and says if a figure looks misread. The person adds who took on due and the cash handed over. The slip is kept with that day's entry.
+- **Filling from Loyverse:** from the printed shift slip (photo or PDF) or from Loyverse's CSV reports (shifts, sales summary, sales by payment type, sales by category). The app fills net sales, cash, bKash, card, due, expected cash and cash counted, checks the slip's own sums (payment types add up to net sales; the drawer figures add up), and says if a figure looks misread. The person adds who took on due and the cash handed over. The slip is kept with that day's entry. The CSV reports of one day go together whichever is uploaded first: the shift report gives the drawer figures, the sales summary the day's sales, and the payment types the cash, bKash and card split (its day taken from the file name, or from the day's other reports); where two give a figure, the shift report's is used, then the summary's. Payment types that are not cash, bKash, card or due are listed for the person to place. Each report is filed on the shift when it is saved (owner's choice, 8 Dec 2026).
 - **Approval:** final for a manager only when the drawer balances (section 3.3).
 - **Offline:** the daily shift can be saved offline. When it is sent, a shift already entered for that date is caught and shown to the person.
 
@@ -654,7 +654,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 - **Customer discount on a sale line** is recorded and reduces the sale amount.
 - **Other names.** Titles have other names: Bangla spellings, romanised titles, names on memos. When someone corrects a match on an upload, a list or a customer bill, that name is kept, so the next one matches by itself.
 - **Web look-ups.** Open Library and Google Books (free; the Google Books key is optional) only fill empty author and ISBN fields, marked "from the web", to confirm. Most Bangla titles aren't found, and the app says so. Biblion's own book list and the Loyverse item list are matched first. A setting turns look-ups off (`intake.web_lookup`).
-- **Barcodes.** An ISBN barcode can be scanned with the phone's camera wherever a title is picked: sales, deliveries, stock count and customer orders.
+- **Barcodes.** An ISBN barcode can be scanned with the phone's camera wherever a title is picked: sales, deliveries, stock count and customer orders. A small "Scan a barcode" button sits by the title; a title found is picked, and one not in the book list is offered to add with its ISBN filled in. The button shows only where the browser can read barcodes; elsewhere the title is typed (owner's choice, 8 Dec 2026).
 - **Who sees what:** staff and managers see the book list and stock; costs and what publishers are owed are for people who see money.
 
 ### 10.2 Book sales
@@ -783,7 +783,7 @@ A shopping list uploaded as a photo becomes a café order for any shop.
 - **Every suggestion shows its reason:** usage per day, busy weekdays, delivery time, shelf life and the delivery charge. Management can always change the quantity.
 
 ### 11.5 Café stock page
-Tabs: items, counts, expiry & waste, orders. The café overview shows what to order and what is expiring.
+Tabs: items, counts, expiry & waste, orders. The café overview shows what to order and what is expiring. The "Waste" tab lists what is left in batches expiring within the warning days, and the month's waste by item (wasted and expired), with its quantity, why, and its cost at the item's latest price, the most costly first; a month can be chosen (owner's choice, 8 Dec 2026).
 
 ---
 
@@ -797,7 +797,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **Access:** all customer and card data, card photos and exported lists are for **managers and shareholders only**, enforced on the server. Staff can type a customer on a customer order, but can't look customers up.
 
 ### 12.2 The shop's offers
-- **Membership card:** given with a purchase of Tk 2,000 or more (`members.min_purchase`). Discounts: 5% off books, 7% off food, 10% off drinks (`members.discounts`), given in Loyverse.
+- **Membership card:** given with a purchase of Tk 2,000 or more (`members.min_purchase`). Discounts: 5% off books, 7% off food, 10% off drinks (`members.discounts`), given in Loyverse. The app shows these settings, never works them out: a member's page reads, for example, "Books 5% · Food 7% · Drinks 10%". When a card is given, the purchase it is given for is typed and checked against the minimum: under it, a manager is told so at the field, and a shareholder is warned and may give the card anyway (owner's choice, 8 Dec 2026).
 - **Loyalty card:** a free regular drink after 10 drink purchases (`loyalty.drinks_per_free`).
 
 ### 12.3 Membership cards
@@ -1036,9 +1036,9 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Viewing:** a grid of thumbnails (loaded as needed, kept for 6 hours); a viewer that zooms, rotates and pages through; download, print, email.
 - **Several files:** choose several to print together, save as one PDF, or email.
 - **Attaching:**
-  - An attach box in every form: take a photo, choose a file, or pick from the library.
+  - An attach box in every form: take a photo, choose a file, or pick from the library. It is in the forms of money entries, deliveries and expense claims, and is loaded only when such a form opens (owner's choice, 8 Dec 2026).
   - Uploaded before saving, a file is "staged" and cleared after a day if never attached. After saving, it is attached.
-  - A document can be kept "not linked yet" and attached later.
+  - A document can be kept "not linked yet" and attached later: its viewer in Documents offers "Attach to a record", which finds the money entry, delivery or claim. A shareholders-only paper can be attached only by those who may open it, and a sensitive staff paper or licence stays where it was filed (owner's choice, 8 Dec 2026).
 - **Same file twice:** it isn't stored again. The person is told where it already is.
 - **Removing a file** needs a reason. It keeps the index row, and sends the Drive copy to the bin (30-day recovery).
 - **Who sees a document** = who may see its record. Staff identity and customer files are sensitive, served only to people with the permission, and every opening is logged.
@@ -1550,7 +1550,7 @@ One trigger runs every hour. Each job inside it runs once per period, so a misse
 - the forecasts (café and books), at about 03:00;
 - the nightly check, between 01:00 and 06:00;
 - document and supplier-agreement expiry reminders; probation reminders;
-- upload housekeeping; staged files cleared;
+- upload housekeeping; staged files cleared (hourly, those staged more than a day ago and never saved go to Drive's bin) (owner's choice, 8 Dec 2026);
 - reading text from scans (12 files a run);
 - the nightly clean-up of what is no longer needed, between 03:00 and 06:00, after the night's backup (23.5);
 - storage check and monthly compaction of the spreadsheets;

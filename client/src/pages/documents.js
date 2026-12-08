@@ -92,6 +92,8 @@ function viewer(f, onChanged) {
   const dialog = formDialog(f.title || f.name, html`<div class="doc-viewer" aria-busy="true"></div>`);
   dialog.classList.add('dialog-wide');
   const slot = dialog.querySelector('.doc-viewer');
+  // A paper on no record yet can be attached to one (not a private staff paper).
+  const attachable = !f.records.length && can('intake.upload') && !f.sensitive && !f.to_sort;
   let url = '';
   let zoom = 1;
   let turn = 0;
@@ -118,8 +120,8 @@ function viewer(f, onChanged) {
         ${f.expires_on ? html`<dt>${t('intake.file.expires')}</dt><dd>${dateDoc(f.expires_on)}</dd>` : ''}
         ${f.reply_by ? html`<dt>${t('paper.field.reply_by')}</dt><dd>${dateDoc(f.reply_by)}</dd>` : ''}
         ${f.original_at ? html`<dt>${t('paper.field.original')}</dt><dd>${f.original_at}</dd>` : ''}
-        ${f.records.length || !filedAtOnce(f.kind) ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `)
-          : html`${t('docs.not_linked')}${can('intake.upload') && !f.sensitive && !f.to_sort ? html` · <a href="#/attach?id=${f.id}">${t('nav.attach')}</a>` : ''}`}</dd>` : ''}
+        ${f.records.length || !filedAtOnce(f.kind) || attachable ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `)
+          : html`${t('docs.not_linked')}${attachable ? html` · <a href="#/attach?id=${f.id}">${t('nav.attach')}</a>` : ''}`}</dd>` : ''}
         <dt>${t('docs.uploaded')}</dt><dd>${f.by_email ? t('paper.by_email_from', { from: f.mail_from || '—' }) : f.uploaded_by} · ${dateShort(f.created_at)}</dd>
         ${f.note ? html`<dt>${t('money.field.note')}</dt><dd>${f.note}</dd>` : ''}
       </dl>
