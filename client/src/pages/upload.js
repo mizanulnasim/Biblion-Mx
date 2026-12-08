@@ -1,22 +1,27 @@
-// Upload a document: pick files, drop them here (or anywhere on the app),
-// or share them from another app on Android. Photos are made smaller, and
-// several photos can be joined into one PDF. PDFs are at most 10 MB. Each
-// upload then opens its check screen. Also: the list of uploads.
+// Save a paper (owner's choice, 8 Dec 2026): take a photo or choose files,
+// drop them here (or anywhere on the app), or share them from another app
+// on Android. Photos are made smaller, and several photos can go as one
+// PDF. PDFs are at most 10 MB. Each one is sent at once and the app says
+// what it did with it: an entry to check and confirm, a paper saved in the
+// library, or one kept "to sort" because the rules could not tell.
+// Also: the list of uploads.
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { errorText, whileBusy } from '../ui/form.js';
+import { errorText } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, takeSharedFiles, thumbOf, toBase64 } from '../ui/files.js';
 import { t } from '../core/i18n.js';
-import { write } from '../core/api.js';
-import { dateShortTime } from '../core/format.js';
+import { read, write } from '../core/api.js';
+import { dateDoc, dateShortTime, money } from '../core/format.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../../../shared/intake/kinds.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { intakeChip } from './upload-common.js';
+import { kindLabel, paperFacts, picture } from './paper-common.js';
 
 const ACCEPT = 'image/*,application/pdf,text/csv,.csv';
-const kb = (n) => Math.max(1, Math.round(n / 1024));
+// How many of this visit's uploads the list keeps.
+const KEPT = 20;
 
 function typeOf(file) {
   if (file.type) return file.type;
@@ -46,93 +51,158 @@ async function prepare(files, join) {
   return out;
 }
 
+// This visit's uploads, newest first: [{id, out}] (out: what the server
+// said became of it). Kept while the app stays open.
+let recent = [];
+
+// One upload in the "Just uploaded" list: what it is now, what was read
+// from it, and what can be done next.
+function uploaded({ id, out }) {
+  const f = out.file;
+  let title = t('paper.saved', { title: kindLabel(out.kind) });
+  let lines = [];
+  let actions = '';
+  if (out.status === 'to_sort') {
+    title = t('paper.saved_to_sort');
+    lines = [`${t('paper.cannot_tell')}${out.guess ? ` ${t('paper.looks_like_line', { kind: kindLabel(out.guess) })}` : ''}`];
+    actions = html`${out.can_ai ? html`<a class="btn btn-small" href="#/upload/doc?id=${id}&ai=1">${t('paper.read_ai')}</a>` : ''}
+      <a class="btn btn-small" href="#/upload/doc?id=${id}">${t('paper.choose_kind')}</a>`;
+  } else if (out.status === 'ready') {
+    const entry = INTAKE_KINDS[out.kind].target !== 'file';
+    title = out.amount ? t('paper.entry_amount', { kind: kindLabel(out.kind), amount: money(out.amount) }) : kindLabel(out.kind);
+    lines = [t(entry ? 'paper.entry_line' : 'paper.needs_details')];
+    actions = html`<a class="btn btn-small btn-primary" href="#/upload/doc?id=${id}">${t('paper.check_confirm')}</a>`;
+  } else if (f) {
+    title = t('paper.saved', { title: f.title || kindLabel(f.kind) });
+    lines = [paperFacts(f, true).join(' · ')];
+    if (out.reminders.length) lines.push(t('paper.reminders', { dates: out.reminders.map(dateDoc).join(t('paper.and')) }));
+    if (out.task) lines.push(t('paper.task_made', { title: out.task.title, date: dateDoc(out.task.due_date) }));
+    if (out.replaced) lines.push(t('paper.replaced_line'));
+    actions = html`<a class="btn btn-small" href="#/documents?id=${f.id}&edit=1">${t('paper.change')}</a>`;
+  } else if (out.status === 'confirmed' && INTAKE_KINDS[out.kind].owners) {
+    lines = [t('paper.owners_line')];
+  } else {
+    title = kindLabel(out.kind);
+    actions = html`<a class="btn btn-small" href="#/upload/doc?id=${id}">${t('intake.open')}</a>`;
+  }
+  return html`<li><div class="card-head paper">${picture(f || out)}<div><strong>${title}</strong>
+    ${lines.map((line) => html`<p class="muted">${line}</p>`)}
+    ${actions ? html`<div class="form-actions">${actions}</div>` : ''}</div></div></li>`;
+}
+
 export const uploadPage = {
   path: '/upload',
   title: 'nav.upload',
   perm: 'intake.upload',
   mount(el, { query }) {
-    let files = [];
+    // Photos chosen together, waiting for "one paper or each its own".
+    let waiting = [];
+    let busy = '';
     const messages = [];
 
     function draw() {
-      const photos = files.filter(isImage).length;
       render(el, html`
-        <p class="intro">${t('intake.intro')}</p>
-        <label class="dropzone" data-role="zone">
-          <input type="file" multiple accept="${ACCEPT}" data-role="pick" class="sr-only">
-          <span class="dropzone-title">${t('intake.drop_here')}</span>
-          <span class="muted">${t('intake.drop_help')}</span>
-        </label>
-        ${files.length ? html`<ul class="cards upload-files">${files.map((f, i) => html`<li class="card">
-          <div class="card-head"><strong>${f.name}</strong><button type="button" class="icon-btn" data-act="remove" data-i="${i}" aria-label="${t('books.remove_line')}">×</button></div>
-          <p class="muted">${t('intake.file_line', { kb: kb(f.size) })}</p>
-          ${problem(f) ? html`<p class="field-error">${problem(f)}</p>` : ''}</li>`)}</ul>
-          ${photos > 1 ? html`<label class="field-check"><input type="checkbox" data-role="join" checked> ${t('intake.join', { count: photos })}</label>` : ''}
-          <div class="upload-error"></div>
-          <div class="form-actions"><button type="button" class="btn btn-primary" data-act="upload" ${files.some(problem) ? 'disabled' : ''}>${t('intake.upload')}</button></div>` : ''}
-        ${messages.length ? html`<div class="alert" role="alert">${messages.map((m) => html`<p>${m.text} ${m.id ? html`<a href="#/upload/doc?id=${m.id}">${t('intake.open_earlier')}</a>` : ''}</p>`)}</div>` : ''}`);
+        <section class="panel" data-role="zone"><h2 class="section-title">${t('nav.upload')}</h2>
+          <p>${t('paper.intro')}</p>
+          ${busy ? html`<p aria-busy="true">${busy}</p>` : waiting.length ? html`<p>${t('paper.photos_chosen', { count: waiting.filter(isImage).length })}</p>
+          <div class="form-actions"><button type="button" class="btn btn-primary" data-act="join">${t('paper.join_one')}</button>
+            <button type="button" class="btn" data-act="each">${t('paper.join_each')}</button></div>`
+    : html`<div class="form-actions">
+            <label class="btn btn-primary">${t('paper.take_photo')}<input type="file" accept="image/*" capture="environment" data-role="pick" class="sr-only"></label>
+            <label class="btn">${t('paper.choose_files')}<input type="file" multiple accept="${ACCEPT}" data-role="pick" class="sr-only"></label></div>
+          <p class="muted">${t('paper.types')}</p>`}
+          ${messages.length ? html`<div class="alert" role="alert">${messages.map((m) => html`<p>${m.text} ${m.id ? html`<a href="#/upload/doc?id=${m.id}">${t('intake.open_earlier')}</a>` : ''}</p>`)}</div>` : ''}
+        </section>
+        ${recent.length ? html`<section class="panel"><h2 class="section-title">${t('paper.just_uploaded')}</h2><ul class="home-lines">${recent.map(uploaded)}</ul></section>` : ''}`);
     }
 
-    const add = (list) => {
-      files = files.concat([...list]);
-      draw();
-    };
-
-    el.addEventListener('change', (e) => {
-      if (e.target.dataset.role === 'pick') add(e.target.files);
-    });
-    // Dropping on the zone; dropping anywhere else on the app comes here too.
-    el.addEventListener('dragover', (e) => {
-      if (e.target.closest('[data-role="zone"]')) {
-        e.preventDefault();
-        e.target.closest('[data-role="zone"]').classList.add('is-over');
+    // Sends the files one by one; each joins the list as its answer comes.
+    // notes: what to say about files left out.
+    async function send(files, join, notes = []) {
+      waiting = [];
+      messages.splice(0, messages.length, ...notes);
+      const made = [];
+      try {
+        busy = t('intake.uploading');
+        draw();
+        const ready = await prepare(files, join);
+        for (const [i, f] of ready.entries()) {
+          busy = t('paper.saving', { n: i + 1, of: ready.length });
+          draw();
+          const reply = await write('intake.upload', { name: f.name, mime: f.mime, data: toBase64(f.bytes), thumb: f.thumb || null });
+          if (reply.status === 'saved') {
+            made.push({ id: reply.record_id, out: reply.data });
+            recent = [made[made.length - 1], ...recent].slice(0, KEPT);
+          } else {
+            const field = reply.error.fields && reply.error.fields.data;
+            messages.push({ text: `${f.name}: ${field ? t(field.code, field.params) : t(errorMessageId(reply.error.code), reply.error.params)}`, id: field && field.params.id });
+          }
+        }
+      } catch (err) {
+        messages.push({ text: errorText(err) });
       }
-    });
-    el.addEventListener('dragleave', (e) => {
-      const zone = e.target.closest('[data-role="zone"]');
-      if (zone) zone.classList.remove('is-over');
-    });
-    el.addEventListener('drop', (e) => {
+      busy = '';
+      // From the money screen's bill photo: straight to its check screen.
+      if (query.send && made.length === 1 && made[0].out.status === 'ready') location.hash = `#/upload/doc?id=${made[0].id}`;
+      else draw();
+    }
+
+    // Files that can't be sent are named; several photos ask first whether
+    // they are one paper.
+    function add(list) {
+      const files = [...list];
+      const notes = files.filter(problem).map((f) => ({ text: `${f.name}: ${problem(f)}` }));
+      const good = files.filter((f) => !problem(f));
+      if (good.length && good.filter(isImage).length < 2) {
+        send(good, false, notes);
+        return;
+      }
+      waiting = good;
+      messages.splice(0, messages.length, ...notes);
+      draw();
+    }
+
+    // The list's rows as they are now (a kind chosen, details changed or an
+    // entry confirmed on another screen since).
+    async function refresh() {
+      for (const { id } of recent) {
+        const { data } = await read('intake.result', { id });
+        recent = recent.map((r) => (r.id === id ? { id, out: data } : r));
+      }
+      draw();
+    }
+
+    const onPick = (e) => {
+      if (e.target.dataset.role === 'pick' && e.target.files.length) add(e.target.files);
+    };
+    el.addEventListener('change', onPick);
+    // Dropping on the box; dropping anywhere else on the app comes here too.
+    const onOver = (e) => {
+      if (e.target.closest('[data-role="zone"]')) e.preventDefault();
+    };
+    const onDrop = (e) => {
       if (!e.target.closest('[data-role="zone"]')) return;
       e.preventDefault();
       e.stopPropagation();
       add(e.dataTransfer.files);
-    });
+    };
+    el.addEventListener('dragover', onOver);
+    el.addEventListener('drop', onDrop);
     const off = on(el, 'click', {
-      remove: (e, btn) => {
-        files.splice(Number(btn.dataset.i), 1);
-        draw();
-      },
-      upload: (e, btn) => whileBusy(btn, t('intake.uploading'), async () => {
-        messages.length = 0;
-        const joinBox = el.querySelector('[data-role="join"]');
-        const ids = [];
-        try {
-          for (const f of await prepare(files, Boolean(joinBox && joinBox.checked))) {
-            const reply = await write('intake.upload', { name: f.name, mime: f.mime, data: toBase64(f.bytes), thumb: f.thumb || null });
-            if (reply.status === 'saved') {
-              ids.push(reply.record_id);
-            } else {
-              const field = reply.error.fields && reply.error.fields.data;
-              messages.push({ text: `${f.name}: ${field ? t(field.code, field.params) : t(errorMessageId(reply.error.code), reply.error.params)}`, id: field && field.params.id });
-            }
-          }
-        } catch (err) {
-          messages.push({ text: errorText(err) });
-        }
-        files = [];
-        if (ids.length === 1 && !messages.length) location.hash = `#/upload/doc?id=${ids[0]}`;
-        else if (ids.length && !messages.length) location.hash = '#/uploads';
-        else draw();
-      }),
+      join: () => send(waiting, true),
+      each: () => send(waiting, false),
     });
 
     draw();
+    if (recent.length) refresh().catch((err) => render(el, errorBox(errorText(err), true)));
     if (query.dropped) add(takeDropped());
-    // From the money screen's bill photo: sent at once.
-    if (query.send && files.length && !files.some(problem)) el.querySelector('[data-act="upload"]').click();
     if (query.shared) takeSharedFiles().then(add).catch((err) => render(el, errorBox(errorText(err), true)));
-    return off;
+    return () => {
+      off();
+      el.removeEventListener('change', onPick);
+      el.removeEventListener('dragover', onOver);
+      el.removeEventListener('drop', onDrop);
+    };
   },
 };
 
@@ -151,13 +221,13 @@ export const uploadsPage = {
       emptySearch: t('list.no_match'),
       initial: { status: 'open' },
       filters: [{ name: 'status', label: t('intake.all'), options: [{ value: 'open', label: t('intake.filter.open') }, { value: 'done', label: t('intake.filter.done') }, { value: 'set_aside', label: t('intake.filter.set_aside') }] }],
-      tools: html`<a class="btn btn-primary" href="#/upload">${t('intake.new')}</a>`,
+      tools: html`<a class="btn btn-primary" href="#/upload">${t('nav.upload')}</a>`,
       columns: [
         { label: t('intake.when'), cell: (d) => dateShortTime(d.created_at), kind: 'nowrap' },
         { label: t('intake.file'), cell: (d) => d.name },
         { label: t('intake.kind'), cell: (d) => (d.kind ? t(INTAKE_KINDS[d.kind].label) : '—') },
         { label: t('money.field.state'), cell: (d) => intakeChip(d.status), kind: 'nowrap' },
-        { label: t('money.field.entered_by'), cell: (d) => d.uploaded_by },
+        { label: t('money.field.entered_by'), cell: (d) => d.uploaded_by || t('paper.by_email') },
       ],
       onRow: (d) => {
         location.hash = `#/upload/doc?id=${d.id}`;

@@ -1,0 +1,30 @@
+// A library paper as it is shown on Documents and on "Save a paper": its
+// small picture and the line of facts under its title.
+
+import { html } from '../ui/html.js';
+import { t } from '../core/i18n.js';
+import { dateDoc } from '../core/format.js';
+import { INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+
+export const kindLabel = (k) => t((INTAKE_KINDS[k] || INTAKE_KINDS.other).label);
+
+// f: {thumb, mime}.
+export function picture(f) {
+  if (f.thumb) return html`<img class="doc-thumb" src="${f.thumb}" alt="" loading="lazy">`;
+  return html`<span class="doc-thumb doc-type" aria-hidden="true">${f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT'}</span>`;
+}
+
+// What was read from a paper, each fact saying what it is. expiry: whether
+// the day it runs out is said here (Documents shows it as a chip instead).
+export function paperFacts(f, expiry) {
+  const out = [f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)];
+  if (f.to_sort && f.guess) out.push(t('paper.looks_like', { kind: kindLabel(f.guess) }));
+  if (f.doc_no) out.push(t('docs.number', { number: f.doc_no }));
+  if (f.party) out.push(t('paper.from', { party: f.party }));
+  if (f.period_from && f.expires_on) out.push(t('paper.period', { from: dateDoc(f.period_from), to: dateDoc(f.expires_on) }));
+  else if (f.expires_on && expiry) out.push(t('docs.expires', { date: dateDoc(f.expires_on) }));
+  if (f.reply_by) out.push(t('paper.reply_by', { date: dateDoc(f.reply_by) }));
+  if (f.original_at) out.push(t('paper.original', { place: f.original_at }));
+  if (f.earlier.length) out.push(t('paper.earlier_count', { count: f.earlier.length }));
+  return out;
+}

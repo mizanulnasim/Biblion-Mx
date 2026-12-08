@@ -18,6 +18,7 @@ import { roleById } from '../../shared/schema/permissions.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { addDays, datesBetween } from '../../shared/hr/plan.js';
 import { TASK_LINKS, occursOn } from '../../shared/tasks/tasks.js';
+import { INTAKE_KINDS } from '../../shared/intake/kinds.js';
 import { REPORTS } from '../../shared/reports/reports.js';
 import { setting } from '../kernel/settings.js';
 import { planner } from './rota.js';
@@ -60,6 +61,13 @@ function isFor(db, t, person) {
   if (t.position) return (staff.position || '').toLowerCase() === t.position.toLowerCase();
   const team = t.team_id ? db.get('Teams', t.team_id) : null;
   return Boolean(team && team.status === 'active' && team.member_ids.includes(staff.id));
+}
+
+// A task the app made about a private business paper (it carries the
+// paper: a renewal, a letter to answer) is for the shareholders alone, even
+// among those who see everyone's tasks: its title names the paper.
+function ownersTask(ctx, t) {
+  return ctx.level < 3 && (t.guide || []).some((id) => (INTAKE_KINDS[(ctx.db.get('Files', id) || {}).kind] || {}).owners);
 }
 
 // Who a task is for, as words: a team's name (a role or position is named
@@ -281,7 +289,7 @@ function list(ctx, input) {
   const date = input.date || today(db);
   const n = names(db);
   const items = db.since('Tasks', date).filter((t) => (input.staff_id ? t.staff_id === input.staff_id : true)
-    && (t.due_date === date || (t.status === 'open' && t.due_date < date)))
+    && (t.due_date === date || (t.status === 'open' && t.due_date < date)) && !ownersTask(ctx, t))
     .sort((a, b) => ((n.get(a.staff_id) || a.role) + a.due_time < (n.get(b.staff_id) || b.role) + b.due_time ? -1 : 1));
   return {
     date,
@@ -310,7 +318,7 @@ function history(ctx, query) {
     given: (t) => t.created_by === ctx.user.id,
     team: (t) => t.team_id && (all || myTeams.has(t.team_id)),
   }[query.which];
-  const result = page(db.all('Tasks').filter(keep), query, taskText(db, n), (t) => `${t.due_date} ${t.due_time || ''}`);
+  const result = page(db.all('Tasks').filter((t) => keep(t) && !ownersTask(ctx, t)), query, taskText(db, n), (t) => `${t.due_date} ${t.due_time || ''}`);
   return { ...result, items: result.items.map((t) => taskView(db, t, n)) };
 }
 
@@ -577,7 +585,7 @@ function start(ctx, { id }) {
 // Whether the person may see a task: theirs, given by them, or anyone's
 // with tasks.view_all.
 export function maySeeTask(ctx, t) {
-  return Boolean(isFor(ctx.db, t, personOf(ctx)) || t.created_by === ctx.user.id || ctx.can('tasks.view_all'));
+  return !ownersTask(ctx, t) && Boolean(isFor(ctx.db, t, personOf(ctx)) || t.created_by === ctx.user.id || ctx.can('tasks.view_all'));
 }
 
 function comment(ctx, { id, text }) {

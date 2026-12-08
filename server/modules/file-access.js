@@ -3,12 +3,15 @@
 // entry by those who see all entries or its maker, a task by those who see
 // the task, a delivery by those who see books, a month's reports by those
 // who close months, customers' lists and cards by those who see customers.
-// The person who uploaded it may always open it.
+// The person who uploaded it may always open it. A private business paper
+// (a licence, a deed, a tax or bank paper …) is for shareholders only,
+// whoever uploaded it (owner's choice, 8 Dec 2026).
 
 import { AppError } from '../../shared/contract/errors.js';
 import { bytesToBase64, fileBytes } from '../platform.js';
 import { maySeeTask } from './tasks.js';
 import { logOpen } from '../kernel/opened.js';
+import { INTAKE_KINDS } from '../../shared/intake/kinds.js';
 
 const BY_PREFIX = {
   TRX: (ctx, row) => ctx.can('acc.view_all') || row.entered_by === ctx.user.id,
@@ -39,7 +42,11 @@ const TABLE = {
   MCD: 'Member_Cards', FDR: 'Free_Drinks', CUS: 'Customers', STF: 'Staff', LEV: 'Leaves', APL: 'Applicants', SUP: 'Suppliers', MAC: 'Money_Accounts',
 };
 
+// A private business paper, by its kind.
+export const ownersOnly = (file) => Boolean((INTAKE_KINDS[file.kind] || {}).owners);
+
 export function mayOpen(ctx, file) {
+  if (ownersOnly(file)) return ctx.level >= 3;
   if (file.uploaded_by === ctx.user.id) return true;
   // An upload not yet filed, by those who handle uploads (a sensitive paper
   // only by where it is filed).

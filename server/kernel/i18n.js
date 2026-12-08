@@ -28,6 +28,12 @@ export function dayYearText(lang, date) {
   return text(lang, 'date.short_year', { wd: text(lang, WEEKDAYS[d.getUTCDay()]), day: d.getUTCDate(), mon: text(lang, MONTHS[d.getUTCMonth()]), year: d.getUTCFullYear() });
 }
 
+// "30 Jun 2027" from "2027-06-30".
+export function dateText(lang, date) {
+  const d = new Date(`${date}T00:00:00Z`);
+  return text(lang, 'date.doc', { day: d.getUTCDate(), mon: text(lang, MONTHS[d.getUTCMonth()]), year: d.getUTCFullYear() });
+}
+
 // An amount in a table column: "1,250", "−1,250", or "–" for none.
 export function figureText(lang, amount) {
   const abs = Math.abs(Math.round(amount * 100)) / 100;

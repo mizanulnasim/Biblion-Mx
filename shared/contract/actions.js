@@ -659,7 +659,12 @@ export const ACTIONS = Object.freeze({
       columns: { type: 'list', max: 20, of: { field: { type: 'enum', required: true, values: LOYVERSE_FIELDS }, index: { type: 'int', required: true, min: 0, max: 100 } } },
     },
   },
+  // "Read with Gemini" for a paper to sort: the person's yes to the
+  // question, asked every time, comes with the call.
+  'intake.read_ai': { write: true, perm: 'intake.upload', area: 'intake', schema: { id: { type: 'id', required: true }, consent: { type: 'bool' } } },
   'intake.get': { perm: 'intake.upload', schema: { id: { type: 'id', required: true } } },
+  // What became of an upload (the "Just uploaded" list).
+  'intake.result': { perm: 'intake.upload', schema: { id: { type: 'id', required: true } } },
   'intake.list': { perm: 'intake.upload', schema: { ...PAGED, status: { type: 'enum', values: ['open', 'done', 'set_aside'] } } },
   'intake.confirm': {
     write: true, perm: 'intake.upload', area: 'money',
@@ -712,14 +717,18 @@ export const ACTIONS = Object.freeze({
   'files.get': { schema: { id: { type: 'id', required: true } } },
   // The document library: every file the person may open, its details,
   // emailing one, and removing one with a reason.
-  'files.list': { schema: { ...PAGED, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, linked: { type: 'enum', values: ['no', 'expiring'] } } },
+  'files.list': { schema: { ...PAGED, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, linked: { type: 'enum', values: ['no', 'expiring', 'to_sort'] } } },
   'files.update': {
     write: true, area: 'intake',
     schema: {
       id: { type: 'id', required: true }, version: { type: 'int', min: 1 }, kind: { type: 'enum', values: Object.keys(INTAKE_KINDS) }, title: { type: 'text', max: 120 },
       doc_date: { type: 'date' }, doc_no: { type: 'text', max: 60 }, amount: { type: 'money', zero: true }, expires_on: { type: 'date' }, note: { type: 'text', max: 500 },
+      // Who it is from, where the original is kept, and pinned to the top.
+      party: { type: 'text', max: 60 }, original_at: { type: 'text', max: 80 }, pinned: { type: 'bool' },
     },
   },
+  // "Not the same paper": an earlier copy is its own paper again.
+  'files.not_same': { write: true, area: 'intake', schema: { id: { type: 'id', required: true } } },
   'files.remove': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 300 } } },
   'files.email': { write: true, area: 'intake', schema: { id: { type: 'id', required: true }, to: { type: 'email', required: true }, message: { type: 'text', max: 1000 } } },
 

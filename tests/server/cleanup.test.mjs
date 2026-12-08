@@ -161,7 +161,7 @@ test('a discarded upload whose text was cleared is read again when brought back'
   assert.deepEqual([cleared.status, cleared.text, cleared.proposal], ['discarded', '', null]);
   assert.equal(s.call(s.owner, 'intake.bring_back', { id }).data.status, 'saved');
   const back = s.call(s.owner, 'intake.get', { id }).data;
-  assert.deepEqual([back.status, back.text.includes('Grand Total'), back.proposal], ['needs_kind', true, null]);
+  assert.deepEqual([back.status, back.text.includes('Grand Total'), back.proposal], ['to_sort', true, null]);
 });
 
 test('notifications: read ones older than 90 days go; never an unread one or an open matter', () => {

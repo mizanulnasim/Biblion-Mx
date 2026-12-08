@@ -185,6 +185,33 @@ export function postJson(url, body) {
   return { status: res.getResponseCode(), body: JSON.parse(res.getContentText() || 'null') };
 }
 
+// ---- Papers forwarded by email (server/modules/mail-intake.js) ----
+
+/* global GmailApp */
+
+// Some of the threads carrying a label in the shop's own Gmail, each with
+// its attachments (pictures set inside the message's text are left out):
+// [{id, files: [{from, name, mime, size, bytes()}]}]. None when there is
+// no such label.
+export function labelledMail(label, max) {
+  const found = GmailApp.getUserLabelByName(label);
+  if (!found) return [];
+  return found.getThreads(0, max).map((thread) => ({
+    id: thread.getId(),
+    files: thread.getMessages().flatMap((m) => m.getAttachments({ includeInlineImages: false }).map((a) => ({
+      from: m.getFrom(), name: a.getName(), mime: a.getContentType(), size: a.getSize(), bytes: () => a.getBytes(),
+    }))),
+  }));
+}
+
+// Takes one label off a thread and puts another on (made when it is new).
+export function relabelMail(threadId, from, to) {
+  const thread = GmailApp.getThreadById(threadId);
+  const old = GmailApp.getUserLabelByName(from);
+  if (old) thread.removeLabel(old);
+  thread.addLabel(GmailApp.getUserLabelByName(to) || GmailApp.createLabel(to));
+}
+
 // ---- Deploying (server/kernel/deploy.js) ----
 
 const HOURLY = 'jobHourly';

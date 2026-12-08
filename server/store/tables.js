@@ -429,10 +429,19 @@ export const TABLES = Object.freeze({
       // phone), and the text read by the hourly job (not for uploads,
       // whose text is read when they come).
       'thumb', 'text', 'text_read:b',
+      // A business paper (owner's choice, 8 Dec 2026): who it is from, the
+      // start of its period, the day a letter must be answered by, where
+      // the original is kept, pinned to the top of Documents, the newer
+      // copy that took its place (status replaced), the renewal reminders
+      // already made ("30:2027-06-30"), and the sender when it came by email.
+      'party', 'period_from', 'reply_by', 'original_at', 'pinned:b', 'replaced_by', 'reminders:j', 'mail_from',
     ],
   },
-  // An uploaded document on its way: reading → needs_kind → ready →
-  // confirmed (or attached to an existing record), or discarded.
+  // An uploaded document on its way: an entry is ready → confirmed (or
+  // attached to an existing record); a paper to keep is confirmed at once;
+  // one the rules can't tell is to_sort (kept in the library until someone
+  // says what it is); discarded, or set_aside when never confirmed.
+  // needs_kind: one from before the app decided by itself.
   Intake_Docs: {
     group: 'core',
     prefix: 'INT',

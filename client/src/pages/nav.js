@@ -196,7 +196,7 @@ export function bottomFor(can, level) {
 const ADD = Object.freeze([
   { href: '/money/new?kind=expense', title: 'add.money_out', perm: 'acc.entry' },
   { href: '/money/new?kind=income', title: 'add.money_in', perm: 'acc.entry' },
-  { href: '/upload', title: 'add.upload', perm: 'intake.upload' },
+  { href: '/upload', title: 'nav.upload', perm: 'intake.upload' },
   { href: '/books/order', title: 'add.order', perm: 'books.order' },
   { href: '/tasks?give=1', title: 'add.task', perm: 'tasks.create|tasks.view_all' },
 ]);

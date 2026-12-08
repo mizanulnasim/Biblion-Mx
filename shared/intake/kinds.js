@@ -12,9 +12,15 @@
 //            member's leave), applicant, supplier, account, or nothing
 //   sensitive file: opened only by those who may see staff papers (or
 //            the applicant's), and each opening is logged
-//   ai       the optional Gemini reading may be used: true for receipts
-//            and bills; 'card' and 'ledger' for handwriting on customers'
-//            cards and the members ledger (rulebook M84); never staff papers
+//   owners   file: a private business paper, opened only by shareholders
+//            (file-access.js); filed at once, with no record to go on
+//   renews   a newer one with the same title takes the earlier one's place
+//            (a licence, not a letter); the same number always does
+//   ai       the optional Gemini reading may be used by itself: true for
+//            receipts and bills; 'card' and 'ledger' for handwriting on
+//            customers' cards and the members ledger (rulebook M84). Any
+//            other paper goes to Gemini only when the person asks and says
+//            yes to the question, each time (owner's choice, 8 Dec 2026)
 //   book_sale: our own bill to a customer as book sales; requisition: our
 //            order list as a sent requisition; cafe_order: a shopping list
 //            as a café order for any shop; member_card, free_drink,
@@ -44,14 +50,25 @@ export const INTAKE_KINDS = Object.freeze({
   leave_paper: { group: 'staff', code: ['HR', 'LEAVE'], label: 'intake.kind.leave_paper', target: 'file', link: 'leave', sensitive: true, kinds: [], ai: false },
   resignation: { group: 'staff', code: ['HR', 'RESIGN'], label: 'intake.kind.resignation', target: 'file', link: 'staff', kinds: [], ai: false },
   cv: { group: 'staff', code: ['HR', 'CV'], label: 'intake.kind.cv', target: 'file', link: 'applicant', sensitive: true, kinds: [], ai: false },
+  licence: { group: 'legal', code: ['LEGAL', 'LICENCE'], label: 'intake.kind.licence', target: 'file', sensitive: true, owners: true, renews: true, kinds: [], ai: false },
+  tax_paper: { group: 'legal', code: ['LEGAL', 'TAX'], label: 'intake.kind.tax_paper', target: 'file', sensitive: true, owners: true, kinds: [], ai: false },
+  deed: { group: 'legal', code: ['LEGAL', 'DEED'], label: 'intake.kind.deed', target: 'file', sensitive: true, owners: true, renews: true, kinds: [], ai: false },
+  bank_paper: { group: 'legal', code: ['LEGAL', 'BANK'], label: 'intake.kind.bank_paper', target: 'file', sensitive: true, owners: true, kinds: [], ai: false },
+  insurance: { group: 'legal', code: ['LEGAL', 'INSURE'], label: 'intake.kind.insurance', target: 'file', sensitive: true, owners: true, renews: true, kinds: [], ai: false },
+  govt_letter: { group: 'legal', code: ['LEGAL', 'LETTER'], label: 'intake.kind.govt_letter', target: 'file', sensitive: true, owners: true, kinds: [], ai: false },
+  warranty: { group: 'legal', code: ['LEGAL', 'WARRANTY'], label: 'intake.kind.warranty', target: 'file', sensitive: true, owners: true, kinds: [], ai: false },
+  certificate: { group: 'legal', code: ['LEGAL', 'CERT'], label: 'intake.kind.certificate', target: 'file', sensitive: true, owners: true, kinds: [], ai: false },
   other: { group: 'other', code: ['DOC', 'OTHER'], label: 'intake.kind.other', target: 'file', kinds: [], ai: false },
 });
 
 export const INTAKE_GROUPS = Object.freeze({
-  money: 'intake.group.money', shop: 'intake.group.shop', customers: 'intake.group.customers', staff: 'intake.group.staff', other: 'intake.group.other',
+  money: 'intake.group.money', shop: 'intake.group.shop', customers: 'intake.group.customers', staff: 'intake.group.staff', legal: 'intake.group.legal', other: 'intake.group.other',
 });
 
 export const UPLOAD_TYPES = Object.freeze(['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/csv', 'text/plain']);
 
 // The largest file the server takes: a 10 MB PDF, sent as base64.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+// A paper kept as it is, on no record: filed the moment its kind is known.
+export const filedAtOnce = (kind) => Boolean(INTAKE_KINDS[kind] && INTAKE_KINDS[kind].target === 'file' && !INTAKE_KINDS[kind].link);

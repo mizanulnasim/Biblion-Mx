@@ -4,7 +4,9 @@
 // details can be filled in; it can be emailed; removing needs a reason and
 // sends the Drive copy to the bin (the index row stays). The hourly job
 // reads the text of files that have none (12 a run, never sensitive ones)
-// and reminds about files that expire soon.
+// and reminds about staff papers that expire soon (business papers get a
+// task instead: papers.js). Pinned papers come first; a paper replaced by
+// a newer copy is listed with that copy, as an earlier one.
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
@@ -14,8 +16,11 @@ import { notify } from '../kernel/notify.js';
 import { logOpen } from '../kernel/opened.js';
 import { readText, trashFile } from '../platform.js';
 import { queueMail } from '../kernel/mail.js';
-import { mayOpen } from './file-access.js';
+import { mayOpen, ownersOnly } from './file-access.js';
 import { ctxFor } from './approvals.js';
+import { hasGeminiKey } from '../kernel/gemini.js';
+import { hasRenewalTasks, releaseEarlier } from './papers.js';
+import { INTAKE_KINDS, filedAtOnce } from '../../shared/intake/kinds.js';
 
 const READ_PER_RUN = 12;
 const TEXT_KEPT = 20000;
@@ -48,27 +53,53 @@ function recordsOf(db, f) {
   });
 }
 
-function view(db, f, uploaders) {
+// One file as the library shows it. upload: its upload, if it came that
+// way; copies: the earlier copies it took the place of, newest first.
+function view(ctx, f, upload, copies = []) {
+  const { db } = ctx;
+  const toSort = Boolean(upload && upload.status === 'to_sort');
   return {
-    id: f.id, version: f.version, name: f.name, mime: f.mime, size: f.size, kind: f.kind || '', title: f.title || '', doc_date: f.doc_date || '', doc_no: f.doc_no || '',
+    id: f.id, version: f.version, name: f.name, mime: f.mime, size: f.size, title: f.title || '', doc_date: f.doc_date || '', doc_no: f.doc_no || '',
+    // A file uploaded before it had its own kind: its upload's.
+    kind: f.kind || (upload && !toSort && upload.kind) || 'other',
     amount: f.amount || 0, expires_on: f.expires_on || '', note: f.note || '', sensitive: Boolean(f.sensitive), thumb: f.thumb || '', created_at: f.created_at,
-    uploaded_by: uploaders.get(f.uploaded_by) || '', records: recordsOf(db, f),
+    uploaded_by: (db.get('Users', f.uploaded_by) || { display_name: '' }).display_name, records: recordsOf(db, f),
+    party: f.party || '', period_from: f.period_from || '', reply_by: f.reply_by || '', original_at: f.original_at || '', pinned: Boolean(f.pinned),
+    owners_only: ownersOnly(f), by_email: Boolean(f.mail_from),
+    // Who sent it is for the shareholders only.
+    mail_from: ctx.level >= 3 ? f.mail_from || '' : '',
+    // Not yet told what it is: the rules' best guess, and its upload (where its kind is chosen).
+    to_sort: toSort, guess: toSort ? upload.guess || '' : '', doc_id: upload ? upload.id : '',
+    earlier: copies.map((c) => ({ id: c.id, name: c.name, doc_date: c.doc_date || '', expires_on: c.expires_on || '', created_at: c.created_at })),
   };
 }
 
-// Every file the person may open, as the list shows it, with the words
-// read from it (`_text`); and what the list's search looks through
-// (Search everything uses both).
+const newestFirst = (a, b) => (a.created_at < b.created_at ? 1 : -1);
+
+// One file for a person who may open it (an upload's result).
+export function fileView(ctx, f) {
+  const { db } = ctx;
+  const copies = db.all('Files').filter((x) => x.status === 'replaced' && x.replaced_by === f.id).sort(newestFirst);
+  return view(ctx, f, db.all('Intake_Docs').find((d) => d.file_id === f.id), copies);
+}
+
+// Every file the person may open, as the list shows it, pinned ones first
+// and then the newest (`_top` is that order), with the words read from it
+// (`_text`); and what the list's search looks through (Search everything
+// uses both).
 export function libraryFiles(ctx) {
   const { db } = ctx;
-  const uploaders = new Map(db.all('Users').map((u) => [u.id, u.display_name]));
   const uploads = new Map(db.all('Intake_Docs').map((d) => [d.file_id, d]));
-  // A file uploaded before it had its own kind: its upload's.
-  const kindOf = (f) => f.kind || (uploads.get(f.id) || {}).kind || 'other';
+  const copies = new Map();
+  for (const f of db.all('Files').filter((x) => x.status === 'replaced' && x.replaced_by)) copies.set(f.replaced_by, [...(copies.get(f.replaced_by) || []), f]);
   return db.all('Files').filter((f) => f.status === 'active' && mayOpen(ctx, f))
-    .map((f) => ({ ...view(db, f, uploaders), kind: kindOf(f), _row: f._row, _text: `${(uploads.get(f.id) || {}).text || ''} ${f.text || ''}` }));
+    .map((f) => ({
+      ...view(ctx, f, uploads.get(f.id), (copies.get(f.id) || []).sort(newestFirst)),
+      _row: f._row, _top: `${f.pinned ? 1 : 0}${f.created_at}`, _text: `${(uploads.get(f.id) || {}).text || ''} ${f.text || ''}`,
+    }))
+    .sort((a, b) => (a._top < b._top ? 1 : -1));
 }
-export const fileText = (f) => `${f.name} ${f.title} ${f.note} ${f.doc_no} ${f.amount || ''} ${f.records.map((r) => r.label).join(' ')} ${f.uploaded_by} ${f._text}`;
+export const fileText = (f) => `${f.name} ${f.title} ${f.note} ${f.doc_no} ${f.party} ${f.original_at} ${f.amount || ''} ${f.records.map((r) => r.label).join(' ')} ${f.uploaded_by} ${f._text}`;
 
 function list(ctx, query) {
   const { db } = ctx;
@@ -77,8 +108,10 @@ function list(ctx, query) {
   if (query.kind) items = items.filter((f) => f.kind === query.kind);
   if (query.linked === 'no') items = items.filter((f) => !f.records.length);
   if (query.linked === 'expiring') items = items.filter((f) => f.expires_on && f.expires_on <= soon);
-  const result = page(items, query, fileText, (f) => f.created_at, false);
-  return { ...result, items: result.items.map(({ _row, _text, ...f }) => f) };
+  if (query.linked === 'to_sort') items = items.filter((f) => f.to_sort);
+  const result = page(items, query, fileText, (f) => f._top, false);
+  // can_ai: there is a Gemini key, so "Read with Gemini" can be offered.
+  return { ...result, items: result.items.map(({ _row, _text, _top, ...f }) => f), can_ai: hasGeminiKey() };
 }
 
 function openable(ctx, id) {
@@ -88,15 +121,21 @@ function openable(ctx, id) {
   return f;
 }
 
-// A file's details: what it is, its own date, number and amount, when it
-// expires, a title and a note. By who uploaded it, or anyone who handles uploads.
+// A file's details: what it is, its own date, number and amount, who it is
+// from, when it expires, where the original is kept, whether it is pinned
+// to the top, a title and a note. By who uploaded it, or anyone who handles
+// uploads. A paper still to sort gets its kind where kinds are chosen.
 function update(ctx, input) {
   const { db } = ctx;
   const f = openable(ctx, input.id);
   if (f.uploaded_by !== ctx.user.id && !ctx.can('intake.upload')) throw new AppError('FORBIDDEN');
+  if (db.all('Intake_Docs').some((d) => d.file_id === f.id && d.status === 'to_sort')) throw new AppError('CONFLICT', { by: '' });
+  const kind = input.kind || '';
   const values = {
-    kind: input.kind || '', title: input.title || '', doc_date: input.doc_date || '', doc_no: input.doc_no || '', amount: input.amount || 0,
-    expires_on: input.expires_on || '', note: input.note || '',
+    kind, title: input.title || '', doc_date: input.doc_date || '', doc_no: input.doc_no || '', amount: input.amount || 0,
+    expires_on: input.expires_on || '', note: input.note || '', party: input.party || '', original_at: input.original_at || '', pinned: Boolean(input.pinned),
+    // A paper on no record is as private as its kind; one on a record stays as it was filed.
+    sensitive: filedAtOnce(kind) ? Boolean(INTAKE_KINDS[kind].sensitive) : Boolean(f.sensitive),
   };
   return saved(db.update('Files', f, values, input.version).id);
 }
@@ -108,6 +147,7 @@ function remove(ctx, { id, reason }) {
   if (f.uploaded_by !== ctx.user.id && ctx.level < 2) throw new AppError('FORBIDDEN');
   db.setReason(reason);
   trashFile(f.drive_id, true);
+  releaseEarlier(db, f);
   return saved(db.update('Files', f, { status: 'removed', note: [f.note, `Removed: ${reason}`].filter(Boolean).join('\n') }).id);
 }
 
@@ -141,10 +181,11 @@ export function readFilesText(db) {
   return todo.length;
 }
 
-// A reminder, once, to each person who may open a file that expires soon.
+// A reminder, once, to each person who may open a file that expires soon
+// (a business paper's reminder is a task for the shareholders instead).
 export function remindExpiring(db) {
   const soon = addDays(today(db), setting(db, 'docs.expiry_warn_days'));
-  const files = db.all('Files').filter((f) => f.status === 'active' && f.expires_on && f.expires_on <= soon);
+  const files = db.all('Files').filter((f) => f.status === 'active' && f.expires_on && f.expires_on <= soon && !hasRenewalTasks(f));
   if (!files.length) return 0;
   const people = db.all('Users').filter((u) => u.status === 'active').map((u) => ctxFor(db, u)).filter((c) => c.level >= 2);
   let sent = 0;

@@ -15,6 +15,7 @@ const ACTION_LABELS = {
   'me.settings': 'activity.do.settings',
   'users.save': 'activity.do.user_save',
   open: 'activity.do.open',
+  gemini: 'activity.do.gemini',
 };
 
 const TABLE_LABELS = { Users: 'activity.table.users', Files: 'activity.table.files', Payslips: 'activity.table.payslips', Staff: 'activity.table.staff' };

@@ -342,6 +342,11 @@ export const SETTINGS = Object.freeze({
   // (never sensitive ones); files expiring within this many days are reminded.
   'files.read_text': { area: 'reading', kind: 'bool', start: true, label: 'set.files.read_text', help: 'set.files.read_text.help' },
   'docs.expiry_warn_days': { area: 'reading', kind: 'int', min: 1, max: 365, required: true, start: 30, label: 'set.docs.expiry_warn_days' },
+  // Papers forwarded by email (owner's choice, 8 Dec 2026): off to start;
+  // when on, the hourly job files the attachments of the threads carrying
+  // this label in the shop's own Gmail.
+  'intake.mail': { area: 'reading', kind: 'bool', start: false, label: 'set.intake.mail', help: 'set.intake.mail.help' },
+  'intake.mail_label': { area: 'reading', kind: 'text', max: 60, required: true, start: 'Biblion papers', label: 'set.intake.mail_label', help: 'set.intake.mail_label.help' },
   // Sent with web look-ups, as the services ask, so they can reach the shop.
   'intake.contact_email': { area: 'reading', kind: 'email', start: '', label: 'set.intake.contact_email', help: 'set.intake.contact_email.help' },
   // The Gemini model asked first (a lighter one is tried when it doesn't answer).

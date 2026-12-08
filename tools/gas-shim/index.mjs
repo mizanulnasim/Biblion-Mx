@@ -155,6 +155,8 @@ function makeSpreadsheet(id, book, tally) {
 // state.ocr: text that "text reading" returns for a file name (tests and
 // preview set it; there is no real text recognition on this computer).
 // state.fetch: replies for UrlFetchApp by URL start, or none (no network).
+// state.gmail: the mailbox's threads [{id, labels: [name], messages:
+// [{from, attachments: [{name, mime, data (base64)}]}]}] (made-up mail).
 export function emptyState() {
   return { props: {}, books: {}, files: {}, ocr: {}, fetch: {}, mails: [] };
 }
@@ -235,6 +237,33 @@ function driveServices(state, tally) {
   };
 }
 
+// A stand-in mailbox: labels are names on each thread.
+function gmailService(state) {
+  const threads = () => (state.gmail ||= []);
+  const label = (name) => ({ _name: name });
+  const thread = (t) => ({
+    getId: () => t.id,
+    getMessages: () => t.messages.map((m) => ({
+      getFrom: () => m.from,
+      getAttachments: () => (m.attachments || []).map((a) => {
+        const buf = Buffer.from(a.data, 'base64');
+        return { getName: () => a.name, getContentType: () => a.mime, getSize: () => buf.length, getBytes: () => signed(buf) };
+      }),
+    })),
+    removeLabel: (l) => { t.labels = t.labels.filter((n) => n !== l._name); },
+    addLabel: (l) => { t.labels = [...new Set([...t.labels, l._name])]; },
+  });
+  return {
+    getUserLabelByName: (name) => (threads().some((t) => t.labels.includes(name)) || (state.gmailLabels || []).includes(name)
+      ? { ...label(name), getThreads: (start, max) => threads().filter((t) => t.labels.includes(name)).slice(start, start + max).map(thread) } : null),
+    createLabel: (name) => {
+      (state.gmailLabels ||= []).push(name);
+      return label(name);
+    },
+    getThreadById: (id) => thread(threads().find((t) => t.id === id)),
+  };
+}
+
 // The server's clock: the real one, or state.now (ms) when a test sets it.
 function clockOf(state) {
   const Real = Date;
@@ -296,6 +325,7 @@ export function gasGlobals(state) {
       },
       getRemainingDailyQuota: () => state.quota ?? 100,
     },
+    GmailApp: gmailService(state),
     // Triggers are kept by handler name; the log keeps what was written.
     ScriptApp: {
       getProjectTriggers: () => (state.triggers || []).map((name) => ({ getHandlerFunction: () => name })),
