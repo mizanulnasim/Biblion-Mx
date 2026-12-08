@@ -95,6 +95,12 @@ const TASK_FIELDS = {
   // Whether it waits to be checked once done (empty: tasks.check_default).
   needs_check: { type: 'bool' },
 };
+// What a report is asked for: which, and its dates, party and people.
+const REPORT_ASKED = {
+  report: { type: 'enum', required: true, values: Object.keys(REPORTS) },
+  date: { type: 'date' }, month: { type: 'month' }, from: { type: 'date' }, to: { type: 'date' }, party_id: { type: 'id' },
+  who: { type: 'enum', values: ['current', 'former', 'all'] }, department_id: { type: 'id' }, designation_id: { type: 'id' }, staff_id: { type: 'id' },
+};
 const FILE_UPLOAD = {
   name: { type: 'text', required: true, max: 120 }, mime: { type: 'enum', required: true, values: UPLOAD_TYPES },
   data: { type: 'text', required: true, max: Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 4 },
@@ -410,6 +416,9 @@ export const ACTIONS = Object.freeze({
       lines: { type: 'list', max: 2000, of: { date: { type: 'date', required: true }, amount: { type: 'number', required: true, min: -100000000, max: 100000000 }, note: { type: 'text', max: 300 }, ref: { type: 'text', max: 60 } } },
     },
   },
+  // A statement's PDF or photo read into lines (nothing is kept); with
+  // consent, the person's yes given with this very call, read by Gemini.
+  'statements.read': { perm: 'acc.view_all', schema: { ...FILE_UPLOAD, consent: { type: 'bool' } } },
   'money.cancel': {
     write: true, perm: 'acc.entry', area: 'money',
     schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 500 } },
@@ -1311,9 +1320,6 @@ export const ACTIONS = Object.freeze({
   },
   // ---- Payroll ----
   'payroll.month': { perm: 'payroll.view', schema: { month: { type: 'month' } } },
-  // Pay staff and vendor bills: what to pay, each opening the money screen filled in.
-  'pay.staff': { perm: 'acc.staffpay' },
-  'pay.vendors': { perm: 'acc.vendor.pay' },
   // To pay: one list of what is owed, each kind for those who may pay it.
   'pay.list': { perm: 'acc.entry', cache: true },
   'payroll.issue': {
@@ -1373,14 +1379,15 @@ export const ACTIONS = Object.freeze({
   'tasks.records': { schema: { id: { type: 'id', required: true } } },
   // A report was printed; who may print it is checked by the report.
   'reports.printed': { write: true, area: 'hr', schema: { report: { type: 'enum', required: true, values: Object.keys(REPORTS) }, ref: { type: 'text', max: 40 } } },
-  // A report's model, for the screen, print and Excel; who may see it is
-  // checked by the report.
-  'reports.get': {
-    schema: {
-      report: { type: 'enum', required: true, values: Object.keys(REPORTS) },
-      date: { type: 'date' }, month: { type: 'month' }, from: { type: 'date' }, to: { type: 'date' }, party_id: { type: 'id' },
-      who: { type: 'enum', values: ['current', 'former', 'all'] }, department_id: { type: 'id' }, designation_id: { type: 'id' }, staff_id: { type: 'id' },
-    },
+  // A report's model, for the screen, print and Excel, and the addresses it
+  // can be emailed to; who may see it is checked by the report.
+  'reports.get': { schema: REPORT_ASKED },
+  // A report emailed as its PDF (and its Excel when asked) to an address
+  // typed or picked; who may see the report is checked by the report. The
+  // files are kept in Drive for the outbox, the sending in the activity log.
+  'reports.email': {
+    write: true, area: 'intake',
+    schema: { ...REPORT_ASKED, address: { type: 'email', required: true }, excel: { type: 'bool' }, message: { type: 'text', max: 1000 } },
   },
   // A photo for a task: before, after, a receipt, or a checklist item's.
   'tasks.attach': { write: true, area: 'hr', schema: { id: { type: 'id', required: true }, slot: { type: 'text', required: true, max: 20 }, ...FILE_UPLOAD } },

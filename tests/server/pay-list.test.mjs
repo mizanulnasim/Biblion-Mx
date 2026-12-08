@@ -60,17 +60,16 @@ test('each figure is its own page\'s: vendors, publishers, claims and salaries',
   const suppliers = s.call(s.owner, 'suppliers.list', {}).data.items;
   const owed = (id) => suppliers.find((x) => x.id === id).owed;
   assert.deepEqual([sum(of(data, 'vendor')), sum(of(data, 'publisher'))], [owed(s.ids.dairy), owed(s.ids.press)]);
-  assert.equal(sum(of(data, 'vendor')), s.call(s.owner, 'pay.vendors').data.items.reduce((t, v) => t + v.owed, 0));
   // A vendor's lines are its statement's open bills.
   const bills = s.call(s.owner, 'supplier.statement', { id: s.ids.dairy }).data.bills.filter((b) => b.left > 0);
   assert.deepEqual(of(data, 'vendor').map((r) => [r.bill, r.amount, r.due_by]).sort(), bills.map((b) => [b.ref, b.left, b.due_by]).sort());
   // Claims: the approved ones on Expense claims.
   const claims = s.call(s.owner, 'claims.list').data.items.filter((c) => c.status === 'approved');
   assert.deepEqual(of(data, 'claim').map((r) => [r.name, r.category, r.amount]), claims.map((c) => [c.name, c.category, c.amount]));
-  // Salaries: what Pay staff offered and Home counts.
-  const staff = s.call(s.owner, 'pay.staff').data.rows;
+  // Salaries: what Payroll leaves to pay on issued payslips, and Home counts.
+  const staff = s.call(s.owner, 'payroll.month', {}).data.rows;
   const payable = of(data, 'salary').filter((r) => !r.unissued);
-  assert.equal(sum(payable), staff.reduce((t, r) => t + r.to_pay, 0));
+  assert.equal(sum(payable), staff.reduce((t, r) => t + (r.issued ? r.to_pay : 0), 0));
   assert.deepEqual(homeOf(s, s.owner).pay.salaries, { count: payable.length, total: sum(payable) });
   assert.equal(homeOf(s, s.owner).shop.owe.total, data.total);
 });
@@ -119,8 +118,8 @@ test('an earlier month\'s unpaid salary is overdue and waits for its payslip lik
   assert.deepEqual([list(s).overdue, homeOf(s, s.owner).pay.salaries], [900 + net, { count: 1, total: net }]);
   assert.equal(entry({ amount: net }).status, 'saved');
   assert.equal(sumi(), undefined);
-  const food = s.call(s.owner, 'pay.staff').data.rows;
-  assert.deepEqual(of(list(s), 'food').map((r) => [r.name, r.amount]).sort(), food.filter((r) => r.food_owed > 0).map((r) => [r.staff.name, r.food_owed]).sort());
+  const food = s.call(s.owner, 'payroll.month', {}).data.rows.map((r) => [r.staff.name, r.account.food_earned - r.account.food_paid]);
+  assert.deepEqual(of(list(s), 'food').map((r) => [r.name, r.amount]).sort(), food.filter(([, owed]) => owed > 0).sort());
   assert.ok(of(list(s), 'food').length);
 });
 

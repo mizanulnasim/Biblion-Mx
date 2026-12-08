@@ -13,7 +13,7 @@ import { personalSettings } from '../kernel/settings.js';
 import { folderFor, htmlToPdf, saveFile, sha256Hex } from '../platform.js';
 import { queueMail } from '../kernel/mail.js';
 import { shopDetails } from './meta.js';
-import { monthReport } from './reports.js';
+import { monthReport, reportModel } from './reports.js';
 import { closeMonth } from './month.js';
 import { requisitionDoc } from './requisitions.js';
 import { customerListDoc } from './customers.js';
@@ -53,13 +53,14 @@ function monthFiles(ctx, month) {
 
 // Keeps a model's PDF and Excel in a Drive folder; returns the files with
 // their Files rows' ids. sheets: the workbook's own sheets, if not the
-// report as one; sensitive: opened only as its records allow, and logged.
-function keepFiles(ctx, model, folderPath, base, lang, recordIds, { sheets = null, sensitive = false } = {}) {
+// report as one; sensitive: opened only as its records allow, and logged;
+// excel: false for the PDF alone.
+function keepFiles(ctx, model, folderPath, base, lang, recordIds, { sheets = null, sensitive = false, excel = true } = {}) {
   const { db } = ctx;
   const folder = folderFor(folderPath);
   const made = [
     { name: `${base}.pdf`, mime: 'application/pdf', bytes: htmlToPdf(pageHtml(model, lang, shopDetails(db), sensitive), base) },
-    { name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(sheets || reportSheets(sensitive ? { ...model, sub: [{ t: 'rep.confidential' }, ...model.sub] } : model, textOf(lang))) },
+    ...(excel ? [{ name: `${base}.xlsx`, mime: XLSX, bytes: xlsx(sheets || reportSheets(sensitive ? { ...model, sub: [{ t: 'rep.confidential' }, ...model.sub] } : model, textOf(lang))) }] : []),
   ];
   return made.map((f) => {
     const row = db.insert('Files', {
@@ -142,7 +143,30 @@ function sendMonthFiles(db, month, files) {
   return sent;
 }
 
+// A report emailed from Reports as its PDF, and its Excel when asked, in
+// the sender's language. Its files are kept in Drive (Reports, by year) on
+// no record, so only the sender opens them, and an email waiting for the
+// day's allowance goes within the hour it returns. Who it went to is the
+// reason in the activity log.
+function emailReport(ctx, input) {
+  const { db } = ctx;
+  const { asked, model } = reportModel(ctx, input);
+  const lang = (ctx.user.settings || {}).lang || 'en';
+  const words = textOf(lang);
+  const shop = shopDetails(db).name;
+  const title = words(model.title);
+  const base = [title, asked.date, asked.month, asked.from, asked.to].filter(Boolean).join(' ');
+  db.setReason(`${base} → ${input.address}`);
+  const files = keepFiles(ctx, model, `Reports/${db.nowIso.slice(0, 4)}`, base, lang, [], { excel: Boolean(input.excel) });
+  const mail = queueMail(db, 'operational', {
+    to: input.address, subject: text(lang, 'mail.report_subject', { shop, report: title }),
+    body: `${input.message ? `${input.message}\n\n` : ''}${text(lang, 'mail.report_body', { report: base })}\n\n${shop}\n`, files,
+  });
+  return saved(files[0].id, { mail });
+}
+
 export const REPORT_FILE_HANDLERS = {
+  'reports.email': emailReport,
   'month.close': (ctx, input) => closeMonth(ctx, input, { make: monthFiles, send: sendMonthFiles }),
   'books.req.email': emailRequisition,
   'customers.export': exportCustomers,

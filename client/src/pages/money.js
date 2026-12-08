@@ -78,7 +78,7 @@ export const moneyPage = {
           ],
         },
       ],
-      tools: html`<a class="btn btn-primary" href="#/money/new">${adds(t('money.new'))}</a>`,
+      tools: html`<a class="btn" href="#/money/many">${adds(t('many.title'))}</a><a class="btn btn-primary" href="#/money/new">${adds(t('money.new'))}</a>`,
       columns,
       onRow: (e) => openEntry(e.id, () => {
         list.reload();

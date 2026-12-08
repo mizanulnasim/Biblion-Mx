@@ -63,7 +63,7 @@ function seed(server, state) {
   const supplier = (fields) => call(server, 'setup.supplier.save', { status: 'active', ...fields }, token).data.record_id;
   const pathak = supplier({ kind: 'publisher', name: 'Pathak Shamabesh', commission: 25, sell_discount: 10, pays_on: 'sale' });
   supplier({ kind: 'publisher', name: 'Prothoma', commission: 20, sell_discount: 10, pays_on: 'delivery' });
-  supplier({ kind: 'vendor', name: 'Milk Vita' });
+  supplier({ kind: 'vendor', name: 'Milk Vita', email: 'orders@milkvita.example' });
   const titles = [['Padma Nadir Majhi', 'Manik Bandopadhyay', 400], ['Aranyak', 'Bibhutibhushan', 350], ['Lalsalu', 'Syed Waliullah', 250]];
   for (const [title, author, price] of titles) call(server, 'books.save', { title, author, publisher_id: pathak, printed_price: price, status: 'active' }, token);
   // Café: a few common items, milk from Milk Vita, and 15 days of counts.
@@ -79,6 +79,13 @@ function seed(server, state) {
     call(server, 'cafe.count.save', { date: day(n), lines }, token);
   }
   call(server, 'settings.shop.save', { ...call(server, 'settings.shop', {}, token).data, address: 'House 0, Sample Road, Dhaka', phone: '01700000000', email: 'preview@example.com' }, token);
+  // A few of the owner's own expenses, so the money form has a last entry
+  // to repeat and a usual account for each category.
+  const lists = call(server, 'money.boot', {}, token).data;
+  const named = (list, name) => list.find((x) => x.name === name).id;
+  for (const [n, category, account, amount, note] of [[9, 'Milk', 'bKash', 900, 'Milk for the week'], [5, 'Snacks', 'Cash drawer', 350, 'Biscuits'], [2, 'Milk', 'bKash', 950, 'Milk for the week']]) {
+    call(server, 'money.save', { kind: 'expense', date: day(n), amount, category_id: named(lists.categories, category), account_id: named(lists.accounts, account), note }, token);
+  }
   // The customers' events pages are on, with a made-up bKash number and bank
   // account, so both ways of paying can be tried.
   const events = Object.fromEntries(call(server, 'settings.view', {}, token).data.areas.events.map((i) => [i.key, i.value]));

@@ -962,3 +962,12 @@ The owner asked "Is there anything left to build?" then "Ask me questions one by
 - **Advances:** decided by those who pay staff (`acc.staffpay`) by the ladder, on Salaries & payslips; an approved one is a To pay line opening the Advance given form filled in. One waiting request at a time; no withdrawing. Cancelling the payment puts it back to approved.
 - **Receipts:** made when Salary paid is saved, in the person's language, kept in HR/Salary receipts/<year>; a correction makes a new one and a cancelled payment's is removed. Opened by the person and those with `payroll.view`.
 - **Home leave chip:** half days rounded down; below half a day it says "No leave left".
+
+### Built: money
+
+- "Repeat last" sits under "What is this?" with the last entry's category and amount beside it; usual account and vendor come from the person's own entries of the last 180 days (per kind, and per kind and category), sent with money.boot.
+- "Several expenses" (plus, beside New entry) opens /money/many; each line is sent through sendMoney with its own id, so warnings and approvals are the money form's; a line's error sits under its field.
+- Statements: Excel is read by our own zip and sheet reader (DecompressionStream); PDFs and photos (photos made into a small JPEG first) go to statements.read. Gemini needs the setting, a key, an unsure reading and the per-call consent; each use is an activity-log row, and its lines replace that file's lines. "Something else" opens the money form filled in.
+- Report email (reports.email): who may send is who may see the report; the addresses to pick come with reports.get; the files are kept in Drive under Reports/<year> on no record, so only the sender opens them; mail goes through queueMail (outbox when the daily limit is reached).
+- pay.staff and pay.vendors removed with their handlers and tests; the staff lines of the list to pay are built from the payroll month view.
+- Start-up script stands at 99,992 of 100,000 bytes (compressed) after the contract additions: the next action added to the contract needs a saving first.

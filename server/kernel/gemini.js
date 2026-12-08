@@ -1,4 +1,5 @@
-// Asking Gemini about a stored file (rulebook 14.2). The key is kept only in
+// Asking Gemini about a stored file, or one sent with the request as
+// base64 `data` (rulebook 14.2). The key is kept only in
 // Script Properties and never leaves the server; the model is chosen in
 // Setup, with a fallback when it doesn't answer. Returns the JSON answer,
 // or null when there is no key or no usable answer.
@@ -17,7 +18,7 @@ export function askGemini(db, file, prompt) {
   const key = getProp('GEMINI_KEY');
   if (!key) return null;
   const body = {
-    contents: [{ parts: [{ inline_data: { mime_type: file.mime, data: bytesToBase64(fileBytes(file.drive_id)) } }, { text: prompt }] }],
+    contents: [{ parts: [{ inline_data: { mime_type: file.mime, data: file.data || bytesToBase64(fileBytes(file.drive_id)) } }, { text: prompt }] }],
     generationConfig: { response_mime_type: 'application/json' },
   };
   for (const model of [...new Set([setting(db, 'intake.gemini_model'), FALLBACK_MODEL])]) {

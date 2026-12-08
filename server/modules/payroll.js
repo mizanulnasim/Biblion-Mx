@@ -597,43 +597,21 @@ function decideSalary(ctx, { id, decision, note }) {
   return saved(c.id);
 }
 
-// Pay staff: this month for each person working now: the salary (payslip
-// or draft, with adjustments) and food allowance earned in it, what was paid
-// in it, the salary still to pay for it with its status, the food allowance
-// owed, and what the shop owes them overall (less than 0: paid ahead).
-// unissued: the salary can't be paid yet, for want of its payslip, and has
-// no amount to pay until then (the payslip settles the days cut).
-function payStaff(ctx) {
-  const { db } = ctx;
-  const view = monthView(ctx, {});
-  const p = planner(db);
-  return {
-    month: view.month, period_from: view.period_from, period_to: view.period_to, due_by: view.due_by,
-    rows: view.rows.filter((r) => r.staff.status === 'active').map((r) => {
-      const staff = db.get('Staff', r.staff.id);
-      const paidIn = db.all('Transactions').filter((e) => counts(e) && e.party_id === staff.id && (e.kind === 'salary_paid' || e.kind === 'food_paid')
-        && e.date >= view.period_from && e.date <= view.period_to).reduce((t, e) => t + e.amount, 0);
-      return {
-        staff: r.staff, salary: r.slip.net, food: monthPay(db, staff, view.month, p).food, paid: paidIn,
-        // A salary is paid once its payslip is issued.
-        to_pay: r.issued ? r.to_pay : 0, issued: r.issued, unissued: !r.issued && r.to_pay > 0, state: r.state, food_owed: Math.max(0, r.account.food_earned - r.account.food_paid), owed: r.account.owed,
-      };
-    }),
-  };
-}
-
 // Staff pay not yet paid, line by line, for To pay. Salaries: this month's
 // and every earlier month's overdue; `unissued` ones wait for their payslip
-// and have no amount. Food: the allowance owed to each person working now.
+// (which settles the days cut) and have no amount. Food: the allowance owed
+// to each person working now.
 export function staffPayLines(db) {
-  const now = payStaff({ db });
+  const now = monthView({ db }, {});
+  const working = now.rows.filter((r) => r.staff.status === 'active');
   return {
     salaries: [
       ...salaryOverdueList(db).map((x) => ({ staff_id: x.staff_id, name: x.name, month: x.month, amount: x.issued ? x.left : 0, due_by: x.due_by, overdue: true, unissued: !x.issued })),
-      ...now.rows.filter((r) => r.to_pay > 0 || r.unissued)
-        .map((r) => ({ staff_id: r.staff.id, name: r.staff.name, month: now.month, amount: r.to_pay, due_by: now.due_by, overdue: r.state.status === 'overdue', unissued: r.unissued })),
+      ...working.filter((r) => r.to_pay > 0).map((r) => ({
+        staff_id: r.staff.id, name: r.staff.name, month: now.month, amount: r.issued ? r.to_pay : 0, due_by: now.due_by, overdue: r.state.status === 'overdue', unissued: !r.issued,
+      })),
     ],
-    food: now.rows.filter((r) => r.food_owed > 0).map((r) => ({ staff_id: r.staff.id, name: r.staff.name, amount: r.food_owed })),
+    food: working.map((r) => ({ staff_id: r.staff.id, name: r.staff.name, amount: Math.max(0, r.account.food_earned - r.account.food_paid) })).filter((x) => x.amount > 0),
   };
 }
 
@@ -645,7 +623,6 @@ export function salariesToPay(db) {
 }
 
 export const PAYROLL_HANDLERS = {
-  'pay.staff': payStaff,
   // With the advances asked for that this person decides or gives.
   'payroll.month': (ctx, input) => ({ ...monthView(ctx, input), advances: [...advancesWaiting(ctx), ...advancesToPay(ctx)] }),
   'payroll.issue': issue,

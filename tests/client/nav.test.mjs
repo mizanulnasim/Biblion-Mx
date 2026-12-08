@@ -122,6 +122,7 @@ test('A page that is no tab lights the tab it opens from', () => {
   const under = (path, can = owner) => (parentOf(path, can) || { path: null }).path;
   assert.equal(under('/money', owner), null);
   assert.equal(under('/money/new'), '/money');
+  assert.equal(under('/money/many', PEOPLE.manager), '/money');
   assert.equal(under('/daily'), '/closing');
   assert.equal(under('/closing/month'), '/closing');
   assert.equal(under('/team'), '/attendance');

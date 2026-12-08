@@ -5,7 +5,10 @@
 // sends the same entry again with the same op_id, so it is saved once.
 // Also used to correct an entry (#/money/new?replaces=ID). A cost (an
 // expense, a vendor's bill) or other income can be marked "For event":
-// one of the shop's recent or upcoming events.
+// one of the shop's recent or upcoming events. Smart defaults (rulebook
+// 6.2): a new entry gets the person's usual account and vendor for the
+// kind (and category), and "Repeat last" fills in their last entry of the
+// kind, dated today.
 
 import { html, render } from '../ui/html.js';
 import { icon } from '../ui/icons.js';
@@ -129,6 +132,13 @@ function eventField(kind, boot, kept) {
   }];
 }
 
+// What "Repeat last" would fill in: what it was for, and the amount.
+function lastText(last, boot) {
+  const names = [...boot.categories, ...boot.suppliers, ...boot.contacts, ...boot.shareholders, ...boot.staff, ...boot.accounts];
+  const nameOf = (id) => (names.find((x) => x.id === id) || {}).name;
+  return [nameOf(last.category_id) || nameOf(last.party_id) || nameOf(last.account_id), money(last.amount)].filter(Boolean).join(' · ');
+}
+
 function fromEntry(e) {
   const values = {};
   for (const f of FIELDS) values[f] = e[f] ?? '';
@@ -163,6 +173,19 @@ export const moneyFormPage = {
     let editing = null;
     // The event of the entry being corrected, to keep offering it.
     let keptEvent = null;
+    // The usual account and party filled in, so another kind or category
+    // may change them while the person hasn't.
+    let filled = {};
+    const fillUsual = () => {
+      const { usual } = boot.habits;
+      for (const f of ['account_id', 'party_id']) {
+        const want = (usual[`${values.kind}|${values.category_id}`] || {})[f] || (usual[values.kind] || {})[f] || '';
+        const ok = want && (f === 'party_id' || boot.accounts.some((a) => a.id === want));
+        if (values[f] && values[f] !== filled[f]) continue;
+        values[f] = ok ? want : '';
+        filled[f] = values[f];
+      }
+    };
     const draft = formDraft(el, '/money/new', query);
 
     function current() {
@@ -294,10 +317,27 @@ export const moneyFormPage = {
         }));
         category.closest('.field').append(add);
       }
+      // "Repeat last": the person's last entry of this kind, for a new entry.
+      const last = !replaces && !editing && boot.habits.last[values.kind];
+      if (last) {
+        const row = document.createElement('div');
+        row.style.marginTop = '6px';
+        render(row, html`<button type="button" class="btn btn-small" data-act="repeat">${t('money.repeat_last')}</button> <span class="muted">${lastText(last, boot)}</span>`);
+        form.elements.kind.closest('.field').append(row);
+        row.firstElementChild.addEventListener('click', () => {
+          values = { ...current(), ...last, amount: String(last.amount), date: today() };
+          filled = {};
+          draw();
+          markDirty(el.querySelector('form'), true);
+        });
+      }
       form.addEventListener('change', (e) => {
         values = current();
         if (e.target.name === 'kind' && e.target.value === BOUGHT_WITH_CASH) handOver('#/books/delivery?cash=1');
-        else if (e.target.name === 'kind' || e.target.name === 'utility' || e.target.name === 'delivery_mode' || e.target.name === 'delivery_paid') draw();
+        else if (e.target.name === 'kind' || e.target.name === 'category_id') {
+          fillUsual();
+          draw();
+        } else if (e.target.name === 'utility' || e.target.name === 'delivery_mode' || e.target.name === 'delivery_paid') draw();
         else if (e.target.name === 'party_id' && KINDS[values.kind].bill && !values.delivery_mode && boot.delivery_usual[values.party_id]) {
           // The vendor's usual delivery arrangement, from their last purchase.
           const usual = boot.delivery_usual[values.party_id];
@@ -374,6 +414,7 @@ export const moneyFormPage = {
         // What was typed here before and never saved.
         const kept = await draft.load();
         if (kept) ({ values, lines, pairId } = kept);
+        else if (!editing && !replaces) fillUsual();
         draw();
         draft.watch(() => ({ values: current(), lines, pairId }));
       } catch (err) {

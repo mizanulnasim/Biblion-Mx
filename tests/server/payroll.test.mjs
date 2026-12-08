@@ -264,21 +264,17 @@ test('overtime is paid only to people with an hourly rate, the hours chosen when
   assert.equal(issued.data.net, 12000 - Math.round((12000 * row(s, month, 'Sumi').slip.leave_days) / daysIn(month)) + 150);
 });
 
-test('pay staff: this month per person with what to pay; vendor bills: who is owed', () => {
+test('To pay offers a salary once its payslip is issued, and what is paid in part leaves the rest', () => {
   const s = payroll();
   const month = today().slice(0, 7);
-  const sumi = () => s.call(s.owner, 'pay.staff').data.rows.find((r) => r.staff.name === 'Sumi');
-  assert.equal(s.call(s.owner, 'pay.staff').data.month, month);
+  const sumi = () => s.call(s.owner, 'pay.list').data.rows.find((r) => r.who === 'salary' && r.name === 'Sumi' && r.month === month);
   // A draft isn't offered for paying; issued, what is left is.
-  assert.deepEqual([sumi().to_pay, sumi().unissued, sumi().state.status], [0, true, 'pending']);
-  s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 });
-  assert.deepEqual([sumi().to_pay, sumi().unissued], [sumi().salary, false]);
+  assert.deepEqual([sumi().amount, sumi().unissued], [0, true]);
+  const net = s.call(s.owner, 'payroll.issue', { staff_id: s.ids.sumi, month, unpaid_absent_days: 0 }).data.data.net;
+  assert.deepEqual([sumi().amount, sumi().unissued], [net, false]);
   pay(s, { kind: 'salary_paid', amount: 2000, period: month });
-  assert.deepEqual([sumi().paid, sumi().to_pay, sumi().state.status], [2000, sumi().salary - 2000, 'partial']);
-  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
-  s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 900, party_id: vendor, ref: 'B-1' });
-  assert.deepEqual(s.call(s.owner, 'pay.vendors').data.items.map((v) => [v.name, v.owed]), [['Milk Vita', 900]]);
-  assert.equal(s.call(s.staff, 'pay.staff').error.code, 'FORBIDDEN');
+  assert.equal(sumi().amount, net - 2000);
+  assert.equal(s.call(s.staff, 'pay.list').error.code, 'FORBIDDEN');
 });
 
 test('food allowance: weeks from the day set, paid oldest first, and the day it is paid up to (ahead too)', () => {
