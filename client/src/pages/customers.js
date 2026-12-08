@@ -36,11 +36,11 @@ function editCustomer(customer, onSaved, member = false) {
         { name: 'mobile', label: t('cust.mobile'), inputmode: 'tel', required: true },
         { name: 'email', label: t('cust.email'), inputmode: 'email' },
         { name: 'different_person', label: t('cust.different_person'), type: 'checkbox', help: t('cust.different_person_help') },
-        { name: 'note', label: t('money.field.note'), type: 'textarea' },
         ...(member ? [
           { name: 'number', label: t('cust.number'), inputmode: 'numeric', required: true, help: t('cust.number_help') },
           { name: 'issued_on', label: t('cust.issued_on'), type: 'date', required: true },
         ] : []),
+        { name: 'note', label: t('money.field.note'), type: 'textarea' },
       ],
     }));
     bindForm(dialog.querySelector('form.form'), {

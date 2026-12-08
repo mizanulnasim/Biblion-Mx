@@ -16,7 +16,7 @@ test('each order puts the right row first; rows that tie keep the order they cam
   assert.equal(ids(arrange(rows, 'urgent')), 'bdca');
   assert.equal(ids(arrange(rows, 'newest')), 'cadb');
   assert.equal(ids(arrange(rows, 'waiting')), 'bdac');
-  assert.equal(ids(arrange(rows, 'type')), 'bdac');
+  assert.equal(ids(arrange(rows, 'type')), 'cbda');
   assert.equal(ids(arrange(rows, 'unread')), 'bcad');
 });
 
@@ -46,7 +46,7 @@ test('a list gives its own facts and its own types: by type follows the list\'s 
 });
 
 test('type counts: only the types present, in the families\' order', () => {
-  assert.deepEqual(typeCounts(rows), [{ id: 'money', count: 2 }, { id: 'staff', count: 1 }, { id: 'tasks', count: 1 }]);
+  assert.deepEqual(typeCounts(rows), [{ id: 'tasks', count: 1 }, { id: 'money', count: 2 }, { id: 'staff', count: 1 }]);
   assert.deepEqual(typeCounts([]), []);
   assert.equal(FAMILIES.length, 6);
 });

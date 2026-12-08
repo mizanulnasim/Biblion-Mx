@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { homeOf, shop } from './shop.mjs';
+import { FAMILIES } from '../../shared/lists/order.js';
 
 const DAY = 86400000;
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -134,4 +135,16 @@ test('Home shows the three newest unread notifications and how many there are', 
   for (let i = 0; i < 5; i++) s.call(s.staff, 'leave.apply', { kind: 'unpaid', from: plus(20 + i), to: plus(20 + i), reason: 'Exam' });
   const n = homeOf(s, s.manager).notifications;
   assert.deepEqual([n.items.length, n.count], [3, 5]);
+});
+
+test('what waits is grouped by part of the app, in the order of the type buttons', () => {
+  const s = team();
+  const from = plus(20);
+  s.call(s.staff, 'leave.apply', { kind: 'unpaid', from, to: from, reason: 'Exam' });
+  s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk' });
+  const { groups } = homeOf(s, s.manager).waiting;
+  // The claim (money) comes before the leave (staff), though leave is looked for first.
+  assert.deepEqual(groups.map((g) => [g.kind, g.type]), [['claims', 'money'], ['leave', 'staff']]);
+  const places = groups.map((g) => FAMILIES.indexOf(g.type));
+  assert.deepEqual(places, [...places].sort((a, b) => a - b));
 });

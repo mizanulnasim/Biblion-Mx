@@ -396,7 +396,7 @@ export const SETTINGS = Object.freeze({
   'notify.email': { kind: 'email', personal: true, start: '' },
   // Parts of the app whose notifications are not made (what waits for the
   // person and urgent alerts always arrive).
-  'notify.muted': { kind: 'set', personal: true, start: [], choices: { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks' } },
+  'notify.muted': { kind: 'set', personal: true, start: [], choices: { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks', events: 'ntf.area.events' } },
   // Hours before a task is due to be reminded (0: never).
   'tasks.remind_hours': { kind: 'int', personal: true, min: 0, max: 168, start: 24 },
   // Home: the blocks a person hides (the tasks are always there), and the punch buttons.

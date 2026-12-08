@@ -199,12 +199,12 @@ export const reviewsPage = {
       try {
         data = (await read('reviews.list')).data;
         render(el, html`
-          ${can('self.staff') ? html`<section class="panel"><h2 class="section-title">${t('reviews.mine')}</h2>
-            ${data.mine.length ? html`<ul class="waiting-list">${data.mine.map((r) => reviewItem(r, { manager: false }))}</ul>` : emptyState(t('reviews.none_mine'))}</section>
-            <div data-role="records"></div>` : ''}
           ${can('performance.manage') ? html`<section class="panel"><h2 class="section-title">${t('reviews.theirs')}</h2>
             <div class="list-bar"><button type="button" class="btn btn-primary" data-act="start">${t('reviews.start')}</button></div>
-            ${data.theirs.length ? html`<ul class="waiting-list">${data.theirs.map((r) => reviewItem(r, { manager: true }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>` : ''}`);
+            ${data.theirs.length ? html`<ul class="waiting-list">${data.theirs.map((r) => reviewItem(r, { manager: true }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>` : ''}
+          ${can('self.staff') ? html`<section class="panel"><h2 class="section-title">${t('reviews.mine')}</h2>
+            ${data.mine.length ? html`<ul class="waiting-list">${data.mine.map((r) => reviewItem(r, { manager: false }))}</ul>` : emptyState(t('reviews.none_mine'))}</section>
+            <div data-role="records"></div>` : ''}`);
         const holder = el.querySelector('[data-role="records"]');
         offRecords();
         offRecords = holder ? mountRecords(holder) : () => {};

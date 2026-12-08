@@ -31,13 +31,14 @@ const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
 const GROUP_TAB = { legal: 'docs.tab.legal' };
 // Only shareholders may open it: a padlock, then the words.
 const ownersChip = () => chip(html`${tiny('lock')} ${t('paper.owners_only')}`, 'muted');
-const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
+// The kinds under their groups' headings, as where a kind is chosen on upload.
+const kindGroups = () => Object.keys(INTAKE_GROUPS).map((g) => ({ label: t(INTAKE_GROUPS[g]), options: Object.keys(INTAKE_KINDS).filter((k) => INTAKE_KINDS[k].group === g).map((k) => ({ value: k, label: kindLabel(k) })) }));
 
 function editDetails(f, onDone) {
   const dialog = formDialog(t('docs.details'), formView({
     submit: t('common.save'), values: { ...f, amount: f.amount ? String(f.amount) : '' },
     fields: [
-      { name: 'kind', label: t('docs.kind'), type: 'select', options: kindOptions() },
+      { name: 'kind', label: t('docs.kind'), type: 'select', groups: kindGroups() },
       { name: 'title', label: t('intake.file.title') },
       { name: 'doc_date', label: t('intake.file.date'), type: 'date' },
       { name: 'doc_no', label: t('intake.file.number') },
@@ -221,7 +222,7 @@ export const documentsPage = {
         else if (f) viewer(f, () => list.reload());
       },
       columns: [
-        { label: '', cell: (f) => picture(f) },
+        { label: '', cell: (f) => picture(f, true) },
         { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${paperFacts(f, false).map((x) => html`<span>${x}</span>`)}${f.records.length ? html`<span>${t('docs.filed_on_line', { what: f.records.map((r) => r.label || r.id).join(', ') })}</span>`
             : f.to_sort || filedAtOnce(f.kind) ? '' : html`<span>${chip(t('docs.not_linked'), 'muted')}</span>`}</span>
           <span class="pairs">${paperChips(f)}</span>

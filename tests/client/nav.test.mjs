@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { roleById } from '../../shared/schema/permissions.js';
-import { addFor, bottomFor, findPages, linksUnder, parentOf, setupLinks, subjectsFor } from '../../client/src/pages/nav.js';
+import { addFor, bottomFor, findPages, linksUnder, parentOf, phoneTabs, setupLinks, subjectsFor } from '../../client/src/pages/nav.js';
 
 // A role's `can`: its permissions, and 'self.staff' for someone with a staff record.
 const person = (roleId, hasRecord, { grant = [], deny = [] } = {}) => {
@@ -50,11 +50,11 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'home: /',
     'tasks: /notices /tasks /tasks/repeating',
     'money: /money /pay /closing /suppliers* /shareholders* /statements* /claims*',
-    'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
+    'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
     'events: /shop-events /gate /events',
-    'staff: /staff /attendance /rota /leave* /payroll* /reviews* /stars* /recruitment* /leaving* /hr-records* /people*',
+    'staff: /staff /attendance /rota /leave* /payroll* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
     'documents: /uploads /documents',
     'reports: /reports',
     'setup: /setup',
@@ -65,11 +65,11 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'tasks: /notices /tasks /tasks/repeating',
     'mywork: /me/attendance /me/pay* /procedures* /me/leaving*',
     'money: /money /pay /closing /claims*',
-    'books: /books /books/sales /books/orders /books/deliveries* /books/reqs* /books/stocktake* /books/moves*',
+    'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
     'events: /shop-events /gate /events',
-    'staff: /staff /attendance /rota /leave* /reviews* /stars* /recruitment* /leaving* /hr-records* /people*',
+    'staff: /staff /attendance /rota /leave* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
     'documents: /uploads /documents',
     'reports: /reports',
     'setup: /setup',
@@ -80,7 +80,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'home: /',
     'tasks: /notices /tasks',
     'mywork: /rota /me/attendance /leave /me/pay* /reviews* /claims* /procedures* /stars* /me/leaving*',
-    'books: /books /books/deliveries* /books/reqs* /books/moves*',
+    'books: /books /books/deliveries /books/reqs* /books/moves*',
     'cafe: /cafe/count',
     'events: /shop-events /gate /events',
     'reports: /reports',
@@ -196,4 +196,36 @@ test('"Go to" finds tabs, Setup pages and pages off the menu by name, those name
   assert.deepEqual(paths('leave').slice(0, 2), ['/leave', '/settings/leave']);
   assert.deepEqual(paths('day-off', PEOPLE.staff), ['/rota']);
   assert.deepEqual(paths('  '), []);
+});
+
+test('A phone\'s tab strip shows three tabs, filled from those marked for "More", and never leaves one tab alone under "More"', () => {
+  const strip = (can, id) => {
+    const { first, rest } = phoneTabs(subjectsFor(can).find((s) => s.id === id).tabs);
+    return `${first.map((tab) => tab.path).join(' ')} | ${rest.map((tab) => tab.path).join(' ')}`;
+  };
+  // Three, then the rest under "More".
+  assert.equal(strip(PEOPLE.shareholder, 'money'), '/money /pay /closing | /suppliers /shareholders /statements /claims');
+  assert.equal(strip(PEOPLE.staff, 'mywork'), '/rota /me/attendance /leave | /me/pay /reviews /claims /procedures /stars /me/leaving');
+  // Filled up to three from the tabs marked `more`, in their order.
+  const filled = phoneTabs([{ path: '/a' }, { path: '/b', more: true }, { path: '/c', more: true }, { path: '/d', more: true }, { path: '/e', more: true }]);
+  assert.deepEqual([filled.first.map((tab) => tab.path), filled.rest.map((tab) => tab.path)], [['/a', '/b', '/c'], ['/d', '/e']]);
+  assert.equal(strip(PEOPLE.manager, 'mywork'), '/me/attendance /me/pay /procedures /me/leaving | ');
+  // One tab left over shows on the strip.
+  assert.equal(strip(PEOPLE.manager, 'money'), '/money /pay /closing /claims | ');
+  assert.equal(strip(PEOPLE.staff, 'books'), '/books /books/deliveries /books/reqs /books/moves | ');
+  // Three or fewer all show.
+  assert.equal(strip(PEOPLE.shareholder, 'cafe'), '/cafe/count /cafe/orders /cafe/items | ');
+  for (const can of Object.values(PEOPLE)) {
+    for (const s of subjectsFor(can)) {
+      const { first, rest } = phoneTabs(s.tabs);
+      assert.equal(first.length + rest.length, s.tabs.length, s.id);
+      assert.notEqual(rest.length, 1, s.id);
+      assert.ok(rest.length === 0 || first.length === 3, s.id);
+    }
+  }
+});
+
+test('Setup lists its pages by part of the app: getting started and users, money, café, events, tasks, staff, then the records', () => {
+  assert.deepEqual(setupLinks(PEOPLE.shareholder).map((x) => x.path), ['/start', '/users', '/setup/money', '/setup/recurring', '/setup/cafe', '/setup/partners', '/setup/tasks',
+    '/setup/hr', '/settings/leave', '/settings/attendance', '/settings/letters', '/settings/reviews', '/settings/onboarding', '/activity', '/backup']);
 });

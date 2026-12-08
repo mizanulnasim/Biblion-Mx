@@ -111,7 +111,7 @@ Duplicate handling for uploads:
 
 ### 1.4 Money in & out — the one money screen
 - "What is this?" picks the kind. The form then changes to fit. The kinds are:
-  - **Money:** Expense, Other income, Due taken, Due collected, Loan to shareholder, Loan from shareholder, Loan repayment, Transfer
+  - **Money:** Expense, Other income, Transfer, Due taken, Due collected (the shareholder-loan kinds are under Shareholders)
   - **Vendors:** Purchase on credit, Purchase paid on the spot, Payment to vendor, Credit note / goods returned
   - **Publishers:** Payment to publisher, Bought with cash, Refund from publisher, Advance written off
   - **Staff pay:** Salary paid, Food allowance paid, Advance given, Salary deduction

@@ -82,6 +82,8 @@ const yearsClosed = (db) => db.all('Year_Archives').length > 0;
 //   recent true when only the open years were looked in
 //   names  a row's name, where a small spelling mistake is forgiven when
 //          nothing matches exactly (never numbers, mobiles, dates or codes)
+// Results come in this order: people first, then stock, money, buying,
+// events, tasks, staff matters, documents, announcements and setup.
 const KINDS = {
   staff: (ctx) => ctx.can('staff.view') && {
     rows: byName(ctx.db.all('Staff')),
@@ -113,6 +115,19 @@ const KINDS = {
       hit: (b) => ({ id: b.id, title: b.title, sub: join(b.author, publisher(b.publisher_id)), link: `/books?q=${address(b.title)}&open=${b.id}` }),
     };
   },
+  cafe_items: (ctx) => ctx.can('cafe.view') && {
+    rows: byName(ctx.db.all('Cafe_Items')),
+    text: (i) => `${i.name} ${i.name_bn} ${i.aliases} ${i.category} ${i.loyverse_name}`,
+    names: (i) => `${i.name} ${i.name_bn}`,
+    list: () => '',
+    hit: (i) => ({ id: i.id, title: i.name, sub: join(i.name_bn, i.category), link: '/cafe/items' }),
+  },
+  stocktakes: (ctx) => ctx.can('books.adjust') && {
+    rows: takesShown(ctx.db),
+    text: (s) => `${s.number} ${s.date}`,
+    list: () => '',
+    hit: (s) => ({ id: s.id, title: s.number, sub: '', date: s.date, link: '/books/stocktake' }),
+  },
   money: (ctx) => {
     if (!ctx.can('acc.entry')) return null;
     const { db } = ctx;
@@ -131,147 +146,6 @@ const KINDS = {
       },
     };
   },
-  suppliers: (ctx) => ctx.can('acc.view_all') && {
-    rows: byName(ctx.db.all('Suppliers').filter(supplierListed)),
-    text: supplierText,
-    names: (s) => s.name,
-    list: (s) => `/suppliers?kind=${s.kind}`,
-    hit: (s) => ({ id: s.id, title: s.name, sub: join(s.phone, s.supplies), link: `/suppliers?kind=${s.kind}&q=${address(s.name)}&open=${s.id}` }),
-  },
-  events: (ctx) => {
-    const { db } = ctx;
-    const on = dhakaDate(db.now.getTime());
-    return {
-      rows: newest(db.all('Shop_Events'), (e) => `${e.date}|${e.start}`),
-      text: (e) => eventText({ ...e, type: eventType(db, e), ...eventBangla(db, e) }),
-      names: (e) => e.title,
-      list: (e) => `/shop-events?tab=${eventUpcoming(e, on) ? 'upcoming' : 'earlier'}`,
-      hit: (e) => ({ id: e.id, title: e.title, sub: join(eventType(db, e), e.venue), date: e.date, link: `/shop-event?id=${e.id}` }),
-    };
-  },
-  bookings: (ctx) => {
-    const { db } = ctx;
-    const on = dhakaDate(db.now.getTime());
-    const when = (b) => (bookingUpcoming(b, on) ? 'upcoming' : 'earlier');
-    return {
-      rows: newest(db.all('Bookings'), (b) => `${b.date}|${b.start}`),
-      text: (b) => bookingText(bookingSeen(ctx, b)),
-      list: (b) => `/events?when=${when(b)}`,
-      hit: (b) => {
-        const seen = bookingSeen(ctx, b);
-        return { id: b.id, title: seen.title, sub: join(seen.kind, seen.organiser || seen.customer), date: seen.date, link: `/events?when=${when(b)}&q=${address(b.number)}&open=${b.id}` };
-      },
-    };
-  },
-  registrations: (ctx) => {
-    if (!ctx.can('events.manage')) return null;
-    const event = nameOf(ctx.db.all('Shop_Events').map((e) => ({ id: e.id, name: e.title })));
-    return {
-      rows: newest(ctx.db.all('Event_Registrations'), (r) => r.created_at),
-      text: registrationText,
-      list: () => '',
-      hit: (r) => ({ id: r.id, title: r.name, sub: join(r.code, event(r.event_id)), link: `/shop-event?id=${r.event_id}&reg=${r.id}` }),
-    };
-  },
-  orders: (ctx) => {
-    if (!ctx.can('books.orders')) return null;
-    const publisher = nameOf(ctx.db.all('Suppliers'));
-    return {
-      rows: newest(ctx.db.all('Special_Orders'), (o) => o.created_at),
-      text: (o) => orderText({ ...o, publisher: publisher(o.publisher_id) }),
-      list: () => '/books/orders',
-      hit: (o) => ({ id: o.id, title: o.customer_name, sub: join(o.number, o.title), date: o.date, link: `/books/orders?q=${address(o.number)}&open=${o.id}` }),
-    };
-  },
-  tasks: (ctx) => {
-    const { db } = ctx;
-    if (!selfOr(ctx, 'tasks.view_all')) return null;
-    const who = people(db);
-    // The list of earlier tasks a task is on: done, or given by this person.
-    const which = (t) => (t.status !== 'open' ? 'done' : t.created_by === ctx.user.id ? 'given' : '');
-    return {
-      rows: newest(db.live('Tasks').filter((t) => maySeeTask(ctx, t)), (t) => `${t.due_date} ${t.due_time || ''}`),
-      text: taskText(db),
-      list: (t) => (which(t) ? `/tasks?which=${which(t)}` : ''),
-      recent: yearsClosed(db),
-      hit: (t) => ({
-        id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), date: t.due_date,
-        link: t.status === 'open' ? `/tasks?date=${t.due_date}&task=${t.id}` : `/tasks?which=done&q=${address(t.title)}&open=${t.id}`,
-      }),
-    };
-  },
-  documents: (ctx) => ctx.can('intake.upload') && {
-    rows: newest(libraryFiles(ctx), (f) => f.created_at),
-    text: fileText,
-    list: () => '/documents',
-    hit: (f) => ({
-      id: f.id, title: f.title || f.name, sub: join(f.doc_no, ...f.records.map((r) => r.label)), date: f.doc_date, amount: f.amount,
-      link: `/documents?q=${address(f.title || f.name)}&id=${f.id}`,
-    }),
-  },
-  repeating: (ctx) => {
-    if (!ctx.can('tasks.manage')) return null;
-    const who = people(ctx.db);
-    return {
-      rows: [...ctx.db.all('Task_Templates')].sort((a, b) => a.title.localeCompare(b.title)),
-      text: (t) => `${t.title} ${t.details} ${who(t.staff_id) || who(t.user_id)}`,
-      list: () => '',
-      hit: (t) => ({ id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), link: '/tasks/repeating' }),
-    };
-  },
-  promotions: (ctx) => ctx.can('customers.view') && {
-    rows: newest(ctx.db.all('Promotions'), (p) => p.created_at),
-    text: promotionText,
-    list: (p) => `/promotions?tab=${promotionOpen(p) ? 'open' : 'done'}`,
-    hit: (p) => ({ id: p.id, title: p.subject, sub: p.number, link: `/promotion?id=${p.id}` }),
-  },
-  deliveries: (ctx) => {
-    if (!ctx.can('books.view')) return null;
-    const { db } = ctx;
-    const publisher = nameOf(db.all('Suppliers'));
-    return {
-      rows: newest(db.live('Deliveries'), (d) => `${d.date}|${d.created_at}`),
-      text: (d) => deliveryText({ ...d, publisher: publisher(d.publisher_id) }),
-      list: () => '/books/deliveries',
-      recent: yearsClosed(db),
-      hit: (d) => ({ id: d.id, title: publisher(d.publisher_id) || d.id, sub: d.challan, date: d.date, link: `/books/deliveries?q=${d.id}&open=${d.id}` }),
-    };
-  },
-  requisitions: (ctx) => {
-    if (!ctx.can('books.view')) return null;
-    const publisher = nameOf(ctx.db.all('Suppliers'));
-    return {
-      rows: newest(ctx.db.all('Requisitions'), (r) => `${r.date}|${r.created_at}`),
-      text: (r) => requisitionText({ ...r, publisher: publisher(r.publisher_id) }),
-      list: () => '/books/reqs',
-      hit: (r) => ({ id: r.id, title: r.number, sub: publisher(r.publisher_id), date: r.date, link: `/books/req?id=${r.id}` }),
-    };
-  },
-  // The stock counts on the page: the one under way and the last ones applied.
-  stocktakes: (ctx) => ctx.can('books.adjust') && {
-    rows: takesShown(ctx.db),
-    text: (s) => `${s.number} ${s.date}`,
-    list: () => '',
-    hit: (s) => ({ id: s.id, title: s.number, sub: '', date: s.date, link: '/books/stocktake' }),
-  },
-  cafe_items: (ctx) => ctx.can('cafe.view') && {
-    rows: byName(ctx.db.all('Cafe_Items')),
-    text: (i) => `${i.name} ${i.name_bn} ${i.aliases} ${i.category} ${i.loyverse_name}`,
-    names: (i) => `${i.name} ${i.name_bn}`,
-    list: () => '',
-    hit: (i) => ({ id: i.id, title: i.name, sub: join(i.name_bn, i.category), link: '/cafe/items' }),
-  },
-  cafe_orders: (ctx) => {
-    if (!ctx.can('cafe.view')) return null;
-    const vendor = nameOf(ctx.db.all('Suppliers'));
-    return {
-      rows: newest(ctx.db.all('Cafe_Orders'), (o) => `${o.date}|${o.created_at}`),
-      text: (o) => cafeOrderText({ ...o, vendor: vendor(o.vendor_id) }),
-      list: () => '/cafe/orders',
-      hit: (o) => ({ id: o.id, title: o.number, sub: vendor(o.vendor_id), date: o.date, link: `/cafe/order?id=${o.id}` }),
-    };
-  },
-  // Loans by number, shareholder and note: what is owed on one is on its page alone.
   loans: (ctx) => {
     if (!ctx.can('acc.shareholders')) return null;
     const holder = nameOf(ctx.db.all('Shareholders'));
@@ -296,6 +170,125 @@ const KINDS = {
     };
   },
   // Leave: everyone's for those who approve it, else one's own.
+  suppliers: (ctx) => ctx.can('acc.view_all') && {
+    rows: byName(ctx.db.all('Suppliers').filter(supplierListed)),
+    text: supplierText,
+    names: (s) => s.name,
+    list: (s) => `/suppliers?kind=${s.kind}`,
+    hit: (s) => ({ id: s.id, title: s.name, sub: join(s.phone, s.supplies), link: `/suppliers?kind=${s.kind}&q=${address(s.name)}&open=${s.id}` }),
+  },
+  orders: (ctx) => {
+    if (!ctx.can('books.orders')) return null;
+    const publisher = nameOf(ctx.db.all('Suppliers'));
+    return {
+      rows: newest(ctx.db.all('Special_Orders'), (o) => o.created_at),
+      text: (o) => orderText({ ...o, publisher: publisher(o.publisher_id) }),
+      list: () => '/books/orders',
+      hit: (o) => ({ id: o.id, title: o.customer_name, sub: join(o.number, o.title), date: o.date, link: `/books/orders?q=${address(o.number)}&open=${o.id}` }),
+    };
+  },
+  requisitions: (ctx) => {
+    if (!ctx.can('books.view')) return null;
+    const publisher = nameOf(ctx.db.all('Suppliers'));
+    return {
+      rows: newest(ctx.db.all('Requisitions'), (r) => `${r.date}|${r.created_at}`),
+      text: (r) => requisitionText({ ...r, publisher: publisher(r.publisher_id) }),
+      list: () => '/books/reqs',
+      hit: (r) => ({ id: r.id, title: r.number, sub: publisher(r.publisher_id), date: r.date, link: `/books/req?id=${r.id}` }),
+    };
+  },
+  // The stock counts on the page: the one under way and the last ones applied.
+  deliveries: (ctx) => {
+    if (!ctx.can('books.view')) return null;
+    const { db } = ctx;
+    const publisher = nameOf(db.all('Suppliers'));
+    return {
+      rows: newest(db.live('Deliveries'), (d) => `${d.date}|${d.created_at}`),
+      text: (d) => deliveryText({ ...d, publisher: publisher(d.publisher_id) }),
+      list: () => '/books/deliveries',
+      recent: yearsClosed(db),
+      hit: (d) => ({ id: d.id, title: publisher(d.publisher_id) || d.id, sub: d.challan, date: d.date, link: `/books/deliveries?q=${d.id}&open=${d.id}` }),
+    };
+  },
+  cafe_orders: (ctx) => {
+    if (!ctx.can('cafe.view')) return null;
+    const vendor = nameOf(ctx.db.all('Suppliers'));
+    return {
+      rows: newest(ctx.db.all('Cafe_Orders'), (o) => `${o.date}|${o.created_at}`),
+      text: (o) => cafeOrderText({ ...o, vendor: vendor(o.vendor_id) }),
+      list: () => '/cafe/orders',
+      hit: (o) => ({ id: o.id, title: o.number, sub: vendor(o.vendor_id), date: o.date, link: `/cafe/order?id=${o.id}` }),
+    };
+  },
+  // Loans by number, shareholder and note: what is owed on one is on its page alone.
+  events: (ctx) => {
+    const { db } = ctx;
+    const on = dhakaDate(db.now.getTime());
+    return {
+      rows: newest(db.all('Shop_Events'), (e) => `${e.date}|${e.start}`),
+      text: (e) => eventText({ ...e, type: eventType(db, e), ...eventBangla(db, e) }),
+      names: (e) => e.title,
+      list: (e) => `/shop-events?tab=${eventUpcoming(e, on) ? 'upcoming' : 'earlier'}`,
+      hit: (e) => ({ id: e.id, title: e.title, sub: join(eventType(db, e), e.venue), date: e.date, link: `/shop-event?id=${e.id}` }),
+    };
+  },
+  registrations: (ctx) => {
+    if (!ctx.can('events.manage')) return null;
+    const event = nameOf(ctx.db.all('Shop_Events').map((e) => ({ id: e.id, name: e.title })));
+    return {
+      rows: newest(ctx.db.all('Event_Registrations'), (r) => r.created_at),
+      text: registrationText,
+      list: () => '',
+      hit: (r) => ({ id: r.id, title: r.name, sub: join(r.code, event(r.event_id)), link: `/shop-event?id=${r.event_id}&reg=${r.id}` }),
+    };
+  },
+  bookings: (ctx) => {
+    const { db } = ctx;
+    const on = dhakaDate(db.now.getTime());
+    const when = (b) => (bookingUpcoming(b, on) ? 'upcoming' : 'earlier');
+    return {
+      rows: newest(db.all('Bookings'), (b) => `${b.date}|${b.start}`),
+      text: (b) => bookingText(bookingSeen(ctx, b)),
+      list: (b) => `/events?when=${when(b)}`,
+      hit: (b) => {
+        const seen = bookingSeen(ctx, b);
+        return { id: b.id, title: seen.title, sub: join(seen.kind, seen.organiser || seen.customer), date: seen.date, link: `/events?when=${when(b)}&q=${address(b.number)}&open=${b.id}` };
+      },
+    };
+  },
+  promotions: (ctx) => ctx.can('customers.view') && {
+    rows: newest(ctx.db.all('Promotions'), (p) => p.created_at),
+    text: promotionText,
+    list: (p) => `/promotions?tab=${promotionOpen(p) ? 'open' : 'done'}`,
+    hit: (p) => ({ id: p.id, title: p.subject, sub: p.number, link: `/promotion?id=${p.id}` }),
+  },
+  tasks: (ctx) => {
+    const { db } = ctx;
+    if (!selfOr(ctx, 'tasks.view_all')) return null;
+    const who = people(db);
+    // The list of earlier tasks a task is on: done, or given by this person.
+    const which = (t) => (t.status !== 'open' ? 'done' : t.created_by === ctx.user.id ? 'given' : '');
+    return {
+      rows: newest(db.live('Tasks').filter((t) => maySeeTask(ctx, t)), (t) => `${t.due_date} ${t.due_time || ''}`),
+      text: taskText(db),
+      list: (t) => (which(t) ? `/tasks?which=${which(t)}` : ''),
+      recent: yearsClosed(db),
+      hit: (t) => ({
+        id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), date: t.due_date,
+        link: t.status === 'open' ? `/tasks?date=${t.due_date}&task=${t.id}` : `/tasks?which=done&q=${address(t.title)}&open=${t.id}`,
+      }),
+    };
+  },
+  repeating: (ctx) => {
+    if (!ctx.can('tasks.manage')) return null;
+    const who = people(ctx.db);
+    return {
+      rows: [...ctx.db.all('Task_Templates')].sort((a, b) => a.title.localeCompare(b.title)),
+      text: (t) => `${t.title} ${t.details} ${who(t.staff_id) || who(t.user_id)}`,
+      list: () => '',
+      hit: (t) => ({ id: t.id, title: t.title, sub: who(t.staff_id) || who(t.user_id), link: '/tasks/repeating' }),
+    };
+  },
   leave: (ctx) => {
     const { db } = ctx;
     if (!selfOr(ctx, 'leave.approve')) return null;
@@ -404,6 +397,25 @@ const KINDS = {
   },
   // Sign-ins by name, username and state, with a role of the shop's own
   // making: nothing of how anyone signs in.
+  documents: (ctx) => ctx.can('intake.upload') && {
+    rows: newest(libraryFiles(ctx), (f) => f.created_at),
+    text: fileText,
+    list: () => '/documents',
+    hit: (f) => ({
+      id: f.id, title: f.title || f.name, sub: join(f.doc_no, ...f.records.map((r) => r.label)), date: f.doc_date, amount: f.amount,
+      link: `/documents?q=${address(f.title || f.name)}&id=${f.id}`,
+    }),
+  },
+  notices: (ctx) => {
+    // Procedures have a page only for those with a staff record.
+    const procedures = Boolean(staffOfUser(ctx.db, ctx.user.id));
+    return {
+      rows: newest(docsFor(ctx).filter((d) => d.kind === 'announcement' || procedures), (d) => d.published_at || ''),
+      text: docText,
+      list: () => '',
+      hit: (d) => ({ id: d.id, title: d.title, sub: '', date: (d.published_at || '').slice(0, 10), link: d.kind === 'announcement' ? '/notices' : '/procedures' }),
+    };
+  },
   users: (ctx) => ctx.can('users.manage') && {
     rows: [...ctx.db.all('Users')].sort((a, b) => a.display_name.localeCompare(b.display_name)),
     text: userText,
@@ -425,16 +437,6 @@ const KINDS = {
       names: (r) => `${r.name} ${r.name_bn || ''}`,
       list: (r) => r.path,
       hit: (r) => ({ id: r.id, title: r.name, sub: r.name_bn || '', link: r.path }),
-    };
-  },
-  notices: (ctx) => {
-    // Procedures have a page only for those with a staff record.
-    const procedures = Boolean(staffOfUser(ctx.db, ctx.user.id));
-    return {
-      rows: newest(docsFor(ctx).filter((d) => d.kind === 'announcement' || procedures), (d) => d.published_at || ''),
-      text: docText,
-      list: () => '',
-      hit: (d) => ({ id: d.id, title: d.title, sub: '', date: (d.published_at || '').slice(0, 10), link: d.kind === 'announcement' ? '/notices' : '/procedures' }),
     };
   },
 };

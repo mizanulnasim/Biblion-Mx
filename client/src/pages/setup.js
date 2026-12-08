@@ -258,8 +258,8 @@ export const setupPage = {
       render(el, html`<div class="field setup-find find-box"><label for="setup-search">${t('set.search')}</label>
           <input id="setup-search" class="setup-search" type="search" autocomplete="off"></div>
         <div class="setup-none" hidden>${emptyState(t('set.search_none'))}</div>
-        ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}
-        ${linksView()}`);
+        ${linksView()}
+        ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}`);
       for (const area of Object.keys(data.areas)) bind(area);
       // Opened at one section (Getting started's policies), or from
       // Search with what to find already typed.

@@ -801,7 +801,7 @@ The owner said "Do all" to this plan. The one rule behind it: a part's colour sh
 - **Notifications** already started with their part's icon; nothing changed.
 - **Leftover character icons:** every "×" button (remove a line, close a message or a box) is now the set's cross. Chevrons stay characters. The language button stays the other language's name, not an icon.
 - **Tasks** are orange-red (light #b3401a, dark #ffab8a) in place of brown, which was too close to the amber of a warning chip. Contrast: 5.7 to 1 on white and 5.0 on the grey surface; 7.3 and 6.0 on the two dark surfaces.
-- **Built that way, to be confirmed:** on Documents a row with no picture shows two icons (its type's, then the page with the file's kind). The ticks of the gate and of "came" on an event's list stay characters, as they are marks a person sets, not icons.
+- **On Documents a row with no picture shows one icon,** its type's, with the file's kind (PDF, IMG, TXT) in small letters beneath; where a paper is shown without a type's icon (Save a paper), the page icon stands in. The ticks of the gate and of "came" on an event's list stay characters, as they are marks a person sets, not icons.
 
 ### Dark mode is lighter (owner's choice, 8 Dec 2026)
 
@@ -837,3 +837,27 @@ The upload page is one step, named "Save a paper" in the menu and on the plus bu
   - **What is taken:** only the types above; a file that is not a picture at most 10 MB (a picture is made smaller before it is sent); at most 20 shared papers or 50 MB held at a time. What is left out is counted and the page says so.
   - **Signed in:** a paper shared after the person signed in on this phone is sent at once (or kept waiting like any other when there is no internet); several pictures ask "pages of one paper?" as chosen pictures do.
   - **Nobody signed in, or someone else was (the safe rule):** the paper is held. After the next sign-in "Save a paper" shows it under "Shared to Biblion" with when it was shared and "Send it" or "Remove"; it is never uploaded under a name without that person saying so. The test is the time: shared before this sign-in means ask first. Held papers nobody takes are deleted after 30 days.
+
+## Groups and orders across the app (owner's choice, 8 Dec 2026)
+
+The owner's words: "Check across the app if all groups and orders are logical. Regroup if needed." Each change below only moves things: nobody sees, or may do, anything more or less than before.
+
+- **A phone's tab strip is always full.** Three tabs show; for a person who lacks some of the first tabs the strip is filled from the tabs otherwise under "More", in their order. A tab that would be alone under "More" shows on the strip instead of a menu of one (a manager's Money: Money in & out, To pay, Closing, Expense claims).
+- **Setup's pages are listed by part of the app:** Getting started · Users · Setup: money · Recurring expenses · Café setup · Setup: event partners · Setup: task categories · Setup: HR lists · Leave types and holidays · Punch devices · Settings: letters · Settings: reviews · Settings: onboarding · Activity log · Backup.
+- **Search results: people first, then family by family.** Staff, Customers · Book list, Café items, Stock count · Money entries, Loans, Expense claims · Vendors & publishers, Customer orders, Orders to publishers, Deliveries, Café supply orders · Our events, Registrations, Space bookings, Emails to customers · Tasks, Repeating tasks · Leave, Payslips, Reviews, Records, Letters, Hiring, Incidents, Leaving · All documents · Announcements · Users, Setup lists. The type buttons above the results follow the same order.
+- **Home's "Waiting for you": a part's groups sit together,** in the order of the type buttons above them (now tasks, money, buying, books and café, customers and events, staff), each part's groups in the order they had. The order is taken from the one list of parts (`shared/lists/order.js`), so changing it there changes both. The Dashboard's waiting list has no groups (one list, sorted by the person's choice) and is unchanged.
+- **Reports are chosen under headings:** Money (daily, monthly, shareholders' monthly, all money in and out, loan register, due and advance list, payables reconciliation, utility bills) · Vendors & publishers (publisher statement, publisher payment tracker, vendor statement, vendor tracker, vendor purchases, vendors report) · Books (books monthly, book stock, selling strength, low and out of stock, stock movements, stock discrepancies, orders to publishers) · Events · Staff (monthly salary, salaries & payslips, then the staff reports). The page still opens on the first report the person may see: the daily report for a shareholder.
+- **What waits comes before one's own.** On Expense claims, "To decide" and "To pay" come before the person's own claim form and "My claims" for someone who handles claims; on Reviews, the staff's reviews come before "My reviews" for someone who manages reviews.
+- **Permission groups on Users** run Accounts · Closing · Books · Café · Customers and events · Staff · Tasks · Administration.
+- **Documents: the kinds are in the same groups everywhere.** "Kind" in a document's Details has the same group headings as "Choose kind" on upload. The group "Books, café and shift" runs: Publisher's challan, Our order list to a publisher, Our bill to a customer, Shopping list for the café, Loyverse shift report, Loyverse receipts by item, Loyverse item list. Which kind a paper is taken for does not depend on this order (the keyword reader has its own list); the list of kinds named to Gemini is in the new order.
+- **Notifications that can be muted now include Events,** in the order of the Notifications page's types: Tasks, Accounts, Books, Café, Events, Staff.
+- **Money accounts are in one order everywhere:** the cash drawer, then mobile money (bKash and the like), then bank accounts, then accounts held by a person, each by name (`shared/money/accounts.js`). This is the order on the money screen, in Setup: money, on Users, on the daily shift, when closing the day, on a paper being checked, and of the balances on the Dashboard and the daily report.
+- **The new member form** asks for the card number and the day it was issued before the note; the note is last.
+
+### What the owner chose, asked one by one (8 Dec 2026)
+
+- **The groups above lists follow the menu exactly** (owner: "Exactly like the menu"): Tasks · Money · Buying · Books & café · Customers & events · Staff, on Home, Dashboard, Tasks and wherever a list shows these types. Notifications' parts run Tasks · Accounts · Books · Café · Events · Staff · System.
+- **Setup: the links to the setup pages are at the top,** right under the search box, before the settings (owner: "Links at the top").
+- **Books on a phone** shows Book list · Sales · Deliveries; Customer orders is under "More" and stays on the + button. **Staff's "More"** runs Leave · Salaries & payslips · Overview · Reviews · Biblion Stars · Incidents, training & assets · Hiring · Leaving (owner: "Change both").
+- **Money form, "What is this?":** Money runs Expense, Other income, Transfer, Due taken, Due collected, Due taken back from pay. Loan to shareholder, Loan from shareholder and Loan repayment are in the Shareholders group, and show under the Shareholders type on Money in & out (owner: "Move both").
+

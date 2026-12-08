@@ -14,6 +14,7 @@
 // filed on an existing record, or discarded with a reason.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { saved } from '../../shared/contract/reply.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, filedAtOnce } from '../../shared/intake/kinds.js';
 import { extract, findDate, readBkash, readShiftReport } from '../../shared/intake/extract.js';
@@ -710,7 +711,7 @@ function fileChoices(ctx) {
     leaves: ctx.can('leave.approve') ? db.all('Leaves').filter((l) => l.to >= since && l.status !== 'cancelled').map((l) => ({ id: l.id, staff_id: l.staff_id, from: l.from, to: l.to })) : [],
     applicants: ctx.can('recruitment.manage') ? named(db.all('Applicants').filter((a) => !a.staff_id)) : [],
     suppliers: ctx.can('acc.entry') ? db.all('Suppliers').filter((x) => x.status === 'active').map((x) => ({ id: x.id, name: x.name, kind: x.kind })) : [],
-    accounts: ctx.can('acc.entry') ? named(db.all('Money_Accounts').filter((a) => a.status === 'active')) : [],
+    accounts: ctx.can('acc.entry') ? named(db.all('Money_Accounts').filter((a) => a.status === 'active').sort(accountOrder)) : [],
   };
 }
 

@@ -235,3 +235,15 @@ test('an amount far from the usual for its category is warned, and saved with a 
   assert.equal(call(owner, 'money.save', expense(ids, { amount: 1200 })).data.status, 'saved');
   assert.equal(call(owner, 'money.save', expense(ids, { amount: 9000, reason: 'A month of milk at once' })).data.status, 'saved');
 });
+
+test('the accounts come in one order on the money screen and in Setup: drawer, mobile money, bank, held by a person', () => {
+  const { call, owner } = shop();
+  call(owner, 'setup.account.save', { name: 'Agrani Bank', kind: 'bank', opening: 0, status: 'active' });
+  const kinds = (action) => call(owner, action).data.accounts.map((a) => a.kind);
+  const order = ['drawer', 'bkash', 'bank', 'owner'];
+  for (const action of ['money.boot', 'setup.money']) {
+    const places = kinds(action).map((k) => order.indexOf(k));
+    assert.ok(places.includes(0) && places.includes(1) && places.includes(2), action);
+    assert.deepEqual(places, [...places].sort((a, b) => a - b), action);
+  }
+});

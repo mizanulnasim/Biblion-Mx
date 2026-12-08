@@ -14,10 +14,11 @@ export const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group
 // The colour of each type of document.
 export const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff', legal: 'indigo', other: 'other' };
 
-// f: {thumb, mime, kind}.
-export function picture(f) {
+// f: {thumb, mime, kind}. marked: the row already starts with its type's
+// icon, so a file with no picture shows only what kind of file it is.
+export function picture(f, marked) {
   if (f.thumb) return html`<img class="doc-thumb" src="${f.thumb}" alt="" loading="lazy">`;
-  return html`<span class="doc-thumb" aria-hidden="true" style="align-content:center;gap:2px;border:0;color:var(--text-muted);font-size:var(--fs-xs);font-weight:600">${icon('log', `position:static;color:var(--type-${GROUP_FAMILY[groupOf(f)]})`)}${f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT'}</span>`;
+  return html`<span class="doc-thumb" aria-hidden="true" style="align-content:center;gap:2px;border:0;color:var(--text-muted);font-size:var(--fs-xs);font-weight:600">${marked ? '' : icon('log', `position:static;color:var(--type-${GROUP_FAMILY[groupOf(f)]})`)}${f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT'}</span>`;
 }
 
 // What was read from a paper, each fact saying what it is. expiry: whether

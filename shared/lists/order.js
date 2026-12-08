@@ -8,7 +8,7 @@
 // it was made or started waiting, due a date; a row without the fact a
 // sort needs comes last.
 
-export const FAMILIES = Object.freeze(['money', 'buying', 'staff', 'events', 'tasks', 'stock']);
+export const FAMILIES = Object.freeze(['tasks', 'money', 'buying', 'stock', 'events', 'staff']);
 
 // Each part's colour (its name; the shades are in the design tokens) and
 // its icon, the same in the menu, a page's title, a list's types and its
