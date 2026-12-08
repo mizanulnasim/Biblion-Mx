@@ -67,10 +67,10 @@ function countView(take, filter) {
   return html`
     <section class="panel">
       <div class="panel-head"><h2 class="section-title">${take.number} · ${take.opening ? t('take.opening_title', { date: dateShort(take.date) }) : scope}</h2>
-        <span class="muted">${t('take.progress', { counted, total: take.lines.length })}</span>
         <button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel">${t('take.cancel')}</button></div>
       ${take.sent_back_reason ? html`<p class="notice notice-warn">${t('take.sent_back', { reason: take.sent_back_reason })}</p>` : ''}
-      <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label></div>
+      <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label>
+        <span class="muted">${t('take.progress', { counted, total: take.lines.length })}</span></div>
       <form class="take-form" novalidate>
         ${rows.length ? html`<div class="list-body"><table class="table">
           <thead><tr><th scope="col">${t('books.title')}</th>${blind ? '' : html`<th scope="col">${t('take.expected')}</th>`}<th scope="col">${t('take.counted')}</th></tr></thead>

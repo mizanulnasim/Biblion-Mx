@@ -17,7 +17,7 @@ function shown(a) {
 }
 
 // An archive's entries, if its file is as it was written.
-function archived(fileId, checksum) {
+export function archived(fileId, checksum) {
   let file = null;
   try {
     file = JSON.parse(gunzipText(fileBytes(fileId)));
@@ -45,6 +45,20 @@ function archives(ctx) {
   return ctx.db.all('Audit_Archives').sort((a, b) => (a.from < b.from ? 1 : -1)).map((a) => ({ id: a.id, from: a.from, to: a.to, rows: a.rows }));
 }
 
+// Entries of the log written to a checked file on Drive, read back, and
+// listed; they leave the log after. Also for a closed year's activity
+// (server/modules/year-archive.js).
+export function saveActivity(db, entries) {
+  const rows = entries.map(({ _row, ...a }) => a);
+  const data = JSON.stringify(rows);
+  const checksum = sha256Hex(utf8Bytes(data));
+  const name = `activity-${rows[0].created_at.slice(0, 10)}-${rows[rows.length - 1].created_at.slice(0, 10)}.json.gz`;
+  const fileId = saveFile(folderFor('Activity archive'), name, 'application/gzip', gzipText(JSON.stringify({ app: 'biblion', kind: 'activity', format: 1, checksum, data }), name));
+  if (archived(fileId, checksum).length !== rows.length) throw new Error('The archive did not read back as written');
+  // Listed first, so a stop before the entries leave loses nothing.
+  return db.insert('Audit_Archives', { from: rows[0].created_at, to: rows[rows.length - 1].created_at, rows: rows.length, file_id: fileId, name, checksum });
+}
+
 // The hourly job: once a month, the oldest entries past the cut-off.
 export function archiveAudit(db) {
   const month = new Date(db.now.getTime() + 6 * 3600000).toISOString().slice(0, 7);
@@ -55,15 +69,7 @@ export function archiveAudit(db) {
   let count = 0;
   while (count < all.length && count < ARCHIVE_MAX && all[count].created_at < cutoff.toISOString()) count++;
   if (count) {
-    const rows = all.slice(0, count).map(({ _row, ...a }) => a);
-    const data = JSON.stringify(rows);
-    const checksum = sha256Hex(utf8Bytes(data));
-    const name = `activity-${rows[0].created_at.slice(0, 10)}-${rows[count - 1].created_at.slice(0, 10)}.json.gz`;
-    const fileId = saveFile(folderFor('Activity archive'), name, 'application/gzip', gzipText(JSON.stringify({ app: 'biblion', kind: 'activity', format: 1, checksum, data }), name));
-    // Read back and checked before the entries leave the log.
-    if (archived(fileId, checksum).length !== count) throw new Error('The archive did not read back as written');
-    // Listed first, so a stop before the entries leave loses nothing.
-    db.insert('Audit_Archives', { from: rows[0].created_at, to: rows[count - 1].created_at, rows: count, file_id: fileId, name, checksum });
+    saveActivity(db, all.slice(0, count));
     db.flush();
     db.dropFirst('Audit_Log', count);
   }

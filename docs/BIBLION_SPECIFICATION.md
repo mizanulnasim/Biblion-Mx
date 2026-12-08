@@ -189,6 +189,7 @@ The amount limit and the categories below apply on top of these switches.
 - Sign-ins, failed sign-ins, overrides and every opening of a sensitive record or file (NID, payslips, sensitive documents, customer files) are logged too.
 - Password hashes and secrets are masked in the log.
 - Entries older than 2 years (`audit.archive_years`) are moved once a month into a compressed file in Drive. The file is read back and checked before the rows are removed. Archived activity can still be opened and searched (Activity log → Archived).
+- **A closed year's activity leaves with it** (owner's choice, 8 Dec 2026; this replaces "kept for ever in the live sheet"): when a year is archived (23.4), the activity logged before that year ended moves into the year's archive spreadsheet and Excel, and into an archive file of its own listed under Activity log → Archived, where it is searched like the 2-year archive.
 
 ### 4.4 The accounting month and the month lock
 - The accounting month runs **from the 11th to the 10th** (`accounting.month_start_day` = 11; any day 1–28; 1 is the calendar month).
@@ -227,7 +228,7 @@ Home is the first page after sign-in. It is the person's day, by role (owner's c
 
 **A staff member:** the punch card → **Tasks** → what is new → his star (place and points) and leave left. Staff see no money.
 
-**Tasks are on everyone's Home, always** (owner's choice, 3 Dec 2026), for anyone who may open Tasks: the person's own open tasks for today and overdue, each with its one button (a task that needs a photo or has a checklist says so on the row), or "No open tasks today."; and, for those who see everyone's tasks, how many are open in the shop today, overdue and waiting for a check.
+**Tasks are on everyone's Home, always** (owner's choice, 3 Dec 2026), for anyone who may open Tasks: the person's own open tasks for today and overdue, each with its one button (a task that needs a photo or has a checklist says so on the row), or "No open tasks today.". Only the five most urgent show (overdue first, then by priority), then a line "N more ›" that opens Tasks; the task lines keep their look (owner's choice, 8 Dec 2026); and, for those who see everyone's tasks, how many are open in the shop today, overdue and waiting for a check.
 
 **Also on Home:**
 - **New for you:** at most the three newest unread notifications, a line each, with "See all" to Notifications (owner's choice, 2 Dec 2026: reminder cards no longer pile up on Home), and job descriptions and procedures still to acknowledge.
@@ -293,7 +294,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - Each task has a category, a priority (low, normal, high, urgent), a due date and time, a status, details, a checklist, comments and links to records. Duplicates are prevented.
 - **Categories** (a list in Setup; S3): checklists such as Opening, Closing and Food safety, and tasks such as General, Events and Accounts.
 - **Checklists inside a task:** each item is a tick, a number (with limits), words or a photo; some are required.
-- **Evidence:** a task can require a photo before, a photo after, or a note.
+- **Evidence:** a task can require a photo before, a photo after, or a note. A photo is made smaller on the phone before it is sent: about 1,600 px on the long side, JPEG at 0.8, kept the right way up (owner's choice, 8 Dec 2026).
 - **Taking photos:** on a phone the photo button opens the camera (a saved picture can be chosen instead). Each photo is made smaller and sent as soon as it is taken. Before, after and each photo checklist item take up to 5 photos; any can be removed until Done. Done is refused until every required photo is there.
 - **Instructions with a picture:** whoever gives a task (or a repeating task, copied to each task it makes) can attach up to 3 photos or files showing what to do, for example how the coffee bar should look at closing. The doer opens them from the task ("How it should look").
 - Tasks are made 1 day ahead (`tasks.days_ahead`), only on days the person is meant to work.
@@ -894,7 +895,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 
 ### 13.4 The public events pages
 - **Behind a Setup switch** (off to start): a list of upcoming events and a page for each with its photo, description, price and registration; English and Bangla; their own small page, so customers don't download the staff app.
-- **Look** (owner's choice, 4 Dec 2026; this replaces the list of tickets with date stubs and the title on the photo): the page stays Biblion's: its cream ground, its green buttons, one filled button on a screen. An event's own colour shows only on its type label and on the top edge of its date stub. **The list:** the soonest event large, with its picture, the type, title, one line, day and hours, place, price and "Register"; later events as cards under their month. **An event's page:** the picture, the type and title, a card of facts (date, time, place, price), the chips Add to calendar and Share, the description, then the form (seats with − and +, the ways to pay as choices, the chosen way's steps under it with the number and amount to copy). **After registering:** for a payment still to check, "Registration received" with the band "This is not a ticket", three steps (You registered · We check the payment · You get your ticket) and what was registered with its reference (it does not say to show the reference at the door); for a free event the ticket itself, with "This is your ticket. We've also sent it to your email." The browser tab of an event's page carries the event's name. Every page ends with the shop's address, phone and email (Settings → Shop).
+- **Look** (owner's choice, 4 Dec 2026; this replaces the list of tickets with date stubs and the title on the photo): the page stays Biblion's: its cream ground and its buttons, which are white with a thin grey edge and words in the colour of the writing, the main one with a slightly darker edge, flat, with no shadow (owner's choice, 8 Dec 2026; this replaces the green buttons and one filled button on a screen). An event's own colour shows on its type label, on the top edge of its date stub, and as a pale tint behind the chosen way to pay and its steps (owner's choice, 8 Dec 2026). **The list:** the soonest event large, with its picture, the type, title, one line, day and hours, place, price and "Register"; later events as cards under their month. **An event's page:** the picture, the type and title, a card of facts (date, time, place, price), the chips Add to calendar and Share, the description, then the form (seats with − and +, the ways to pay as choices, the chosen way's steps under it with the number and amount to copy). **After registering:** for a payment still to check, "Registration received" with the band "This is not a ticket", three steps (You registered · We check the payment · You get your ticket) and what was registered with its reference (it does not say to show the reference at the door); for a free event the ticket itself, with "This is your ticket. We've also sent it to your email." The browser tab of an event's page carries the event's name. Every page ends with the shop's address, phone and email (Settings → Shop).
 - **Pictures** (owner's choice, 4 Dec 2026): a photo is shown 3 wide by 2 high, cropped to fill, with its size given so the page doesn't jump. **Nothing is ever written over a photo.** An event without a photo gets a **designed cover**: a block of its own colour with its type and title in pale letters.
 - **The customer's own ticket page** (owner's choice, 4 Dec 2026): `events.html#/t/<code>.<check>`, the link in the ticket email. The server gives that one ticket and nothing else, and only for the right check; a wrong link says it doesn't open a ticket. It shows the ticket as everywhere, with **Download ticket** (a picture, PNG) and **Add to calendar**. A cancelled ticket says "Cancelled" and has no QR code. A registration still being checked has its page too (owner's choice, 3 Dec 2026): "Registration received", the band "This is not a ticket", "Payment being checked" and a QR code the gate reads as "send to the manager"; no download.
 - **One ticket design in four places** (owner's choice, 4 Dec 2026): on screen, in the email, as the downloaded picture and on paper. The server writes the ticket's facts once (event, date, time, place, name, seats, ONE status line, the reference, the no-refund line for a paid ticket) and all four draw the same facts, each once.
@@ -930,14 +931,15 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ## 14. Upload a document
 
 ### 14.1 Ways in
-- The upload arrow at the top of every screen, and "Upload a paper" under + (Home has no shortcuts of its own; owner's choice, 2 Dec 2026).
+- **"Save a paper"** under + and in the menu (owner's choice, 8 Dec 2026; this replaces the upload arrow at the top of every screen). Home has no shortcuts of its own (owner's choice, 2 Dec 2026).
 - **Drag and drop:** on the upload area, or anywhere on the app window (a "Drop to upload" layer appears, and Upload opens with the files).
 - **Android Share** from the gallery, WhatsApp or another app, with the app installed: JPEG, PNG and WebP pictures, PDF, CSV and plain text files, several at a time (owner's choice, 8 Dec 2026). The files wait in the phone's store of waiting papers (18.6c) until the upload page sends them; at most 20 shared papers or 50 MB are held, and a file that is not a picture may be 10 MB at most. Shared after the person signed in on the phone, a paper is sent at once. Shared before (nobody was signed in, or someone else was), it is shown after sign-in under "Shared to Biblion" and sent only when the person presses "Send it"; never under a name without a word. iPhones cannot share into the app.
-- All ways feed the same reading and the same checks. There is no email intake.
+- **Papers forwarded by email** (owner's choice, 8 Dec 2026; this replaces "there is no email intake"): switched on in Setup → Reading documents (off to start). Each hour the attachments of mail under a Gmail label (to start "Biblion papers") go the same way as an upload: at most 5 threads and 10 attachments a run, only the file types and sizes an upload allows, nothing twice. Read threads move to the label "<label> filed" at the start of the next run, once their papers are known saved. Such a paper shows "By email"; who sent it is shown to shareholders only. The script needs Gmail's permission for this, asked for at the next deploy.
+- All ways feed the same reading and the same checks.
 
 **Files:**
 - Accepted types are images, PDF and CSV. A file can be up to 10 MB.
-- Photos are made smaller on the phone before upload: 1,600 px (1,800 px for reading) at JPEG quality 0.74.
+- Photos are made smaller on the phone before upload: about 1,600 px on the long side at JPEG quality 0.8, kept the right way up; a task's proof photo the same (owner's choice, 8 Dec 2026).
 - Several photos of one paper are joined into one PDF (unless unticked).
 - **The very same file again** isn't uploaded a second time (found by its fingerprint). The app says when it was uploaded and by whom, and opens it if it is still waiting.
 
@@ -951,10 +953,13 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 - **Web look-ups** (Open Library, Google Books) are on by default (`intake.web_lookup`), with a contact email sent with them (`intake.contact_email`).
 
 ### 14.3 Steps
-1. **Reading.**
-2. **Needs kind:** the app asks what it is, if it can't tell.
-3. **Ready:** the check screen.
-4. **Confirmed**, set aside (**discarded**, with a reason), or **removed**.
+**One step** (owner's choice, 8 Dec 2026; this replaces Reading → Needs kind → Ready → Confirmed): take a photo or choose files, and the app decides.
+- **An entry** (a bill, a receipt, a slip) is prepared and waits for Confirm on the check screen: money is never recorded without it.
+- **A paper to keep** is filed at once.
+- **What the rules cannot tell** is kept as **"To sort"**, with their best guess and the buttons "Choose kind" and "Read with Gemini" (14.2). The 30-day job that sets old uploads aside leaves "To sort" papers alone. A paper "to sort" is open to its uploader and to those who handle uploads until its kind is known.
+- **"Choose kind" stays** on every paper, filed or not. An entry's kind chosen for a filed paper turns it into a prepared entry to check.
+- **Rules first:** a keyword reader (English and Bangla) names the kind and says whether it is sure, and reads the title, date, number, the other party, the expiry day, the period and the day an answer is due. No paper is sent anywhere by the upload itself.
+- An upload ends confirmed, set aside (**discarded**, with a reason), or **removed**.
 
 **How the kind is chosen**
 - The kind is worked out from the text, and from what is open in the app: orders to publishers (owner's choice, 2 Dec 2026), café supply orders, unpaid bills, leave requests, entries already saved. The app also works out **why** the document was uploaded.
@@ -988,13 +993,21 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 | Bank, bKash or Nagad account statement | Opens Match a statement with the file |
 | Our order list sent to a publisher | A sent order to the publisher, matched title by title on delivery |
 | Our bill to a customer (book sale) | Book sales with the customer's discount, only if not also in Loyverse |
-| Terms or agreement | Payment schedule, credit limit, discount and returns saved on the supplier |
+| Supplier's terms or agreement | Payment schedule, credit limit, discount and returns saved on the supplier (named so to tell it from a business paper's agreement or deed; owner's choice, 8 Dec 2026) |
 | Quotation | Kept as a quotation, with an optional task for the owners |
 | Shopping list for supplies | A café order for any shop |
 | Membership card | A member, with the paper number |
 | Loyalty card, full | One free drink |
 | List or ledger of members / loyal customers | Members and cards, line by line |
+| Business papers, for shareholders only (owner's choice, 8 Dec 2026): licence or registration, tax or VAT paper, agreement or deed, bank or loan paper, insurance, government letter or notice, warranty or equipment paper, certificate | Filed at once, on no record, as a private paper (below) |
 | Anything else | Kept in the document library |
+
+**Business papers** (owner's choice, 8 Dec 2026):
+- **Shareholders only, on the server:** the list, search, opening, downloading, emailing, changing, removing, the upload's own page and the tasks made for the paper. Each opening is logged. A person who is not a shareholder may upload such a paper: they are told "Saved" and its kind, and cannot open it again.
+- **Renewal reminders are tasks for the shareholders,** made 30 days and 7 days before a paper's expiry, once each. They are due the day they are made and stay until done. None for a paper replaced by a newer copy or removed. Staff papers keep their bell notification and get no task, so nobody is told twice.
+- **A letter with a day to answer by** (only notices, tax papers and bank papers are read for one) makes a task for the shareholders due that day, with the paper on it; the upload's result names the task, and the shareholders are told at once by a notification.
+- **A renewed paper takes the earlier one's place:** same kind and same number; or, for a licence, a deed or an insurance paper, the same title when the paper has a name of its own (a "Trade licence", not just "Licence or registration"). The earlier one is kept under **"Earlier copies"** (section 15).
+- **Titles in the shop's language:** a paper's title and its tasks are written once, in the shop's language.
 
 ### 14.5 Reading rules (from the owners' real documents)
 These must keep working. Test copies of the documents are redacted or made up: no personal bank statement, private phone number, name or account is kept in the code.
@@ -1043,7 +1056,10 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Removing a file** needs a reason. It keeps the index row, and sends the Drive copy to the bin (30-day recovery).
 - **Who sees a document** = who may see its record. Staff identity and customer files are sensitive, served only to people with the permission, and every opening is logged.
 - **Drive layout** (private, never shared): folders by module / record kind / year / year-month; file names `date_MODULE_TYPE_number_party_TkAmount.ext` (for example `2026-11-05_ACC_BILL_101_MilkVita_Tk3000.jpg`).
-- **Expiry.** Files can have an expiry date, with reminders before it (30 days, `docs.expiry_warn_days`).
+- **Expiry.** Files can have an expiry date, with reminders before it (30 days, `docs.expiry_warn_days`); a business paper's reminders are tasks for the shareholders 30 and 7 days before (14.4; owner's choice, 8 Dec 2026).
+- **Business papers** (owner's choice, 8 Dec 2026) have their own tab, "Business papers" beside a padlock, shown to shareholders only.
+- **Earlier copies** (owner's choice, 8 Dec 2026): a renewed paper keeps the one it replaced under "Earlier copies", which can still be opened; "Not the same paper" makes it its own paper again. Removing the newer paper brings the earlier one back. The same file cannot be saved twice, earlier copies included.
+- **Where the original is kept, and a pin** (owner's choice, 8 Dec 2026): free words ("blue file, shelf 2"), found by search; pinned papers come first in Documents (ordered on the server).
 
 ---
 ## 16. Staff (HR) (owner's choice, 2 Dec 2026)
@@ -1257,7 +1273,7 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - Each report is built once on the server, as one model, and the screen, print, PDF and Excel all show that same model: the same columns, figures and totals.
 - **One Download button everywhere**, which asks **PDF or Excel**. Excel keeps numbers as numbers (so they can be added up and filtered) and totals in bold; it is made by the app's own small writer, with no library.
 - **Excel is offered for** every report and statement, orders to publishers, payslips, month-end reports and settlement statements. Letters, job descriptions and CVs stay PDF only.
-- **PDFs** are made on the server from HTML, on the A4 letterhead in Biblion's own look (owner's choice): the logo on the left; the tagline in square capitals, the address, phone and email on the right (Setup → Business); a thin line under it; the title in square capitals; the document's details (person, reference, date) in a pale green box; table headings in square capitals over a dotted line, totals on pale green; signature lines where a document needs them; a thin foot line with "Biblion" (and, on printed pages, the page number). The app's own printed documents (letters, payslips, statements, the staff file) use the same letterhead. They use Bangla-capable fonts, keep column alignment, include totals rows, mark waiting entries with "*" and a footnote, and carry a marker on sensitive exports ("Confidential: for Biblion's managers and shareholders only" under the head of the PDF and at the top of the Excel: customer lists and event registrations). Their colours come from the app's design tokens. *(owner's choice, 7 Dec 2026: titles and labels are now in Roboto Mono, the lettering nearest the word in the logo, in normal letters, with Anek Bangla semibold at normal width in Bangla; this replaces the square capitals and the condensed Bangla face everywhere, printed pieces included.)*
+- **PDFs** are made on the server from HTML, on the A4 letterhead in Biblion's own look (owner's choice): the logo on the left; the tagline, the address, phone and email on the right (Setup → Business); a thin line under it; the title; the document's details (person, reference, date) in a pale green box; table headings over a dotted line, totals on pale green; signature lines where a document needs them; a thin foot line with "Biblion" (and, on printed pages, the page number). The app's own printed documents (letters, payslips, statements, the staff file) use the same letterhead. They use Bangla-capable fonts, keep column alignment, include totals rows, mark waiting entries with "*" and a footnote, and carry a marker on sensitive exports ("Confidential: for Biblion's managers and shareholders only" under the head of the PDF and at the top of the Excel: customer lists and event registrations). Their colours come from the app's design tokens. The tagline, title and table headings are in Roboto Mono semibold in normal letters, with Anek Bangla semibold at normal width in Bangla (owner's choice, 7 Dec 2026; this replaces the square capitals). PDFs that Google makes carry the same fonts inside the page (`server/fonts`); whether Google's PDF maker honours them is to be checked on the real installation, else headings fall back to Courier New (owner's choice, 7 Dec 2026).
 - **Printing** opens a new tab and prints. If pop-ups are blocked, the app says how to allow them (the icon in the address bar) and saves the file instead. Printing from a report-printing task records the print, and the task can then be done.
 - **Every printable is A4** (owner's request): letters, payslips, reports, tickets, posters, ID cards and every page printed from the browser.
 - **Email.** Orders to publishers, library files, documents and reports can be emailed from the app.
@@ -1369,9 +1385,9 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 ### 20.1b Tabs (owner's choice, 2 Dec 2026)
 - **A subject's tabs** show in a strip above the page, on every page of the subject, for a person with two or more of them. A person with one tab there sees no strip.
 - **Each tab is a link.** The tab of the page shown is marked, and stays marked on the pages opened from it (an entry, a form, one person's file).
-- **On a computer** every tab shows, on a second row if they must.
-- **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" carries its name. For a person who lacks some of the first tabs the strip is filled up to three from the tabs after the bar, in their order; and a tab that would be alone under "More" shows on the strip instead (owner's choice, 8 Dec 2026).
-- **How tabs look** (owner's request): plain words in the square capitals on one line, the open tab underlined in the accent; no boxes or pills. *(owner's choice, 7 Dec 2026: titles and labels are now in Roboto Mono, the lettering nearest the word in the logo, in normal letters, with Anek Bangla semibold at normal width in Bangla; this replaces the square capitals and the condensed Bangla face everywhere, printed pieces included.)*
+- **On a computer** every tab shows, on one line; where they do not fit, the line slides sideways and its edge fades on the side that has more (owner's choice, 8 Dec 2026; this replaces a second row).
+- **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" keeps its word and its place and is drawn as the open tab; the page's title names the page (owner's choice, 8 Dec 2026; this replaces "More" carrying its name). Where the strip is wider than the phone it slides, its edge fading on the side that has more (owner's choice, 8 Dec 2026). For a person who lacks some of the first tabs the strip is filled up to three from the tabs after the bar, in their order; and a tab that would be alone under "More" shows on the strip instead (owner's choice, 8 Dec 2026).
+- **How tabs look** (owner's choice, 8 Dec 2026; this replaces the square capitals and the typewriter lettering on tabs): plain words in the app's normal lettering on one line; the open tab bold, in the shop's colour, with a thicker line under it; no boxes or pills.
 - **Announcements are with Tasks** (owner's request): first on the Tasks strip, and shown at the top of Home. A person's job description and procedures are their own, under My work.
 - A page's own tabs (for example a task's history) stay inside the page.
 - A page's links to pages that are not tabs are a row of links at its top, never buttons.
@@ -1380,7 +1396,7 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - **A phone's top bar:** the page title on one line · Search (an icon) · Refresh · Notifications · the connection light.
 - **A computer's top bar:** the page title · Search (a box, "Search everything") · + · Refresh · Language · Notifications · the connection light. The menu is always open at the side.
 - **A phone's bottom bar:** Home · Tasks · + · the person's daily job · Menu. The daily job is the Café count for staff (the Rota without it), the Daily shift for a manager and Money for a shareholder. Someone who may not open theirs gets the first they may of Daily shift, Café count, Money, Rota, Reports. Tasks is left out for someone without tasks.
-- **+** offers only what the person may do: Money out, Money in, Upload a paper, Take a customer order, New task. Someone who may do none of them has no +. It closes by choosing, by Escape and by a tap outside.
+- **+** offers only what the person may do: Money out, Money in, Save a paper (owner's choice, 8 Dec 2026), Take a customer order, New task. Someone who may do none of them has no +. It closes by choosing, by Escape and by a tap outside.
 
 ### 20.2b Search everything (owner's choice, 2 Dec 2026)
 One Search finds anything: a page, a setting, a bill, an event, a person. It replaces the menu's "Go to…" box.
@@ -1596,11 +1612,12 @@ A restore from a downloaded file is also possible.
 - **Storage status** shows how much each spreadsheet and Drive use, against 15 GB.
 - **Compaction.** The spreadsheets' grids are trimmed at setup and every month.
 - **Yearly archive** (owner's choice to build now). When every accounting month of a year is closed, that year's rows of the busiest tables move to the year's own archive spreadsheet, with a checked copy the app reads them back from; both are checked before anything leaves the live tables, and a backup is taken first. Rows still waiting, open or owed stay live. Every balance, statement and report reads as before; archived rows can't be changed. A whole year can be downloaded as Excel (Backup → Closed years).
-- **Photo sizes.** Photos are reduced before upload.
+  - **What else leaves with the year** (owner's choice, 8 Dec 2026): the year's activity log (4.3); sign-ins begun before the year ended that have ended by the time of the archive (signed out, revoked or run out; never one still in use), kept without their secret parts and never read back; and the café batches used up before the year ended (a batch counted in by the item's last count of the year, its purchase settled, and wholly used by the counts of the year, oldest expiry first). The café count, the expiry list and the forecast carry the rest forward: what the year's counts used beyond those batches is taken from the batches still live, so counts and expiry lists read the same before and after.
+- **Photo sizes.** Photos are reduced before upload (14.1).
 - **Estimate:** about 6 to 10 years of data on 15 GB, depending mostly on how many photos are uploaded (owner's choice, 8 Dec 2026). The storage status warns as the space fills.
 
 ### 23.5 What is cleared and when (owner's choice, 3 Dec 2026)
-Once a night, between 03:00 and 06:00 and after the night's backup, the app clears what it kept and no longer needs. The books are never touched: money entries, stock changes, punches, payslips, closings, bill and challan photos, cancelled and replaced entries, month-end report files, backups, the activity log and the record of every save all stay.
+Once a night, between 03:00 and 06:00 and after the night's backup, the app clears what it kept and no longer needs. The books are never touched: money entries, stock changes, punches, payslips, closings, bill and challan photos, cancelled and replaced entries, month-end report files, backups, the activity log and the record of every save all stay (a closed year's activity log and ended sign-ins move into its archive, 23.4; owner's choice, 8 Dec 2026).
 
 | What | Cleared when | Switch |
 |---|---|---|
@@ -1747,7 +1764,7 @@ Left out by the owners:
 - **Demo mode and sample data** in the app (sample data exists only in the local preview on a computer).
 - **Demand stars.** The forecast replaced them.
 - **AI forecasting.** The forecast is statistics.
-- **Email intake of documents.** Documents come in by upload, drag and drop, and Share only.
+- *Email intake of documents is no longer left out: papers forwarded by email come in as in 14.1 (owner's choice, 8 Dec 2026).*
 - **A browser flag that skips a duplicate check.**
 - **A single "money entries" approval switch.** It is replaced by the per-kind switches, the amount limit and the categories.
 - **Phone push notifications.** They would need a paid or separate service.

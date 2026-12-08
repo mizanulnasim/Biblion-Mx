@@ -837,12 +837,13 @@ export const TABLES = Object.freeze({
   },
   // A closed year moved out of the busiest tables (server/store/archived.js):
   // its archive spreadsheet, the checked file the app reads it from, and
-  // how many rows each table gave.
+  // how many rows each table gave (its activity log and ended sign-ins too).
   Year_Archives: {
     group: 'core',
     prefix: 'YAR',
     // cut: the year's last day; every row in its archive is dated up to it.
-    columns: ['year:n', 'spreadsheet_id', 'file_id', 'checksum', 'counts:j', 'status', 'cut'],
+    // activity: the year's activity log, archived (Audit_Archives).
+    columns: ['year:n', 'spreadsheet_id', 'file_id', 'checksum', 'counts:j', 'status', 'cut', 'activity'],
   },
   // Activity older than audit.archive_years, moved out of Audit_Log once a
   // month into a compressed, checked file on Drive: from and to (the

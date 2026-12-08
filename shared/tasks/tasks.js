@@ -42,6 +42,8 @@ export function occursOn(template, date, openDays = [0, 1, 2, 3, 4, 5, 6]) {
 }
 
 export const PRIORITIES = Object.freeze(['low', 'normal', 'high', 'urgent']);
+// How urgent a task is (higher first): overdue ones most, then by priority.
+export const taskUrgency = (x) => (x.overdue ? PRIORITIES.length : 0) + PRIORITIES.indexOf(x.priority);
 
 // What a task can open, and the record it is done with (a row of `table`,
 // made after the task, that `counts`); receipt: the record needs its

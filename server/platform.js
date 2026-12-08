@@ -241,10 +241,11 @@ export function report(text) {
 
 // ---- Backups and storage (server/modules/backup.js) ----
 
-// Every sheet of a spreadsheet as its values: {name: rows}.
-export function sheetGrids(id) {
+// Every sheet of a spreadsheet (or those named) as its values: {name: rows}.
+export function sheetGrids(id, only) {
   const out = {};
   for (const sheet of openSpreadsheet(id).getSheets()) {
+    if (only && !only.includes(sheet.getName())) continue;
     const rows = sheet.getLastRow();
     const cols = sheet.getLastColumn();
     out[sheet.getName()] = rows && cols ? sheet.getRange(1, 1, rows, cols).getValues() : [];
