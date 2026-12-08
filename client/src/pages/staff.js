@@ -258,6 +258,8 @@ const MISSING = {
   emergency: 'hr.emergency', nid: 'hr.nid', photo_id: 'hr.photo',
 };
 const DECISION = { confirm: 'hr.prob.confirm', extend: 'hr.prob.extend', not_confirmed: 'hr.prob.not_confirmed' };
+// A probation decision already made, said in full: what, and by whom.
+const DECIDED = { confirm: 'hr.prob.did.confirm', extend: 'hr.prob.did.extend', not_confirmed: 'hr.prob.did.not_confirmed' };
 
 const row = (label, value) => (value ? html`<dt>${t(label)}</dt><dd>${value}</dd>` : '');
 
@@ -292,8 +294,8 @@ function detailsView(s) {
       ${s.activation_note ? row('hr.activation_note', s.activation_note) : ''}</dl>
       ${Object.keys(BACKGROUND).filter((k) => (s.background[k] || []).length).map((k) => html`<h3 class="kind-group">${t(BACKGROUND[k])}</h3>
         <ul class="moves">${s.background[k].map((r) => html`<li><span class="pairs"><strong>${r.what}</strong>${r.where ? html`<span>${r.where}</span>` : ''}</span><span class="muted">${[r.from, r.to].filter(Boolean).join('–')} ${r.note}</span></li>`)}</ul>`)}
-      ${s.probation.length ? html`<h3 class="kind-group">${t('hr.probation')}</h3><ul class="moves">${s.probation.map((p) => html`<li><span class="pairs"><strong>${t(DECISION[p.decision])}${p.months ? ` (+${p.months})` : ''}</strong>${p.reason ? html`<span>${p.reason}</span>` : ''}</span>
-        <span class="pairs muted"><span>${dateShort(p.on)}</span><span>${p.by}</span></span></li>`)}</ul>` : ''}</section>`;
+      ${s.probation.length ? html`<h3 class="kind-group">${t('hr.probation')}</h3><dl class="details">${s.probation.map((p) => html`<dt>${dateShort(p.on)}</dt>
+        <dd>${t(DECIDED[p.decision], { by: p.by, months: p.months })}${p.reason ? html`<br><span class="muted">${p.reason}</span>` : ''}</dd>`)}</dl>` : ''}</section>`;
 }
 
 // What is kept about the person: documents on file, letters, what they
