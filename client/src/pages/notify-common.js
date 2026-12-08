@@ -4,7 +4,7 @@
 import { html } from '../ui/html.js';
 import { t } from '../core/i18n.js';
 import { chip } from '../ui/feedback.js';
-import { clock, dateShort, dateShortTime, monthLabel, money } from '../core/format.js';
+import { clock, dateShort, dateShortTime, monthLabel, money, timeOf } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { TIME } from '../../../shared/lib/clock.js';
 import { MARKED, mark } from '../ui/types.js';
@@ -33,12 +33,13 @@ export function messageText(text) {
 }
 
 // actions: the buttons after it (Home: dismiss; the page: read, dismiss).
-export function notificationItem(n, actions) {
+// dayShown: under its day's heading, only the time is said.
+export function notificationItem(n, actions, dayShown) {
   // Unread: its words in bold.
   const words = n.read ? messageText(n.text) : html`<strong>${messageText(n.text)}</strong>`;
   return html`<li class="notify-item">
     <span style="${MARKED}">${areaMark(n.area)}<span class="notify-text">${n.priority === 'urgent' ? html`${chip(t('ntf.urgent'), 'danger')} ` : ''}${n.link ? html`<a href="#${n.link}" data-act="seen" data-id="${n.id}">${words}</a>` : words}
-      <span class="muted pairs"><span>${dateShortTime(n.at)}</span>${n.done ? html`<span>${messageText(n.done)}</span>` : ''}</span></span></span>
+      <span class="muted pairs"><span>${dayShown ? timeOf(n.at) : dateShortTime(n.at)}</span>${n.done ? html`<span>${messageText(n.done)}</span>` : ''}</span></span></span>
     <span class="check-actions">${actions}</span>
   </li>`;
 }

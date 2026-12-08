@@ -22,10 +22,10 @@ import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { icon, tiny } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
-import { tips } from '../ui/tip.js';
+import { mostSaid, tips } from '../ui/tip.js';
 import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
-import { openFix, planText, punchCard, startPunch } from './attendance-common.js';
+import { dayFacts, openFix, planText, punchCard, startPunch } from './attendance-common.js';
 import { loadUnsent, taskActions, taskItem } from './tasks-common.js';
 import { areaMark, messageText } from './notify-common.js';
 import { MARKED, chosen, familyTypes, mark, onTypes, typeBar } from '../ui/types.js';
@@ -80,11 +80,13 @@ function announcementsView(list, count, shown, opened) {
     ${rest > 0 ? html`<p class="home-more"><a href="#/notices">${t(shown < CARDS ? 'home.ann_rest' : 'home.ann_all', { count: shown < CARDS ? rest : count })}</a></p>` : ''}`;
 }
 
-// Under the punch buttons: today's shift and tomorrow's, who else works
-// today, and a day left without a punch out.
+// Under the punch buttons: today's shift (unless the card's own line is
+// already it: no punch and nothing else to say of the day) and tomorrow's,
+// who else works today, and a day left without a punch out.
 function shiftLines(att, punch, slim) {
   if (!punch) return '';
-  return html`${slim ? '' : html`<p class="muted pairs"><span>${t('home.shift_today', { plan: planText(att.day.plan) })}</span><span>${t('home.shift_tomorrow', { plan: planText(punch.tomorrow) })}</span></p>
+  const underway = att.day.punches.length || dayFacts(att.day);
+  return html`${slim ? '' : html`<p class="muted pairs">${underway ? html`<span>${t('home.shift_today', { plan: planText(att.day.plan) })}</span>` : ''}<span>${t('home.shift_tomorrow', { plan: planText(punch.tomorrow) })}</span></p>
       ${punch.with.length ? html`<p class="muted">${t('home.with_you', { names: punch.with.join(', ') })}</p>` : ''}`}
     ${punch.no_out ? html`<p class="punch-fix"><span>${t('home.no_out', { date: day(punch.no_out.date) })}</span>
       <button type="button" class="btn btn-small" data-act="fix">${t('home.fix')}</button></p>` : ''}`;
@@ -153,9 +155,6 @@ function workView(work) {
     <ul class="home-lines">${work.map((w) => html`<li class="work-row"><span>${t(WORK[w.id][0])} ${state(w)}</span><a class="btn btn-small" href="#${WORK[w.id][1]}">${t('home.open')}</a></li>`)}</ul></section>`;
 }
 
-// The reason most of the rows share: said once beside the heading.
-export const commonReason = (reasons) => reasons.reduce((best, r) => (reasons.filter((x) => x === r).length > reasons.filter((x) => x === best).length ? r : best), reasons[0] || '');
-
 // Money entries that wait, a row each (owner's choice, 8 Dec 2026): what
 // and how much, then where, who and the day (the time too, today). Why
 // they wait is behind the heading's (i); a row with another reason has
@@ -163,7 +162,7 @@ export const commonReason = (reasons) => reasons.reduce((best, r) => (reasons.fi
 function entriesGroup(entries, count) {
   const more = count - entries.length;
   const whys = entries.map((e) => reasonTexts(e.wait_reasons).join(' · '));
-  const common = commonReason(whys);
+  const common = mostSaid(whys);
   const [about, why] = common ? tips(common) : ['', ''];
   return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a>${about}</h3>${why}
     <ul class="home-lines">${entries.map((e, i) => html`<li class="tip-row">${mark(e.type, '', true)}
@@ -198,9 +197,11 @@ function waitingView(v, always) {
     ${v.shop && count ? html`<p class="muted">${t('home.waiting_for_you', { count })}</p>` : ''}
     ${count ? typeBar('home-waiting', { types, total: count }) : html`<p class="muted">${t('home.nothing_waiting')}</p>`}
     ${entries.length || entryCount ? entriesGroup(entries, entryCount) : ''}
-    ${w.groups.filter((g) => shows(g.type)).map((g) => html`<div><h3 class="subhead"><a href="#${g.link}">${t('home.group_count', { name: t(GROUP[g.kind]), count: g.count })}</a></h3>
-      ${g.items.length ? html`<ul class="home-lines">${g.items.map((i) => row(messageText(i.text), i.link, g.type))}
-        ${g.count > g.items.length ? row(t('home.more', { count: g.count - g.items.length }), g.link, g.type) : ''}</ul>` : ''}</div>`)}
+    ${w.groups.filter((g) => shows(g.type)).map((g) => (g.items.length ? html`<div><h3 class="subhead"><a href="#${g.link}">${t('home.group_count', { name: t(GROUP[g.kind]), count: g.count })}</a></h3>
+      <ul class="home-lines">${g.items.map((i) => row(messageText(i.text), i.link, g.type))}
+        ${g.count > g.items.length ? row(t('home.more', { count: g.count - g.items.length }), g.link, g.type) : ''}</ul></div>`
+    // A group the server sends only a count of (reviews) is one row.
+    : html`<ul class="home-lines">${row(t('home.group_count', { name: t(GROUP[g.kind]), count: g.count }), g.link, g.type)}</ul>`))}
     ${lines.length ? html`<ul class="home-lines">${lines}</ul>` : ''}
   </section>`;
 }
@@ -223,7 +224,7 @@ function newsView(v) {
   if (!n.count && !v.announcements.procedures) return '';
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('home.news')}</h2>
       ${n.count ? html`<a href="#/notifications">${t('home.see_all', { count: n.count })}</a>` : ''}</div>
-    <ul class="home-lines one-line">
+    <ul class="home-lines">
       ${n.items.map((x) => html`<li style="${MARKED}">${areaMark(x.area)}${x.link ? html`<a href="#${x.link}" data-act="seen" data-id="${x.id}">${messageText(x.text)}</a>` : messageText(x.text)}</li>`)}
       ${v.announcements.procedures ? row(t('home.to_ack', { count: v.announcements.procedures }), '/procedures', 'staff') : ''}
     </ul></section>`;
@@ -232,7 +233,7 @@ function newsView(v) {
 function mineLine(me) {
   if (!me) return '';
   return html`<nav class="links">
-    ${me.star ? html`<a href="#/stars">${tiny('star')}&nbsp;${me.star.total ? t('stars.you', { rank: me.star.rank, count: me.star.total }) : t('stars.you_none')}</a>` : ''}
+    ${me.star ? html`<a href="#/stars" style="${MARKED}">${tiny('star')}<span>${me.star.total ? t('stars.you', { rank: me.star.rank, count: me.star.total }) : t('stars.you_none')}</span></a>` : ''}
     <a href="#/leave">${t('leave.balance', { days: t('leave.days', { count: me.leave }) })}</a></nav>`;
 }
 

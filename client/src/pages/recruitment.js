@@ -16,6 +16,7 @@ import { dateShort, dateShortTime, money } from '../core/format.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { tips } from '../ui/tip.js';
 
 const STAGE = {
   new: ['jobs.stage.new', 'muted'], screening: ['jobs.stage.screening', 'muted'], interview: ['jobs.stage.interview', 'warn'],
@@ -47,7 +48,7 @@ function recordsView(a) {
     ${a.cv_suggest && Object.keys(a.cv_suggest).length ? html`<div class="notice"><p>${t('jobs.cv_found')}</p><dl class="details">${Object.entries(a.cv_suggest).map(([k, v]) => html`<dt>${t(SUGGEST_LABEL[k])}</dt><dd>${v}</dd>`)}</dl>
       <button type="button" class="btn btn-small" data-act="use-cv">${t('jobs.use_cv')}</button></div>` : ''}
     <div class="field"><label class="btn">${t(a.cv_file_id ? 'jobs.replace_cv' : 'jobs.add_cv')}<input type="file" accept="image/*,application/pdf" data-role="cv" hidden></label>
-      <label class="field-check"><input type="checkbox" data-role="cv-ai"> ${t('jobs.cv_ai')}</label><p class="help">${t('jobs.cv_ai_help')}</p></div>
+      <div class="tip-row"><label class="field-check"><input type="checkbox" data-role="cv-ai"> ${t('jobs.cv_ai')}</label>${tips(t('jobs.cv_ai_help'))}</div></div>
     <h3 class="section-title">${t('jobs.interviews')}</h3>
     ${a.interviews.length ? html`<dl class="details">${a.interviews.map((i) => html`<dt>${dateShort(i.at)}</dt>
       <dd>${i.interviewers ? t('jobs.interview_by', { mode: t(MODE[i.mode]), names: i.interviewers }) : t(MODE[i.mode])}<br><strong>${t('jobs.advice_was', { advice: t(ADVICE[i.recommendation]) })}</strong>

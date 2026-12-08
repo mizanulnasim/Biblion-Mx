@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { headed, tips, watchTips } from '../../client/src/ui/tip.js';
+import { headed, mostSaid, tips, watchTips } from '../../client/src/ui/tip.js';
 
 // The form's code reads the address when it loads.
 globalThis.location = { hash: '' };
@@ -122,4 +122,12 @@ test('the keyboard opens it on focus and closes it on leaving; a finger\'s focus
   p.send('pointerdown', p.buttons[0], { pointerType: 'touch' });
   p.send('focusin', p.buttons[0]);
   assert.ok(p.closed(0));
+});
+
+test('the reason most rows share is said once; a row that says another keeps its own', () => {
+  assert.equal(mostSaid(['A request', 'A request', 'Over the limit']), 'A request');
+  assert.equal(mostSaid(['Over the limit', 'A request', 'A request']), 'A request');
+  // On a tie the first row's; with no rows, nothing.
+  assert.equal(mostSaid(['One', 'Two']), 'One');
+  assert.equal(mostSaid([]), '');
 });

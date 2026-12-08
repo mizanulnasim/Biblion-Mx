@@ -26,7 +26,7 @@ import { KINDS } from '../../../shared/money/kinds.js';
 import { saveUnlessSimilar } from './money-common.js';
 import { BOUGHT_WITH_CASH, approvalNotice, fieldsFor, publisherHint, sendMoney } from './money-fields.js';
 import { matchItem, similarItem } from '../../../shared/cafe/match.js';
-import { headed } from '../ui/tip.js';
+import { headed, tips } from '../ui/tip.js';
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
   'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id', 'event_id'];
@@ -258,9 +258,9 @@ export const moneyFormPage = {
       render(el, html`
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
-        <section class="panel">${!replaces && can('intake.upload') ? html`<div class="panel-head"><label class="btn">${t('money.bill_photo')}
+        <section class="panel">${!replaces && can('intake.upload') ? html`<div class="panel-head tip-row"><label class="btn">${t('money.bill_photo')}
           <input type="file" accept="image/*,application/pdf" capture="environment" data-role="bill-photo" hidden></label>
-          <span class="muted">${t('money.bill_photo_help')}</span></div>` : ''}
+          ${tips(t('money.bill_photo_help'))}</div>` : ''}
         ${formView({
           fields: [...fieldsFor(values.kind, boot, { links: true, values }), ...eventField(values.kind, boot, keptEvent)],
           values,

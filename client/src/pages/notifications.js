@@ -39,7 +39,7 @@ function listView(items, byDay) {
   }
   return days.map((d) => html`${d.day ? html`<h2 class="subhead">${dateShort(`${d.day}T06:00:00Z`)}</h2>` : ''}
     <ul class="notify-list">${d.items.map((n) => notificationItem(n, html`
-      ${n.read ? '' : rowButton('read', n.id, t('ntf.mark_read'), 'check')}${rowButton('dismiss', n.id, t('msg.dismiss'), 'close')}`))}</ul>`);
+      ${n.read ? '' : rowButton('read', n.id, t('ntf.mark_read'), 'check')}${rowButton('dismiss', n.id, t('msg.dismiss'), 'close')}`, d.day))}</ul>`);
 }
 
 export const notificationsPage = {

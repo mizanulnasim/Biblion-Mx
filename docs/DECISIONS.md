@@ -916,3 +916,16 @@ The owner: "for only button designs, i like this kind of simple white buttons be
 - **Removing:** red words; inside a confirmation the button has a red edge too, never a red fill.
 - **Not buttons, unchanged:** links, the open tab's underline, the bottom bar's open page, counts on the bell and the round initials keep the shop's colour; chips keep their status colours.
 
+## Tooltips and slim rows (owner's choice, 8 Dec 2026)
+
+The owner's words: "Repeated lines everywhere. Only keep necessary identifiers. Are tooltips everywhere necessary? Tooltips can be a regular tooltip icon." Shown examples, they circled one and said "This style": "Hovering over the tooltips icon (or tapping it in Mobile) will show the suggestion". For lists they chose "A One line each"; for link descriptions "All behind (i)".
+
+- **One (i) for all help:** a small grey (i) button right after a label (after "(optional)"), a box's heading or at a row's end. Its words open in a pale rounded box under what they explain, pushing what is below down. A mouse over it or the keyboard on it opens it, leaving closes it; on a phone a tap opens and a second tap closes it; a tap elsewhere and Escape close it. A tap on an (i) in a row never opens the row or follows its link. One watch serves the whole app.
+- **Forms:** every field's grey help line is behind its (i). Errors and warnings stay in view. The words stay in the page while closed, so a screen reader still reads them with the field.
+- **Settings:** each setting's explanation, and each Setup section's introduction, is behind an (i) (Setup, My settings, the Setup lists, leave types, devices, roles).
+- **Boxes:** a line under a heading that explains the box is behind an (i) on the heading (rota shifts and days off, loans, shares, items on a bill, event tasks and co-hosts, a delivery's lines and others).
+- **Link rows:** the grey description under a link row (Setup's "More setup", pages found by Search) is behind an (i) at the row's end, before the arrow.
+- **Home's money entries waiting:** one row each without a box of its own: "<kind> · <amount>" in bold, then "<account or detail> · <person> · <day>" small and grey (the time only for today); thin lines between rows. Why they wait is said once behind an (i) beside "Money entries (n)"; a row whose reason is another has its own (i).
+- **Notifications:** "Mark read" and "Dismiss" are a tick and a cross at the row's end (named for screen readers and on hover); a notification is two lines, and under a day's heading only its time is said.
+- **Only necessary identifiers:** a list's column that its chosen filter already says is left out (a staff member's state while the list shows Active staff; the publisher while Book list shows one publisher). On a phone's card a label with nothing beside it is left out (it shows "—" in a computer's table). Documents say a paper's kind only when it is not the plain "Anything else". Amounts, dates, names, numbers and states that differ between rows are never dropped.
+

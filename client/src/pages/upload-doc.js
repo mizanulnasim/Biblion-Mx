@@ -27,6 +27,7 @@ import { kindLabel } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 import { intakeChip } from './upload-common.js';
+import { headed } from '../ui/tip.js';
 
 const UNSURE = {
   date: 'intake.unsure.date', amount: 'intake.unsure.amount', party: 'intake.unsure.party', ref: 'intake.unsure.ref',
@@ -69,8 +70,7 @@ function askGemini(id, onRead) {
 const noKind = (doc) => doc.status === 'needs_kind' || doc.status === 'to_sort';
 
 function kindStep(doc) {
-  return html`<section class="panel"><h2 class="section-title">${t('intake.what_is_it')}</h2>
-    <p class="help">${t('intake.what_help')}</p>
+  return html`<section class="panel">${headed(t('intake.what_is_it'), t('intake.what_help'))}
     ${doc.status === 'to_sort' && doc.can_ai ? html`<div class="form-actions"><button type="button" class="btn" data-act="gemini">${t('paper.read_ai')}</button></div>` : ''}
     ${Object.keys(INTAKE_GROUPS).map((g) => html`<h3 class="kind-group">${t(INTAKE_GROUPS[g])}</h3>
     <div class="kind-grid">${Object.keys(INTAKE_KINDS).filter((k) => INTAKE_KINDS[k].group === g).map((k) => html`<button type="button" class="btn kind-btn ${doc.guess === k ? 'btn-primary' : ''}" data-act="kind" data-kind="${k}">

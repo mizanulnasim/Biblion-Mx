@@ -25,6 +25,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 import { challanPrices } from '../../../shared/books/price.js';
+import { headed } from '../ui/tip.js';
 
 const emptyLine = () => ({ book: '', printed_price: '', qty: '', damaged: '', unit_cost: '', discount_pct: '', damaged_action: 'return', damaged_cost: '', req_line: '', expected: null, short_action: 'expected', extra_action: 'keep' });
 
@@ -168,8 +169,7 @@ export const deliveryPage = {
             </div>
           </section>
           <section class="panel">
-            <h2 class="section-title">${t('books.lines')}</h2>
-            <p class="help">${t('books.lines_help')}</p>
+            ${headed(t('books.lines'), t('books.lines_help'))}
             <div class="lines">${values.lines.map((l, i) => lineRow(l, i, hintFor(l)))}</div>
             <p class="field-error" id="f-lines-err"></p>
             <button type="button" class="btn btn-small" data-act="add-line">${t('books.add_line')}</button>

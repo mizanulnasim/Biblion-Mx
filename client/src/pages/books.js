@@ -242,7 +242,7 @@ export const booksPage = {
           ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('books.add'))}</button>` : ''}`,
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },
-          { label: t('books.publisher'), cell: (b) => b.publisher },
+          { label: t('books.publisher'), cell: (b) => b.publisher, filter: 'publisher_id' },
           { label: t('books.price'), cell: (b) => money(b.price), kind: 'nowrap num' },
           { label: t('books.on_hand'), cell: (b) => html`<span class="${b.on_hand < 0 ? 'warn-text' : ''}">${count(b.on_hand)}</span>${b.low && b.status === 'active' ? html` ${chip(t('books.low_chip'), 'warn')}` : ''}`, kind: 'nowrap num' },
         ],

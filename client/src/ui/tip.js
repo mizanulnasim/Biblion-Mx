@@ -17,6 +17,10 @@ export function tips(text, id = `tip-${++made}`) {
   ];
 }
 
+// What most rows say (the first, on a tie): said once behind the
+// heading's (i), so a row has its own (i) only where it says something else.
+export const mostSaid = (texts) => texts.reduce((best, x) => (texts.filter((y) => y === x).length > texts.filter((y) => y === best).length ? x : best), texts[0] || '');
+
 // A box's heading (sub: a part's heading inside a box) with its help behind an (i).
 export function headed(title, text, sub) {
   const [about, box] = tips(text);

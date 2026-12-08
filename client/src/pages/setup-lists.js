@@ -99,7 +99,7 @@ function sectionView(key, data) {
       <tbody>${data.rows.map((r) => html`<tr data-act="edit" data-key="${key}" data-id="${r.id}" tabindex="0">
         <td data-label="${t(fields.name.label)}"><span>${nameOf(r)}</span></td>
         ${list.columns.map((c) => html`<td data-label="${t(fields[c].label)}"><span>${cell(fields[c], r[c], data)}</span></td>`)}
-        <td data-label="${t('users.status')}" class="nowrap">${r.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</td>
+        <td data-label="${t('users.status')}" class="nowrap${r.status === 'active' ? ' is-none' : ''}">${r.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</td>
       </tr>`)}</tbody>
     </table>` : emptyState(t('common.empty'))}</div>
   </section>`;

@@ -227,7 +227,7 @@ small code { font-size: 1em; }
 /* Help behind an (i): the button, and its words in a pale box under what they explain. */
 .tip { position: relative; margin: -4px 0; padding: 4px; border: 0; background: none; color: var(--text-muted); vertical-align: -4px; cursor: pointer; }
 .tip .icon { display: block; width: 18px; height: 18px; }
-.tip-text { margin: 0; padding: var(--space-2) 10px; border-radius: 8px; background: var(--surface-2); font-size: var(--fs-sm); }
+.tip-text { position: relative; margin: 0; padding: var(--space-2) 10px; border-radius: 8px; background: var(--surface-2); font-size: var(--fs-sm); }
 .field-error, .form-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .field-error:empty, .form-error:empty { display: none; }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
@@ -322,7 +322,6 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button:not(.tip), .btn, a ~ a)) { padding-right: var(--space-5); }
 :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button:not(.tip), .btn, a ~ a))::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
 :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:not(:has(button:not(.tip), .btn, a ~ a)) a::before { content: ""; position: absolute; inset: 0; }
-.one-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .work-row, .punch-fix, .owe-parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .owe-parts { font-size: var(--fs-sm); }
 .punch-card > p { flex: 1 1 100%; }
@@ -427,7 +426,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .lead::before { padding-left: 30px; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
-  .table td:not([data-label]):empty { display: none; }
+  .table td:not([data-label]):empty, .table td:has(> span:empty) { display: none; }
   /* To pay and an event's registrations on a phone: who, the amount beside the name, a small line under the amount, then the rest across. */
   :is(.pay-rows, .reg-rows) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-3); }
   :is(.pay-rows, .reg-rows) td:not(.reg-came), .pay-rows td:not([data-label]) { display: block; width: auto; padding: 0; }
@@ -437,7 +436,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .pay-rows td:nth-child(3), .reg-amt { grid-area: 1 / 2; text-align: right; font-weight: 700; font-size: var(--fs-lg); }
   .reg-seats::before { margin-right: var(--space-1); }
   .reg-seats span { display: inline; }
-  :is(.pay-rows, .reg-rows) td.is-none { display: none; }
+  .table td.is-none { display: none; }
   .pay-rows td:last-child, .reg-rows td:nth-child(n + 5), .reg-how { grid-column: 1 / -1; margin-top: var(--space-2); }
   .reg-rows .reg-came { padding: 0; }
 }
@@ -864,7 +863,6 @@ dialog.dialog-wide { width: min(960px, 96vw); }
   :is(.links, .panel-head, .home-lines, .owe-parts, .setup-links, .subhead, .notify-item, .waiting-list, .check, .check-actions, .day-sales, td) a:not(.btn),
   .link-btn, .field-check label, label.field-check { display: inline-flex; align-items: center; min-height: var(--control); }
   .btn-small, .links a { min-width: var(--control); justify-content: center; }
-  .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
   .task summary { padding-block: 10px; }
   :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:nth-child(n) { padding-block: 2px; }
   .task .link-btn { min-height: 0; }

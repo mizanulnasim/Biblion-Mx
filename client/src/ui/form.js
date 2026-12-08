@@ -53,7 +53,7 @@ export function fieldView(f, value, values = {}) {
   const [about, help] = f.help ? tips(f.help, `${id}-help`) : ['', ''];
   if (f.type === 'checkbox') {
     return html`<div class="field field-check">
-      <div><label for="${id}">${control} ${f.label}</label>${about}</div>
+      <div class="tip-row"><label for="${id}">${control} ${f.label}</label>${about}</div>
       ${help}
       <p class="field-error" id="${id}-err"></p>
     </div>`;

@@ -241,9 +241,11 @@ export function punchCard(todayData, { unsent = [], thin = false, extra = () => 
   // the break is greyed until the person is in.
   const all = [next.includes('in') ? 'in' : 'out', last && last.type === 'break' ? 'back' : 'break'];
   const slim = thin && main !== 'in' && main !== 'back';
+  // The day's facts, else its plan: not when the chip already says it ("On leave").
+  const line = dayFacts(day) || planText(day.plan);
   return html`<section class="panel punch-card ${slim ? 'punch-thin' : ''}">
     <div class="punch-state">
-      ${since ? html`<strong>${since}</strong>` : html`${stateChip(day.state)} <span class="muted">${dayFacts(day) || planText(day.plan)}</span>`}
+      ${since ? html`<strong>${since}</strong>` : html`${stateChip(day.state)} ${line === t(STATE[day.state][0]) ? '' : html`<span class="muted">${line}</span>`}`}
       ${unsent.length ? chip(t('hr.punch_unsent'), 'warn') : ''}
     </div>
     <div class="form-actions">${slim ? next.map((type) => button(type, 'btn-small')) : all.map((type) => button(type, type === main && !(last && last.type === 'out') ? 'btn-primary' : ''))}</div>

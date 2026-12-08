@@ -46,7 +46,7 @@ Hard constraints carried over from the owner:
   - Staff entries wait for a manager or a shareholder. Over the limit or in a ticked category, they need a shareholder.
   - Anything saved past a duplicate warning waits for a shareholder, together with the reason given.
   - A kind outside the person's permissions can be sent as a **request**. It is saved and counted now, marked "waiting", and only a shareholder approves it. Staff pay and owner pay can't be requested.
-- Shareholders see each waiting entry on Home under "Waiting for you", with the reason it waits. They are notified at once.
+- Shareholders see each waiting entry on Home under "Waiting for you", one row each; the reason they wait is behind an (i) beside the group's heading, or at the end of a row whose reason is another (owner's choice, 8 Dec 2026). They are notified at once.
 - **v1 friction:** the approval decision is spread over `Review.isFinal`, `Perm.approveCheck`, `MoneyRules.decide` and checks inside each module.
   - **MUST:** v2 has one policy function, `decide(actor, entry) → {final, needsShareholder, reasons[]}`, used by every write and every approval screen.
 

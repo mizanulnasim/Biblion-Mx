@@ -22,13 +22,15 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
 import { count, dateShort, hours, money } from '../core/format.js';
 import { ROLE, STATUS, publicLink } from './event-common.js';
+import { tips } from '../ui/tip.js';
 
 const TABS = { upcoming: 'ev.upcoming', earlier: 'ev.earlier', participants: 'sev.participants', types: 'sev.types' };
 const num = (v) => (v === '' || v === undefined ? null : v);
 
 // The preparation tasks, as rows: what, how many days before, for whom.
 function tasksEditor(tasks) {
-  return html`<fieldset class="tasks-editor"><legend>${t('sev.tasks')}</legend><p class="help">${t('sev.tasks_help')}</p>
+  const [about, help] = tips(t('sev.tasks_help'));
+  return html`<fieldset class="tasks-editor"><legend>${t('sev.tasks')}${about}</legend>${help}
     ${tasks.map((x, i) => html`<div class="pair task-row">
       <input name="tasks.${i}.title" value="${x.title}" aria-label="${t('tasks.title')}" placeholder="${t('tasks.title')}">
       <input name="tasks.${i}.days_before" value="${x.days_before ?? 0}" inputmode="numeric" aria-label="${t('sev.days_before')}" title="${t('sev.days_before')}">
@@ -126,7 +128,8 @@ const INTRO = { with: 'sev.intro.with', association: 'sev.intro.association', ho
 function cohostsEditor(hosts, partners, values, lists) {
   const chosen = hosts.map((id) => partners.find((p) => p.id === id)).filter(Boolean);
   const free = partners.filter((p) => p.status === 'active' && !hosts.includes(p.id));
-  return html`<fieldset class="panel"><legend class="section-title">${t('sev.cohosts')}</legend><p class="help">${t('sev.cohosts_help')}</p>
+  const [about, help] = tips(t('sev.cohosts_help'));
+  return html`<fieldset class="panel"><legend class="section-title">${t('sev.cohosts')}${about}</legend>${help}
     ${chosen.length ? html`<p class="links">${chosen.map((p) => html`<button type="button" class="btn btn-small" data-act="drop-host" data-id="${p.id}" aria-label="${t('sev.cohost_drop', { name: ownWords(p, 'name') })}">${lists.logo(p.logo)} ${ownWords(p, 'name')} ×</button>`)}</p>` : ''}
     <div class="form-actions">${free.length ? html`<span class="filter"><select name="host_pick" aria-label="${t('sev.cohost_pick')}"><option value="">${t('sev.cohost_pick')}</option>${free.map((p) => html`<option value="${p.id}">${ownWords(p, 'name')}</option>`)}</select></span>` : ''}
       <button type="button" class="btn" data-act="new-host">${t('sev.cohost_new')}</button></div>

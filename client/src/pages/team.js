@@ -25,18 +25,19 @@ const GROUPS = [
 const nameOf = (p) => (getLang() === 'bn' && p.name_bn ? p.name_bn : p.name);
 
 // The name opens the person's page, at their attendance, for those who may.
-function personView(p) {
+// shown: the state's chip, where the group's heading does not already say it.
+function personView(p, shown) {
   return html`<li class="check-item">${can('staff.view') ? html`<a href="#/staff/one?id=${p.id}&tab=attendance"><strong>${nameOf(p)}</strong></a>` : html`<strong>${nameOf(p)}</strong>`}
     <span class="pairs">${p.start ? html`<span class="muted">${t('hr.hours_were', { hours: hours(p.start, p.end) })}</span>` : ''}
-      <span>${stateChip(p.state)} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></span></li>`;
+      <span>${shown ? stateChip(p.state) : ''} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></span></li>`;
 }
 
 function view(d) {
-  const groups = GROUPS.map(([id, states]) => [id, d.people.filter((p) => states.includes(p.state))]).filter(([, people]) => people.length);
+  const groups = GROUPS.map(([id, states]) => [id, d.people.filter((p) => states.includes(p.state)), states]).filter(([, people]) => people.length);
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('team.people', { count: d.people.length })}</h2>
         <span class="muted">${dateShort(`${d.date}T06:00:00Z`)}</span></div>
-      ${groups.length ? groups.map(([id, people]) => html`<h3 class="subhead">${t(id)} (${people.length})</h3>
-        <ul class="waiting-list">${people.map(personView)}</ul>`) : emptyState(t('team.none'))}</section>
+      ${groups.length ? groups.map(([id, people, states]) => html`<h3 class="subhead">${t(id)} (${people.length})</h3>
+        <ul class="waiting-list">${people.map((p) => personView(p, states.length > 1))}</ul>`) : emptyState(t('team.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('team.checklists')}</h2><ul class="waiting-list">
       ${d.closing ? html`<li class="check-item"><a href="#/closing">${t('team.closing', { done: d.closing.done, total: d.closing.total })}</a>
         ${d.closing.closed ? chip(t('team.closed'), 'ok') : chip(t('team.open'), 'warn')}</li>` : ''}

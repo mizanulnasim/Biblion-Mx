@@ -93,7 +93,7 @@ const SECTIONS = [
 ];
 
 function sectionView(section, rows, data) {
-  const columns = [...section.columns(), { label: t('users.status'), cell: (r) => (r.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')), kind: 'nowrap' }];
+  const columns = [...section.columns(), { label: t('users.status'), cell: (r) => (r.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')), kind: (r) => `nowrap${r.status === 'active' ? ' is-none' : ''}` }];
   const [about, help] = tips(t(section.help));
   return html`<section class="panel">
     <div class="panel-head">
@@ -104,7 +104,7 @@ function sectionView(section, rows, data) {
     <div class="list-body">${rows.length ? html`<table class="table">
       <thead><tr>${columns.map((c) => html`<th scope="col">${c.label}</th>`)}</tr></thead>
       <tbody>${rows.map((r) => html`<tr data-act="edit" data-key="${section.key}" data-id="${r.id}" tabindex="0">
-        ${columns.map((c) => html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(r, data)}</span></td>`)}</tr>`)}</tbody>
+        ${columns.map((c) => html`<td data-label="${c.label}" class="${typeof c.kind === 'function' ? c.kind(r) : c.kind || ''}"><span>${c.cell(r, data)}</span></td>`)}</tr>`)}</tbody>
     </table>` : emptyState(t('common.empty'))}</div>
   </section>`;
 }

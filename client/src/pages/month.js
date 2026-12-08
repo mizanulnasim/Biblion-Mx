@@ -22,7 +22,7 @@ import { openStoredFile } from '../ui/open-file.js';
 import { kindLabel, owedChip, payHere, payLink } from './money-common.js';
 import { keepInAddress } from '../core/router.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
-import { headed } from '../ui/tip.js';
+import { headed, tips } from '../ui/tip.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
 const STEP = {
@@ -252,6 +252,7 @@ export const shareholdersPage = {
       try {
         data = (await read('shareholders.view')).data;
         if (who === undefined) who = data.you;
+        const [loansAbout, loansHelp] = tips(t('sh.loans_help'));
         render(el, html`
           <section class="panel">${headed(t('sh.accounts'), t('sh.accounts_help'))}<div data-role="accounts"></div></section>
           <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.shares')}</h2>
@@ -259,8 +260,8 @@ export const shareholdersPage = {
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
             <nav class="links"><a href="#/shareholders/changes">${t('shc.title')}</a></nav></section>
-          <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.loans')}</h2>
-            ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan">${adds(t('sh.add_loan'), true)}</button>` : ''}</div><p class="help">${t('sh.loans_help')}</p>
+          <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.loans')}${loansAbout}</h2>
+            ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan">${adds(t('sh.add_loan'), true)}</button>` : ''}</div>${loansHelp}
             ${data.loans.length ? html`<ul class="punches">${data.loans.map((l) => html`<li class="punch"><span><strong>${t('sh.loan_number', { number: l.number })} · ${l.name}</strong>
               <span class="pairs muted"><span>${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')}</span><span>${t('sh.rate_line', { rate: l.rate })}</span><span>${t('sh.balance', { amount: money(l.balance) })}</span></span></span>
               ${l.status === 'open' ? '' : chip(t('sh.closed'), 'muted')}

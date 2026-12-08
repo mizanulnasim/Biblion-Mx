@@ -117,8 +117,8 @@ export const cafeItemsPage = {
               ${i.forecast ? html`<small class="muted">${forecastLine(i.forecast, i.unit)}</small>` : ''}</span></td>
             <td data-label="${t('cafe.unit')}"><span>${i.pieces_per > 1 ? t('cafe.bought_as', { buy_unit: i.buy_unit, count: i.pieces_per, unit: i.unit }) : i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
-            <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>
-            <td data-label="${t('users.status')}" class="nowrap"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>
+            <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : ''}</span></td>
+            <td data-label="${t('users.status')}" class="nowrap${i.status === 'active' ? ' is-none' : ''}"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('common.empty'))}</section>`;
     }
     function draw() {
