@@ -131,15 +131,15 @@ small code { font-size: 1em; }
 /* Above a page (ui/shell.js): its subject's tabs, links to the pages under it, the way back. */
 .page-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); justify-items: start; margin-bottom: var(--space-3); }
 .page-top > .links { margin: 0; }
-/* A subject's tabs: plain words on a line, the open one underlined in the accent. */
+/* A subject's tabs: plain words on a line, the open one bold and underlined in the accent (owner's choice, 8 Dec 2026). */
 .subject-tabs { justify-self: stretch; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border); }
 .tab-link {
   display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 2px;
   border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-muted);
-  font: var(--fs-md)/1.2 var(--font-label); text-decoration: none; white-space: nowrap; cursor: pointer;
+  font: 500 var(--fs-md)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .tab-link:hover { color: var(--text); }
-.tab-link.is-current { color: var(--text); border-bottom-color: var(--accent-text); }
+.tab-link.is-current, .tab.is-active { color: var(--accent-text); border-bottom-color: currentColor; font-weight: 700; }
 /* Small menus: +, and a subject's "More" on a phone. */
 .pop { position: relative; }
 .pop-menu {
@@ -357,9 +357,8 @@ small code { font-size: 1em; }
 
 /* A page's own tabs (Customers & cards). */
 /* On a narrow screen the strip itself slides sideways; the page never does. */
-.tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
-.tab { flex: none; white-space: nowrap; min-height: var(--control); background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--space-2) var(--space-3); color: var(--text-muted); font: inherit; cursor: pointer; }
-.tab.is-active { color: var(--text); border-bottom-color: var(--accent-text); font-weight: 600; }
+.tabs { display: flex; gap: var(--space-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.tab { flex: none; white-space: nowrap; min-height: var(--control); background: none; border: 0; border-bottom: 3px solid transparent; padding: 0 2px; color: var(--text-muted); font: inherit; font-weight: 500; cursor: pointer; }
 
 /* Biblion Stars: the board, podium places and tiers. */
 .star-board { list-style: none; margin: 0; padding: 0; }

@@ -738,3 +738,7 @@ The owner said: "search should include all and everything". Search everything no
 - **Storage estimate:** the specification now says about 6 to 10 years on 15 GB, not 20.
 - **Customers' list:** the tagline stays under the heading.
 - **A staff member's tabs** stay on one line and scroll sideways on a narrow screen.
+
+## Tabs (owner's choice, 8 Dec 2026)
+
+- Tabs across the app use the normal lettering, not the typewriter one; the open tab is bold, in the shop's colour, with a thicker line under it. Chosen from four examples (today's, pills, boxed track, clearer underline).
