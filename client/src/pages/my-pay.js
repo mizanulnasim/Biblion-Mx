@@ -1,15 +1,19 @@
-// My pay: the person's own pay account and payslips. The same view is the
-// Pay tab of a staff member's page, for those who see everyone's pay
-// (payroll.view): the server sends nobody else's without it.
+// My pay: the person's own pay account and payslips, each salary payment
+// with its receipt, and the advances they asked for (asking for one here).
+// The same view is the Pay tab of a staff member's page, for those who see
+// everyone's pay (payroll.view): the server sends nobody else's without it.
 
-import { html, render } from '../ui/html.js';
+import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
-import { errorText } from '../ui/form.js';
+import { formDialog } from '../ui/dialog.js';
+import { bindForm, errorText, formView } from '../ui/form.js';
+import { toast } from '../ui/toast.js';
+import { openStoredFile } from '../ui/open-file.js';
 import { t } from '../core/i18n.js';
-import { read } from '../core/api.js';
+import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShort, money } from '../core/format.js';
-import { monthName } from './payslip.js';
+import { dateShort, money, monthLabel as monthName } from '../core/format.js';
+import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const day = (date) => dateShort(`${date}T06:00:00Z`);
 
@@ -24,6 +28,44 @@ function foodWeeksView(weeks, upTo) {
     <dl class="slip">${earning.slice().reverse().map((w) => html`<dt>${t('pay.period', { from: day(w.from), to: day(w.to) })}</dt><dd>${money(w.earned)} ${state(w)}</dd>`)}</dl>`;
 }
 
+// Each salary payment, by its day, with its receipt.
+function paymentsView(payments = []) {
+  if (!payments.length) return '';
+  return html`<h3 class="kind-group">${t('pay.payments')}</h3>
+    <dl class="details">${payments.map((p) => html`<dt style="align-self:center">${day(p.date)}</dt><dd class="punch">
+      <span>${t('pay.payment_line', { amount: money(p.amount), month: monthName(p.month) })}</span>
+      ${p.receipt ? html`<button type="button" class="btn btn-small" data-act="receipt" data-id="${p.receipt}">${t('pay.receipt_open')}</button>` : ''}</dd>`)}</dl>`;
+}
+
+// The advances asked for, by the day asked, each in a sentence.
+const ADVANCE = { waiting: 'pay.adv.waiting', approved: 'pay.adv.approved', declined: 'pay.adv.declined', paid: 'pay.adv.paid' };
+function advancesView(list = []) {
+  if (!list.length) return '';
+  return html`<h3 class="kind-group">${t('pay.advances_asked')}</h3>
+    <dl class="details">${list.map((a) => html`<dt>${dateShort(a.created_at)}</dt><dd>${t(ADVANCE[a.status], { amount: money(a.amount), note: a.decide_note })}</dd>`)}</dl>`;
+}
+
+function askAdvance(onDone) {
+  const dialog = formDialog(t('pay.ask_advance'), formView({
+    submit: t('hr.send_fix'),
+    fields: [
+      { name: 'amount', label: t('money.field.amount'), inputmode: 'decimal', required: true },
+      { name: 'instalment', label: t('money.field.instalment'), inputmode: 'decimal', help: t('pay.ask_instalment_help') },
+      { name: 'reason', label: t('hr.fix_reason'), type: 'textarea', required: true },
+    ],
+  }));
+  bindForm(dialog.querySelector('form.form'), {
+    schema: ACTIONS['advance.ask'].schema,
+    busyLabel: t('common.saving'),
+    onSubmit: (v) => write('advance.ask', v),
+    onSaved: () => {
+      dialog.close();
+      toast(t('rota.sent'));
+      onDone();
+    },
+  });
+}
+
 // own: the person's own account, worded to them.
 function accountView(data, own) {
   const a = data.account;
@@ -34,6 +76,9 @@ function accountView(data, own) {
       <p class="leave-left"><strong>${own ? t('pay.owed_to_you', { amount: money(a.owed) }) : t('pay.owed_to_name', { name: data.staff.name, amount: money(a.owed) })}</strong></p>
       ${a.advance ? html`<p>${own ? t('pay.advance_to_return', { amount: money(a.advance) }) : t('pay.advance_left', { amount: money(a.advance) })}</p>` : ''}
       <p class="muted">${facts(t('pay.account_parts', { payslips: money(a.payslips), food: money(a.food_earned), salary: money(a.salary_paid), food_paid: money(a.food_paid), deductions: money(a.deductions) }))}</p>
+      ${own ? html`<div class="form-actions"><button type="button" class="btn" data-act="ask">${t('pay.ask_advance')}</button></div>` : ''}
+      ${advancesView(data.advances)}
+      ${paymentsView(data.payments)}
       ${foodWeeksView(a.food_weeks, a.food_paid_up_to)}
     </section>
     <section class="panel"><h2 class="section-title">${t(own ? 'pay.my_payslips' : 'pay.payslip_list')}</h2>
@@ -53,11 +98,16 @@ function show(el, staffId = '') {
       render(el, errorBox(errorText(err), true));
     }
   }
+  const offClick = on(el, 'click', {
+    ask: () => askAdvance(load),
+    receipt: (e, btn) => openStoredFile(btn.dataset.id),
+  });
   const offArea = onArea('hr', load);
   const offMoney = onArea('money', load);
   render(el, html`<div aria-busy="true"></div>`);
   load();
   return () => {
+    offClick();
     offArea();
     offMoney();
   };

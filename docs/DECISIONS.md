@@ -952,3 +952,13 @@ The owner asked "Is there anything left to build?" then "Ask me questions one by
 - **Café: "Add the tab"** — Café › Expiry & waste: what expires in the next days, and this month's waste by item with its cost.
 - **Member settings: "Show them, don't calculate"** — sales happen in Loyverse, so the discounts are shown on the member's card and customer page and the minimum purchase is checked when making a member; nothing is calculated.
 - **Buttons stay flat** (see "Simple white buttons").
+
+### Built: staff
+
+- **Weekly pattern:** one person at a time, from today, up to 62 days; each weekday a shift, a day off, usual hours or "leave as it is". Leave, public holidays, unavailable days, full shifts and days set by hand are skipped and listed; "Also change days set by hand" changes those too. Days the pattern filled can be refilled. Short rest is counted, not refused. A pattern never makes a day off owed.
+- **Part-day availability:** "Free from" and "Free until" on a day the person can't work (either or both); a shift or usual hours outside them is a note on the rota, not a refusal.
+- **Day off owed:** a reason is asked only when the day is the weekly day off; putting the day back cancels it. Shown on the person's leave page (mine and the record) and on the rota (not on attendance). The person asks to take it as a rota request on a working day, with the day-off-move notice; one waiting request for each day owed. Managers give it on a date or settle it with a note, by the ladder.
+- **Payroll at once:** "Prepare all payslips" lists drafts with their warnings; only a shareholder issues all, with the usual choices (unpaid leave cut, no absent days cut, all overtime paid). One's own and already-issued payslips are left out; nothing is stored for the run.
+- **Advances:** decided by those who pay staff (`acc.staffpay`) by the ladder, on Salaries & payslips; an approved one is a To pay line opening the Advance given form filled in. One waiting request at a time; no withdrawing. Cancelling the payment puts it back to approved.
+- **Receipts:** made when Salary paid is saved, in the person's language, kept in HR/Salary receipts/<year>; a correction makes a new one and a cancelled payment's is removed. Opened by the person and those with `payroll.view`.
+- **Home leave chip:** half days rounded down; below half a day it says "No leave left".

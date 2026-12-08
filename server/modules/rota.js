@@ -140,11 +140,19 @@ function shiftLimits(db, staff, date, shift, except = '') {
     }
     if (taken.size >= shift.places) out.blocks = { code: 'val.shift_full', params: { places: shift.places } };
   }
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  const away = db.all('Unavailable').find((u) => u.staff_id === staff.id && u.status === 'active' && (u.date === date || (u.date === '' && u.weekday === weekday)));
-  if (away) out.notes.push({ code: 'rota.note.unavailable', params: { note: away.note || '' } });
+  out.notes.push(...awayNotes(db, staff, date, shift.start, shift.end));
   if ((staff.shift_ids || []).length && !staff.shift_ids.includes(shift.id)) out.notes.push({ code: 'rota.note.not_in_list', params: {} });
   return out;
+}
+
+// The person marked the day unavailable: the whole day, or they are free
+// only part of it (start–end, either may be open) and these hours go
+// outside it.
+function awayNotes(db, staff, date, start, end) {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return db.all('Unavailable').filter((u) => u.staff_id === staff.id && u.status === 'active' && (u.date === date || (u.date === '' && u.weekday === weekday)))
+    .filter((u) => !(u.start || u.end) || start < (u.start || start) || end > (u.end || end))
+    .map((u) => (u.start || u.end ? { code: 'rota.note.part_day', params: { start: u.start || '', end: u.end || '', note: u.note || '' } } : { code: 'rota.note.unavailable', params: { note: u.note || '' } }));
 }
 
 function requestView(db, r, names, p) {
@@ -168,8 +176,15 @@ function checkDay(ctx, { staff_id: staffId, date, value }) {
   if (!staff || (staff !== mine && !ctx.can('schedule.manage'))) throw new AppError('NOT_FOUND');
   const hours = dayHours(db, staff, value);
   const shift = db.get('Shifts', value);
-  return { rest: hours ? shortRest(db, staff, date, hours.start, hours.end) : [], ...(shift ? shiftLimits(db, staff, date, shift) : { blocks: null, notes: [] }) };
+  return {
+    rest: hours ? shortRest(db, staff, date, hours.start, hours.end) : [], ...(shift ? shiftLimits(db, staff, date, shift) : { blocks: null, notes: hours ? awayNotes(db, staff, date, hours.start, hours.end) : [] }),
+    // Working on the weekly day off asks for a reason: a day off is then owed.
+    day_off: Boolean(hours) && onDayOff(staff, date),
+  };
 }
+
+// Whether a date is one of the person's weekly days off.
+const onDayOff = (staff, date) => (staff.days_off || []).includes(new Date(`${date}T00:00:00Z`).getUTCDay());
 
 // The hours a value gives: a shift's, or the person's usual ones; none for a day off.
 function dayHours(db, staff, value) {
@@ -202,31 +217,101 @@ function week(ctx, input) {
     })),
     // Colleagues to swap with: everyone working, by name only.
     colleagues: mine ? db.all('Staff').filter((s) => s.status === 'active' && s.id !== mine.id).map((s) => ({ id: s.id, name: s.name })) : [],
-    rows: people.map((s) => ({ staff: { id: s.id, name: s.name, work_start: s.work_start, work_end: s.work_end }, days: dates.map((d) => ({ date: d, ...p.plan(s, d) })) })),
+    rows: people.map((s) => ({ staff: { id: s.id, name: s.name, work_start: s.work_start, work_end: s.work_end, days_off: s.days_off || [] }, days: dates.map((d) => ({ date: d, ...p.plan(s, d) })) })),
     requests: requests.map((r) => requestView(db, r, names, p)),
     // Shifts outside opening hours waiting for a shareholder (shareholders see them).
     outside: outsideWaiting(ctx).map((r) => ({ id: r.id, date: r.date, start: r.start, end: r.end, name: names.get(r.staff_id) || '' })),
+    // Days off still owed: the person's own, and those this person may give.
+    owed: db.all('Days_Owed').filter((o) => o.status === 'owed' && ((mine && o.staff_id === mine.id) || mayDecideFor(ctx, db.get('Staff', o.staff_id), 'schedule.manage')))
+      .sort((a, b) => (a.date < b.date ? -1 : 1)).map((o) => owedView(db, o)),
     rules: { self_select: setting(db, 'rota.self_select'), advance_days: setting(db, 'selection.advance_days'), min_notice_days: setting(db, 'exchange.min_notice_days') },
   };
 }
 
-// A manager sets one day: usual hours, a day off, or a shift.
-function setDay(ctx, { staff_id: staffId, date, value }) {
+// A manager sets one day: usual hours, a day off, or a shift. A shift on
+// the person's weekly day off needs a reason, and a day off is then owed
+// to them (they are told); setting the day back cancels it.
+function setDay(ctx, { staff_id: staffId, date, value, reason }) {
   const { db } = ctx;
   assertMonthOpen(db, date, 'date');
-  if (!db.get('Staff', staffId)) throw new AppError('NOT_FOUND');
-  if (value === 'usual' || value === 'off') {
-    setRow(db, staffId, date, { mode: value, source: 'manager' });
-  } else {
-    const shift = db.get('Shifts', value);
-    if (!shift || shift.status !== 'active') throw fieldError('value', 'val.not_found');
-    const limits = shiftLimits(db, db.get('Staff', staffId), date, shift);
+  const staff = db.get('Staff', staffId);
+  if (!staff) throw new AppError('NOT_FOUND');
+  const shift = value === 'usual' || value === 'off' ? null : db.get('Shifts', value);
+  if (shift) {
+    if (shift.status !== 'active') throw fieldError('value', 'val.not_found');
+    const limits = shiftLimits(db, staff, date, shift);
     if (limits.blocks) throw fieldError('value', limits.blocks.code, limits.blocks.params);
-    setRow(db, staffId, date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'manager' }, ctx);
+  } else if (value !== 'usual' && value !== 'off') {
+    throw fieldError('value', 'val.not_found');
   }
-  const hours = dayHours(db, db.get('Staff', staffId), value);
-  const shift = db.get('Shifts', value);
-  return saved(null, { rest: hours ? shortRest(db, db.get('Staff', staffId), date, hours.start, hours.end) : [], notes: shift ? shiftLimits(db, db.get('Staff', staffId), date, shift).notes : [] });
+  const owedNow = Boolean(shift) && onDayOff(staff, date);
+  if (owedNow && !reason) throw fieldError('reason', 'val.required');
+  if (shift) setRow(db, staffId, date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'manager' }, ctx);
+  else setRow(db, staffId, date, { mode: value, source: 'manager' });
+  const open = db.all('Days_Owed').find((o) => o.staff_id === staffId && o.date === date && o.status === 'owed');
+  if (owedNow && !open) {
+    db.setReason(reason);
+    db.insert('Days_Owed', { staff_id: staffId, date, reason, status: 'owed', off_date: '', note: '', decided_by: '' });
+    tell(ctx, staff.user_id, 'hr', 'msg.day_owed', { date: { d: date }, reason }, '/leave');
+  } else if (!owedNow && open) {
+    db.update('Days_Owed', open, { status: 'cancelled' });
+  }
+  const hours = dayHours(db, staff, value);
+  return saved(null, { rest: hours ? shortRest(db, staff, date, hours.start, hours.end) : [], notes: shift ? shiftLimits(db, staff, date, shift).notes : hours ? awayNotes(db, staff, date, hours.start, hours.end) : [] });
+}
+
+// ---- Filling the rota from a weekly pattern ----------------------------------
+
+// The longest stretch a pattern fills at once, in days.
+const PATTERN_DAYS = 62;
+
+// A manager sets a person's week once, a value for each weekday (Sunday
+// first: '' to leave the day alone, 'usual', 'off' or a shift's id), and
+// fills the rota from `from` to `to`. Approved leave, public holidays and
+// days the person can't work are left alone, and so is a day already set
+// by hand unless `overwrite` (a day filled by a pattern before is filled
+// again). The usual checks apply (places, designations, opening hours);
+// short rest is only counted. The days left alone come back with why.
+function fillPattern(ctx, { staff_id: staffId, from, to, days, overwrite }) {
+  const { db } = ctx;
+  const staff = db.get('Staff', staffId);
+  if (!staff) throw new AppError('NOT_FOUND');
+  if (from < today(db)) throw fieldError('from', 'val.not_past');
+  if (to < from) throw fieldError('to', 'val.date_order');
+  if (to > addDays(from, PATTERN_DAYS - 1)) throw fieldError('to', 'val.pattern_days', { days: PATTERN_DAYS });
+  if (days.length !== WEEK_DAYS) throw fieldError('days', 'val.required');
+  const values = days.map((d) => d.value || '');
+  for (const v of values) if (v && v !== 'usual' && v !== 'off' && (db.get('Shifts', v) || {}).status !== 'active') throw fieldError('days', 'val.not_found');
+  const p = planner(db);
+  const skipped = [];
+  const worked = [];
+  let filled = 0;
+  for (const date of datesBetween(from, to)) {
+    const value = values[new Date(`${date}T00:00:00Z`).getUTCDay()];
+    if (!value) continue;
+    const plan = p.plan(staff, date);
+    const row = db.all('Rota').find((r) => r.staff_id === staff.id && r.date === date);
+    const shift = db.get('Shifts', value);
+    const hours = dayHours(db, staff, value);
+    const why = plan.kind === 'leave' ? 'leave'
+      : p.holidays.has(date) ? 'holiday'
+        : row && row.source !== 'pattern' && !overwrite ? 'set'
+          : hours && awayNotes(db, staff, date, hours.start, hours.end).length ? 'unavailable'
+            : shift && shiftLimits(db, staff, date, shift).blocks ? 'full'
+              : '';
+    if (why) {
+      skipped.push({ date, why });
+      continue;
+    }
+    if (shift) setRow(db, staff.id, date, { mode: 'hours', start: shift.start, end: shift.end, shift_id: shift.id, source: 'pattern' }, ctx);
+    else setRow(db, staff.id, date, { mode: value, source: 'pattern' });
+    filled++;
+    if (hours) worked.push({ date, ...hours });
+  }
+  // Short rest, counted once the whole stretch is on the rota.
+  const q = planner(db);
+  const short = worked.filter((w) => shortRest(db, staff, w.date, w.start, w.end, q).length).length;
+  return saved(staff.id, { filled, skipped, short });
 }
 
 function saveShift(ctx, input) {
@@ -258,6 +343,12 @@ function apply(ctx, r) {
     const theirs = p.base(partner, r.date);
     setRow(db, me.id, r.date, { ...asRow(theirs), source: 'swap', ...tag });
     setRow(db, partner.id, r.date, { ...asRow(mine), source: 'swap', ...tag });
+  } else if (r.kind === 'owed') {
+    // The oldest day off still owed is the one taken.
+    const owed = db.all('Days_Owed').filter((o) => o.staff_id === r.staff_id && o.status === 'owed').sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    if (!owed) throw fieldError('id', 'val.none_owed');
+    setRow(db, r.staff_id, r.date, { mode: 'off', source: 'owed', ...tag });
+    db.update('Days_Owed', owed, { status: 'given', off_date: r.date, decided_by: ctx.user.id });
   } else {
     const me = db.get('Staff', r.staff_id);
     const workDay = p.base(me, r.other_date);
@@ -306,8 +397,19 @@ function ask(ctx, input) {
     return saved(row.id, { final: false });
   }
 
-  // Moving the weekly day off: from a day off to a working day, within a week.
   const notice = setting(db, 'exchange.min_notice_days');
+  // Taking a day off owed: a working day, asked with the same notice; one
+  // waiting request for each day still owed.
+  if (input.kind === 'owed') {
+    const open = db.all('Days_Owed').filter((o) => o.staff_id === me.id && o.status === 'owed').length;
+    const asked = db.all('Rota_Requests').filter((r) => r.staff_id === me.id && r.kind === 'owed' && r.status === 'waiting').length;
+    if (open <= asked) throw fieldError('date', 'val.none_owed');
+    if (input.date < addDays(now, notice)) throw new AppError('NOTICE', { days: notice });
+    if (p.plan(me, input.date).kind !== 'work') throw fieldError('date', 'val.not_work_day');
+    return saved(db.insert('Rota_Requests', { ...base, status: 'waiting' }).id, { final: false });
+  }
+
+  // Moving the weekly day off: from a day off to a working day, within a week.
   const other = input.other_date;
   if (!other) throw fieldError('other_date', 'val.required');
   const first = other < input.date ? other : input.date;
@@ -425,7 +527,7 @@ function unavailable(ctx, { staff_id: staffId }) {
   return {
     allowed: setting(db, 'rota.self_unavailable', ctx.user) || ctx.can('schedule.manage'),
     items: db.all('Unavailable').filter((u) => u.staff_id === staff.id && u.status === 'active' && (u.date === '' || u.date >= today(db)))
-      .map((u) => ({ id: u.id, date: u.date, weekday: u.weekday, note: u.note })),
+      .map((u) => ({ id: u.id, date: u.date, weekday: u.weekday, note: u.note, start: u.start || '', end: u.end || '' })),
   };
 }
 
@@ -437,7 +539,10 @@ function saveUnavailable(ctx, input) {
   if (staff === mine && !setting(db, 'rota.self_unavailable', ctx.user) && !ctx.can('schedule.manage')) throw new AppError('FORBIDDEN');
   if (Boolean(input.date) === (input.weekday !== null && input.weekday !== undefined)) throw fieldError('date', 'val.required');
   if (input.date && input.date < today(db)) throw fieldError('date', 'val.not_past');
-  const row = db.insert('Unavailable', { staff_id: staff.id, date: input.date || '', weekday: input.date ? null : input.weekday, note: input.note || '', status: 'active' });
+  if (input.start && input.end && input.end <= input.start) throw fieldError('end', 'val.time_after');
+  const row = db.insert('Unavailable', {
+    staff_id: staff.id, date: input.date || '', weekday: input.date ? null : input.weekday, note: input.note || '', status: 'active', start: input.start || '', end: input.end || '',
+  });
   return saved(row.id);
 }
 
@@ -448,6 +553,36 @@ function removeUnavailable(ctx, { id }) {
   if (!u || ((!mine || u.staff_id !== mine.id) && !ctx.can('schedule.manage'))) throw new AppError('NOT_FOUND');
   db.update('Unavailable', u, { status: 'removed' });
   return saved(u.id);
+}
+
+// ---- Days off owed ------------------------------------------------------------
+
+const owedView = (db, o) => ({
+  id: o.id, staff_id: o.staff_id, name: (db.get('Staff', o.staff_id) || { name: '' }).name, date: o.date, reason: o.reason, status: o.status, off_date: o.off_date, note: o.note,
+});
+
+// A person's days off owed, newest first, for their leave (set back ones left out).
+export function daysOwed(db, staffId) {
+  return db.all('Days_Owed').filter((o) => o.staff_id === staffId && o.status !== 'cancelled').sort((a, b) => (a.date < b.date ? 1 : -1)).map((o) => owedView(db, o));
+}
+
+// A manager gives the day off owed on a date (a day off on the rota), or
+// settles it with a note; the person is told.
+function resolveOwed(ctx, { id, date, note }) {
+  const { db } = ctx;
+  const o = db.get('Days_Owed', id);
+  const staff = o ? db.get('Staff', o.staff_id) : null;
+  if (!staff || !mayDecideFor(ctx, staff, 'schedule.manage')) throw new AppError('NOT_FOUND');
+  if (o.status !== 'owed') throw alreadyDecided(ctx, o, 'decided_by', 'updated_at');
+  if (!date && !note) throw fieldError('date', 'val.required');
+  if (date) {
+    assertMonthOpen(db, date, 'date');
+    setRow(db, staff.id, date, { mode: 'off', source: 'owed' });
+  }
+  if (note) db.setReason(note);
+  db.update('Days_Owed', o, { status: date ? 'given' : 'settled', off_date: date || '', note: note || '', decided_by: ctx.user.id });
+  tell(ctx, staff.user_id, 'hr', date ? 'msg.owed_given' : 'msg.owed_settled', { date: { d: o.date }, off: { d: date || o.date }, note: note || '' }, '/leave');
+  return saved(o.id);
 }
 
 // ---- Public holidays ---------------------------------------------------------
@@ -478,6 +613,8 @@ export const ROTA_HANDLERS = {
   'rota.week': week,
   'rota.outside.decide': decideOutside,
   'rota.set': setDay,
+  'rota.pattern': fillPattern,
+  'rota.owed': resolveOwed,
   'rota.check': checkDay,
   'rota.unavailable': unavailable,
   'rota.unavailable.save': saveUnavailable,

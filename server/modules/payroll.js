@@ -39,10 +39,14 @@ import { planner } from './rota.js';
 import { joinedOn, staffOfUser } from './staff.js';
 import { tell } from '../kernel/notify.js';
 import { logOpen } from '../kernel/opened.js';
+import { advancesOf, advancesToPay, advancesWaiting } from './advances.js';
+import { receiptsOf } from './pay-receipt.js';
 
 const fieldError = (field, code, params = {}) => new AppError('VALIDATION', {}, { [field]: { code, params } });
 // The weeks of food allowance shown on a pay account.
 const FOOD_WEEKS_SHOWN = 6;
+// The salary payments listed with their receipts on a pay account.
+const PAYMENTS_SHOWN = 12;
 const counts = (e) => e.status === 'active';
 const today = (db) => dhakaDate(db.now.getTime());
 
@@ -227,6 +231,19 @@ const overdue = (db, per, toPay) => toPay > 0 && today(db) > dueBy(db, per);
 // How many accounting months back to look for overdue salaries.
 const OVERDUE_MONTHS = 12;
 
+// What to look at in a draft before it is issued: absent days (never cut
+// by themselves), unpaid leave cut, overtime paid, part of the month
+// worked, and no way set to pay the person.
+function slipWarnings(staff, f) {
+  return [
+    ...(f.absent_days ? [{ t: 'pay.warn.absent', p: { count: f.absent_days } }] : []),
+    ...(f.unpaid_leave_days ? [{ t: 'pay.warn.unpaid_leave', p: { count: f.unpaid_leave_days } }] : []),
+    ...(f.overtime_pay ? [{ t: 'pay.warn.overtime', p: { hours: f.overtime_hours } }] : []),
+    ...(f.employed_days < f.month_days ? [{ t: 'pay.warn.part_month', p: { days: f.employed_days, of: f.month_days } }] : []),
+    ...(staff.pay_method ? [] : [{ t: 'pay.warn.no_method', p: {} }]),
+  ];
+}
+
 // The month's payroll: everyone employed in it, with their draft or issued
 // payslip, what has been paid for the month (and whether it is overdue),
 // and their pay account.
@@ -247,6 +264,9 @@ function monthView(ctx, input) {
       const toPay = Math.max(0, figures.net - paid);
       return {
         staff: { id: s.id, name: s.name, position: s.position, status: s.status }, issued: Boolean(slip), slip: figures,
+        // The issuer's own payslip, which someone else issues; and what to
+        // look at before issuing a draft.
+        own: Boolean(ctx.user) && s.user_id === ctx.user.id, warnings: slip ? [] : slipWarnings(s, figures),
         paid, to_pay: toPay, overdue: overdue(db, per, toPay), state: owedStatus({ amount: figures.net, paid, dueBy: dueBy(db, per), today: today(db) }),
         account: payAccount(db, s, p),
       };
@@ -378,13 +398,30 @@ export function assertPayslipIssued(db, staffId, month) {
 // A closed month's payslips are locked too (rulebook 4.4).
 const monthClosed = (db, month) => db.all('Month_Closings').some((c) => c.month === month && c.status === 'closed');
 
+// The month may have payslips issued: not ahead, not closed.
+function assertIssuable(db, month) {
+  if (month > thisPeriod(db)) throw fieldError('month', 'val.not_future');
+  if (monthClosed(db, month)) throw fieldError('month', 'val.month_locked', { date: month });
+}
+
+// Issues one payslip as its draft stands, with what the issuer chose to
+// cut and pay; the person is told.
+function issueSlip(ctx, staff, month, choices, note = '') {
+  const { db } = ctx;
+  const d = draft(db, staff, month, planner(db), choices);
+  const row = db.insert('Payslips', {
+    ...d, staff_id: staff.id, note, status: 'issued', cancel_reason: '', issued_by: ctx.user.id, issued_at: db.nowIso,
+  });
+  tell(ctx, staff.user_id, 'hr', 'msg.payslip_issued', { month: { mo: month }, net: { m: row.net } }, `/payslip?id=${row.id}`);
+  return row;
+}
+
 function issue(ctx, input) {
   const { db } = ctx;
   const staff = db.get('Staff', input.staff_id);
   if (!staff) throw new AppError('NOT_FOUND');
   if (staff.user_id === ctx.user.id) throw new AppError('OWN_ENTRY');
-  if (input.month > thisPeriod(db)) throw fieldError('month', 'val.not_future');
-  if (monthClosed(db, input.month)) throw fieldError('month', 'val.month_locked', { date: input.month });
+  assertIssuable(db, input.month);
   if (!salaryChanges(db, staff).length) throw fieldError('staff_id', 'val.no_salary');
   if (db.all('Payslips').some((s) => s.staff_id === staff.id && s.month === input.month && s.status === 'issued')) throw new AppError('CONFLICT', { by: '' });
   const found = draft(db, staff, input.month);
@@ -393,12 +430,26 @@ function issue(ctx, input) {
   if (input.unpaid_absent_days > found.absent_days) throw fieldError('unpaid_absent_days', 'val.max', { max: found.absent_days });
   const overtime = input.overtime_hours ?? found.overtime_hours;
   if (overtime > found.overtime_hours) throw fieldError('overtime_hours', 'val.max', { max: found.overtime_hours });
-  const d = draft(db, staff, input.month, planner(db), { leave, absent: input.unpaid_absent_days, overtime });
-  const row = db.insert('Payslips', {
-    ...d, staff_id: staff.id, note: input.note || '', status: 'issued', cancel_reason: '', issued_by: ctx.user.id, issued_at: db.nowIso,
-  });
-  tell(ctx, staff.user_id, 'hr', 'msg.payslip_issued', { month: { mo: input.month }, net: { m: row.net } }, `/payslip?id=${row.id}`);
+  const row = issueSlip(ctx, staff, input.month, { leave, absent: input.unpaid_absent_days, overtime }, input.note || '');
   return saved(row.id, { net: row.net });
+}
+
+// The whole month at once (rulebook 16.6): a shareholder issues every
+// draft as it stands (unpaid leave cut, absent days not cut, all overtime
+// paid); one already issued, or the shareholder's own, is left as it is.
+function issueAll(ctx, { month }) {
+  const { db } = ctx;
+  if (ctx.level < 3) throw new AppError('FORBIDDEN');
+  assertIssuable(db, month);
+  let issued = 0;
+  for (const r of monthView(ctx, { month }).rows) {
+    const staff = db.get('Staff', r.staff.id);
+    if (r.issued || r.own || !salaryChanges(db, staff).length) continue;
+    issueSlip(ctx, staff, month, {});
+    issued++;
+  }
+  if (!issued) throw new AppError('CONFLICT', { by: '' });
+  return saved(null, { issued });
 }
 
 function cancel(ctx, { id, reason }) {
@@ -443,7 +494,14 @@ function mine(ctx, { staff_id: staffId } = {}) {
   if (!me) throw new AppError(staffId ? 'NOT_FOUND' : 'NO_STAFF');
   if (!payOpenTo(ctx, me)) throw new AppError('FORBIDDEN');
   const slips = db.all('Payslips').filter((s) => s.staff_id === me.id && s.status === 'issued').sort((a, b) => (a.month < b.month ? 1 : -1));
-  return { staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map((s) => adjusted(db, me.id, slipView(s))), overdue: overdueFor(db, me, planner(db)) };
+  const receipts = receiptsOf(db, me.id);
+  const payments = db.all('Transactions').filter((e) => counts(e) && e.party_id === me.id && e.kind === 'salary_paid').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, PAYMENTS_SHOWN);
+  return {
+    staff: { id: me.id, name: me.name }, account: payAccount(db, me), payslips: slips.map((s) => adjusted(db, me.id, slipView(s))), overdue: overdueFor(db, me, planner(db)),
+    // Each salary payment with its receipt, and the advances asked for.
+    payments: payments.map((e) => ({ id: e.id, date: e.date, month: e.period, amount: e.amount, receipt: receipts.get(e.id) || '' })),
+    advances: advancesOf(db, me.id),
+  };
 }
 
 function saveOpening(ctx, input) {
@@ -588,8 +646,10 @@ export function salariesToPay(db) {
 
 export const PAYROLL_HANDLERS = {
   'pay.staff': payStaff,
-  'payroll.month': monthView,
+  // With the advances asked for that this person decides or gives.
+  'payroll.month': (ctx, input) => ({ ...monthView(ctx, input), advances: [...advancesWaiting(ctx), ...advancesToPay(ctx)] }),
   'payroll.issue': issue,
+  'payroll.issue_all': issueAll,
   'payroll.cancel': cancel,
   'payroll.payslip': payslip,
   'payroll.mine': mine,

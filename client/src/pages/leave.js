@@ -52,11 +52,21 @@ function balanceView(b) {
     <p class="muted">${!b.earning_from ? t('leave.earning_after_probation') : b.earning_from > today() ? t('leave.earning_from', { date: shortDate(b.earning_from) }) : t('leave.earning_since', { date: shortDate(b.earning_from) })}</p>`;
 }
 
+// Days off owed for working a weekly day off: still owed, taken, or settled.
+const OWED = { owed: 'leave.owed_open', given: 'leave.owed_given', settled: 'leave.owed_settled' };
+function owedView(list = []) {
+  if (!list.length) return '';
+  const open = list.filter((o) => o.status === 'owed').length;
+  return html`<h3 class="kind-group">${t('leave.owed_title', { count: open })}</h3>
+    <dl class="details">${list.map((o) => html`<dt>${shortDate(o.date)}</dt><dd>${t(OWED[o.status], { reason: o.reason, date: o.off_date ? shortDate(o.off_date) : '', note: o.note })}</dd>`)}</dl>`;
+}
+
 function mineView(mine) {
   const now = today();
   return html`<section class="panel">
     <h2 class="section-title">${t('leave.mine')}</h2>
     ${balanceView(mine.balance)}
+    ${owedView(mine.owed)}
     <div class="form-actions"><button type="button" class="btn btn-primary" data-act="apply">${t('leave.ask')}</button>
       <button type="button" class="btn" data-act="history" data-id="">${t('leave.history')}</button></div>
     ${mine.items.length ? html`<ul class="waiting-list">${mine.items.map((l) => leaveLine(l, {
@@ -251,6 +261,7 @@ async function calendarDialog(month) {
 // application and adjustment.
 function recordView(data) {
   return html`${balanceView(data.balance)}
+    ${owedView(data.owed)}
     ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
     ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><dl class="details">${data.adjustments.map((a) => html`<dt>${shortDate(a.date)}</dt><dd>${t(a.days < 0 ? 'leave.adjust_less' : 'leave.adjust_more', { days: days(Math.abs(a.days)), reason: a.reason })}</dd>`)}</dl>` : ''}
     <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>

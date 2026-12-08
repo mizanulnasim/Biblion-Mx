@@ -58,6 +58,7 @@ import { REPORT_FILE_HANDLERS } from './report-files.js';
 import { TEAM_HANDLERS } from './team.js';
 import { DASHBOARD_HANDLERS } from './dashboard.js';
 import { CLAIM_HANDLERS } from './claims.js';
+import { ADVANCE_HANDLERS } from './advances.js';
 import { CHECK_HANDLERS } from './checks.js';
 import { SHARE_CHANGE_HANDLERS } from './share-changes.js';
 import { SEARCH_HANDLERS } from './search.js';
@@ -80,6 +81,7 @@ export const HANDLERS = Object.freeze({
   ...TEAM_HANDLERS,
   ...DASHBOARD_HANDLERS,
   ...CLAIM_HANDLERS,
+  ...ADVANCE_HANDLERS,
   ...CHECK_HANDLERS,
   ...SHARE_CHANGE_HANDLERS,
   ...AUDIT_HANDLERS,

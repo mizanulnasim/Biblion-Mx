@@ -75,8 +75,9 @@ test('choosing a shift: within the days ahead, always confirmed by a manager; sh
   assert.deepEqual(s.call(s.manager, 'rota.week', { from: d }).data.requests.find((r) => r.id === short.record_id).rest, [{ side: 'before', date: d, hours: 8 }]);
   s.call(s.staff, 'rota.withdraw', { id: short.record_id });
   // The day after is checked too: a Late shift the day before Morning.
-  s.call(s.manager, 'rota.set', { staff_id: s.ids.sumi, date: plus(d, 6), value: s.ids.morning });
-  const before = s.call(s.manager, 'rota.set', { staff_id: s.ids.sumi, date: plus(d, 5), value: s.ids.late }).data;
+  // (Either may be the Friday off, which asks why.)
+  s.call(s.manager, 'rota.set', { staff_id: s.ids.sumi, date: plus(d, 6), value: s.ids.morning, reason: 'Stock count' });
+  const before = s.call(s.manager, 'rota.set', { staff_id: s.ids.sumi, date: plus(d, 5), value: s.ids.late, reason: 'Stock count' }).data;
   assert.deepEqual(before.data.rest, [{ side: 'after', date: plus(d, 6), hours: 8 }]);
   assert.equal(s.call(s.staff, 'rota.check', { staff_id: s.ids.rafi, date: d, value: s.ids.morning }).error.code, 'NOT_FOUND');
   assert.equal(s.call(s.staff, 'rota.request', { kind: 'shift', date: plus(today(), 30), shift_id: s.ids.morning }).data.error.fields.date.code, 'val.days_ahead');

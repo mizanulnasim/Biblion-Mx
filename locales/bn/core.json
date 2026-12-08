@@ -332,5 +332,7 @@
   "date.wdl.wed": "বুধবার",
   "date.wdl.thu": "বৃহস্পতিবার",
   "date.wdl.fri": "শুক্রবার",
-  "date.wdl.sat": "শনিবার"
+  "date.wdl.sat": "শনিবার",
+  "home.leave_left": "{halves, plural, =0 {কোনো ছুটি বাকি নেই} =1 {আধা দিন ছুটি বাকি} other {{whole}{half} দিন ছুটি বাকি}}",
+  "home.group.advances": "অগ্রিমের অনুরোধ"
 }

@@ -573,16 +573,19 @@ export const TABLES = Object.freeze({
     columns: ['name', 'name_bn', 'start', 'end', 'places:n', 'positions:j', 'status'],
   },
   // Dates (date) or weekdays (weekday, 0 Sunday … 6 Saturday) a person
-  // can't work. Status: active, removed.
+  // can't work; with start or end, only part of it: they are free only
+  // from start to end ("only 15:00–23:00", "not before 15:00"). Status:
+  // active, removed.
   Unavailable: {
     group: 'hr',
     prefix: 'UNA',
-    columns: ['staff_id', 'date', 'weekday:n', 'note', 'status'],
+    columns: ['staff_id', 'date', 'weekday:n', 'note', 'status', 'start', 'end'],
   },
   // The rota: one row per person and date where the day differs from (or
   // is set back to) their usual hours. mode: usual, off, or hours (start,
-  // end, and the shift they came from, if any). source: manager, choice,
-  // swap or dayoff.
+  // end, and the shift they came from, if any). source: manager, pattern
+  // (filled from a weekly pattern), choice, swap, dayoff or owed (a day off
+  // owed, taken).
   Rota: {
     group: 'hr',
     prefix: 'ROT',
@@ -602,6 +605,14 @@ export const TABLES = Object.freeze({
       'kind', 'staff_id', 'date', 'other_date', 'partner_id', 'shift_id', 'reason', 'status',
       'partner_at', 'decided_by', 'decided_at', 'decide_note', 'asked_by',
     ],
+  },
+  // A day off owed: someone rostered on their weekly day off (date), with
+  // the manager's reason. Status: owed; given (the day off taken on
+  // off_date); settled (with a note); cancelled (the day was set back).
+  Days_Owed: {
+    group: 'hr',
+    prefix: 'DOW',
+    columns: ['staff_id', 'date', 'reason', 'status', 'off_date', 'note', 'decided_by'],
   },
   Holidays: {
     group: 'hr',
@@ -660,6 +671,14 @@ export const TABLES = Object.freeze({
     prefix: 'SAL',
     // status: '' in force; waiting (a manager's, for a shareholder); declined.
     columns: ['staff_id', 'from', 'parts:j', 'total:n', 'note', 'entered_by', 'food_rate:j', 'status', 'decided_by'],
+  },
+  // A staff member asks for an advance from My pay: the amount, the
+  // instalment to take back each month (0: as the payer decides) and why.
+  // Status: waiting, approved, declined, paid (entry_id: the Advance given).
+  Advance_Requests: {
+    group: 'hr',
+    prefix: 'ADV',
+    columns: ['staff_id', 'amount:n', 'instalment:n', 'reason', 'status', 'decided_by', 'decided_at', 'decide_note', 'entry_id'],
   },
   // What the shop owed each person, and what they owed back, when the app
   // started being used.

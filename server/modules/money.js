@@ -19,6 +19,8 @@ import { tell } from '../kernel/notify.js';
 import { alreadyDecided } from '../kernel/decided.js';
 import { claimMatches, claimToPay, markClaimPaid } from './claims.js';
 import { refundPaid, refundToPay } from './event-refunds.js';
+import { advanceToPay, markAdvancePaid } from './advances.js';
+import { dropReceipt, keepReceipt } from './pay-receipt.js';
 import { matchStatement } from '../../shared/money/statement.js';
 import { addBatches, learnItemName, recountItems } from './cafe.js';
 import { matchItem } from '../../shared/cafe/match.js';
@@ -500,6 +502,8 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   const suppliers = db.all('Suppliers').filter((s) => s.status === 'active');
   // An expense paying an approved claim names it (and isn't warned about it).
   const claim = input.claim_id ? claimToPay(ctx, input.claim_id, entry) : null;
+  // An Advance given paying an approved request names it.
+  const advance = input.advance_id ? advanceToPay(ctx, input.advance_id, entry) : null;
   const warnings = checkDuplicates ? [...findDuplicates(entry, others, suppliers), ...notEntered(db, entry), ...(claim ? [] : claimMatches(ctx, entry)), ...findUnusual(entry, others), ...rateWarnings(entry, others)] : [];
   const blocking = warnings.find((w) => w.blocks);
   if (blocking) throw fieldError({ [blocking.blocks]: { code: blocking.code, params: blocking.params } });
@@ -537,8 +541,13 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
   if (old) {
     db.update('Transactions', old, { status: 'replaced', replaced_by: row.id });
     followDelivery(ctx, old, { status: 'replaced', replaced_by: row.id });
+    followAdvance(db, old, { entry_id: row.id });
+    dropReceipt(db, old.id);
   }
   if (claim) markClaimPaid(ctx, claim, row.id);
+  if (advance) markAdvancePaid(ctx, advance, row.id);
+  // Each salary payment has its receipt, kept in the person's staff file.
+  if (row.kind === 'salary_paid') keepReceipt(ctx, row);
   // A salary paid is told to the person (not again when it is corrected).
   if (row.kind === 'salary_paid' && !old) {
     const staff = db.get('Staff', row.party_id);
@@ -629,6 +638,13 @@ function keepDelivery(ctx, entry, purchaseId) {
   db.update('Transactions', purchase, { details: { ...(purchase.details || {}), delivery: { ...d, entry_id: linked } } });
 }
 
+// An advance request paid by an entry follows it: to the correction, or
+// back to approved and unpaid when it is cancelled.
+function followAdvance(db, entry, fields) {
+  const r = entry.kind === 'staff_advance' && db.all('Advance_Requests').find((x) => x.entry_id === entry.id);
+  if (r) db.update('Advance_Requests', r, fields);
+}
+
 // What a purchase's linked delivery bill does when the purchase is cancelled
 // or corrected: the same.
 function followDelivery(ctx, entry, fields) {
@@ -642,8 +658,10 @@ function cancel(ctx, input) {
   db.setReason(input.reason);
   db.update('Transactions', entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
   followDelivery(ctx, entry, { status: 'cancelled', cancel_reason: input.reason, cancelled_by: ctx.user.id, cancelled_at: db.nowIso });
-  // Its café stock no longer counts.
+  // Its café stock no longer counts; nor does its receipt or the advance it paid.
   recountItems(db, (entry.details || {}).items || []);
+  dropReceipt(db, entry.id);
+  followAdvance(db, entry, { status: 'approved', entry_id: '' });
   // Cancelled by someone else: whoever entered it is told why.
   tell(ctx, entry.entered_by, 'accounts', 'msg.entry_cancelled', { kind: { k: entry.kind }, amount: { m: entry.amount }, reason: input.reason }, '/money');
   return saved(entry.id);
