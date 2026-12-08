@@ -76,7 +76,7 @@ function edit(p, onSaved) {
       form.elements.event_id.closest('.field').hidden = kind !== 'event';
       form.elements.type_id.closest('.field').hidden = kind !== 'event_type';
       form.querySelector('.prm-picker').hidden = kind !== 'picked';
-      render(form.querySelector('.prm-picked'), html`${picked.map((c, i) => html`<li><span><strong>${c.name}</strong> <span class="muted">${c.email || t('prm.no_email')}</span></span>
+      render(form.querySelector('.prm-picked'), html`${picked.map((c, i) => html`<li><span><strong>${c.name}</strong> <span class="muted">${c.email ? `${t('cust.email')}: ${c.email}` : t('prm.no_email')}</span></span>
         <button type="button" class="icon-btn" data-act="unpick" data-i="${i}" aria-label="${t('books.remove_line')}">×</button></li>`)}`);
       const a = audienceOf();
       const mine = ++counting;

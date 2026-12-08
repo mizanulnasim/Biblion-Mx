@@ -746,3 +746,4 @@ The owner said: "search should include all and everything". Search everything no
 ## Say what each line is (owner's choice, 8 Dec 2026)
 
 - No bare value on a page: every date, name, number and code says what it is, either with a label in front ("Ticket code", "Net pay", "Winner:") or as a short sentence ("Marked done by …", "Spent by … on …"). Boxes of facts are labelled lists; history lines are sentences. This holds across the staff pages and the shop pages, in English and Bangla.
+- **Tasks are left out** (owner's choice, 8 Dec 2026): task lines on the Tasks page and the Repeating list keep their earlier wording ("name · title", then the date) with no "For" or "Due" labels.
