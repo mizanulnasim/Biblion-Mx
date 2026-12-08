@@ -8,7 +8,7 @@ const part = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) /
 const bright = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * part(v), 0);
 const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05);
 const LIGHT = '#ffffff';
-const DARK = '#1a1d24';
+const DARK = '#363c48';
 
 test('The accent as text reads at 4.5 to 1 or better on light and on dark, whatever the colour', () => {
   for (const accent of ['#0f3d34', '#000000', '#ffffff', '#ffe600', '#ff7a00', '#1e6fff', '#b42318', '#7c3aed', '#8fdcaf', '#777777', '#808080']) {

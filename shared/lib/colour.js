@@ -12,7 +12,7 @@ const READABLE = 4.5;
 // The brightness of the dimmest light surface and the brightest dark one
 // a picked colour is read against (--surface-2 in each theme, tokens.css).
 const LIGHT_SURFACE = 0.86;
-const DARK_SURFACE = 0.021;
+const DARK_SURFACE = 0.05;
 const STEPS = 20;
 
 // Any colour a person picks stays readable: as text, and as a filled
@@ -20,12 +20,22 @@ const STEPS = 20;
 // light surfaces and lightened on dark ones, only as far as needed.
 export function shades(accent) {
   const rgb = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16));
-  const toward = (end, surface) => {
-    for (let step = 0; step < STEPS; step++) {
-      const mixed = rgb.map((v) => Math.round(v + ((end - v) * step) / STEPS));
-      if (contrast(brightness(mixed), surface) >= READABLE) return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  const mix = (from, to, step) => from.map((v, i) => Math.round(v + ((to[i] - v) * step) / STEPS));
+  const hex = (c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  const toward = (ends, surface) => {
+    let from = rgb;
+    for (const end of ends) {
+      for (let step = 0; step < STEPS; step++) {
+        const mixed = mix(from, end, step);
+        if (contrast(brightness(mixed), surface) >= READABLE) return hex(mixed);
+      }
+      from = end;
     }
-    return end ? 'var(--ink-light)' : 'var(--ink-dark)';
+    return ends[0][0] ? 'var(--ink-light)' : 'var(--ink-dark)';
   };
-  return { onLight: toward(0, LIGHT_SURFACE), onDark: toward(255, DARK_SURFACE) };
+  // On dark the colour first grows brighter in its own hue, so it stays
+  // a colour, and only then paler.
+  const top = Math.max(...rgb, 1);
+  const vivid = rgb.map((v) => Math.round((v * 255) / top));
+  return { onLight: toward([[0, 0, 0]], LIGHT_SURFACE), onDark: toward([vivid, [255, 255, 255]], DARK_SURFACE) };
 }

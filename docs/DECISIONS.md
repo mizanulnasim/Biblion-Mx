@@ -787,6 +787,12 @@ Chosen from examples drawn on the real Dashboard: the menu as example 1A, everyt
 - **Each list's icons.** Money in & out: money wallet, vendors bag, publishers book, staff pay staff card, shareholders two people, daily shift calendar. Documents: money wallet; books, café and shift book; customers two people; staff staff card; business papers padlock; other page. Notifications: accounts wallet, books book, café cup, staff staff card, tasks tick, events star, system sliders. Customers & cards: members staff card (they hold a card), loyalty cup, others two people. Search: each kind its family's icon; customers two people, café items and café orders a cup.
 - **Built that way, to be confirmed:** three icons nothing showed were dropped rather than redrawn (envelope, a second wallet, lorry). In Search on a touch phone a result's name now has a line to itself with its facts beneath (they were squeezed side by side).
 
+### Dark mode is lighter (owner's choice, 8 Dec 2026)
+
+- Owner: "Dark mode should have lighter color" and "I want the colors to be visible in the dark mode. Choose the best option".
+- The dark page, boxes and lines are a softer charcoal; words, grey helper words and the type colours are brighter.
+- The shop's colour on dark first grows brighter in its own hue and only then paler, so links and the filled button stay a colour (the dark green shop colour shows as a clear green, not grey).
+
 ## Save a paper (owner's choice, 8 Dec 2026)
 
 The upload page is one step, named "Save a paper" in the menu and on the plus button. The owner's choices, and what was decided while building them:
