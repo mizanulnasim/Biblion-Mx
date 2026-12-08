@@ -189,7 +189,7 @@ The owner asked that no specification wording change without his approval. This 
 
 ### What does not change
 
-Permissions, approvals, the figures, offline working, the refresh button, the connection light, one filled button a screen, and every function. Every address keeps working, so links in old notifications and emails still open.
+Permissions, approvals, the figures, offline working, the refresh button, the connection light, simple white buttons, and every function. Every address keeps working, so links in old notifications and emails still open.
 
 ### Order of work
 

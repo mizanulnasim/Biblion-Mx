@@ -26,7 +26,7 @@ small code { font-size: 1em; }
 
 /* ---- Buttons and icons ---- */
 .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-/* Buttons: primary (one a view), secondary, quiet; compact only in rows. */
+/* Buttons: all simple white with dark words (owner's choice, 8 Dec 2026); the main one has a darker edge; compact only in rows. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control); padding: 10px 20px;
@@ -36,16 +36,12 @@ small code { font-size: 1em; }
 }
 .btn:hover { background: var(--surface-2); }
 .btn:disabled { opacity: 0.55; cursor: default; }
-.btn-primary { background: var(--accent-text); border-color: var(--accent-text); color: var(--on-fill); }
-.btn-primary:hover { background: var(--accent-text); filter: brightness(1.08); }
-.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+.btn-primary { border-color: var(--border-control); }
+.btn-danger { border-color: var(--danger); color: var(--danger); }
 .btn-danger-quiet { color: var(--danger); }
 .btn-small { position: relative; min-height: var(--control-compact); padding: 6px 12px; font-size: var(--fs-sm); }
 /* Compact controls look the same and still take a 44px tap. */
 .btn-small::after, .links a::after, .check a::after, .link-btn::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--control); transform: translateY(-50%); }
-/* One filled button a screen: a row's actions are all outlined alike, in the colour of the writing; the main one has the accent's edge. */
-.btn-small.btn-primary { background: var(--surface); color: var(--text); }
-.btn-small.btn-primary:hover { background: var(--surface-2); filter: none; }
 .more-btn::after { content: "▾"; position: static; height: auto; transform: none; margin-left: var(--space-1); }
 .more-btn[aria-expanded="true"]::after { content: "▴"; }
 .more-menu { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); contain: inline-size; }
