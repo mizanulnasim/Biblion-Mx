@@ -742,3 +742,7 @@ The owner said: "search should include all and everything". Search everything no
 ## Tabs (owner's choice, 8 Dec 2026)
 
 - Tabs across the app use the normal lettering, not the typewriter one; the open tab is bold, in the shop's colour, with a thicker line under it. Chosen from four examples (today's, pills, boxed track, clearer underline).
+
+## Say what each line is (owner's choice, 8 Dec 2026)
+
+- No bare value on a page: every date, name, number and code says what it is, either with a label in front ("Ticket code", "Net pay", "Winner:") or as a short sentence ("Marked done by …", "Spent by … on …"). Boxes of facts are labelled lists; history lines are sentences. This holds across the staff pages and the shop pages, in English and Bangla.
