@@ -57,6 +57,7 @@ const SUBJECTS = Object.freeze([
     { path: '/cafe/count', title: 'nav.cafe_count', tab: 'tab.cafe_count', hint: 'nav.cafe_count_hint', perm: 'cafe.count' },
     { path: '/cafe/orders', title: 'nav.cafe_orders', tab: 'tab.cafe_orders', hint: 'nav.cafe_orders_hint', perm: 'cafe.view' },
     { path: '/cafe/items', title: 'nav.cafe_items', tab: 'tab.items', hint: 'nav.cafe_items_hint', perm: 'cafe.view' },
+    { path: '/cafe/waste', title: 'nav.cafe_waste', tab: 'tab.cafe_waste', hint: 'nav.cafe_waste_hint', perm: 'cafe.view' },
   ] },
   { id: 'customers', title: 'sub.customers', icon: 'users', part: 'events', tabs: [
     { path: '/customers', title: 'nav.customers', hint: 'nav.customers_hint', perm: 'customers.view' },

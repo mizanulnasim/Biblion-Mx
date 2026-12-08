@@ -13,7 +13,7 @@ import { t } from '../core/i18n.js';
 import { write } from '../core/api.js';
 import { dateShort, money } from '../core/format.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
-import { RECEIPT_NEEDS } from '../../../shared/intake/loyverse.js';
+import { RECEIPT_NEEDS } from '../../../shared/intake/kinds.js';
 import { headed } from '../ui/tip.js';
 
 const FIELD = { date: 'intake.col.date', item: 'intake.col.item', qty: 'intake.col.qty', net: 'intake.col.net', price: 'intake.col.price' };

@@ -65,7 +65,7 @@ test('customers: members, loyalty and the others, counted; A to Z, or the newest
   const zara = add('Zara', '01811000001');
   const arif = add('arif', '01811000002');
   add('Mita', '01811000003');
-  s.call(s.manager, 'members.add', { customer_id: zara, number: 5 });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: zara, number: 5 });
   s.call(s.manager, 'loyalty.free', { customer_id: zara });
   s.call(s.manager, 'loyalty.free', { customer_id: arif });
   const all = s.call(s.manager, 'customers.list', P).data;

@@ -239,5 +239,11 @@
   "docs.choose_photos": "Photos on this page",
   "set.files.read_text": "Read text from stored files",
   "set.files.read_text.help": "A few files each hour, so the library finds any word on them. Sensitive files are never read.",
-  "set.docs.expiry_warn_days": "Remind about staff papers expiring within (days)"
+  "set.docs.expiry_warn_days": "Remind about staff papers expiring within (days)",
+  "intake.shift.csv_read": "Read from Loyverse for {date}: {reports}",
+  "intake.csv.shifts": "shift report",
+  "intake.csv.summary": "sales summary",
+  "intake.csv.payments": "payment types",
+  "intake.shift.other_payments": "Some payments are not cash, bKash, card or due: put them where they belong in the shift form.",
+  "intake.shift.add_payments": "Upload Loyverse's payment types report too, and the day's bKash and card sales fill in."
 }

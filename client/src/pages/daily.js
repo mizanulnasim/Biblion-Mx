@@ -276,8 +276,11 @@ export const dailyPage = {
             location.hash = '#/saved';
             return;
           }
-          // Filled from an uploaded shift report: the report is filed on the shift.
-          if (query.from_doc && reply.status === 'saved') await write('intake.attach', { id: query.from_doc, record_id: reply.record_id });
+          // Filled from an uploaded shift report (or Loyverse's CSV reports
+          // read with it): each is filed on the shift, that report last.
+          if (query.from_doc && reply.status === 'saved') {
+            for (const id of [...(query.with || '').split(',').filter(Boolean), query.from_doc]) await write('intake.attach', { id, record_id: reply.record_id });
+          }
           // Opened from a task: the shift is the task's record.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
           // Opened from another page (the day's closing, a task, Home): back

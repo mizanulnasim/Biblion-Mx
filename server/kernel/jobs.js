@@ -20,6 +20,7 @@ import { cafeForecast } from '../modules/cafe-forecast.js';
 import { starsJob } from '../modules/stars.js';
 import { sendPromotions } from '../modules/promotions.js';
 import { setAsideOld } from '../modules/intake.js';
+import { clearStaged } from '../modules/attach.js';
 import { readFilesText, remindExpiring } from '../modules/library.js';
 import { remindRenewals } from '../modules/papers.js';
 import { papersByMail } from '../modules/mail-intake.js';
@@ -47,6 +48,8 @@ const JOBS = [
   { id: 'req_auto', area: 'books', run: autoRequisitions },
   { id: 'web_lookup', area: 'books', run: webLookups },
   { id: 'uploads_tidy', area: 'intake', run: setAsideOld },
+  // Papers picked in a form that was never saved.
+  { id: 'staged_files', area: 'intake', run: clearStaged },
   { id: 'papers_mail', area: 'intake', run: papersByMail },
   { id: 'files_text', area: 'intake', run: readFilesText },
   { id: 'files_expiry', area: 'core', run: remindExpiring },

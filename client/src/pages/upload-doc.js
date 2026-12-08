@@ -14,7 +14,7 @@ import { dataUrl } from '../ui/files.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { money, today } from '../core/format.js';
+import { dateShort, money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -36,6 +36,8 @@ const UNSURE = {
   mobile: 'intake.unsure.mobile', number: 'intake.unsure.number',
 };
 const PAID = { now: 'intake.paid_now', later: 'intake.paid_later' };
+// Loyverse's CSV reports that fill the daily shift.
+const CSV_REPORT = { shifts: 'intake.csv.shifts', summary: 'intake.csv.summary', payments: 'intake.csv.payments' };
 const MONEY_FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'ref', 'note'];
 
 function scanView(doc, url) {
@@ -280,7 +282,7 @@ export const uploadDocPage = {
       });
     }
 
-    // A Loyverse shift report: the figures read, and the daily shift form
+    // A Loyverse shift report (a printed slip, or the CSV reports read together): the figures read, and the daily shift form
     // opened with them (saving the shift files the report on it).
     function shiftView(d) {
       const s = d.proposal.shift;
@@ -291,8 +293,13 @@ export const uploadDocPage = {
       for (const k of ['net_sales', 'cash', 'bkash', 'card', 'actual_cash']) if (s[k] !== undefined) params.set(k, s[k]);
       if (s.expected_cash !== undefined) params.set('pos_expected', s.expected_cash);
       if (s.shift_no) params.set('note', t('intake.shift.note', { no: s.shift_no }));
-      return html`<p class="muted">${t('intake.shift.read', { no: s.shift_no || '—' })}</p>
-        <dl class="slip">${rows.map(([label, v]) => html`<dt>${t(label)}</dt><dd>${money(v)}</dd>`)}</dl>
+      // Loyverse's CSV reports for the same day, read together: each is filed on the shift.
+      if ((d.proposal.with || []).length) params.set('with', d.proposal.with.join(','));
+      const others = s.others || [];
+      return html`<p class="muted">${s.reports ? t('intake.shift.csv_read', { date: dateShort(s.date), reports: s.reports.map((r) => t(CSV_REPORT[r])).join(', ') }) : t('intake.shift.read', { no: s.shift_no || '—' })}</p>
+        <dl class="slip">${rows.map(([label, v]) => html`<dt>${t(label)}</dt><dd>${money(v)}</dd>`)}${others.map((o) => html`<dt>${o.name}</dt><dd>${money(o.amount)}</dd>`)}</dl>
+        ${others.length ? html`<p class="notice notice-warn">${t('intake.shift.other_payments')}</p>` : ''}
+        ${s.reports && !s.reports.includes('payments') ? html`<p class="help">${t('intake.shift.add_payments')}</p>` : ''}
         ${s.paid_out ? html`<p class="help">${t('intake.shift.paid_out_help')}</p>` : ''}
         ${s.due ? html`<p class="help">${t('intake.shift.due_help')}</p>` : ''}
         <div class="form-actions"><a class="btn btn-primary" href="#/daily?${params.toString()}">${t('intake.shift.open')}</a></div>`;

@@ -24,6 +24,7 @@ import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
 import { dateShort, money, num, today } from '../core/format.js';
 import { handOver, isDirty, markDirty } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { KINDS } from '../../../shared/money/kinds.js';
 import { saveUnlessSimilar } from './money-common.js';
@@ -273,6 +274,11 @@ export const moneyFormPage = {
       return fillAmount();
     });
 
+    // Papers for a new entry (attach.js), kept in their box across redraws.
+    const papers = document.createElement('div');
+    let attach = null;
+    if (!replaces && !query.edit) pageAt('/attach').then((page) => { attach = page.box(papers); }).catch(() => {});
+
     function draw() {
       const old = el.querySelector('form');
       const wasDirty = old && isDirty(old);
@@ -292,6 +298,7 @@ export const moneyFormPage = {
         })}</section>`);
       const form = el.querySelector('form');
       if (wasDirty) markDirty(form, true);
+      form.querySelector('.form-error').before(papers);
       // A bill photo first (rulebook 6.2): it is read, and the entry it
       // makes is checked and confirmed on the upload's screen.
       const photo = el.querySelector('[data-role="bill-photo"]');
@@ -386,6 +393,7 @@ export const moneyFormPage = {
           }
           // Opened from a task: the entry is the task's record.
           if (query.task && reply.status === 'saved') await write('tasks.record', { id: query.task, record_id: reply.record_id });
+          if (attach && reply.status === 'saved') await attach.link(reply.record_id);
           savedBack(reply.status === 'queued' ? t('money.saved_on_phone') : reply.data.approval === 'waiting' ? t('money.saved_waiting') : t('money.saved'), query.task ? '/tasks' : '/money');
         },
       });

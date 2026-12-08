@@ -112,7 +112,7 @@ test('at the shop: registered and paid at the counter; participants show members
   const s = shop();
   const ev = screening(s).record_id;
   const c = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
-  s.call(s.manager, 'members.add', { customer_id: c, number: 3 });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: c, number: 3 });
   const r = s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Arif', phone: '01811-000001', method: 'shop', account_id: s.ids.cash }).data;
   assert.equal(r.status, 'saved');
   // No place without its money: cash at the counter needs the account it goes into.

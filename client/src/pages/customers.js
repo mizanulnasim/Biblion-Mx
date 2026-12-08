@@ -14,7 +14,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, today } from '../core/format.js';
+import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { CUSTOMER_TYPES, LIST_SORTS } from '../../../shared/lists/order.js';
 import { openStoredFile } from '../ui/open-file.js';
@@ -25,33 +25,51 @@ const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.endin
 const TYPES = { members: ['cust.tab.members', 'events', 'badge'], loyalty: ['cust.tab.loyalty', 'stock', 'cup'], others: ['cust.tab.others', 'other', 'users'] };
 const cardText = (m) => html`<span class="pairs"><span>${t('cust.card_no', { number: m.number })}</span><span>${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}</span></span>`;
 
+// A membership card's own fields: its paper number, the day given and the
+// purchase it is given for (members.min_purchase at least).
+const cardFields = (min) => [
+  { name: 'number', label: t('cust.number'), inputmode: 'numeric', required: true, help: t('cust.number_help') },
+  { name: 'issued_on', label: t('cust.issued_on'), type: 'date', required: true },
+  { name: 'purchase', label: t('cust.purchase'), inputmode: 'decimal', required: true, help: t('cust.purchase_help', { min: money(min) }) },
+];
+
+// Gives the card. Under the minimum purchase a shareholder is asked and may
+// give it anyway; anyone else is told at the field.
+async function giveCard(payload, min) {
+  const reply = await write('members.add', payload);
+  const under = reply.status === 'rejected' && reply.error.fields && reply.error.fields.purchase;
+  if (!under || under.code !== 'val.below_min_purchase') return reply;
+  const ok = await confirmDialog({ title: t('cust.below_min_title'), body: t('cust.below_min_body', { amount: money(payload.purchase), min: money(min) }), ok: t('cust.give_anyway') });
+  return ok ? write('members.add', { ...payload, below_min: true }) : { status: 'cancelled' };
+}
+
 // A customer's details; with `member`, a new customer's membership card too.
 function editCustomer(customer, onSaved, member = false) {
-  const start = member ? read('members.next').then((r) => r.data.number) : Promise.resolve(null);
+  const start = member ? read('members.next').then((r) => r.data) : Promise.resolve(null);
   start.then((next) => {
     const dialog = formDialog(customer ? customer.name : t(member ? 'cust.add_member' : 'cust.add'), formView({
       submit: t('common.save'),
-      values: customer ? { ...customer } : { number: next ? String(next) : '', issued_on: today() },
+      values: customer ? { ...customer } : { number: next ? String(next.number) : '', issued_on: today() },
       fields: [
         { name: 'name', label: t('users.name'), required: true },
         { name: 'mobile', label: t('cust.mobile'), inputmode: 'tel', required: true },
         { name: 'email', label: t('cust.email'), inputmode: 'email' },
         { name: 'different_person', label: t('cust.different_person'), type: 'checkbox', help: t('cust.different_person_help') },
-        ...(member ? [
-          { name: 'number', label: t('cust.number'), inputmode: 'numeric', required: true, help: t('cust.number_help') },
-          { name: 'issued_on', label: t('cust.issued_on'), type: 'date', required: true },
-        ] : []),
+        ...(member ? cardFields(next.min_purchase) : []),
         { name: 'note', label: t('money.field.note'), type: 'textarea' },
       ],
     }));
+    let saving = null;
     bindForm(dialog.querySelector('form.form'), {
       schema: ACTIONS['customers.save'].schema,
       busyLabel: t('common.saving'),
       mapValues: (v) => ({ ...v, id: customer ? customer.id : null, version: customer ? customer.version : null, mobile: v.mobile || null, email: v.email || null, note: v.note || null, different_person: v.different_person || null }),
-      onSubmit: async ({ number, issued_on: issuedOn, ...v }) => {
-        const reply = await write('customers.save', v);
+      onSubmit: async ({ number, issued_on: issuedOn, purchase, ...v }) => {
+        // Saved once: a card refused (under the minimum) is tried again on the same customer.
+        const reply = (member && saving) || await write('customers.save', v);
         if (!member || reply.status !== 'saved') return reply;
-        return write('members.add', { customer_id: reply.record_id, number, issued_on: issuedOn });
+        saving = reply;
+        return giveCard({ customer_id: reply.record_id, number, issued_on: issuedOn, purchase }, next.min_purchase);
       },
       onSaved: () => {
         dialog.close();
@@ -141,6 +159,7 @@ function customerView(c) {
       </dl></section>
     <section class="panel"><h2 class="section-title">${t('cust.member')}</h2>
       ${m ? html`<p>${cardText(m)}</p>` : emptyState(t('cust.no_card'))}
+      ${c.offers ? html`<p class="muted">${t('cust.offers', { books: c.offers.books, food: c.offers.food, drinks: c.offers.drinks })}</p>` : ''}
       ${manage ? html`<div class="form-actions">${m ? html`<button type="button" class="btn" data-act="renew">${t('cust.renew')}</button>
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-card">${t('cust.cancel_card')}</button>`
     : html`<button type="button" class="btn" data-act="add-card">${t('cust.add_card')}</button>`}</div>` : ''}</section>
@@ -190,16 +209,13 @@ export const customerPage = {
         const dialog = formDialog(t('cust.add_card'), formView({
           submit: t('common.save'),
           values: { number: String(data.number), issued_on: today() },
-          fields: [
-            { name: 'number', label: t('cust.number'), inputmode: 'numeric', required: true, help: t('cust.number_help') },
-            { name: 'issued_on', label: t('cust.issued_on'), type: 'date', required: true },
-          ],
+          fields: cardFields(data.min_purchase),
         }));
         bindForm(dialog.querySelector('form.form'), {
           schema: ACTIONS['members.add'].schema,
           busyLabel: t('common.saving'),
           mapValues: (v) => ({ ...v, customer_id: c.id }),
-          onSubmit: (v) => write('members.add', v),
+          onSubmit: (v) => giveCard(v, data.min_purchase),
           onSaved: () => {
             dialog.close();
             load();

@@ -6,6 +6,8 @@
 // out from the file unless a setting says which (pos.date_order).
 
 import { latinDigits } from '../lib/digits.js';
+import { csvCells } from '../lib/csv.js';
+import { RECEIPT_NEEDS } from './kinds.js';
 
 const RECEIPT_COLUMNS = {
   date: /^date$|^তারিখ$/i,
@@ -28,38 +30,16 @@ const ITEM_COLUMNS = {
   category: /^category$/i,
   price: /^(default price|price( \[.*\])?)$/i,
 };
-// Without these a file can't be used (date, what, how many, for how much).
-export const RECEIPT_NEEDS = ['date', 'item', 'qty', 'net'];
 const ITEM_NEEDS = ['item', 'price'];
 
-// One CSV line into cells: quoted cells may hold commas and doubled quotes.
-export function csvCells(line) {
-  const out = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted && c === '"' && line[i + 1] === '"') {
-      cell += '"';
-      i++;
-    } else if (c === '"') quoted = !quoted;
-    else if (c === ',' && !quoted) {
-      out.push(cell.trim());
-      cell = '';
-    } else cell += c;
-  }
-  out.push(cell.trim());
-  return out;
-}
-
-const number = (text) => {
+export const number = (text) => {
   const n = Number(latinDigits(String(text || '')).replace(/[,\s৳]|tk|bdt/gi, ''));
   return Number.isFinite(n) ? n : 0;
 };
-const r2 = (n) => Math.round(n * 100) / 100;
+export const r2 = (n) => Math.round(n * 100) / 100;
 
 // The day/month/year parts of a date cell ("20/11/2026 15:42", "11/20/26 3:42 PM", "2026-11-20 …").
-function dateParts(text) {
+export function dateParts(text) {
   const t = latinDigits(String(text || ''));
   const iso = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
   if (iso) return { iso: `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}` };
@@ -72,7 +52,7 @@ function dateParts(text) {
 // (an export of days 1–12 only), a report's dates sit close together, so
 // the order that spreads them over fewer days is taken; else day/month
 // (Bangladesh's).
-function orderOf(parts, setting) {
+export function orderOf(parts, setting) {
   if (setting === 'dmy' || setting === 'mdy') return setting;
   if (parts.some((p) => p && p.a > 12)) return 'dmy';
   if (parts.some((p) => p && p.b > 12)) return 'mdy';
@@ -83,7 +63,7 @@ function orderOf(parts, setting) {
   return span('mdy') < span('dmy') ? 'mdy' : 'dmy';
 }
 
-function toDate(p, order) {
+export function toDate(p, order) {
   if (!p) return '';
   if (p.iso) return p.iso;
   const [day, month] = order === 'mdy' ? [p.b, p.a] : [p.a, p.b];
@@ -91,7 +71,10 @@ function toDate(p, order) {
   return `${p.year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function headerOf(lines, wanted) {
+// A CSV file's header line, in small letters ('' when none).
+export const csvHead = (text) => String(text || '').split(/\r?\n/).slice(0, 10).map((l) => l.toLowerCase()).find((l) => l.includes(',')) || '';
+
+export function headerOf(lines, wanted) {
   for (let i = 0; i < Math.min(lines.length, 10); i++) {
     const cells = csvCells(lines[i]);
     const col = {};
@@ -103,11 +86,10 @@ function headerOf(lines, wanted) {
   return null;
 }
 
-// Which Loyverse file this is: 'receipts', 'items', or ''.
+// Which Loyverse file this is: 'receipts', 'items', or '' (the reports
+// that fill the daily shift: shift-csv.js).
 export function loyverseKind(text) {
-  const lines = String(text || '').split(/\r?\n/).slice(0, 10);
-  const head = lines.map((l) => l.toLowerCase()).find((l) => l.includes(','));
-  if (!head) return '';
+  const head = csvHead(text);
   if (/receipt (number|no)/.test(head) && /quantity/.test(head)) return 'receipts';
   if (/\bhandle\b/.test(head) && /\bname\b/.test(head)) return 'items';
   return '';

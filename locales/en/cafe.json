@@ -169,5 +169,13 @@
   "cafe.bought_as": "{buy_unit} of {count} {unit}",
   "cafe.why.pieces": "{pieces} {unit} needed: {wholes} {buy_unit}",
   "cafe.blind": "Count what is there; what should be there shows once saved.",
-  "cafe.why.unused": "none used lately"
+  "cafe.why.unused": "none used lately",
+  "nav.cafe_waste": "Café expiry & waste",
+  "nav.cafe_waste_hint": "What expires soon, and the month's waste with its cost",
+  "cafe.left": "Left",
+  "cafe.none_expiring": "Nothing expires in the next days.",
+  "cafe.waste_of": "Waste in {month}",
+  "cafe.waste_cost": "Cost",
+  "cafe.waste_total": "Total waste: {total}",
+  "cafe.no_waste": "No waste was counted in this month."
 }

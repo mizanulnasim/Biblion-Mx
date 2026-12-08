@@ -16,7 +16,7 @@
 
 import { findDate } from '../intake/extract.js';
 import { latinDigits } from '../lib/digits.js';
-import { csvCells } from '../intake/loyverse.js';
+import { csvCells } from '../lib/csv.js';
 
 const COLUMNS = {
   date: /date|তারিখ/i,

@@ -438,5 +438,11 @@
   "sev.photo_crop": "The part of the photo to show",
   "sev.photo_drag": "This is how the photo will look (3 wide by 2 high). Drag it to choose the part to keep.",
   "sev.photo_remove": "Remove photo",
-  "gate.came_at": "came {time}"
+  "gate.came_at": "came {time}",
+  "cust.purchase": "Purchase (Tk)",
+  "cust.purchase_help": "What the customer bought today. A membership card is given with a purchase of {min} or more.",
+  "cust.below_min_title": "Under the minimum purchase",
+  "cust.below_min_body": "This purchase of {amount} is under the {min} a membership card needs. Give the card anyway?",
+  "cust.give_anyway": "Give the card anyway",
+  "cust.offers": "Member discounts in Loyverse: Books {books}% · Food {food}% · Drinks {drinks}%"
 }

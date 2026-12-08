@@ -334,5 +334,6 @@
   "date.wdl.fri": "Friday",
   "date.wdl.sat": "Saturday",
   "home.leave_left": "{halves, plural, =0 {No leave left} =1 {½ day of leave left} =2 {1 day of leave left} other {{whole}{half} days of leave left}}",
-  "home.group.advances": "Advances asked"
+  "home.group.advances": "Advances asked",
+  "tab.cafe_waste": "Waste"
 }

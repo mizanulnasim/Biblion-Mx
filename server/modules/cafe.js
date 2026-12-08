@@ -254,6 +254,31 @@ function expiry(ctx) {
   return { items: out.sort((a, b) => (a.expiry_date < b.expiry_date ? -1 : 1)), warn_days: warn };
 }
 
+// Café › Expiry & waste: what expires in the next days, and a month's
+// waste by item (wasted and thrown away expired), each at the item's
+// latest cost; the most costly first. month: this month when not given.
+function waste(ctx, { month }) {
+  const { db } = ctx;
+  const shown = month || dhakaDate(db.now).slice(0, 7);
+  const by = new Map();
+  for (const c of db.since('Cafe_Counts', `${shown}-01`).filter((x) => x.date.slice(0, 7) === shown && (x.wasted || x.expired))) {
+    const row = by.get(c.item_id) || { wasted: 0, expired: 0, reasons: new Set() };
+    row.wasted += c.wasted || 0;
+    row.expired += c.expired || 0;
+    if (c.waste_reason) row.reasons.add(c.waste_reason);
+    by.set(c.item_id, row);
+  }
+  const items = [...by].map(([id, w]) => {
+    const item = db.get('Cafe_Items', id) || { name: id, name_bn: '', unit: '', unit_cost: 0 };
+    const qty = round(w.wasted + w.expired);
+    return {
+      item_id: id, name: item.name, name_bn: item.name_bn, unit: item.unit, wasted: round(w.wasted), expired: round(w.expired),
+      qty, cost: Math.round(qty * (item.unit_cost || 0)), reasons: [...w.reasons].join(', '),
+    };
+  }).sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name));
+  return { month: shown, expiring: expiry(ctx), items, total: items.reduce((s, x) => s + x.cost, 0) };
+}
+
 export const CAFE_HANDLERS = {
   'cafe.unlisted': unlisted,
   'cafe.unlisted.link': linkUnlisted,
@@ -263,4 +288,5 @@ export const CAFE_HANDLERS = {
   'cafe.count.get': countSheet,
   'cafe.count.save': saveCount,
   'cafe.expiry': expiry,
+  'cafe.waste': waste,
 };

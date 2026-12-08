@@ -259,3 +259,43 @@ test('papers by email: ten attachments a run; the rest the next hour', () => {
   assert.deepEqual(s.state.gmail[0].labels, ['Shop papers filed']);
   assert.equal(s.call(s.owner, 'files.list', { limit: 100 }).data.items.length, 12);
 });
+
+test('papers attached in a form: kept until saved, then filed on the record; a kept paper attached later; private and staff papers stay put; unsaved ones cleared after a day', () => {
+  const s = day('2026-12-08T10:00:00');
+  const users = s.call(s.owner, 'users.list', {}).data.items;
+  s.call(s.owner, 'staff.save', { reason: 'Registered for the test', status: 'active', name: 'Sumi', user_id: users.find((u) => u.username === 'staff').id, joined_on: '2026-01-01' });
+  const stage = (who, name) => s.call(who, 'files.stage', { name, mime: 'image/jpeg', data: b64(`jpeg bytes of ${name}`) }).data;
+  const receipt = stage(s.staff, 'receipt.jpg');
+  assert.equal(receipt.data.same, false);
+  // The same photo picked twice is kept once.
+  assert.deepEqual([stage(s.staff, 'receipt.jpg').record_id, stage(s.staff, 'receipt.jpg').data.same], [receipt.record_id, true]);
+  const claim = s.call(s.staff, 'claims.send', { date: '2026-12-08', category_id: s.ids.milk, amount: 120, note: 'Sugar' }).data.record_id;
+  // Only the one who picked it links it.
+  assert.equal(s.call(s.manager, 'files.link', { record_id: claim, files: [{ id: receipt.record_id }] }).data.error.fields['files.0.id'].code, 'val.not_found');
+  assert.equal(s.call(s.staff, 'files.link', { record_id: claim, files: [{ id: receipt.record_id }] }).data.status, 'saved');
+  assert.equal(s.call(s.staff, 'claims.mine').data.items[0].file_id, receipt.record_id);
+  // Records to attach to: one's own claims; money entries only for those who enter money.
+  assert.deepEqual(s.call(s.staff, 'files.choices', { kind: 'claim' }).data.items.map((r) => r.id), [claim]);
+  assert.equal(s.call(s.staff, 'files.choices', { kind: 'money' }).error.code, 'FORBIDDEN');
+  // A paper kept as "Anything else" is attached later from Documents.
+  const kept = photo(s, s.manager, 'sugar-memo.jpg', 'a memo for sugar');
+  const file = s.call(s.manager, 'intake.kind', { id: kept.record_id, kind: 'other' }).data.data.file;
+  assert.equal(s.call(s.manager, 'files.choices', { kind: 'claim', file_id: file.id }).data.paper, file.title || file.name);
+  assert.equal(s.call(s.manager, 'files.link', { record_id: claim, files: [{ id: file.id }] }).data.status, 'saved');
+  const filedOn = (id) => s.call(s.owner, 'files.list', { limit: 100 }).data.items.find((f) => f.id === id).records.map((r) => [r.id, r.label]);
+  assert.deepEqual(filedOn(file.id), [[claim, 'Sugar']]);
+  // A shareholders' private paper: the manager can't attach it; a sensitive one (staff papers, licences) stays where it was filed.
+  const bank = photo(s, s.manager, 'loan.jpg', 'something about a loan');
+  s.call(s.manager, 'intake.kind', { id: bank.record_id, kind: 'bank_paper' });
+  const bankFile = s.call(s.owner, 'files.list', {}).data.items.find((f) => f.kind === 'bank_paper');
+  assert.equal(s.call(s.manager, 'files.link', { record_id: claim, files: [{ id: bankFile.id }] }).data.error.fields['files.0.id'].code, 'val.not_found');
+  const staffPaper = photo(s, s.owner, 'licence.jpg', licence(2027)).data.file;
+  assert.equal(s.call(s.owner, 'files.link', { record_id: claim, files: [{ id: staffPaper.id }] }).data.error.fields['files.0.id'].code, 'val.file_sensitive');
+  // A photo picked in a form never saved is cleared by the hourly job after a day.
+  const left = stage(s.staff, 'left.jpg').record_id;
+  assert.equal(s.server.job().staged_files, 0);
+  at(s, '2026-12-09T11:00:00');
+  assert.equal(s.server.job().staged_files, 1);
+  assert.equal(s.call(s.owner, 'files.get', { id: left }).error.code, 'NOT_FOUND');
+  assert.deepEqual(filedOn(receipt.record_id), [[claim, 'Sugar']]);
+});

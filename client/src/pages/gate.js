@@ -10,6 +10,7 @@
 // connection the page says that, plainly.
 
 import { takeFromAddress } from '../core/router.js';
+import { pageAt } from '../core/pages.js';
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox, facts } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
@@ -27,7 +28,6 @@ import { ticketParts } from '../../../shared/lib/ticket.js';
 // code held to the camera is not read again.
 const SHOW_MS = 2500;
 const SAME_MS = 3000;
-const LOOK_MS = 250;
 const WHY = { checking: 'tkt.state.checking', unpaid: 'gate.r.unpaid_why', cancelled: 'gate.r.cancelled' };
 
 const seats = (n) => t('gate.seats', { count: n });
@@ -80,8 +80,8 @@ export const gatePage = {
     let event = null;
     let rows = [];
     let typed = '';
-    let stream = null;
-    let looking = 0;
+    // Stops the camera (scan.js), once it runs.
+    let stopCamera = () => {};
     let hideTimer = 0;
     // While a result shows the camera reads nothing; while a ticket is
     // with the server nothing else is sent.
@@ -161,31 +161,15 @@ export const gatePage = {
       else show({ result: 'unknown' });
     }
 
-    function stopCamera() {
-      clearInterval(looking);
-      if (stream) for (const track of stream.getTracks()) track.stop();
-      stream = null;
-    }
-
     // The camera, where the browser can read QR codes; else the phone's own.
     async function startCamera() {
       const box = slot('camera');
       if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return render(box, html`<p class="notice">${t('gate.phone_camera')}</p>`);
       try {
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (gone) return stopCamera();
-        render(box, html`<div class="gate-cam"><video muted playsinline aria-label="${t('gate.frame')}"></video><p>${t('gate.frame')}</p></div>`);
-        const video = box.querySelector('video');
-        video.srcObject = stream;
-        await video.play();
-        looking = setInterval(async () => {
-          if (sending || showing || document.hidden) return;
-          const codes = await detector.detect(video).catch(() => []);
-          if (codes.length) scanned(codes[0].rawValue);
-        }, LOOK_MS);
+        const stop = await (await pageAt('/scan')).camera(box, ['qr_code'], scanned, t('gate.frame'));
+        if (gone) stop();
+        else stopCamera = stop;
       } catch {
-        stopCamera();
         render(box, html`<p class="notice">${t('gate.no_camera')}</p>`);
       }
       return null;

@@ -51,7 +51,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'tasks: /notices /tasks /tasks/repeating',
     'money: /money /pay /closing /suppliers* /claims* /shareholders* /statements*',
     'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
-    'cafe: /cafe/count /cafe/orders /cafe/items',
+    'cafe: /cafe/count /cafe/orders /cafe/items /cafe/waste',
     'customers: /customers /promotions',
     'events: /shop-events /events /gate',
     'staff: /staff /attendance /rota /leave* /payroll* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
@@ -66,7 +66,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'mywork: /me/attendance /me/pay* /procedures* /me/leaving*',
     'money: /money /pay /closing /claims*',
     'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
-    'cafe: /cafe/count /cafe/orders /cafe/items',
+    'cafe: /cafe/count /cafe/orders /cafe/items /cafe/waste',
     'customers: /customers /promotions',
     'events: /shop-events /events /gate',
     'staff: /staff /attendance /rota /leave* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
@@ -215,7 +215,7 @@ test('A phone\'s tab strip shows three tabs, filled from those marked for "More"
   assert.equal(strip(PEOPLE.manager, 'money'), '/money /pay /closing /claims | ');
   assert.equal(strip(PEOPLE.staff, 'books'), '/books /books/deliveries /books/reqs /books/moves | ');
   // Three or fewer all show.
-  assert.equal(strip(PEOPLE.shareholder, 'cafe'), '/cafe/count /cafe/orders /cafe/items | ');
+  assert.equal(strip(PEOPLE.shareholder, 'cafe'), '/cafe/count /cafe/orders /cafe/items /cafe/waste | ');
   for (const can of Object.values(PEOPLE)) {
     for (const s of subjectsFor(can)) {
       const { first, rest } = phoneTabs(s.tabs);

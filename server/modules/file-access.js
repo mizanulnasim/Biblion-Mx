@@ -46,6 +46,13 @@ const TABLE = {
 // A private business paper, by its kind.
 export const ownersOnly = (file) => Boolean((INTAKE_KINDS[file.kind] || {}).owners);
 
+// May the person see this record (by its id), as for opening its papers?
+export function maySeeRecord(ctx, id, file = {}) {
+  const prefix = id.split('-')[0];
+  const row = TABLE[prefix] ? ctx.db.get(TABLE[prefix], id) : null;
+  return Boolean(row && BY_PREFIX[prefix](ctx, row, file));
+}
+
 export function mayOpen(ctx, file) {
   if (ownersOnly(file)) return ctx.level >= 3;
   if (isReceipt(file)) return mayOpenReceipt(ctx, file);
@@ -55,11 +62,7 @@ export function mayOpen(ctx, file) {
   if (!file.sensitive && ctx.can('intake.upload') && ctx.db.all('Intake_Docs').some((d) => d.file_id === file.id)) return true;
   // A repeating task's picture of what to do, copied to the tasks it made.
   if (ctx.db.all('Tasks').some((t) => (t.guide || []).includes(file.id) && maySeeTask(ctx, t))) return true;
-  return (file.record_ids || []).some((id) => {
-    const prefix = id.split('-')[0];
-    const row = TABLE[prefix] ? ctx.db.get(TABLE[prefix], id) : null;
-    return Boolean(row && BY_PREFIX[prefix](ctx, row, file));
-  });
+  return (file.record_ids || []).some((id) => maySeeRecord(ctx, id, file));
 }
 
 function getFile(ctx, { id }) {

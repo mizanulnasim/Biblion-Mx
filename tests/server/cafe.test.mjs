@@ -103,6 +103,13 @@ test('bills: a vendor purchase, batches with expiry, part then fully bought; exp
   count(s, s.staff, day(1), [{ item_id: milk.item_id, counted: 11 }]);
   soon = s.call(s.manager, 'cafe.expiry').data.items;
   assert.deepEqual(soon, []);
+  // Expiry & waste: the month's waste by item, at the last price paid.
+  count(s, s.staff, day(1), [{ item_id: milk.item_id, counted: 11, wasted: 2, waste_reason: 'Spilled' }]);
+  const waste = s.call(s.manager, 'cafe.waste', { month: day(1).slice(0, 7) }).data;
+  assert.deepEqual(waste.items.map((x) => [x.name, x.qty, x.cost, x.reasons]), [['Milk', 2, 180, 'Spilled']]);
+  assert.equal(waste.total, 180);
+  assert.deepEqual(s.call(s.manager, 'cafe.waste', { month: '2020-01' }).data.items, []);
+  assert.equal(s.call(s.staff, 'cafe.waste', {}).error.code, 'FORBIDDEN');
 });
 
 test('a manager\'s order waits when a shareholder must confirm; nobody approves their own', () => {

@@ -27,19 +27,32 @@ test('membership cards: paper numbers once each, two years, renewed from expiry 
   const a = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
   const b = s.call(s.manager, 'customers.save', { name: 'Bina', mobile: '01811000002' }).data.record_id;
   assert.equal(s.call(s.manager, 'members.next').data.number, 1);
-  const card = s.call(s.manager, 'members.add', { customer_id: a, number: 106, issued_on: shift(today, -720) }).data;
+  const card = s.call(s.manager, 'members.add', { purchase: 2500, customer_id: a, number: 106, issued_on: shift(today, -720) }).data;
   assert.equal(card.data.expires_on, `${Number(shift(today, -720).slice(0, 4)) + 2}${shift(today, -720).slice(4)}`);
-  assert.equal(s.call(s.manager, 'members.add', { customer_id: b, number: 106 }).data.error.fields.number.code, 'val.number_taken');
+  assert.equal(s.call(s.manager, 'members.add', { purchase: 2500, customer_id: b, number: 106 }).data.error.fields.number.code, 'val.number_taken');
   assert.equal(s.call(s.manager, 'members.next').data.number, 107);
   // Issued 720 days ago, it ends within 30 days.
   assert.deepEqual(s.call(s.manager, 'customers.list', { type: 'members', state: 'ending' }).data.items.map((c) => c.name), ['Arif']);
   const renewed = s.call(s.manager, 'members.renew', { id: card.record_id }).data.data.expires_on;
   assert.equal(renewed, `${Number(card.data.expires_on.slice(0, 4)) + 2}${card.data.expires_on.slice(4)}`);
   // A lapsed card renews from the day of renewal.
-  const old = s.call(s.manager, 'members.add', { customer_id: b, number: 7, issued_on: shift(today, -800) }).data;
+  const old = s.call(s.manager, 'members.add', { purchase: 2500, customer_id: b, number: 7, issued_on: shift(today, -800) }).data;
   assert.equal(s.call(s.manager, 'members.renew', { id: old.record_id }).data.data.expires_on, `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`);
   const history = s.call(s.manager, 'customers.get', { id: a }).data.history.map((h) => h.what);
   assert.deepEqual(history, ['renewed', 'issued']);
+});
+
+test('a card is given for a purchase of at least the minimum; under it only a shareholder gives it anyway; the discounts are shown', () => {
+  const s = shop();
+  const a = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
+  assert.equal(s.call(s.manager, 'members.next').data.min_purchase, 2000);
+  assert.equal(s.call(s.manager, 'customers.get', { id: a }).data.offers, null);
+  const low = { customer_id: a, number: 9, purchase: 1500 };
+  assert.deepEqual(s.call(s.manager, 'members.add', low).data.error.fields.purchase, { code: 'val.below_min_owner', params: { min: 2000 } });
+  assert.equal(s.call(s.manager, 'members.add', { ...low, below_min: true }).data.error.fields.purchase.code, 'val.below_min_owner');
+  assert.deepEqual(s.call(s.owner, 'members.add', low).data.error.fields.purchase, { code: 'val.below_min_purchase', params: { min: 2000 } });
+  assert.equal(s.call(s.owner, 'members.add', { ...low, below_min: true }).data.status, 'saved');
+  assert.deepEqual(s.call(s.manager, 'customers.get', { id: a }).data.offers, { books: 5, food: 7, drinks: 10 });
 });
 
 test('loyalty: one free drink per full card; a second the same day is asked about; a mistaken one cancelled', () => {
@@ -84,7 +97,7 @@ test('bookings: a clash is flagged; deposit and the rest come in as other income
 test('the list downloads as PDF and Excel (members and loyalty sheets), kept as sensitive for those who see customers', () => {
   const s = shop();
   const c = s.call(s.manager, 'customers.save', { name: 'Arif', mobile: '01811000001' }).data.record_id;
-  s.call(s.manager, 'members.add', { customer_id: c, number: 5 });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: c, number: 5 });
   s.call(s.manager, 'loyalty.free', { customer_id: c });
   const r = s.call(s.manager, 'customers.export', {}).data;
   assert.equal(r.status, 'saved');
@@ -94,7 +107,7 @@ test('the list downloads as PDF and Excel (members and loyalty sheets), kept as 
   const faces = () => Object.values(s.state.files).filter((f) => f.name.endsWith('.pdf')).map((f) => [...Buffer.from(f.data, 'base64').toString('utf8')
     .matchAll(/@font-face \{ font-family: '([^']+)'; font-weight: (\w+); src: url\(data:font\/woff;base64,[A-Za-z0-9+/=]{1000,}\)/g)].map((m) => `${m[1]} ${m[2]}`).join(', '));
   assert.deepEqual(faces(), ['Roboto Mono normal, Barlow normal, Barlow bold']);
-  s.call(s.manager, 'members.add', { customer_id: s.call(s.manager, 'customers.save', { name: 'নাদিয়া ইসলাম', mobile: '01811000002' }).data.record_id, number: 6 });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: s.call(s.manager, 'customers.save', { name: 'নাদিয়া ইসলাম', mobile: '01811000002' }).data.record_id, number: 6 });
   s.call(s.manager, 'customers.export', {});
   assert.deepEqual(faces().sort().pop(), 'Roboto Mono normal, Barlow normal, Barlow bold, Anek Bangla normal, Anek Bangla bold');
   assert.equal(s.call(s.staff, 'customers.export', {}).error.code, 'FORBIDDEN');

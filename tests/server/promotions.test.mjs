@@ -19,8 +19,8 @@ function customers(s) {
     noMail: add('Sabbir', '01711000004', ''),
     old: add('Lima', '01711000005', 'lima@example.com'),
   };
-  s.call(s.manager, 'members.add', { customer_id: ids.rina, number: 1, issued_on: today });
-  s.call(s.manager, 'members.add', { customer_id: ids.old, number: 2, issued_on: shift(today, -800) });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: ids.rina, number: 1, issued_on: today });
+  s.call(s.manager, 'members.add', { purchase: 2500, customer_id: ids.old, number: 2, issued_on: shift(today, -800) });
   s.call(s.manager, 'loyalty.free', { customer_id: ids.tuhin });
   return ids;
 }

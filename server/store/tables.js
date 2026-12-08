@@ -274,7 +274,7 @@ export const TABLES = Object.freeze({
   Member_Cards: {
     group: 'customers',
     prefix: 'MCD',
-    columns: ['customer_id', 'number:n', 'issued_on', 'expires_on', 'renewals:j', 'file_id', 'status', 'cancel_reason'],
+    columns: ['customer_id', 'number:n', 'issued_on', 'expires_on', 'renewals:j', 'file_id', 'status', 'cancel_reason', 'purchase:n'],
   },
   // A free drink on a loyalty card (a full card, uploaded or recorded).
   Free_Drinks: {
