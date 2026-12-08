@@ -19,7 +19,7 @@
   "val.steps_reason": "{count, plural, one {# required step isn't done} other {# required steps aren't done}}. Give a reason to go ahead.",
   "steps.tick": "Mark done",
   "steps.untick": "Not done",
-  "steps.ticked_by": "{name}, {time}",
+  "steps.ticked_by": "Marked done by {name}, {time}",
   "steps.skip_reason": "Why go ahead without them",
   "steps.skip_help": "{count, plural, one {# required step isn't done} other {# required steps aren't done}}. The reason is kept with the closing.",
   "steps.skipped": "Closed without every required step: {reason}",

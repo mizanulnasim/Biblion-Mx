@@ -220,6 +220,8 @@
   "docs.all_kinds": "All kinds",
   "docs.all_files": "All files",
   "docs.not_linked": "not filed on anything yet",
+  "docs.number": "No. {number}",
+  "docs.filed_on_line": "filed on: {what}",
   "docs.expiring": "Expiring soon",
   "docs.what": "Document",
   "docs.uploaded": "Uploaded",

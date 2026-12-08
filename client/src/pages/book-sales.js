@@ -94,7 +94,7 @@ export const bookSalesPage = {
             ${fieldView({ name: 'reason', label: t('books.reason'), type: 'textarea', required: true })}`);
         }
         render(slot, html`${data.items.length ? html`
-          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${m.qty} · ${money(m.amount)}</span></li>`)}</ul>
+          <ul class="moves">${data.items.map((m) => html`<li><span>${m.title} ${m.late ? chip(t(LATE[m.late]), 'warn') : ''} ${m.waiting ? chip(t('books.waiting'), 'warn') : ''}</span><span>${t('books.move_copies', { qty: m.qty, count: Math.abs(m.qty) })} · ${money(m.amount)}</span></li>`)}</ul>
           <p><strong>${t('books.day_total', { total: money(data.total) })}</strong></p>` : emptyState(t('books.no_sales_day'))}`);
       } catch (err) {
         render(slot, errorBox(errorText(err), true));

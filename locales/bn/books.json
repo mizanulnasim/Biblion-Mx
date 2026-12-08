@@ -72,6 +72,8 @@
   "books.change_title": "স্টক বদলান: {title}",
   "books.change_kind": "কী হয়েছে",
   "books.copies": "কপি",
+  "books.move_copies": "{qty} {count, plural, other {কপি}}",
+  "books.move_printed": "গায়ের দাম {price}",
   "books.reason": "কারণ",
   "books.stock_changed": "স্টক বদলেছে।",
   "books.cancel_move": "বাতিল",

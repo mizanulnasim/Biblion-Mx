@@ -11,6 +11,8 @@
   "bkp.rows": "সারি",
   "bkp.size": "আকার",
   "bkp.result": "ফলাফল",
+  "bkp.checksum": "চেকসাম",
+  "bkp.by": "শুরু করেছেন {name}",
   "bkp.file_actions": "ডাউনলোড বা রিস্টোর",
   "bkp.ok": "হয়ে গেছে",
   "bkp.failed": "হয়নি",

@@ -55,11 +55,11 @@ function clearedView(last) {
 function runView(r, owner) {
   const result = r.result === 'ok' ? chip(t('bkp.ok'), 'ok') : chip(t('bkp.failed'), 'error');
   return html`<tr>
-    <td data-label="${t('bkp.when')}"><span>${dateShortTime(r.at)}${r.by ? html`<br><span class="muted">${r.by}</span>` : ''}</span></td>
+    <td data-label="${t('bkp.when')}"><span>${dateShortTime(r.at)}${r.by ? html`<br><span class="muted">${t('bkp.by', { name: r.by })}</span>` : ''}</span></td>
     <td data-label="${t('bkp.kind')}"><span>${t(KINDS[r.kind])}${r.kind === 'reset' ? html`<br><span class="muted">${r.note.split(', ').map((p) => t(PARTS[p])).join(', ')}</span>` : r.note ? html`<br><span class="muted">${r.note}</span>` : ''}</span></td>
     <td data-label="${t('bkp.rows')}" class="num"><span>${r.rows ? figure(r.rows) : '—'}</span></td>
     <td data-label="${t('bkp.size')}" class="num"><span>${r.bytes ? size(r.bytes) : '—'}</span></td>
-    <td data-label="${t('bkp.result')}"><span>${result}${r.missing ? html` <span class="muted">${t('bkp.missing', { count: r.missing })}</span>` : ''}${r.checksum ? html`<br><code class="muted" title="${r.checksum}">${r.checksum.slice(0, 12)}</code>` : ''}</span></td>
+    <td data-label="${t('bkp.result')}"><span>${result}${r.missing ? html` <span class="muted">${t('bkp.missing', { count: r.missing })}</span>` : ''}${r.checksum ? html`<br><span class="muted">${t('bkp.checksum')} <code title="${r.checksum}">${r.checksum.slice(0, 12)}</code></span>` : ''}</span></td>
     <td><span class="check-actions">${owner && r.kept ? html`<button type="button" class="btn btn-small" data-act="download" data-id="${r.id}">${t('bkp.download')}</button>
       <button type="button" class="btn btn-small" data-act="restore" data-id="${r.id}">${t('bkp.restore')}</button>` : ''}</span></td>
   </tr>`;
