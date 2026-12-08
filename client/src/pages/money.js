@@ -58,7 +58,7 @@ export const moneyPage = {
       empty: t('money.empty'),
       emptySearch: t('list.no_match'),
       initial: { state: query.state },
-      types: KIND_TYPES.map((id) => ({ id, label: t((KIND_GROUPS.find((g) => g.id === id) || KINDS.daily_shift).label), family: groupColour(id) })),
+      types: KIND_TYPES.map((id) => ({ id, label: t((KIND_GROUPS.find((g) => g.id === id) || KINDS.daily_shift).label), family: groupColour(id), icon: id === 'publishers' ? 'book' : '' })),
       typeOf: (e) => KINDS[e.kind].group,
       sorts: LIST_SORTS.money,
       filters: [

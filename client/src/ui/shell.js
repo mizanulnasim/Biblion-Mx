@@ -1,8 +1,10 @@
-// The frame around every page: top bar (search: a box on a computer, an
+// The frame around every page: top bar (the page's title after its part's
+// icon; search: a box on a computer, an
 // icon on a phone; +, refresh, language, notifications and the connection
 // dot with the number of entries saved on this phone), the menu of subjects
 // (side bar on wide screens, a drawer on phones), a subject's tabs above
-// the page, and the bottom bar on phones.
+// the page, and the bottom bar on phones. A subject's icon is drawn in its
+// part's colour; the open subject stands on a pale tint of that colour.
 
 import { pageFind } from './find.js';
 import { cameFrom, openedFromMenu, reloadPage } from '../core/router.js';
@@ -15,7 +17,7 @@ import { can, device, getState, subscribe } from '../core/state.js';
 import { write } from '../core/api.js';
 import { toast } from './toast.js';
 import { roleById } from '../../../shared/schema/permissions.js';
-import { addFor, bottomFor, linksUnder, parentOf, subjectsFor } from '../pages/nav.js';
+import { addFor, bottomFor, linksUnder, parentOf, signOf, subjectsFor } from '../pages/nav.js';
 
 function connection(state) {
   const label = state.online
@@ -42,6 +44,11 @@ function addView(cls, labelCls) {
 }
 
 const current = (on) => (on ? html`aria-current="page"` : '');
+// The open subject in a menu: on a pale tint of its part's colour, or of
+// the accent where it has none.
+const atPage = (on, part) => (on ? html`${current(on)} style="background:color-mix(in srgb,var(--${part ? `type-${part}` : 'accent-text'}) 16%,var(--surface))"` : '');
+// An icon's colour: its part's, or (plain) that of the writing.
+const tone = (part, plain = '') => (part ? `color:var(--type-${part})` : plain);
 
 function navView(path, state) {
   const user = state.meta.user;
@@ -49,7 +56,7 @@ function navView(path, state) {
   const other = getLang() === 'en' ? 'bn' : 'en';
   const subject = (s) => {
     const lit = s.tabs.some((tab) => tab.path === path);
-    return html`<li><a href="#${s.path}" class="nav-link ${lit ? 'is-current' : ''}" ${current(lit)}>${icon(s.icon)}<span>${t(s.title)}</span></a></li>`;
+    return html`<li><a href="#${s.path}" class="nav-link ${lit ? 'is-current' : ''}" ${atPage(lit, s.part)}>${icon(s.icon, tone(s.part))}<span>${t(s.title)}</span></a></li>`;
   };
   return html`
     <div class="nav-head">
@@ -63,18 +70,19 @@ function navView(path, state) {
         <span><strong>${user.display_name}</strong><br><span class="muted">${role ? t(role.name) : ''}</span></span>
       </div>
       <div class="nav-own">
-        <a href="#/me" class="nav-link ${path === '/me' ? 'is-current' : ''}" ${current(path === '/me')}>${icon('settings')}<span>${t('nav.me')}</span></a>
+        <a href="#/me" class="nav-link ${path === '/me' ? 'is-current' : ''}" ${atPage(path === '/me')}>${icon('settings')}<span>${t('nav.me')}</span></a>
         <button class="nav-link nav-lang" data-act="lang" lang="${other}" title="${t('shell.lang_switch')}">${icon('globe')}<span>${other === 'bn' ? 'বাংলা' : 'English'}</span></button>
         <button class="nav-link" data-act="sign-out">${icon('signout')}<span>${t('shell.sign_out')}</span></button>
       </div>
     </div>`;
 }
 
+const TEXT = 'color:var(--text)';
 function bottomView(path, level) {
   const { tasks, job } = bottomFor(can, level);
-  const link = (to, glyph, title) => html`<a href="#${to}" class="bottom-link ${to === path ? 'is-current' : ''}" ${current(to === path)}>${icon(glyph)}<span>${t(title)}</span></a>`;
-  return html`${link('/', 'home', 'nav.home')}${tasks ? link('/tasks', 'check', 'nav.tasks') : ''}${addView('bottom-link', '')}${job ? link(job.path, job.icon, job.title) : ''}
-    <button class="bottom-link" data-act="open-menu">${icon('menu')}<span>${t('shell.menu')}</span></button>`;
+  const link = (to, glyph, title, part) => html`<a href="#${to}" class="bottom-link ${to === path ? 'is-current' : ''}" ${atPage(to === path, part)}>${icon(glyph, tone(part, TEXT))}<span>${t(title)}</span></a>`;
+  return html`${link('/', 'home', 'nav.home')}${tasks ? link('/tasks', 'check', 'nav.tasks', 'tasks') : ''}${addView('bottom-link', '')}${job ? link(job.path, job.icon, job.title, job.part) : ''}
+    <button class="bottom-link" data-act="open-menu">${icon('menu', TEXT)}<span>${t('shell.menu')}</span></button>`;
 }
 
 // A subject's tabs, for someone with two or more of them. On a phone the
@@ -291,7 +299,6 @@ export function mountShell(root, { onSignOut }) {
     outlet,
     setPage(page, nextPath) {
       path = nextPath;
-      title.textContent = t(page.title);
       document.title = `${t(page.title)} · Biblion`;
       finder.reset();
       // On Search the page's own box is the one.
@@ -301,6 +308,9 @@ export function mountShell(root, { onSignOut }) {
       const parent = parentOf(nextPath, can);
       const at = parent ? parent.path : nextPath;
       const subject = subjectsFor(can).find((s) => s.tabs.some((tab) => tab.path === at));
+      // The icon sits level with the middle of the title's capitals.
+      const sign = subject || signOf(at);
+      render(title, html`${sign ? html`${icon(sign.icon, `${tone(sign.part, TEXT)};vertical-align:calc(.35em - 11px)`)} ` : ''}${t(page.title)}`);
       const top = document.createElement('div');
       top.className = 'page-top';
       // The way back from a page that is no tab (an installed app has no

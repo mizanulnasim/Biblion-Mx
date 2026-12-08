@@ -149,7 +149,7 @@ function moveTask(task, staff, onDone) {
   });
 }
 
-// A task's facts for the type buttons and "Sort by" (ui/types.js): its
+// A task's facts for the type tabs and "Sort by" (ui/types.js): its
 // type is what it opens; overdue ones are the most urgent, then by priority.
 const taskFacts = (x) => ({
   type: taskFamily(x.link), urgent: (x.overdue ? PRIORITIES.length : 0) + PRIORITIES.indexOf(x.priority),

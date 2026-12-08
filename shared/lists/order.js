@@ -1,6 +1,6 @@
 // Lists that mix kinds of things (owner's choice, 8 Dec 2026): the few
-// families a row can belong to, each with its colour everywhere, and the
-// ways such a list can be put in order. Used where the server pages a list
+// families a row can belong to, each part of the app's one colour and one
+// line icon wherever it shows, and the ways such a list can be put in order. Used where the server pages a list
 // and where the phone holds the whole of it, so both order alike.
 //
 // A row's facts, as the list gives them: {type, urgent, at, amount, person,
@@ -9,6 +9,15 @@
 // sort needs comes last.
 
 export const FAMILIES = Object.freeze(['money', 'buying', 'staff', 'events', 'tasks', 'stock']);
+
+// Each part's colour (its name; the shades are in the design tokens) and
+// its icon, the same in the menu, a page's title, a list's types and its
+// rows: the families first, then documents (indigo), shareholders (olive),
+// the daily shift (sky), and reports, setup and all else (other).
+export const PART_ICONS = Object.freeze({
+  money: 'money', buying: 'bag', staff: 'badge', events: 'star', tasks: 'check', stock: 'book',
+  indigo: 'log', olive: 'users', sky: 'daily', other: 'settings',
+});
 
 export const SORTS = Object.freeze(['urgent', 'newest', 'waiting', 'type', 'largest', 'smallest', 'person', 'due', 'unread', 'name']);
 
@@ -58,7 +67,7 @@ export function arrange(rows, sort, of = (row) => row, order = FAMILIES) {
   return rows.map((row) => [row, of(row)]).sort((a, b) => compare(a[1], b[1])).map(([row]) => row);
 }
 
-// How many rows of each type there are, for the type buttons: only the
+// How many rows of each type there are, for the type tabs: only the
 // types present, in the list's order.
 export function typeCounts(rows, of = (row) => row, order = FAMILIES) {
   const counts = new Map();

@@ -18,7 +18,7 @@ import { keepInAddress } from '../core/router.js';
 import { dateShort, money } from '../core/format.js';
 import { SETTINGS, SETTING_AREAS } from '../../../shared/schema/settings.js';
 import { findPages, finder } from './nav.js';
-import { choose, chosen, edge, onTypes, typeBar } from '../ui/types.js';
+import { MARKED, choose, chosen, mark, onTypes, typeBar } from '../ui/types.js';
 
 // What a kind of record is called.
 const KINDS = {
@@ -31,7 +31,8 @@ const KINDS = {
   users: 'nav.users',
 };
 // Each kind's colour (ui/types.js); notices, set-up lists and pages take
-// the colour of "other".
+// the colour of "other". Its icon is its colour's, or its own section's
+// where that is another (KIND_ICON).
 const KIND_FAMILY = {
   money: 'money', loans: 'money', claims: 'money',
   suppliers: 'buying', orders: 'buying', deliveries: 'buying', requisitions: 'buying', cafe_orders: 'buying',
@@ -39,6 +40,7 @@ const KIND_FAMILY = {
   customers: 'events', events: 'events', bookings: 'events', registrations: 'events', promotions: 'events',
   documents: 'indigo', tasks: 'tasks', repeating: 'tasks', books: 'stock', stocktakes: 'stock', cafe_items: 'stock',
 };
+const KIND_ICON = { customers: 'users', cafe_items: 'cup', cafe_orders: 'cup' };
 // The server is asked after this pause in typing, from this many characters.
 const PAUSE_MS = 350;
 const MIN_TYPED = 2;
@@ -69,13 +71,14 @@ function findSettings(typed) {
   });
 }
 
-// family: the rows' colour, for a kind of record.
-const row = (r, family) => html`<li ${family === undefined ? '' : html`style="${edge(family)}"`}><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
+// lead: the icon the rows start with, for a kind of record. The name has
+// a line to itself, its facts beneath.
+const row = (r, lead) => html`<li ${lead ? html`style="${MARKED}"` : ''}>${lead}<a href="${r.href}" style="display:block"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
 const count = (n, more) => `${localDigits(String(n))}${more ? '+' : ''}`;
 
-function groupView(title, total, rows, more = '', family = undefined) {
+function groupView(title, total, rows, more = '', lead = '') {
   return html`<section class="panel"><h2 class="section-title">${title} <span class="muted">${total}</span></h2>
-    <ul class="setup-links found">${rows.map((r) => row(r, family))}</ul>${more}</section>`;
+    <ul class="setup-links found">${rows.map((r) => row(r, lead))}</ul>${more}</section>`;
 }
 
 function hereView(typed) {
@@ -102,7 +105,7 @@ function recentView(recent) {
 function recordsView(found, typed) {
   const one = chosen('search').type;
   const groups = found.some((g) => g.kind === one) ? found.filter((g) => g.kind === one) : found;
-  const bar = typeBar('search', { types: found.map((g) => ({ id: g.kind, label: t(KINDS[g.kind]), family: KIND_FAMILY[g.kind] || 'other', count: g.total })), total: found.reduce((n, g) => n + g.total, 0) });
+  const bar = typeBar('search', { types: found.map((g) => ({ id: g.kind, label: t(KINDS[g.kind]), family: KIND_FAMILY[g.kind], icon: KIND_ICON[g.kind], count: g.total })), total: found.reduce((n, g) => n + g.total, 0) });
   const view = (g) => {
     const name = t(KINDS[g.kind]);
     const rows = g.items.map((r) => ({
@@ -111,7 +114,7 @@ function recordsView(found, typed) {
     }));
     const all = g.all && g.total > g.items.length
       ? html`<p class="panel-head"><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
-    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, KIND_FAMILY[g.kind] || 'other');
+    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, mark(KIND_FAMILY[g.kind], KIND_ICON[g.kind]));
   };
   const close = groups.filter((g) => g.close);
   return html`${bar}${groups.filter((g) => !g.close).map(view)}${close.length ? html`<p class="muted">${t('search.close')}</p>${close.map(view)}` : ''}`;

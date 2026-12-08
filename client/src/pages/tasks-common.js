@@ -15,7 +15,7 @@ import { dateShort, dateShortTime, money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { TASK_LINKS, taskFamily } from '../../../shared/tasks/tasks.js';
-import { edge } from '../ui/types.js';
+import { MARKED, mark } from '../ui/types.js';
 import { shrinkPhoto, toBase64 } from '../ui/files.js';
 import { openTask, shortDate, whenText, whoText } from './task-view.js';
 
@@ -52,8 +52,8 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
   const evidence = task.evidence || {};
   // Waiting to send: the button it was done with is not offered again.
   const sent = unsent.get(task.id);
-  return html`<li class="task ${task.overdue ? 'is-overdue' : ''}" style="${edge(taskFamily(task.link))}">
-    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button></span>
+  return html`<li class="task ${task.overdue ? 'is-overdue' : ''}" style="padding-left:32px">
+    <span style="${MARKED};margin-left:-32px">${mark(taskFamily(task.link))}<button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button></span>
     <span class="task-state"><span class="muted">${whenText(task)}</span>
       ${task.moved_from ? html`<span class="muted">${t('tasks.moved_from', { date: shortDate(task.moved_from) })}</span>` : ''}
       ${status ? chip(t(status[0]), status[1]) : ''}

@@ -1,37 +1,39 @@
-// Line icons drawn for this app (24×24, stroke uses the text colour).
+// Line icons drawn for this app, all in one manner so that they look the
+// same size wherever they stand: a 24×24 grid, the drawing filling the box
+// from 3 to 21, one line weight, round ends, no fills.
 
 import { html } from './html.js';
 
 const PATHS = {
-  home: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5',
-  refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M17.3 2.5v4.2h-4.2',
-  mail: 'M3.5 6h17v12h-17zM3.5 6l8.5 7 8.5-7',
-  star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
-  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2',
-  money: 'M3 7h18v11H3zM3 10.5h18M7 14.5h3M16.5 14.5h.5',
-  wallet: 'M4 6.5A1.5 1.5 0 0 1 5.5 5H18v3M4 6.5V18a1.5 1.5 0 0 0 1.5 1.5H20V8H5.5A1.5 1.5 0 0 1 4 6.5ZM16 13.5h1',
-  check: 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3ZM8.5 12l2.5 2.5 4.5-5',
-  daily: 'M4 5h16v15H4zM4 9.5h16M8.5 3v4M15.5 3v4M8 13.5h3M8 16.5h6',
-  lock: 'M6 10.5h12V20H6zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3M12 14v2.5',
-  book: 'M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a2 2 0 0 0-2-2H5zM19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a2 2 0 0 1 2-2h4z',
-  truck: 'M3 6h11v10H3zM14 9.5h4l3 3.5v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
-  upload: 'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v5h14v-5',
-  cup: 'M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M11 3v2',
-  log: 'M7 4h11a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2V5a1 1 0 0 1 1-1ZM9 9h7M9 13h5',
-  phone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2M12 7v6m-2.5-2.5L12 13l2.5-2.5',
-  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4.9a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.5a7 7 0 0 0-2 1.2l-2.4-.9-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-.9a7 7 0 0 0 2 1.2L10 21h4l.5-2.5a7 7 0 0 0 2-1.2l2.4.9 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
-  signout: 'M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
-  badge: 'M4 5h16v14H4zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5.5 16.5c.5-1.8 1.6-2.7 3-2.7s2.5.9 3 2.7M14 9.5h3.5M14 13h3.5',
-  menu: 'M4 7h16M4 12h16M4 17h16',
-  chart: 'M4 4v16h16M8 16v-4M12 16V8M16 16v-6',
-  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20',
-  close: 'M6 6l12 12M18 6 6 18',
-  plus: 'M12 5v14M5 12h14',
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+  check: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.8 2.8L16 9.5',
+  money: 'M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2ZM16.5 14.5h.5',
+  book: 'M12 6C10 4.5 7 4 3 4.5V19c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4.5C17 4 14 4.5 12 6ZM12 6v14.5',
+  cup: 'M3.5 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5zM16.5 11h1.75a2.75 2.75 0 0 1 0 5.5H16.3M7.5 3v3M12.5 3v3',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 21v-1a6 6 0 0 1 6-6h1a6 6 0 0 1 6 6v1M15.5 3.2a4 4 0 0 1 0 7.6M21.5 21v-1a6 6 0 0 0-4-5.6',
+  star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
+  badge: 'M3 4.5h18v15H3zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2M14.5 9.5h4M14.5 13.5h4',
+  log: 'M4.5 3h10l5 5v13h-15zM14.5 3v5h5M8.5 13h7M8.5 17h7',
+  chart: 'M3 21h18M6 21v-8M12 21V3.5M18 21v-12',
+  settings: 'M3 7h11M18 7h3M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3 17h3M10 17h11M8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  bag: 'M4 8h16l-1.2 13H5.2zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8',
+  menu: 'M3.5 6h17M3.5 12h17M3.5 18h17',
+  plus: 'M12 3.5v17M3.5 12h17',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3',
+  bell: 'M5.5 17v-6a6.5 6.5 0 0 1 13 0v6l2 2.5h-17zM10 21h4',
+  refresh: 'M20.5 12a8.5 8.5 0 1 1-2.8-6.3M20.5 3.5V9H15',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.5 2',
+  daily: 'M3.5 5h17v16h-17zM3.5 10h17M8 3v4M16 3v4',
+  upload: 'M12 16V3.5M6.5 9 12 3.5 17.5 9M3.5 20.5h17',
+  lock: 'M4.5 10.5h15V21h-15zM8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5',
+  phone: 'M7.5 3h9A1.5 1.5 0 0 1 18 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3ZM12 8v6.5M9.5 12 12 14.5 14.5 12',
+  signout: 'M13.5 3H19a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5.5M8 16.5 3.5 12 8 7.5M3.5 12H15',
+  close: 'M5 5l14 14M19 5 5 19',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z',
-  bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
 };
 
-export function icon(name) {
-  return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PATHS[name]}"/></svg>`;
+// style: its own colour and place, where it has one; without, it takes the
+// colour of the writing around it.
+export function icon(name, style = '') {
+  return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ${style ? html`style="${style}"` : ''}><path d="${PATHS[name]}"/></svg>`;
 }

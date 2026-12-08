@@ -18,14 +18,17 @@ import { device, tab } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { takeFromAddress } from '../core/router.js';
 import { PAGE_SIZES } from '../../../shared/contract/actions.js';
-import { choose, chosen, edge, onTypes, typeBar } from './types.js';
+import { choose, chosen, mark, onTypes, typeBar } from './types.js';
 
-// edgeOf: a row's type colour, where the list has types.
-function tableView(columns, rows, edgeOf) {
+// markOf: a row's type icon, at the start of its first cell, where the
+// list has types.
+function tableView(columns, rows, markOf) {
   return html`<table class="table">
     <thead><tr>${columns.map((c) => html`<th scope="col" class="${c.kind || ''}">${c.label}</th>`)}</tr></thead>
-    <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0" ${edgeOf ? html`style="${edgeOf(row)}"` : ''}>
-      ${columns.map((c) => html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`)}
+    <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0">
+      ${columns.map((c, i) => (markOf && !i
+    ? html`<td data-label="${c.label}" class="lead ${c.kind || ''}"><span>${markOf(row)} ${c.cell(row)}</span></td>`
+    : html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`))}
     </tr>`)}</tbody>
   </table>`;
 }
@@ -64,7 +67,7 @@ function filterView(f, value) {
 //           filters: [{name, label, options:[{value,label}]}], initial: {name: value},
 //           onData(reply) (the whole reply, for anything sent beside the rows),
 //           fixed: {name: value} sent with every query (a page's own tabs),
-//           types: [{id, label, family}], typeOf(row), sorts: [id] (ui/types.js):
+//           types: [{id, label, family, icon}], typeOf(row), sorts: [id] (ui/types.js):
 //           the server is sent `type` and `sort`, and answers with `types`
 //           ([{id, count}] present) and `all` (how many rows of every type)}
 // A filter's empty choice shows everything; chosen values are sent with the query.
@@ -88,8 +91,10 @@ export function mountList(el, options) {
   const typed = types.length || options.sorts;
   // A link that hands over a search or a filter shows every type.
   if (typed && (asked || Object.values(options.initial || {}).some(Boolean))) choose(options.key, { type: '' });
-  // In a box a row has no room of its own beside its edge.
-  const edgeOf = types.length ? (row) => edge((types.find((x) => x.id === options.typeOf(row)) || {}).family, !el.closest('.panel')) : null;
+  const markOf = types.length ? (row) => {
+    const type = types.find((x) => x.id === options.typeOf(row)) || {};
+    return mark(type.family, type.icon, true);
+  } : null;
   let rows = [];
 
   render(el, html`
@@ -135,7 +140,7 @@ export function mountList(el, options) {
           render(pager, '');
           return;
         }
-        render(body, tableView(options.columns, rows, edgeOf));
+        render(body, tableView(options.columns, rows, markOf));
         render(pager, pagerView(data));
         const row = wanted && rows.find((r) => r.id === wanted);
         wanted = '';

@@ -26,8 +26,8 @@ import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
 import { openFix, planText, punchCard, startPunch } from './attendance-common.js';
 import { loadUnsent, taskActions, taskItem } from './tasks-common.js';
-import { AREA_FAMILY, messageText } from './notify-common.js';
-import { chosen, edge, familyTypes, onTypes, typeBar } from '../ui/types.js';
+import { areaMark, messageText } from './notify-common.js';
+import { MARKED, chosen, familyTypes, mark, onTypes, typeBar } from '../ui/types.js';
 import { against, day, stat } from './figure-common.js';
 
 const GROUP = {
@@ -49,8 +49,8 @@ const CARDS_WITH_PUNCH = 2;
 const line = (text, href, tone = '') => (href
   ? html`<a class="notice ${tone}" href="#${href}"><span>${text}</span></a>`
   : html`<p class="notice ${tone}"><span>${text}</span></p>`);
-// type: the line's colour family, on its left edge (ui/types.js).
-const row = (text, href, type) => html`<li style="${edge(type)}">${href ? html`<a href="#${href}">${text}</a>` : text}</li>`;
+// type: the line's colour family, whose icon it starts with (ui/types.js).
+const row = (text, href, type) => html`<li style="${MARKED}">${mark(type)}${href ? html`<a href="#${href}">${text}</a>` : text}</li>`;
 
 // An announcement to read: its first lines, the whole of it under "Read
 // more" (opening it marks it read), then the button to acknowledge it.
@@ -114,7 +114,7 @@ function shopView(v) {
 
 function peopleLines(p) {
   const named = [['home.late', p.late], ['home.on_break', p.on_break], ['home.absent', p.absent], ['home.not_in', p.not_in]].filter(([, names]) => names.length);
-  return html`<li class="pairs" style="${edge('staff')}"><a href="#/team">${t('home.in_now', { in: p.in, count: p.of })}</a>${named.map(([id, names]) => html`<span class="muted">${t(id, { names: names.join(', ') })}</span>`)}</li>`;
+  return html`<li style="${MARKED}">${mark('staff')}<span class="pairs"><a href="#/team">${t('home.in_now', { in: p.in, count: p.of })}</a>${named.map(([id, names]) => html`<span class="muted">${t(id, { names: names.join(', ') })}</span>`)}</span></li>`;
 }
 
 // Last night's closing: the amount only for those who see the money.
@@ -123,12 +123,12 @@ function nightLine(n) {
     : !n.drawer ? t('dash.drawer_right')
       : 'short_over' in n ? t(n.drawer < 0 ? 'dash.short' : 'dash.over', { amount: money(Math.abs(n.short_over)) })
         : t(n.drawer < 0 ? 'home.drawer_short' : 'home.drawer_over');
-  return html`<li class="pairs" style="${edge('money')}"><span><a href="#/closing?date=${n.date}">${t('dash.last_night', { date: day(n.date) })}</a>: ${t(n.closed ? 'team.closed' : 'team.open')}</span><span>${drawer}</span></li>`;
+  return html`<li style="${MARKED}">${mark('money')}<span class="pairs"><span><a href="#/closing?date=${n.date}">${t('dash.last_night', { date: day(n.date) })}</a>: ${t(n.closed ? 'team.closed' : 'team.open')}</span><span>${drawer}</span></span></li>`;
 }
 
 function soFarLine(d) {
   const part = (done, yes, no, href) => html`<a href="#${href}">${t(done ? yes : no)}</a>`;
-  return html`<li class="pairs" style="${edge('money')}"><span>${t('home.today_so_far')}: ${part(d.shift, 'home.shift_in', 'home.shift_not', '/daily')}</span>${d.cafe === null ? '' : part(d.cafe, 'home.cafe_counted', 'home.cafe_not', '/cafe/count')}${part(d.closed, 'home.day_closed', 'home.day_open', '/closing')}</li>`;
+  return html`<li style="${MARKED}">${mark('money')}<span class="pairs"><span>${t('home.today_so_far')}: ${part(d.shift, 'home.shift_in', 'home.shift_not', '/daily')}</span>${d.cafe === null ? '' : part(d.cafe, 'home.cafe_counted', 'home.cafe_not', '/cafe/count')}${part(d.closed, 'home.day_closed', 'home.day_open', '/closing')}</span></li>`;
 }
 
 function runningView(r) {
@@ -136,7 +136,7 @@ function runningView(r) {
     r.people ? peopleLines(r.people) : '',
     r.last_night ? nightLine(r.last_night) : '',
     r.today ? soFarLine(r.today) : '',
-    ...r.warnings.map((w) => html`<li class="is-warn" style="${edge(w.type)}">${w.link ? html`<a href="#${w.link}">${messageText(w.text)}</a>` : messageText(w.text)}</li>`),
+    ...r.warnings.map((w) => html`<li class="is-warn" style="${MARKED}">${mark(w.type)}${w.link ? html`<a href="#${w.link}">${messageText(w.text)}</a>` : messageText(w.text)}</li>`),
     ...r.events.flatMap((e) => [row(t('home.event_today', { title: e.title, start: clock(e.start) }), `/shop-event?id=${e.id}`, 'events'), e.gate ? row(t('home.gate_today', { title: e.title }), `/gate?event=${e.id}`, 'events') : '']),
     ...r.bookings.map((b) => row(t('home.booking', { title: b.title, date: day(b.date), hours: hours(b.start, b.end) }), '/events', 'events')),
     r.bookings_week > r.bookings.length ? row(t('home.bookings_week', { count: r.bookings_week }), '/events', 'events') : '',
@@ -155,13 +155,13 @@ function workView(work) {
 function entriesGroup(entries, count) {
   const more = count - entries.length;
   return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a></h3>
-    <ul class="home-list">${entries.map((e) => html`<li style="${edge(e.type)}">
-      <button type="button" class="waiting-item" data-act="open" data-id="${e.id}">
-        <span class="waiting-main"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${details(e)}</span></span>
+    <ul class="home-list">${entries.map((e) => html`<li>
+      <button type="button" class="waiting-item" data-act="open" data-id="${e.id}" style="padding-left:44px">
+        <span style="${MARKED};margin-left:-32px">${mark(e.type)}<span class="waiting-main"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${details(e)}</span></span></span>
         <span class="muted">${t('money.by_at', { name: e.entered_by_name, time: dateShortTime(e.created_at) })}</span>
         <span class="waiting-why">${reasonTexts(e.wait_reasons).join(' · ')}</span>
       </button></li>`)}</ul>
-    ${more > 0 ? html`<ul class="home-lines">${row(t('home.more', { count: more }), '/money?state=waiting')}</ul>` : ''}</div>`;
+    ${more > 0 ? html`<ul class="home-lines">${row(t('home.more', { count: more }), '/money?state=waiting', 'money')}</ul>` : ''}</div>`;
 }
 
 // What waits for the person, by kind, with a button for each type that
@@ -215,7 +215,7 @@ function newsView(v) {
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('home.news')}</h2>
       ${n.count ? html`<a href="#/notifications">${t('home.see_all', { count: n.count })}</a>` : ''}</div>
     <ul class="home-lines one-line">
-      ${n.items.map((x) => html`<li style="${edge(AREA_FAMILY[x.area])}">${x.link ? html`<a href="#${x.link}" data-act="seen" data-id="${x.id}">${messageText(x.text)}</a>` : messageText(x.text)}</li>`)}
+      ${n.items.map((x) => html`<li style="${MARKED}">${areaMark(x.area)}${x.link ? html`<a href="#${x.link}" data-act="seen" data-id="${x.id}">${messageText(x.text)}</a>` : messageText(x.text)}</li>`)}
       ${v.announcements.procedures ? row(t('home.to_ack', { count: v.announcements.procedures }), '/procedures', 'staff') : ''}
     </ul></section>`;
 }
