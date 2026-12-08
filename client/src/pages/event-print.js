@@ -164,7 +164,7 @@ export const eventPrintPage = {
       poster: (ev, btn) => busy(btn, async () => {
         const w = words();
         const { logo } = await art(JSON.stringify(w));
-        const p = qrPoster(w, link, photo, logo, [ownWords(shop, 'address'), shop.phone].filter(Boolean).join(' · '), logos);
+        const p = qrPoster(w, link, photo, logo, [ownWords(shop, 'address'), (shop.phone || '').replace(/ /g, '\u00a0')].filter(Boolean).join(' · '), logos);
         download(new Blob([pdfPages([{ images: [{ ...await p.jpeg(), x: 0, y: 0, w: A4.w, h: A4.h }] }])], { type: 'application/pdf' }), `poster-${name()}.pdf`);
       }),
       picture: (ev, btn) => busy(btn, async () => {

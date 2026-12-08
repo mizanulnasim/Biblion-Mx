@@ -69,7 +69,7 @@ export function sheet(w, h, units, colour) {
     // On one line, or broken into two even lines when it doesn't fit;
     // returns how many lines.
     wrap(str, x, y, lineHeight, opts) {
-      const words = String(str).split(/\s+/).filter(Boolean);
+      const words = String(str).split(/[ \n\t]+/).filter(Boolean);
       const w = (list) => pen.measure(list.join(' '), opts.family || B.body, opts.size, opts.weight);
       if (words.length < 2 || w(words) <= opts.width) {
         pen.text(words.join(' '), x, y, opts);

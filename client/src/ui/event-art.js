@@ -29,7 +29,7 @@ function display(p, str, x, y, o) {
 // The words on at most `max` lines no wider than `width`: the type gets
 // smaller until they fit. Returns the lines and the size.
 function fit(p, str, family, size, width, max, weight) {
-  const words = String(str).split(/\s+/).filter(Boolean);
+  const words = String(str).split(/[ \n\t]+/).filter(Boolean);
   for (let s = size; ; s *= 0.94) {
     const out = [];
     for (const w of words) {
@@ -76,10 +76,11 @@ function dotted(p, x1, y1, x2, y2, size, colour) {
 // baseline y; returns the baseline after it (y itself with no co-hosts).
 const hosted = (p, f, x, y, o) => (f.with_short ? para(p, f.with_short, x, y, o) : y);
 
-// The co-hosts' logos in a row from x (with `right`: up to x), each on a
-// white tile up to `high`: all of them, made smaller together where the
-// row would be wider than `width` (owner's choice, 8 Dec 2026). Returns
-// the row's width.
+// The co-hosts' logos in a row from x, up to `high`: all of them, made
+// smaller together where the row would be wider than `width` (owner's
+// choice, 8 Dec 2026). On paper they stand bare, like the shop's own; with
+// `right` (the share picture: up to x, on the event's colour) each is on a
+// white tile. Returns the row's width.
 function drawLogos(p, logos, x, y, high, width, right) {
   const { ctx, B, k } = p;
   const shown = logos.filter(Boolean);
@@ -96,13 +97,12 @@ function drawLogos(p, logos, x, y, high, width, right) {
   }
   let at = right ? x - total : x;
   for (const [img, w] of tiles) {
-    ctx.fillStyle = B.paper;
-    ctx.strokeStyle = B.dots;
-    ctx.lineWidth = h * 0.03 * k;
-    ctx.beginPath();
-    ctx.roundRect(at * k, y * k, w * k, h * k, pad * k);
-    ctx.fill();
-    ctx.stroke();
+    if (right) {
+      ctx.fillStyle = B.paper;
+      ctx.beginPath();
+      ctx.roundRect(at * k, y * k, w * k, h * k, pad * k);
+      ctx.fill();
+    }
     const tall = Math.min(h - 2 * pad, ((w - 2 * pad) * img.height) / img.width);
     ctx.drawImage(img, (at + pad) * k, (y + (h - tall) / 2) * k, (w - 2 * pad) * k, tall * k);
     at += w + pad;
