@@ -110,9 +110,9 @@ export const reportsPage = {
             <label class="field-inline">${mark(partOf(report), '', true)} ${t('rep.choose')} <select data-role="report">${REPORT_GROUPS.map((g) => [g, mine.filter((id) => REPORTS[id].group === g)]).map(([g, ids]) => (ids.length ? html`<optgroup label="${t(GROUPS[g])}">
               ${ids.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</optgroup>` : ''))}</select></label>
             ${inputsView(report, data.input, data.choices, data.hr)}
-            <button type="button" class="btn" data-act="print">${t('pay.print')}</button>
-            <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
-            <button type="button" class="btn" data-act="email">${t('docs.email')}</button>
+            <span class="list-bar" style="margin:0 0 0 auto"><button type="button" class="btn" data-act="print">${t('pay.print')}</button>
+              <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
+              <button type="button" class="btn" data-act="email">${t('docs.email')}</button></span>
           </div>
           ${query.task ? html`<p class="notice no-print">${t('rep.task_note')}</p>` : ''}
           ${reportView(data.model)}`);

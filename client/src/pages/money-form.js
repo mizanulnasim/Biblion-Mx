@@ -320,7 +320,8 @@ export const moneyFormPage = {
       // "Repeat last": the person's last entry of this kind, for a new entry.
       const last = !replaces && !editing && boot.habits.last[values.kind];
       if (last) {
-        const row = document.createElement('p');
+        const row = document.createElement('div');
+        row.style.marginTop = '6px';
         render(row, html`<button type="button" class="btn btn-small" data-act="repeat">${t('money.repeat_last')}</button> <span class="muted">${lastText(last, boot)}</span>`);
         form.elements.kind.closest('.field').append(row);
         row.firstElementChild.addEventListener('click', () => {

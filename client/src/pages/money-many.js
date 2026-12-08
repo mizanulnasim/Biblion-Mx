@@ -37,19 +37,26 @@ export const moneyManyPage = {
       return boot.accounts.some((a) => a.id === id) ? id : '';
     };
     // op: one id for the line's entry, kept through warnings and tries, so it is saved once.
-    const blank = () => ({ date: today(), category_id: '', amount: '', account_id: usualAccount(''), note: '', op: crypto.randomUUID(), error: '', auto: true });
+    const blank = () => ({ date: today(), category_id: '', amount: '', account_id: usualAccount(''), note: '', op: crypto.randomUUID(), error: {}, auto: true });
     const typedIn = (l) => Boolean(l.amount || l.category_id || l.note);
 
-    const select = (k, l, options) => html`<select class="reason-input" data-k="${k}" aria-label="${t(k === 'category_id' ? 'money.field.category' : 'money.field.from_account')}">
+    // A line's error ({k, text}) sits under the field it is about; one about
+    // the whole line (no field in the table) sits at the line's end.
+    const LABELS = { date: 'money.field.date', category_id: 'money.field.category', amount: 'money.field.amount', account_id: 'money.field.from_account', note: 'money.field.note' };
+    const looks = (l, k) => (l.error.k === k ? html`aria-invalid="true" style="border-color:var(--danger)"` : '');
+    const why = (l, k) => (l.error.k === k ? html`<p class="field-error">${l.error.text}</p>` : '');
+    const cell = (l, k, input) => html`<td data-label="${t(LABELS[k])}">${input}${why(l, k)}</td>`;
+    const select = (k, l, options) => html`<select class="reason-input" data-k="${k}" aria-label="${t(LABELS[k])}" ${looks(l, k)}>
       <option value="">${t('money.choose')}</option>${options.map((o) => html`<option value="${o.id}" ${o.id === l[k] ? 'selected' : ''}>${o.name}</option>`)}</select>`;
+    const input = (k, l, extra) => html`<input class="reason-input" data-k="${k}" value="${l[k]}" aria-label="${t(LABELS[k])}" ${extra} ${looks(l, k)}>`;
     const row = (l, i) => html`<tr data-i="${i}">
-      <td data-label="${t('money.field.date')}"><input class="reason-input" type="date" data-k="date" value="${l.date}" aria-label="${t('money.field.date')}"></td>
-      <td data-label="${t('money.field.category')}">${select('category_id', l, boot.categories)}</td>
-      <td data-label="${t('money.field.amount')}"><input class="reason-input" inputmode="decimal" data-k="amount" value="${l.amount}" aria-label="${t('money.field.amount')}"></td>
-      <td data-label="${t('money.field.from_account')}">${select('account_id', l, boot.accounts)}</td>
-      <td data-label="${t('money.field.note')}"><input class="reason-input" data-k="note" value="${l.note}" aria-label="${t('money.field.note')}"></td>
+      ${cell(l, 'date', input('date', l, html`type="date"`))}
+      ${cell(l, 'category_id', select('category_id', l, boot.categories))}
+      ${cell(l, 'amount', input('amount', l, html`inputmode="decimal"`))}
+      ${cell(l, 'account_id', select('account_id', l, boot.accounts))}
+      ${cell(l, 'note', input('note', l, ''))}
       <td><button type="button" class="icon-btn" data-act="remove" aria-label="${t('many.remove')}" title="${t('many.remove')}">${icon('close')}</button>
-        ${l.error ? html`<p class="field-error">${l.error}</p>` : ''}</td></tr>`;
+        ${l.error.text && !LABELS[l.error.k] ? html`<p class="field-error">${l.error.text}</p>` : ''}</td></tr>`;
     const total = () => money(lines.reduce((sum, l) => sum + num(l.amount), 0));
 
     function draw() {
@@ -68,6 +75,7 @@ export const moneyManyPage = {
       if (dirty) markDirty(el.querySelector('form'), true);
     }
 
+    const fieldError = ([k, e]) => ({ k, text: t(e.code, e.params) });
     const lineOf = (target) => lines[Number(target.closest('tr').dataset.i)];
     el.addEventListener('input', (e) => {
       if (!e.target.dataset.k) return;
@@ -97,11 +105,11 @@ export const moneyManyPage = {
       let waiting = 0;
       await whileBusy(button, t('common.saving'), async () => {
         for (const l of todo) {
-          l.error = '';
+          l.error = {};
           const payload = { kind: 'expense', ...Object.fromEntries(FIELDS.filter((k) => l[k]).map((k) => [k, l[k]])) };
-          const wrong = Object.values(validate(ACTIONS['money.save'].schema, payload).fields || {})[0];
+          const [wrong] = Object.entries(validate(ACTIONS['money.save'].schema, payload).fields || {});
           if (wrong) {
-            l.error = t(wrong.code, wrong.params);
+            l.error = fieldError(wrong);
             continue;
           }
           try {
@@ -111,11 +119,11 @@ export const moneyManyPage = {
               done++;
               if (reply.status === 'saved' && reply.data.approval === 'waiting') waiting++;
             } else if (reply.status === 'rejected') {
-              const field = Object.values(reply.error.fields || {})[0];
-              l.error = field ? t(field.code, field.params) : t(errorMessageId(reply.error.code), reply.error.params);
-            } else l.error = t('many.not_saved');
+              const [field] = Object.entries(reply.error.fields || {});
+              l.error = field ? fieldError(field) : { text: t(errorMessageId(reply.error.code), reply.error.params) };
+            } else l.error = { text: t('many.not_saved') };
           } catch (err) {
-            l.error = errorText(err);
+            l.error = { text: errorText(err) };
           }
         }
       });
