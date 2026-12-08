@@ -97,7 +97,7 @@ function viewer(f, onChanged) {
         <div class="doc-stage"><img class="doc-image" src="${url}" alt="${f.name}"></div>`
     : data.mime === 'application/pdf' ? html`<iframe class="scan-pdf" src="${url}" title="${f.name}"></iframe>` : html`<p>${f.name}</p>`}
       <dl class="details">
-        <dt>${t('docs.kind')}</dt><dd>${f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)}${f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
+        <dt>${t('docs.kind')}</dt><dd>${f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)}${f.owners_only ? html` ${chip(t('paper.owners_only'), 'muted')}` : f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
         ${f.doc_date ? html`<dt>${t('intake.file.date')}</dt><dd>${dateShort(f.doc_date)}</dd>` : ''}
         ${f.doc_no ? html`<dt>${t('intake.file.number')}</dt><dd>${f.doc_no}</dd>` : ''}
         ${f.amount ? html`<dt>${t('money.field.amount')}</dt><dd>${money(f.amount)}</dd>` : ''}
@@ -215,7 +215,7 @@ export const documentsPage = {
           <span class="pairs">${paperChips(f)}</span>
           ${f.to_sort ? html`<span class="form-actions">${canAi ? html`<button type="button" class="btn btn-small" data-act="tool" data-tool="gemini:${f.doc_id}">${t('paper.read_ai')}</button>` : ''}
             <button type="button" class="btn btn-small" data-act="tool" data-tool="kind:${f.doc_id}">${t('paper.choose_kind')}</button></span>` : ''}` },
-        { label: t('intake.file.date'), cell: (f) => html`${f.doc_date ? dateShort(f.doc_date) : ''}${f.doc_no ? html`<br><span class="muted">${t('docs.number', { number: f.doc_no })}</span>` : ''}`, kind: 'nowrap' },
+        { label: t('intake.file.date'), cell: (f) => (f.doc_date ? dateShort(f.doc_date) : ''), kind: 'nowrap' },
         { label: t('money.field.amount'), cell: (f) => (f.amount ? money(f.amount) : ''), kind: 'num' },
         { label: t('docs.uploaded'), cell: (f) => html`${f.by_email ? t('paper.by_email') : f.uploaded_by}<br><span class="muted">${dateShort(f.created_at)}</span>`, kind: 'nowrap' },
       ],
