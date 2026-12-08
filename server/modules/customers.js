@@ -193,7 +193,7 @@ export function customerListDoc(db) {
   const STATE = { active: 'cust.state.active', ending: 'cust.state.ending', expired: 'cust.state.expired' };
   return {
     title: { t: 'nav.customers', p: {} },
-    sub: [{ d: on }],
+    sub: [{ t: 'rep.as_of', p: { date: { d: on } } }],
     blocks: [
       { kind: 'section', title: { t: 'cust.tab.members', p: {} } },
       { kind: 'table', columns: [col('cust.number', 'count'), col('users.name'), col('cust.mobile'), col('cust.email'), col('cust.issued_on'), col('cust.until_col'), col('money.field.state')],

@@ -142,7 +142,7 @@ export function requisitionDoc(db, r) {
   });
   return {
     title: { t: 'req.doc_title', p: { number: r.number } },
-    sub: [{ s: publisher ? publisher.name : '' }, { d: r.date }],
+    sub: [{ t: 'rep.to_party', p: { name: publisher ? publisher.name : '' } }, { t: 'rep.on_day', p: { date: { d: r.date } } }],
     blocks: [
       { kind: 'table', columns: [col('req.col.sl', 'count'), col('books.title'), col('books.author'), col('books.copies', 'count'), col('books.isbn')], rows, total: null },
       { kind: 'sign', labels: [{ t: 'req.sign_by', p: {} }] },

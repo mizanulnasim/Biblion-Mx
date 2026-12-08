@@ -209,7 +209,7 @@ function orderDoc(o, vendor) {
   const col = (id, type = 'text') => ({ label: { t: id, p: {} }, type });
   return {
     title: { t: 'cafe.doc_title', p: { number: o.number } },
-    sub: [{ s: vendor ? vendor.name : '' }, { d: o.date }],
+    sub: [{ t: 'rep.to_party', p: { name: vendor ? vendor.name : '' } }, { t: 'rep.on_day', p: { date: { d: o.date } } }],
     blocks: [
       { kind: 'table', columns: [col('req.col.sl', 'count'), col('cafe.item'), col('cafe.order_qty', 'number'), col('cafe.unit')],
         rows: o.lines.filter((l) => l.qty > 0).map((l, i) => [{ n: i + 1 }, { s: l.name }, l.qty, { s: l.unit }]), total: null },

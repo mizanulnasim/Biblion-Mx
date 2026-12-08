@@ -68,7 +68,7 @@ function attendanceDay(db, f) {
     return [who(x), planned, time(day.first_in), time(day.last_out), hours(day.worked_min), hours(day.late_min), t(STATE[day.state] || 'hr.state.off')];
   }).filter(Boolean);
   return {
-    title: 'rep.title.hr_attendance', sub: sub(db, f, d(f.date)),
+    title: 'rep.title.hr_attendance', sub: sub(db, f, t('rep.on_day', { date: d(f.date) })),
     blocks: [table([['users.name'], ['rep.hr.plan'], ['rep.hr.in'], ['rep.hr.out'], ['rep.hr.worked'], ['rep.hr.late'], ['money.field.state']], rows)],
   };
 }
@@ -190,7 +190,7 @@ function staffList(db, f) {
   const rows = people(db, f).map((x) => [s(x.number), s(x.name), s(named(db, 'Designations', x.designation_id) || x.position), s(named(db, 'Departments', x.department_id)),
     s(named(db, 'Employment_Types', x.employment_type_id)), d(joinedOn(x)), x.left_on ? d(x.left_on) : s('–'), s(x.phone)]);
   return {
-    title: 'rep.title.hr_staff', sub: sub(db, f, d(f.date)),
+    title: 'rep.title.hr_staff', sub: sub(db, f, t('rep.as_of', { date: d(f.date) })),
     blocks: [table([['rep.hr.number'], ['users.name'], ['rep.hr.designation_col'], ['rep.hr.department_col'], ['rep.hr.type'], ['rep.hr.joined'], ['rep.hr.left'], ['cust.mobile']], rows)],
   };
 }

@@ -270,7 +270,7 @@ function headView(s, photoUrl) {
   return html`<section class="panel staff-head">
       <div class="staff-photo">${photoUrl ? html`<img src="${photoUrl}" alt="${s.name}">` : html`<span>${t('hr.no_photo')}</span>`}</div>
       <div><h2 class="section-title">${s.name} ${chip(t(STATUS[s.status][0]), STATUS[s.status][1])}</h2>
-        <p class="muted">${facts([s.number && t('me.staff_number', { number: s.number }), s.designation || s.position, s.department].filter(Boolean).join(' · '))}</p>
+        <p class="muted">${facts([s.number && t('me.staff_number', { number: s.number }), (s.designation || s.position) && `${t('hr.designation')}: ${s.designation || s.position}`, s.department && `${t('hr.department')}: ${s.department}`].filter(Boolean).join(' · '))}</p>
         <div class="check-actions">
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
           ${edit ? html`<button type="button" class="btn btn-small" data-act="edit">${t('common.edit')}</button>` : ''}

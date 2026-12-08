@@ -107,7 +107,7 @@ function daily(db, { date }) {
     ...balanceBlocks(db, date),
     sign('rep.sign_prepared', 'rep.sign_cash_received'),
   );
-  return { title: 'rep.title.daily', sub: [d(date)], blocks };
+  return { title: 'rep.title.daily', sub: [t('rep.on_day', { date: d(date) })], blocks };
 }
 
 // ---- The month -------------------------------------------------------------------------
