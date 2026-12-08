@@ -58,7 +58,7 @@ These rules come from the owners and apply to everything:
 - **Tests are never reported as passed unless they were run.** Known issues and limits are never hidden.
 - **Clean code.** Custom, self-contained code with no bloated libraries; no dead code, debug logging or unused message texts.
 - **Desktop computers and phones** are the supported devices (layouts for about 1,280 px and 390 px wide).
-- **Fast and light.** Few requests per screen, a small download, photos made smaller before upload, and storage planned to last about 20 years on 15 GB.
+- **Fast and light.** Few requests per screen, a small download, photos made smaller before upload, and storage planned to last about 6 to 10 years on 15 GB (owner's choice, 8 Dec 2026).
 - **Optional extras never block.** Records such as vacancies, interview scores, reference checks, exit interviews, training and assets are filled in only when wanted. Only steps the owners mark as required (closing steps, leave attachments by type, onboarding documents marked "needed") block anything.
 
 ---
@@ -1571,7 +1571,7 @@ A restore from a downloaded file is also possible.
 - **Compaction.** The spreadsheets' grids are trimmed at setup and every month.
 - **Yearly archive** (owner's choice to build now). When every accounting month of a year is closed, that year's rows of the busiest tables move to the year's own archive spreadsheet, with a checked copy the app reads them back from; both are checked before anything leaves the live tables, and a backup is taken first. Rows still waiting, open or owed stay live. Every balance, statement and report reads as before; archived rows can't be changed. A whole year can be downloaded as Excel (Backup → Closed years).
 - **Photo sizes.** Photos are reduced before upload.
-- **Estimate:** about 20 years of data on 15 GB.
+- **Estimate:** about 6 to 10 years of data on 15 GB, depending mostly on how many photos are uploaded (owner's choice, 8 Dec 2026). The storage status warns as the space fills.
 
 ### 23.5 What is cleared and when (owner's choice, 3 Dec 2026)
 Once a night, between 03:00 and 06:00 and after the night's backup, the app clears what it kept and no longer needs. The books are never touched: money entries, stock changes, punches, payslips, closings, bill and challan photos, cancelled and replaced entries, month-end report files, backups, the activity log and the record of every save all stay.

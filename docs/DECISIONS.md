@@ -730,3 +730,11 @@ The owner said: "search should include all and everything". Search everything no
 - **Cost:** a search still reads each table once at most, from the cache; a cold search reads about twenty more small tables than before (the test's ceiling went from 35 to 60 reads).
 
 - **Confirmed by the owner (8 Dec 2026):** staff find deliveries and orders to publishers; approvers see the leave reason; claim amounts show to the claimant and to those who decide or pay; a user result shows a custom role's name only; a training result opens the HR records page; the first search after a quiet spell may read every table once.
+
+## Settled by the owner (8 Dec 2026)
+
+- **Pay at the entrance:** unpaid seats are not limited and not released after a time.
+- **Letterhead tagline:** stays as light as it is.
+- **Storage estimate:** the specification now says about 6 to 10 years on 15 GB, not 20.
+- **Customers' list:** the tagline stays under the heading.
+- **A staff member's tabs** stay on one line and scroll sideways on a narrow screen.
