@@ -319,13 +319,16 @@ small code { font-size: 1em; }
 .home-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: 0; }
 .home-lines .is-warn, .home-lines .is-warn a { color: var(--warn-text); }
 /* A list of links: plain rows with a line between; a row that opens one thing has an arrow and opens it wherever it is tapped. */
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) { gap: 0; }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:nth-child(n) { position: relative; padding: var(--space-2) 0; border: 0 solid var(--border); border-bottom-width: 1px; border-radius: 0; background: none; }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:last-child { border-bottom: 0; }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li a:not(.btn) { font-weight: 500; text-decoration: none; }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a)) { padding-right: var(--space-5); }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a))::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:not(:has(button, .btn, a ~ a)) a::before { content: ""; position: absolute; inset: 0; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) { gap: 0; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:nth-child(n) { position: relative; padding: var(--space-2) 0; border: 0 solid var(--border); border-bottom-width: 1px; border-radius: 0; background: none; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:last-child { border-bottom: 0; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li a:not(.btn), .notify-item a, td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 500; text-decoration: none; }
+/* A link beside a box's heading, or a name in a table, is a link by its colour and weight. */
+td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
+.panel-head > a:not(.btn)::after { content: " ›"; white-space: pre; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a)) { padding-right: var(--space-5); }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a))::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:not(:has(button, .btn, a ~ a)) a::before { content: ""; position: absolute; inset: 0; }
 .one-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .work-row, .punch-fix, .owe-parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .owe-parts { font-size: var(--fs-sm); }
@@ -705,7 +708,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 .check-item { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .check-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A faint line between the rows of a plain list (boxed items have their own edge). */
-:is(.punches, .checklist, .comments ul, ul.comments, .history) > li + li,
+:is(.punches, .comments ul, ul.comments, .history) > li + li,
 .task + .task, .sale-row + .sale-row, .req-row + .req-row, .due-row + .due-row, .item-row + .item-row { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 
 /* The shop's punch device: big targets, readable from a step away. */
@@ -907,7 +910,7 @@ dialog.dialog-wide { width: min(960px, 96vw); }
   .btn-small, .tab, .links a { min-width: var(--control); justify-content: center; }
   .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
   summary:not(.ann summary) { padding-block: 10px; }
-  :is(.home-lines, .owe-parts, .setup-links, .waiting-list) > li:nth-child(n) { padding-block: 2px; }
+  :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:nth-child(n) { padding-block: 2px; }
   .tab-link, .tab-more > button { min-width: var(--control); justify-content: center; }
   .task .link-btn { min-height: 0; }
   :is(.page-find, .top-search) input { min-height: var(--control); }

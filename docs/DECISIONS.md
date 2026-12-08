@@ -757,3 +757,4 @@ The owner said: "search should include all and everything". Search everything no
 ## Lists of links (owner's choice, 8 Dec 2026)
 
 - A list of links is shown as plain rows with a thin line between them, no underlines, and a small arrow on the right; a row that opens one thing opens it wherever it is tapped. Warnings keep their amber lettering. This replaces both the underlined links on Home and the outlined cards on the Dashboard. Chosen from twelve examples. Rows that carry buttons, or more than one link, have no arrow.
+- The same holds wherever a link appears in the app: the steps of day closing, month closing and Getting started are rows too; a name in a table and a link beside a box's heading ("See all", "All figures") are bold in the shop's colour with no underline, the heading link ending in an arrow; notifications keep their boxes but lose the underline. Only "Read more" under an announcement stays underlined.
