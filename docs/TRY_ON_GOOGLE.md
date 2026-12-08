@@ -31,7 +31,7 @@ You need Node.js 22 or newer on your computer (the same one `./install.sh` uses)
 5. **Deploy it as a web app.** Open the script (`clasp open`), then **Deploy → New deployment → Web app**: *Execute as:* Me; *Who has access:* Anyone. Copy the address ending in `/exec`.
 6. **The one-time setup code.** In the script: **Project Settings → Script Properties → Add**: name `SETUP_CODE`, value a code only you know (for example 8 random letters and digits). It is deleted once the first owner is made.
 7. **Optional: Gemini** (reading handwriting and hard photos). Make a free key at https://aistudio.google.com/apikey and add it as the Script Property `GEMINI_KEY`. It stays there; the app never shows it or sends it to phones.
-8. **Run `initialize` once.** In the script editor choose `initialize` and press Run. Google asks for permission once (spreadsheets, Drive, documents, email, outside requests). It makes the spreadsheets, the Drive folders and the hourly job, then runs the self test. Its report is in the execution log: every line should start with ✓.
+8. **Run `initialize` once.** In the script editor choose `initialize` and press Run. Google asks for permission once (spreadsheets, Drive, documents, sending email, reading the Gmail label for papers sent by email, outside requests, and making the hourly job). Because the app reads your Gmail for papers by email, Google shows a warning that the app is unverified: choose Advanced, then go to the project, as it is your own script. It makes the spreadsheets, the Drive folders and the hourly job, then runs the self test. Its report is in the execution log: every line should start with ✓.
 
 ## Part 2. Put the app on GitHub Pages (once)
 
