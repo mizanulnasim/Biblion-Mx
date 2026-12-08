@@ -747,3 +747,7 @@ The owner said: "search should include all and everything". Search everything no
 
 - No bare value on a page: every date, name, number and code says what it is, either with a label in front ("Ticket code", "Net pay", "Winner:") or as a short sentence ("Marked done by …", "Spent by … on …"). Boxes of facts are labelled lists; history lines are sentences. This holds across the staff pages and the shop pages, in English and Bangla.
 - **Tasks are left out** (owner's choice, 8 Dec 2026): task lines on the Tasks page and the Repeating list keep their earlier wording ("name · title", then the date) with no "For" or "Due" labels.
+
+## Box headings (owner's choice, 8 Dec 2026)
+
+- A box's heading sits on a lightly tinted band across the top of the box, bold and in the shop's colour, so it is not taken for an item. Chosen from four examples (today's, a line under, a band, a bar on the left).
