@@ -40,7 +40,7 @@ table.grid { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .grid th { font-family: 'Roboto Mono', 'Anek Bangla', 'Courier New', monospace; font-weight: normal; font-size: 8pt; color: var(--brand-muted); border-bottom: 2px dotted var(--brand-dots); }
 .muted { color: var(--brand-muted); }
 .secret { margin: 0 0 4px; font-family: 'Roboto Mono', 'Anek Bangla', 'Courier New', monospace; font-size: 8pt; color: var(--danger); }
-.n { text-align: right; } .grid .tot td { font-weight: bold; background: var(--brand-tint); border: 0; }
+.n, .grid .n { text-align: right; } .grid .tot td { font-weight: bold; background: var(--brand-tint); border: 0; }
 .foot { margin-top: 24px; border-top: 1px solid var(--brand-ink); padding-top: 4px; font-family: 'Roboto Mono', 'Anek Bangla', 'Courier New', monospace; font-size: 8pt; color: var(--brand-sage); }
 `;
 const withTokens = (css) => css.replace(/var\((--[\w-]+)\)/g, (m, name) => (globalThis.BIBLION_TOKENS || {})[name] || 'inherit');

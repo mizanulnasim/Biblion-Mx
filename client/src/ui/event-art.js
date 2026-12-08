@@ -442,7 +442,8 @@ export function qrPoster(w, link, photo, logo, shop, logos = []) {
   const logoWide = w.type !== undefined ? drawLogo(p, logo, pad, H - 64, 40, true) : 0;
   const hostsWide = drawLogos(p, logos, pad + logoWide + 10, H - 60, 32, 260);
   const left = pad + (logoWide ? logoWide + 12 : 0) + hostsWide;
-  if (hostsWide) para(p, shop, left, H - 46, { size: 9.5, width: W - pad - left, max: 3 });
+  // Beside the co-hosts there is less room: the address and the phone each on lines of their own.
+  if (hostsWide) shop.split(' · ').reduce((at, part) => para(p, part, left, at, { size: 9.5, width: W - pad - left, max: 2 }), H - 46);
   else p.text(shop, left, H - 38, { size: 10.5, colour: B.muted, align: 'left', width: W - 2 * pad - logoWide - 12 });
   return p;
 }
