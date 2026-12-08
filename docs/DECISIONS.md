@@ -918,3 +918,22 @@ The owner: "for only button designs, i like this kind of simple white buttons be
 - **The customer page's Register button** has its words in the middle; a price, when there is one, follows after a dot.
 - **Not buttons, unchanged:** links, the open tab's underline, the bottom bar's open page, counts on the bell and the round initials keep the shop's colour; chips keep their status colours.
 
+
+## What is left, asked one by one (owner's choice, 8 Dec 2026)
+
+The owner asked "Is there anything left to build?" then "Ask me questions one by one for decision". The answers:
+
+- **Activity log and sign-ins: "Yearly archive"** — when a year is archived, that year's activity log and sign-in records move into its archive file with the rest of the year. This replaces "kept for ever in the live sheet".
+- **Used-up café batches: "Move with yearly archive"** — a batch used up before the archived year ends moves into that year's archive; the café count carries the rest forward.
+- **Task photos: "Shrink before sending"** — the phone makes a task photo about 1,600 px on its long side before sending.
+- **Payment steps on a customer page: "Follow event colour"** — the pale panel is a tint of the event's own colour.
+- **A staff member's Home: "5, then N more"** — the Tasks box shows the five most urgent tasks, then "N more ›" opening Tasks. Task lines keep their look.
+- **Leave on Home: "Half days, rounded down"** — "2½ days of leave left"; the exact figure stays on the leave page and in reports.
+- **Staff extras, all ticked:** the rota filled from a weekly pattern (up to 62 days); the whole month's payroll prepared at once and issued with one approval; staff asking for an advance from My pay; part-day availability ("only 3–11 pm"), a day off owed when someone is rostered on their weekly day off, and a salary payment receipt PDF kept in the staff file.
+- **Other extras, all ticked:** scanning a book's ISBN barcode with the phone camera (Sales, Deliveries, Stock count, Customer orders); "Repeat last entry" and remembered usual account and vendor on the money form; several expenses entered at once in one table; attaching a file inside any form (photo, from the library, or a saved paper attached to a record later).
+- **Match a statement: "Build it fully"** — CSV, Excel, PDF and photos (Gemini only with the per-call consent), fixing and adding lines, adding all ticked missing lines at once, and marking moves between accounts.
+- **Loyverse CSV reports: "Yes, read the CSVs"** — the shift report, sales summary and payment types fill the daily shift.
+- **Reports: "Yes, email button"** — a report can be emailed as PDF (and Excel) to an address typed or picked.
+- **Café: "Add the tab"** — Café › Expiry & waste: what expires in the next days, and this month's waste by item with its cost.
+- **Member settings: "Show them, don't calculate"** — sales happen in Loyverse, so the discounts are shown on the member's card and customer page and the minimum purchase is checked when making a member; nothing is calculated.
+- **Buttons stay flat** (see "Simple white buttons").
