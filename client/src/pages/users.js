@@ -17,6 +17,7 @@ import { dateShortTime } from '../core/format.js';
 import { mountSessions } from '../ui/sessions.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { PERMISSION_AREAS, PERMISSION_INFO, PERMISSION_KINDS } from '../../../shared/schema/permissions.js';
+import { tips } from '../ui/tip.js';
 
 const STATUS = { active: ['users.active', 'ok'], inactive: ['users.inactive', 'muted'] };
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
@@ -135,9 +136,9 @@ function openRole(role, onSaved) {
   });
 }
 
-const rolesView = (roles) => html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('users.roles')}</h2>
+const rolesView = (roles, [about, help] = tips(t('users.roles_help'))) => html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('users.roles')}${about}</h2>
     <button type="button" class="btn btn-small" data-act="role">${adds(t('users.role_add'), true)}</button></div>
-  <p class="help">${t('users.roles_help')}</p>
+  ${help}
   ${roles.some((r) => r.custom) ? html`<ul class="waiting-list">${roles.filter((r) => r.custom).map((r) => html`<li class="check-item">
     <span><strong>${r.name}</strong> ${chip(t(r.level === 2 ? 'users.level_2' : 'users.level_1'), 'muted')} ${r.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}</span>
     <span class="muted">${t('users.role_perms', { count: r.permissions.length })}</span>

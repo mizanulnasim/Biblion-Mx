@@ -17,6 +17,7 @@ import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { payHere } from './money-common.js';
 import { decideRequest } from './decide-common.js';
+import { headed } from '../ui/tip.js';
 
 const STATE = {
   waiting: ['claims.state.waiting', 'warn'], approved: ['claims.state.approved', 'ok'], paid: ['claims.state.paid', 'ok'],
@@ -31,7 +32,7 @@ function claimLine(c, actions) {
 }
 
 function myView(d) {
-  return html`<section class="panel"><h2 class="section-title">${t('claims.new')}</h2><p class="help">${t('claims.new_help')}</p>
+  return html`<section class="panel">${headed(t('claims.new'), t('claims.new_help'))}
     ${formView({
     submit: t('claims.send'),
     values: { date: today() },

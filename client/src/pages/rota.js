@@ -18,6 +18,7 @@ import { dateShort, hours, today } from '../core/format.js';
 import { decideRequest } from './decide-common.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { planText } from './attendance-common.js';
+import { headed } from '../ui/tip.js';
 
 const REQUEST_STATUS = { partner: ['rota.status.partner', 'warn'], waiting: ['rota.status.waiting', 'warn'], approved: ['rota.status.approved', 'ok'], declined: ['rota.status.declined', 'danger'], withdrawn: ['rota.status.withdrawn', 'muted'] };
 const ASK = {
@@ -69,7 +70,7 @@ function requestText(r) {
 // Shifts outside opening hours waiting for a shareholder.
 function outsideView(week) {
   if (!(week.outside || []).length) return '';
-  return html`<section class="panel"><h2 class="section-title">${t('rota.outside_title')}</h2><p class="help">${t('rota.outside_help')}</p>
+  return html`<section class="panel">${headed(t('rota.outside_title'), t('rota.outside_help'))}
     <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span class="pairs"><strong>${r.name}</strong><span>${dateShort(r.date)}</span><span>${hours(r.start, r.end)}</span></span>
       <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;

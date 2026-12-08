@@ -14,6 +14,7 @@ import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { dateShort } from '../core/format.js';
 import { forecastLine, itemName } from './cafe-common.js';
+import { headed } from '../ui/tip.js';
 
 const KIND = { stock: 'cafe.kind.stock', supply: 'cafe.kind.supply' };
 
@@ -129,7 +130,7 @@ export const cafeItemsPage = {
     // Names typed on bills that are no item: make one, or link to one.
     function unlistedView() {
       if (!unlisted.length) return '';
-      return html`<section class="panel"><h2 class="section-title">${t('cafe.unlisted')}</h2><p class="help">${t('cafe.unlisted_help')}</p>
+      return html`<section class="panel">${headed(t('cafe.unlisted'), t('cafe.unlisted_help'))}
         <ul class="waiting-list">${unlisted.map((u, i) => html`<li class="unlisted-row"><span><strong>${u.name}</strong>
           <span class="muted">${facts(t('cafe.unlisted_line', { bills: u.bills, qty: u.qty, unit: u.unit, date: dateShort(u.last) }))}</span></span>
           <span class="form-actions"><button type="button" class="btn btn-small" data-act="make" data-i="${i}">${t('cafe.make_item')}</button>

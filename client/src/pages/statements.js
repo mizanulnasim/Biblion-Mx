@@ -12,6 +12,7 @@ import { read } from '../core/api.js';
 import { dateShort, money } from '../core/format.js';
 import { readStatement } from '../../../shared/money/statement.js';
 import { details, kindLabel, payLink } from './money-common.js';
+import { headed } from '../ui/tip.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
 const lineText = (l) => html`${day(l.date)} · <strong>${money(l.amount)}</strong>${l.note ? ` · ${l.note}` : ''}${l.ref ? html` <code>${l.ref}</code>` : ''}`;
@@ -19,10 +20,10 @@ const entryText = (e) => html`${day(e.date)} · ${kindLabel(e.kind)} · <strong>
 
 function resultView(r, accountId) {
   const add = (l) => payLink({ kind: l.amount > 0 ? 'income' : 'expense', date: l.date, amount: Math.abs(l.amount), account_id: accountId, note: l.note, ref: l.ref });
-  return html`<section class="panel"><h2 class="section-title">${t('stmt.missing', { count: r.missing.length })}</h2><p class="help">${t('stmt.missing_help')}</p>
+  return html`<section class="panel">${headed(t('stmt.missing', { count: r.missing.length }), t('stmt.missing_help'))}
       ${r.missing.length ? html`<ul class="waiting-list">${r.missing.map((l) => html`<li class="check-item"><span>${lineText(l)}</span>
         <a class="btn btn-small btn-primary" href="${add(l)}" target="_blank" rel="noopener noreferrer">${t('stmt.add')}</a></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>
-    <section class="panel"><h2 class="section-title">${t('stmt.extra', { count: r.extra.length })}</h2><p class="help">${t('stmt.extra_help')}</p>
+    <section class="panel">${headed(t('stmt.extra', { count: r.extra.length }), t('stmt.extra_help'))}
       ${r.extra.length ? html`<ul class="waiting-list">${r.extra.map((e) => html`<li class="check-item"><span>${entryText(e)}</span></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('stmt.matched', { count: r.matched.length })}</h2>
       ${r.matched.length ? html`<ul class="waiting-list">${r.matched.map((m) => html`<li class="check-item"><span>${lineText(m.line)}<br><span class="muted">${entryText(m.entry)}</span></span></li>`)}</ul>` : emptyState(t('stmt.none'))}</section>`;

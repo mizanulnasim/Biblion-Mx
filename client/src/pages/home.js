@@ -22,6 +22,7 @@ import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
 import { icon, tiny } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
+import { tips } from '../ui/tip.js';
 import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
 import { openFix, planText, punchCard, startPunch } from './attendance-common.js';
@@ -152,16 +153,24 @@ function workView(work) {
     <ul class="home-lines">${work.map((w) => html`<li class="work-row"><span>${t(WORK[w.id][0])} ${state(w)}</span><a class="btn btn-small" href="#${WORK[w.id][1]}">${t('home.open')}</a></li>`)}</ul></section>`;
 }
 
+// The reason most of the rows share: said once beside the heading.
+export const commonReason = (reasons) => reasons.reduce((best, r) => (reasons.filter((x) => x === r).length > reasons.filter((x) => x === best).length ? r : best), reasons[0] || '');
+
+// Money entries that wait, a row each (owner's choice, 8 Dec 2026): what
+// and how much, then where, who and the day (the time too, today). Why
+// they wait is behind the heading's (i); a row with another reason has
+// its own.
 function entriesGroup(entries, count) {
   const more = count - entries.length;
-  return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a></h3>
-    <ul class="home-list">${entries.map((e) => html`<li>
-      <button type="button" class="waiting-item" data-act="open" data-id="${e.id}" style="padding-left:44px">
-        <span style="${MARKED};margin-left:-32px">${mark(e.type)}<span class="waiting-main"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong> <span class="muted">${details(e)}</span></span></span>
-        <span class="muted">${t('money.by_at', { name: e.entered_by_name, time: dateShortTime(e.created_at) })}</span>
-        <span class="waiting-why">${reasonTexts(e.wait_reasons).join(' · ')}</span>
-      </button></li>`)}</ul>
-    ${more > 0 ? html`<ul class="home-lines">${row(t('home.more', { count: more }), '/money?state=waiting', 'money')}</ul>` : ''}</div>`;
+  const whys = entries.map((e) => reasonTexts(e.wait_reasons).join(' · '));
+  const common = commonReason(whys);
+  const [about, why] = common ? tips(common) : ['', ''];
+  return html`<div><h3 class="subhead"><a href="#/money?state=waiting">${t('home.group_count', { name: t('home.group.money'), count })}</a>${about}</h3>${why}
+    <ul class="home-lines">${entries.map((e, i) => html`<li class="tip-row">${mark(e.type, '', true)}
+      <button type="button" class="waiting-item" data-act="open" data-id="${e.id}"><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong>
+        <span class="muted">${[details(e), e.entered_by_name, dhakaDate(Date.parse(e.created_at)) === today() ? dateShortTime(e.created_at) : dateShort(e.created_at)].filter(Boolean).join(' · ')}</span></button>
+      ${whys[i] && whys[i] !== common ? tips(whys[i]) : ''}</li>`)}
+    ${more > 0 ? row(t('home.more', { count: more }), '/money?state=waiting', 'money') : ''}</ul></div>`;
 }
 
 // What waits for the person, by kind, with a button for each type that

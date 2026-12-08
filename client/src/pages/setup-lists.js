@@ -15,6 +15,7 @@ import { read, write } from '../core/api.js';
 import { dataUrl, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { LISTS, listFields } from '../../../shared/lists/lists.js';
+import { tips } from '../ui/tip.js';
 
 const STATUS_OPTIONS = () => [{ value: 'active', label: t('users.active') }, { value: 'inactive', label: t('users.inactive') }];
 const nameOf = (r) => (getLang() === 'bn' && r.name_bn ? r.name_bn : r.name);
@@ -86,12 +87,13 @@ function sectionView(key, data) {
   const list = LISTS[key];
   const fields = listFields(key);
   const columns = ['name', ...list.columns];
+  const [about, help] = tips(t(list.help));
   return html`<section class="panel">
     <div class="panel-head">
-      <h2 class="section-title">${t(list.title)}</h2>
+      <h2 class="section-title">${t(list.title)}${about}</h2>
       <button type="button" class="btn btn-small" data-act="add" data-key="${key}">${adds(t(list.add), true)}</button>
     </div>
-    <p class="help">${t(list.help)}</p>
+    ${help}
     <div class="list-body">${data.rows.length ? html`<table class="table">
       <thead><tr>${columns.map((c) => html`<th scope="col">${t(fields[c].label)}</th>`)}<th scope="col">${t('users.status')}</th></tr></thead>
       <tbody>${data.rows.map((r) => html`<tr data-act="edit" data-key="${key}" data-id="${r.id}" tabindex="0">

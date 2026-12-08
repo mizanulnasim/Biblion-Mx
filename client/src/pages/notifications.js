@@ -3,7 +3,8 @@
 // shows only its own, and "Sort by" puts unread or urgent ones first, or
 // groups them by part (ui/types.js: the server filters and orders, as it
 // sends a page at a time). "Load more" brings older ones; "Mark all read"
-// clears the bell; each can be dismissed.
+// clears the bell; each can be marked read or dismissed with the icons at
+// its end (owner's choice, 8 Dec 2026).
 
 import { html, on, render } from '../ui/html.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
@@ -15,6 +16,7 @@ import { setState } from '../core/state.js';
 import { dateShort } from '../core/format.js';
 import { AREA_FAMILY, AREA_ICON, notificationItem } from './notify-common.js';
 import { choose, chosen, onTypes, typeBar } from '../ui/types.js';
+import { icon } from '../ui/icons.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 
 const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', events: 'ntf.area.events', tasks: 'ntf.area.tasks', core: 'ntf.area.core' };
@@ -22,6 +24,9 @@ const SEARCH_WAIT_MS = 300;
 
 // The day a notification came, in Bangladesh.
 const dayOf = (at) => new Date(Date.parse(at) + 6 * 3600000).toISOString().slice(0, 10);
+
+// A row's action as an icon at its end, named for screen readers and on hover.
+const rowButton = (act, id, label, glyph) => html`<button type="button" class="icon-btn" data-act="${act}" data-id="${id}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;
 
 // byDay: under a heading for each day (only newest first runs day by day).
 function listView(items, byDay) {
@@ -34,8 +39,7 @@ function listView(items, byDay) {
   }
   return days.map((d) => html`${d.day ? html`<h2 class="subhead">${dateShort(`${d.day}T06:00:00Z`)}</h2>` : ''}
     <ul class="notify-list">${d.items.map((n) => notificationItem(n, html`
-      ${n.read ? '' : html`<button type="button" class="btn btn-small" data-act="read" data-id="${n.id}">${t('ntf.mark_read')}</button>`}
-      <button type="button" class="btn btn-small" data-act="dismiss" data-id="${n.id}">${t('msg.dismiss')}</button>`))}</ul>`);
+      ${n.read ? '' : rowButton('read', n.id, t('ntf.mark_read'), 'check')}${rowButton('dismiss', n.id, t('msg.dismiss'), 'close')}`))}</ul>`);
 }
 
 export const notificationsPage = {
@@ -86,7 +90,7 @@ export const notificationsPage = {
     const act = (btn, id) => tapWrite(btn, () => write(btn.dataset.act === 'dismiss' ? 'notify.dismiss' : 'notify.read', { id }), async () => {
       await load();
       refreshCount();
-    });
+    }, id ? '…' : undefined);
 
     let timer = null;
     const onInput = (e) => {

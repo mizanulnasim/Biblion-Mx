@@ -18,7 +18,8 @@ import { letterhead } from '../ui/letterhead.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS, SETTING_AREAS, settingRule } from '../../../shared/schema/settings.js';
 import { finder, setupLinks } from './nav.js';
-import { MARKED, mark } from '../ui/types.js';
+import { mark } from '../ui/types.js';
+import { tips } from '../ui/tip.js';
 
 // Saved rates plus empty rows for new ones.
 const SPARE_RATES = 2;
@@ -46,11 +47,12 @@ function field(key, value, name = key) {
   return { name, label: t(s.label), required: settingRule(key).required, help: s.help ? t(s.help) : '', ...CONTROL[s.kind](s, value) };
 }
 
+// The rates' help is behind the first one's (i).
 function rateFields(key, rates) {
   const fields = [];
   for (let i = 0; i < rates.length + SPARE_RATES; i++) {
     fields.push(
-      { name: `${key}.${i}.from`, label: t('pay.set.rate_from', { n: i + 1 }), type: 'date' },
+      { name: `${key}.${i}.from`, label: t('pay.set.rate_from', { n: i + 1 }), type: 'date', help: i ? '' : t(SETTINGS[key].help) },
       { name: `${key}.${i}.amount`, label: t('pay.set.rate_amount'), inputmode: 'decimal' },
     );
   }
@@ -84,7 +86,6 @@ const EXTRAS = {
 function areaForm(area, items) {
   const values = {};
   const fields = [];
-  let rateHelp = '';
   for (const item of items) {
     const s = SETTINGS[item.key];
     if (s.kind === 'rates') {
@@ -93,14 +94,13 @@ function areaForm(area, items) {
         values[`${item.key}.${i}.amount`] = String(r.amount);
       });
       fields.push(...rateFields(item.key, item.value));
-      rateHelp = html`<p class="help">${t(s.help)}</p>`;
       continue;
     }
     fields.push(field(item.key, item.value));
     values[item.key] = s.kind === 'secret' ? '' : s.kind === 'set' ? item.value : shown(item.value);
     if (s.kind === 'secret' && item.value) fields.push({ name: 'forget', label: t('settings.ai_key_clear'), type: 'checkbox' });
   }
-  return formView({ fields, values, submit: t('common.save'), extra: html`${rateHelp}${EXTRAS[area] ? EXTRAS[area]() : ''}` });
+  return formView({ fields, values, submit: t('common.save'), extra: EXTRAS[area] ? EXTRAS[area]() : '' });
 }
 
 // The part of the app each section sets up (the app's own have none), and
@@ -113,9 +113,10 @@ const AREA_ICON = { cafe: 'cup', customers: 'users', security: 'lock' };
 
 function areaView(area, items) {
   const a = SETTING_AREAS[area];
+  const [about, intro] = a.intro ? tips(t(a.intro)) : ['', ''];
   return html`<section class="panel" data-area="${area}">
-    <h2 class="section-title">${mark(AREA_PART[area], AREA_ICON[area], true)} ${t(a.title)}</h2>
-    ${a.intro ? html`<p class="help">${t(a.intro)}</p>` : ''}
+    <h2 class="section-title">${mark(AREA_PART[area], AREA_ICON[area], true)} ${t(a.title)}${about}</h2>
+    ${intro}
     ${areaForm(area, items)}
     ${items.filter((i) => i.own).map(ownView)}
   </section>`;
@@ -162,7 +163,7 @@ function ownDialog(key, users, onSaved) {
 function linksView() {
   const links = setupLinks(can);
   return html`<section class="panel" data-area="links"><h2 class="section-title">${t('set.more')}</h2>
-    <ul class="setup-links">${links.map((n) => html`<li class="setup-link" style="${MARKED}">${mark(n.part, n.icon)}<span><a href="#${n.path}"><strong>${t(n.title)}</strong></a><br><span class="muted">${t(n.hint)}</span></span></li>`)}</ul>
+    <ul class="setup-links">${links.map((n) => html`<li class="setup-link tip-row">${mark(n.part, n.icon, true)}<a href="#${n.path}"><strong>${t(n.title)}</strong></a>${tips(t(n.hint))}</li>`)}</ul>
   </section>`;
 }
 

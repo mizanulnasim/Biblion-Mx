@@ -22,6 +22,7 @@ import { openStoredFile } from '../ui/open-file.js';
 import { kindLabel, owedChip, payHere, payLink } from './money-common.js';
 import { keepInAddress } from '../core/router.js';
 import { onTick, skipField, tickButton, tickedBy } from '../ui/steps.js';
+import { headed } from '../ui/tip.js';
 
 const day = (d) => dateShort(`${d}T06:00:00Z`);
 const STEP = {
@@ -174,7 +175,7 @@ function loanDialog(loan, data, onDone) {
 
 // Loan entries naming no loan: each with its shareholder's loans to pick.
 function unlinkedView(data) {
-  return html`<section class="panel"><h2 class="section-title">${t('sh.unlinked', { count: data.unlinked.length })}</h2><p class="help">${t('sh.unlinked_help')}</p>
+  return html`<section class="panel">${headed(t('sh.unlinked', { count: data.unlinked.length }), t('sh.unlinked_help'))}
     <ul class="punches">${data.unlinked.map((e) => {
     const loans = data.loans.filter((l) => l.shareholder_id === e.shareholder_id);
     return html`<li class="punch"><span><strong>${kindLabel(e.kind)} · ${money(e.amount)}</strong><br><span class="muted">${facts(t('sh.unlinked_line', { name: e.name, date: day(e.date) }))}</span></span>
@@ -252,7 +253,7 @@ export const shareholdersPage = {
         data = (await read('shareholders.view')).data;
         if (who === undefined) who = data.you;
         render(el, html`
-          <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p><div data-role="accounts"></div></section>
+          <section class="panel">${headed(t('sh.accounts'), t('sh.accounts_help'))}<div data-role="accounts"></div></section>
           <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.shares')}</h2>
             ${can('closing.month') ? html`<button type="button" class="btn btn-small" data-act="shares">${t('sh.change_shares')}</button>` : ''}</div>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>

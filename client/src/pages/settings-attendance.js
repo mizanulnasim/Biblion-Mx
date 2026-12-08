@@ -11,11 +11,11 @@ import { read, write } from '../core/api.js';
 import { device } from '../core/state.js';
 import { dateShortTime } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { headed } from '../ui/tip.js';
 
 function devicesView(items) {
   const mine = device.get('kiosk');
-  return html`<section class="panel"><h2 class="section-title">${t('hr.devices')}</h2>
-    <p class="help">${t('hr.devices_help')}</p>
+  return html`<section class="panel">${headed(t('hr.devices'), t('hr.devices_help'))}
     ${items.length ? html`<ul class="punches">${items.map((d) => html`<li class="punch">
       <span><strong>${d.name}</strong> ${mine && mine.id === d.id ? html`<span class="muted">${t('hr.this_device')}</span>` : ''}</span>
       ${d.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}
