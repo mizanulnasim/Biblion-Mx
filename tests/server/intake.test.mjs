@@ -23,13 +23,15 @@ function photo(s, name, text) {
 
 const BILL = 'Milk Vita Dairy\nMemo No: 5521\nDate 21/11/2026\nMilk 10 x 90 = 900\nCurd 2 x 120 = 240\nGrand Total 1140\nCOD';
 
-test('a photo is kept, read, and its kind guessed; the same file twice is refused', () => {
+test('a photo is kept, read, and prepared as the entry it is; the same file twice is refused', () => {
   const s = withSuppliers();
   const up = photo(s, 'bill.jpg', BILL);
   assert.equal(up.status, 'saved');
-  assert.equal(up.data.guess, 'vendor_bill');
+  // Told what it is with no question; nothing is recorded yet.
+  assert.deepEqual([up.data.status, up.data.kind, up.data.amount], ['ready', 'vendor_bill', 1140]);
+  assert.equal(s.call(s.owner, 'money.list', {}).data.items.length, 0);
   const doc = s.call(s.manager, 'intake.get', { id: up.record_id }).data;
-  assert.deepEqual([doc.status, doc.file.mime, doc.text.includes('Memo No')], ['needs_kind', 'image/jpeg', true]);
+  assert.deepEqual([doc.status, doc.file.mime, doc.text.includes('Memo No')], ['ready', 'image/jpeg', true]);
   const again = s.call(s.manager, 'intake.upload', { name: 'copy.jpg', mime: 'image/jpeg', data: b64('jpeg bytes of bill.jpg') }).data;
   assert.deepEqual(again.error.fields.data, { code: 'val.file_exists', params: { id: up.record_id } });
 });
@@ -228,6 +230,16 @@ const fileAs = (s, kind, fields, who = s.manager) => {
   return { id, reply: s.call(who, 'intake.confirm', { id, date: '2026-11-20', ...fields }).data };
 };
 
+// A paper on no record: filed the moment its kind is chosen, its details
+// filled in afterwards. Returns the file's id.
+const keep = (s, fields, who = s.manager) => {
+  const id = photo(s, `kept-${Math.random()}.jpg`, 'a paper').record_id;
+  const filed = s.call(who, 'intake.kind', { id, kind: 'other' }).data;
+  assert.equal(filed.data.status, 'confirmed');
+  assert.equal(s.call(who, 'files.update', { id: filed.data.file.id, version: filed.data.file.version, kind: 'other', ...fields }).data.status, 'saved');
+  return filed.data.file.id;
+};
+
 test('a staff paper is filed on the staff record; a sensitive one opens only for those who see identity papers', () => {
   const s = withStaff();
   const { id, reply } = fileAs(s, 'staff_doc', { staff_id: s.ids.rina, category_id: s.ids.nid, expires_on: '2030-01-01' });
@@ -254,21 +266,25 @@ test('statements and agreements say what to do next; a quotation can be a task f
   assert.ok(JSON.stringify(tasks).includes('New coffee machine'));
   assert.ok(task);
   // Anything else: kept with a title and an expiry date.
-  assert.equal(fileAs(s, 'other', { title: 'Fire licence', expires_on: '2027-06-30' }).reply.status, 'saved');
+  assert.ok(keep(s, { title: 'Fire licence', expires_on: '2027-06-30' }));
 });
 
 test('an upload left unconfirmed for 30 days is set aside (its file in the bin) and can be brought back', () => {
   const s = withStaff();
-  const id = photo(s, 'forgotten.jpg', 'something').record_id;
+  const id = photo(s, 'forgotten.jpg', 'Receipt\nTea 2 x 300\nTotal 600').record_id;
+  // A paper the rules can't tell is kept "to sort", however long it waits.
+  const unsure = photo(s, 'unsure.jpg', 'something').record_id;
   assert.equal(s.server.job().uploads_tidy, 0);
-  backdate(s, 'Intake_Docs', id, 'created_at', new Date(Date.now() - 31 * 86400000).toISOString());
+  for (const old of [id, unsure]) backdate(s, 'Intake_Docs', old, 'created_at', new Date(Date.now() - 31 * 86400000).toISOString());
   assert.equal(s.server.job().uploads_tidy, 1);
+  assert.equal(s.call(s.manager, 'intake.get', { id: unsure }).data.status, 'to_sort');
+  assert.equal(Object.values(s.state.files).find((f) => f.name === 'unsure.jpg').trashed, false);
   const doc = s.call(s.manager, 'intake.get', { id }).data;
   assert.equal(doc.status, 'set_aside');
   assert.equal(Object.values(s.state.files).find((f) => f.name === 'forgotten.jpg').trashed, true);
   assert.equal(s.call(s.manager, 'intake.list', { status: 'set_aside' }).data.items[0].id, id);
   assert.equal(s.call(s.manager, 'intake.bring_back', { id }).data.status, 'saved');
-  assert.equal(s.call(s.manager, 'intake.get', { id }).data.status, 'needs_kind');
+  assert.equal(s.call(s.manager, 'intake.get', { id }).data.status, 'ready');
   assert.equal(Object.values(s.state.files).find((f) => f.name === 'forgotten.jpg').trashed, false);
 });
 
@@ -348,7 +364,7 @@ test('the library lists what each person may open, finds any word on the scan, a
   const e = s.call(s.manager, 'intake.get', { id: bill }).data.proposal.entry;
   s.call(s.manager, 'intake.confirm', { id: bill, kind: e.kind, date: e.date, amount: e.amount, party_id: e.party_id, ref: e.ref, account_id: s.ids.cash });
   fileAs(s, 'staff_doc', { staff_id: s.ids.rina, category_id: s.ids.nid });
-  const other = fileAs(s, 'other', { title: 'Trade licence', expires_on: '2026-12-15' }).id;
+  const other = keep(s, { title: 'Trade licence', expires_on: '2026-12-15' });
   const owner = s.call(s.owner, 'files.list', {}).data.items;
   assert.equal(owner.length, 3);
   const milk = owner.find((f) => f.kind === 'vendor_bill');
@@ -370,16 +386,18 @@ test('the library lists what each person may open, finds any word on the scan, a
   assert.ok(other);
 });
 
-test('files expiring soon are reminded once; a file can be emailed', () => {
+test('staff papers expiring soon are reminded once; a file can be emailed', () => {
   const s = withStaff();
   const soon = new Date(Date.now() + 6 * 3600000 + 10 * 86400000).toISOString().slice(0, 10);
-  fileAs(s, 'other', { title: 'Fire licence', expires_on: soon });
+  fileAs(s, 'staff_doc', { staff_id: s.ids.rina, category_id: s.ids.nid, expires_on: soon });
+  // A business paper gets a task for the shareholders instead (papers.test.mjs).
+  keep(s, { title: 'Fire licence', expires_on: soon });
   const remind = () => s.server.job().files_expiry;
-  assert.ok(remind() >= 2);
+  assert.ok(remind() >= 1);
   s.server.job();
   const bell = s.call(s.owner, 'notify.list', {}).data.items.filter((n) => n.text.t === 'ntf.file_expiring');
   assert.equal(bell.length, 1);
-  const f = s.call(s.owner, 'files.list', {}).data.items[0];
+  const f = s.call(s.owner, 'files.list', { q: 'fire' }).data.items[0];
   assert.equal(s.call(s.owner, 'files.email', { id: f.id, to: 'accountant@example.com', message: 'For the file' }).data.status, 'saved');
   const mail = s.state.mails.find((m) => m.to === 'accountant@example.com');
   assert.deepEqual([mail.subject.includes('Fire licence'), mail.attachments.length], [true, 1]);

@@ -4,7 +4,7 @@ import { chip } from '../ui/feedback.js';
 import { t } from '../core/i18n.js';
 
 const STATES = {
-  reading: ['intake.state.reading', 'muted'], needs_kind: ['intake.state.needs_kind', 'warn'], ready: ['intake.state.ready', 'warn'],
+  reading: ['intake.state.reading', 'muted'], needs_kind: ['intake.state.needs_kind', 'warn'], to_sort: ['paper.to_sort', 'warn'], ready: ['intake.state.ready', 'warn'],
   confirmed: ['intake.state.confirmed', 'ok'], attached: ['intake.state.attached', 'ok'], discarded: ['intake.state.discarded', 'muted'],
   set_aside: ['intake.state.set_aside', 'muted'],
 };

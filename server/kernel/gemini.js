@@ -10,6 +10,9 @@ const GEMINI = (model) => `https://generativelanguage.googleapis.com/v1beta/mode
 // Tried when the chosen model doesn't answer (renamed, or busy).
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 
+// Whether there is a key (the reading is offered only then).
+export const hasGeminiKey = () => Boolean(getProp('GEMINI_KEY'));
+
 export function askGemini(db, file, prompt) {
   const key = getProp('GEMINI_KEY');
   if (!key) return null;

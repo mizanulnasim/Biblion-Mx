@@ -179,8 +179,8 @@ test('The bottom bar: Tasks for those who have them, and the daily job by role',
 
 test('The + menu offers only what the person may do', () => {
   const titles = (can) => addFor(can).map((x) => x.title);
-  assert.deepEqual(titles(PEOPLE.shareholder), ['add.money_out', 'add.money_in', 'add.upload', 'add.order', 'add.task']);
-  assert.deepEqual(titles(PEOPLE.manager), ['add.money_out', 'add.money_in', 'add.upload', 'add.order', 'add.task']);
+  assert.deepEqual(titles(PEOPLE.shareholder), ['add.money_out', 'add.money_in', 'nav.upload', 'add.order', 'add.task']);
+  assert.deepEqual(titles(PEOPLE.manager), ['add.money_out', 'add.money_in', 'nav.upload', 'add.order', 'add.task']);
   assert.deepEqual(titles(PEOPLE.staff), ['add.order']);
   assert.deepEqual(titles(person('ROL-STAFF', true, { deny: ['books.order'] })), []);
 });

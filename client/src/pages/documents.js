@@ -10,28 +10,23 @@
 import { html, on, render } from '../ui/html.js';
 import { chip } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort, money } from '../core/format.js';
+import { dateDoc, dateShort, money } from '../core/format.js';
 import { dataUrl, photosToPdf } from '../ui/files.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { INTAKE_GROUPS, INTAKE_KINDS, filedAtOnce } from '../../../shared/intake/kinds.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
+import { kindLabel, paperFacts, picture } from './paper-common.js';
 
-const kindLabel = (k) => t((INTAKE_KINDS[k] || INTAKE_KINDS.other).label);
 const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group;
 // The colour family of each type of document (the others have none).
 const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff' };
 const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
-
-function picture(f) {
-  if (f.thumb) return html`<img class="doc-thumb" src="${f.thumb}" alt="" loading="lazy">`;
-  return html`<span class="doc-thumb doc-type" aria-hidden="true">${f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT'}</span>`;
-}
 
 function editDetails(f, onDone) {
   const dialog = formDialog(t('docs.details'), formView({
@@ -41,8 +36,11 @@ function editDetails(f, onDone) {
       { name: 'title', label: t('intake.file.title') },
       { name: 'doc_date', label: t('intake.file.date'), type: 'date' },
       { name: 'doc_no', label: t('intake.file.number') },
+      { name: 'party', label: t('paper.field.party') },
       { name: 'amount', label: t('money.field.amount'), inputmode: 'decimal' },
-      { name: 'expires_on', label: t('intake.file.expires'), type: 'date' },
+      { name: 'expires_on', label: t('intake.file.expires'), type: 'date', help: t('paper.field.expires_help') },
+      { name: 'original_at', label: t('paper.field.original'), help: t('paper.field.original_help') },
+      { name: 'pinned', label: t('paper.field.pinned'), type: 'checkbox' },
       { name: 'note', label: t('money.field.note'), type: 'textarea' },
     ],
   }));
@@ -55,6 +53,11 @@ function editDetails(f, onDone) {
       onDone();
     },
   });
+}
+
+// Pinned, when it runs out, and who may open it.
+function paperChips(f) {
+  return html`${f.pinned ? chip(t('paper.pinned'), 'warn') : ''}${f.expires_on ? chip(t('docs.expires', { date: dateDoc(f.expires_on) }), 'warn') : ''}${f.owners_only ? chip(t('paper.owners_only'), 'muted') : ''}`;
 }
 
 function reasonOrEmail(f, kind, onDone) {
@@ -99,20 +102,28 @@ function viewer(f, onChanged) {
         <div class="doc-stage"><img class="doc-image" src="${url}" alt="${f.name}"></div>`
     : data.mime === 'application/pdf' ? html`<iframe class="scan-pdf" src="${url}" title="${f.name}"></iframe>` : html`<p>${f.name}</p>`}
       <dl class="details">
-        <dt>${t('docs.kind')}</dt><dd>${kindLabel(f.kind)}${f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
+        <dt>${t('docs.kind')}</dt><dd>${f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)}${f.owners_only ? html` ${chip(t('paper.owners_only'), 'muted')}` : f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
         ${f.doc_date ? html`<dt>${t('intake.file.date')}</dt><dd>${dateShort(f.doc_date)}</dd>` : ''}
         ${f.doc_no ? html`<dt>${t('intake.file.number')}</dt><dd>${f.doc_no}</dd>` : ''}
         ${f.amount ? html`<dt>${t('money.field.amount')}</dt><dd>${money(f.amount)}</dd>` : ''}
-        ${f.expires_on ? html`<dt>${t('intake.file.expires')}</dt><dd>${dateShort(f.expires_on)}</dd>` : ''}
-        <dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `) : t('docs.not_linked')}</dd>
-        <dt>${t('docs.uploaded')}</dt><dd>${f.uploaded_by} · ${dateShort(f.created_at)}</dd>
+        ${f.party ? html`<dt>${t('paper.field.party')}</dt><dd>${f.party}</dd>` : ''}
+        ${f.period_from ? html`<dt>${t('paper.field.period_from')}</dt><dd>${dateDoc(f.period_from)}</dd>` : ''}
+        ${f.expires_on ? html`<dt>${t('intake.file.expires')}</dt><dd>${dateDoc(f.expires_on)}</dd>` : ''}
+        ${f.reply_by ? html`<dt>${t('paper.field.reply_by')}</dt><dd>${dateDoc(f.reply_by)}</dd>` : ''}
+        ${f.original_at ? html`<dt>${t('paper.field.original')}</dt><dd>${f.original_at}</dd>` : ''}
+        ${f.records.length || !filedAtOnce(f.kind) ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `) : t('docs.not_linked')}</dd>` : ''}
+        <dt>${t('docs.uploaded')}</dt><dd>${f.by_email ? t('paper.by_email_from', { from: f.mail_from || '—' }) : f.uploaded_by} · ${dateShort(f.created_at)}</dd>
         ${f.note ? html`<dt>${t('money.field.note')}</dt><dd>${f.note}</dd>` : ''}
       </dl>
+      ${f.earlier.length ? html`<h3 class="kind-group">${t('paper.earlier')}</h3><ul class="moves">${f.earlier.map((c) => html`<li>
+        <span>${t('paper.earlier_line', { date: dateDoc(c.doc_date || c.created_at.slice(0, 10)) })}${c.expires_on ? ` · ${t('docs.expires', { date: dateDoc(c.expires_on) })}` : ''}</span>
+        <span class="form-actions"><button type="button" class="btn btn-small" data-act="open-copy" data-id="${c.id}">${t('intake.open')}</button>
+          <button type="button" class="btn btn-small" data-act="not-same" data-id="${c.id}">${t('paper.not_same')}</button></span></li>`)}</ul>` : ''}
       <div class="form-actions">
         <a class="btn" href="${url}" download="${f.name}">${t('docs.download')}</a>
         <button type="button" class="btn" data-act="print">${t('pay.print')}</button>
         <button type="button" class="btn" data-act="email">${t('docs.email')}</button>
-        <button type="button" class="btn" data-act="details">${t('docs.details')}</button>
+        ${f.to_sort ? html`<a class="btn" href="#/upload/doc?id=${f.doc_id}">${t('paper.choose_kind')}</a>` : html`<button type="button" class="btn" data-act="details">${t('docs.details')}</button>`}
         <button type="button" class="btn btn-danger-quiet" data-act="remove">${t('docs.remove')}</button></div>`);
     slot.removeAttribute('aria-busy');
   }).catch((err) => render(slot, html`<p class="form-error">${errorText(err)}</p>`));
@@ -138,6 +149,8 @@ function viewer(f, onChanged) {
     email: () => reasonOrEmail(f, 'email', () => {}),
     details: () => editDetails(f, done),
     remove: () => reasonOrEmail(f, 'remove', done),
+    'open-copy': (e, btn) => openStoredFile(btn.dataset.id),
+    'not-same': (e, btn) => tapWrite(btn, () => write('files.not_same', { id: btn.dataset.id }), done),
   });
   dialog.addEventListener('close', () => url && URL.revokeObjectURL(url), { once: true });
 }
@@ -180,6 +193,8 @@ export const documentsPage = {
   title: 'nav.documents',
   mount(el, { query }) {
     let items = [];
+    // Whether "Read with Gemini" can be offered (there is a key).
+    let canAi = false;
     // A link to one file (a reminder) opens it once.
     let wanted = query.id;
     const list = mountList(el, {
@@ -188,25 +203,38 @@ export const documentsPage = {
       typeOf: groupOf,
       sorts: LIST_SORTS.documents,
       filters: [
-        { name: 'linked', label: t('docs.all_files'), options: [{ value: 'no', label: t('docs.not_linked') }, { value: 'expiring', label: t('docs.expiring') }] },
+        { name: 'linked', label: t('docs.all_files'), options: [{ value: 'to_sort', label: t('paper.to_sort') }, { value: 'no', label: t('docs.not_linked') }, { value: 'expiring', label: t('docs.expiring') }] },
       ],
-      tools: html`<button type="button" class="btn" data-act="tool" data-tool="pdf">${t('docs.one_pdf')}</button>`,
+      tools: html`<a class="btn btn-primary" href="#/upload">${t('nav.upload')}</a><button type="button" class="btn" data-act="tool" data-tool="pdf">${t('docs.one_pdf')}</button>`,
       onData: (data) => {
         items = data.items;
+        canAi = data.can_ai;
         const f = wanted && items.find((x) => x.id === wanted);
         wanted = '';
-        if (f) viewer(f, () => list.reload());
+        // "Change" on a paper just saved opens its details at once.
+        if (f && query.edit && !f.to_sort) editDetails(f, () => list.reload());
+        else if (f) viewer(f, () => list.reload());
       },
       columns: [
         { label: '', cell: (f) => picture(f) },
-        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${f.records.length ? html`<span>${kindLabel(f.kind)}</span><span>${t('docs.filed_on_line', { what: f.records.map((r) => r.label || r.id).join(', ') })}</span>`
-            : html`<span>${kindLabel(f.kind)} ${chip(t('docs.not_linked'), 'muted')}</span>`}</span>` },
-        { label: t('intake.file.date'), cell: (f) => html`${f.doc_date ? dateShort(f.doc_date) : ''}${f.doc_no ? html`<br><span class="muted">${t('docs.number', { number: f.doc_no })}</span>` : ''}`, kind: 'nowrap' },
+        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${paperFacts(f, false).map((x) => html`<span>${x}</span>`)}${f.records.length ? html`<span>${t('docs.filed_on_line', { what: f.records.map((r) => r.label || r.id).join(', ') })}</span>`
+            : f.to_sort || filedAtOnce(f.kind) ? '' : html`<span>${chip(t('docs.not_linked'), 'muted')}</span>`}</span>
+          <span class="pairs">${paperChips(f)}</span>
+          ${f.to_sort ? html`<span class="form-actions">${canAi ? html`<button type="button" class="btn btn-small" data-act="tool" data-tool="gemini:${f.doc_id}">${t('paper.read_ai')}</button>` : ''}
+            <button type="button" class="btn btn-small" data-act="tool" data-tool="kind:${f.doc_id}">${t('paper.choose_kind')}</button></span>` : ''}` },
+        { label: t('intake.file.date'), cell: (f) => (f.doc_date ? dateShort(f.doc_date) : ''), kind: 'nowrap' },
         { label: t('money.field.amount'), cell: (f) => (f.amount ? money(f.amount) : ''), kind: 'num' },
-        { label: t('docs.uploaded'), cell: (f) => html`${f.uploaded_by}<br><span class="muted">${dateShort(f.created_at)}</span>${f.expires_on ? html`<br>${chip(t('docs.expires', { date: dateShort(f.expires_on) }), 'warn')}` : ''}`, kind: 'nowrap' },
+        { label: t('docs.uploaded'), cell: (f) => html`${f.by_email ? t('paper.by_email') : f.uploaded_by}<br><span class="muted">${dateShort(f.created_at)}</span>`, kind: 'nowrap' },
       ],
       onRow: (f) => viewer(f, () => list.reload()),
-      onTool: () => photosAsPdf(items),
+      // A row's own buttons open its upload, where its kind is chosen
+      // ("kind:<upload>") or Gemini is asked for ("gemini:<upload>");
+      // anything else is the bar's PDF button.
+      onTool: (tool) => {
+        const [what, id] = tool.split(':');
+        if (!id) photosAsPdf(items);
+        else location.hash = `#/upload/doc?id=${id}${what === 'gemini' ? '&ai=1' : ''}`;
+      },
     });
     return () => list.destroy();
   },

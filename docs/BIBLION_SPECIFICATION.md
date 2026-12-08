@@ -944,7 +944,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ### 14.2 Reading
 - **Google Drive's own text reading** (free, Bangla and English) is always used.
 - **Gemini** (free key, optional) is used for handwriting and poor photos (Setup → Reading documents, `intake.ai`): only for hard documents (the starting value: handwriting, poor photos, mixed Bangla); every receipt and bill; or never. The model is set by `intake.gemini_model` (falling back to another current model if Google retires the name). The key is kept in the script's properties, never in a sheet or a reply.
-- **Staff papers are private.** No text is kept, and they are never sent to Gemini, except a **CV**: a tick on each CV upload decides whether Gemini may read it; otherwise only Google's free reading is used. What is read fills the applicant's standard form as suggestions to check.
+- **Staff papers are private.** No text is kept, and they are never sent to Gemini by the app itself. Two things send one, each only with the person's yes at that moment: "Read with Gemini" on a paper the rules could not tell (owner's choice, 8 Dec 2026; the question says the picture goes to Google, and the use is written in the activity log), and a **CV**: a tick on each CV upload decides whether Gemini may read it; otherwise only Google's free reading is used. What is read fills the applicant's standard form as suggestions to check.
 - Customer cards use their own setting (section 12.5).
 - **Unreadable photos.** A photo that can't be read, with no kind given, makes the app ask what the document is **before** anything is sent to Gemini.
 - **Privacy note shown to owners:** on Gemini's free tier Google may use what is sent to improve its products, and people at Google may read it.

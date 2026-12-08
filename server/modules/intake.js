@@ -1,15 +1,23 @@
-// Uploads. A document comes in (refused if the same file came before), is
-// kept on Drive and its text read. The person says what it is (nothing goes
-// to Gemini before that). The app prepares the entries it can; on the check
-// screen the person corrects them, and one Confirm creates them under the
-// normal checks (duplicate warnings, the approval policy) and files the
-// document on each. A document can instead be filed on an existing record,
-// or discarded with a reason.
+// Uploads ("Save a paper"; owner's choice, 8 Dec 2026). A document comes in
+// (refused if the same file came before), is kept on Drive and its text
+// read. The app's rules then decide what it is, with no question:
+//   - an entry (a bill, receipt, slip, challan, report, list or card) is
+//     prepared; on the check screen the person corrects it, and one Confirm
+//     creates it under the normal checks (duplicate warnings, the approval
+//     policy) and files the document on it. Nothing is recorded before that.
+//   - a paper to keep is filed in the library at once, with what the rules
+//     read from it (papers.js).
+//   - one the rules can't tell stays in the library "to sort", with their
+//     best guess, until someone chooses its kind or asks Gemini to read it.
+// Gemini reads a paper to sort only when the person asks and says yes to
+// the question, each time; that use is logged. A document can instead be
+// filed on an existing record, or discarded with a reason.
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { INTAKE_KINDS, MAX_UPLOAD_BYTES } from '../../shared/intake/kinds.js';
-import { extract, findDate, guessKind, readBkash, readShiftReport } from '../../shared/intake/extract.js';
+import { INTAKE_KINDS, MAX_UPLOAD_BYTES, filedAtOnce } from '../../shared/intake/kinds.js';
+import { extract, findDate, readBkash, readShiftReport } from '../../shared/intake/extract.js';
+import { decideKind } from '../../shared/intake/papers.js';
 import { page } from '../kernel/paging.js';
 import { setting } from '../kernel/settings.js';
 import {
@@ -28,7 +36,10 @@ import { isBookCategory, loyverseKind, readItemList, readReceipts } from '../../
 import { dhakaDate } from './requisitions.js';
 import { createTask } from './tasks.js';
 import { text } from '../kernel/i18n.js';
-import { askGemini } from '../kernel/gemini.js';
+import { askGemini, hasGeminiKey } from '../kernel/gemini.js';
+import { mayOpen, ownersOnly } from './file-access.js';
+import { fileView } from './library.js';
+import { paperFacts, releaseEarlier, reminderDays, replaceEarlier, replyTask, replyTaskOf } from './papers.js';
 
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
 // Money, in whole Taka (owner's choice).
@@ -54,27 +65,62 @@ function textOf(file) {
   }
 }
 
-function upload(ctx, { name, mime, data, thumb }) {
+// Keeps a file that came in (by upload, or by email with its sender),
+// reads it and settles what it is. Returns the upload's id.
+export function takeIn(ctx, { name, mime, data, thumb }, mailFrom = '') {
   const { db } = ctx;
   const bytes = base64ToBytes(data);
   if (bytes.length > MAX_UPLOAD_BYTES) throw fieldError({ data: { code: 'val.file_too_big', params: { mb: MAX_UPLOAD_BYTES / 1048576 } } });
   const checksum = sha256Hex(bytes);
-  const same = db.all('Files').find((f) => f.checksum === checksum && f.status === 'active');
+  const same = db.all('Files').find((f) => f.checksum === checksum && (f.status === 'active' || f.status === 'replaced'));
   if (same) {
     const earlier = db.all('Intake_Docs').find((d) => d.file_id === same.id);
-    throw fieldError({ data: { code: 'val.file_exists', params: { id: earlier ? earlier.id : '' } } });
+    // A private paper's upload isn't pointed to for those who can't open it.
+    throw fieldError({ data: { code: 'val.file_exists', params: { id: earlier && mayOpen(ctx, same) ? earlier.id : '' } } });
   }
   const file = storeFile(ctx, { name, mime, data }, 'uploads');
   // Only a JPEG picture is kept (it is shown as an image).
-  if (thumb && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(thumb)) db.update('Files', file, { thumb });
+  const jpeg = thumb && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(thumb);
+  if (jpeg || mailFrom) db.update('Files', file, { ...(jpeg ? { thumb } : {}), mail_from: mailFrom });
   const text = textOf(file);
+  const guess = LOYVERSE_GUESS[loyverseKind(text)] ? { kind: LOYVERSE_GUESS[loyverseKind(text)], sure: true } : decideKind(text);
   const doc = db.insert('Intake_Docs', {
     // A sheet cell holds 50,000 characters: a longer reading is cut (the
     // file itself is kept whole).
-    file_id: file.id, status: 'needs_kind', kind: '', guess: LOYVERSE_GUESS[loyverseKind(text)] || guessKind(text), text: text.slice(0, CELL_TEXT), proposal: null, ai_used: false,
+    file_id: file.id, status: 'to_sort', kind: '', guess: guess.kind, text: text.slice(0, CELL_TEXT), proposal: null, ai_used: false,
     result: null, discard_reason: '', confirmed_by: '', confirmed_at: '', uploaded_by: ctx.user.id,
   });
-  return saved(doc.id, { guess: doc.guess });
+  if (guess.sure) settle(ctx, doc, guess.kind);
+  return doc.id;
+}
+
+function upload(ctx, input) {
+  const id = takeIn(ctx, input);
+  return saved(id, outcome(ctx, id));
+}
+
+// What became of an upload, for the "Just uploaded" list: its state and
+// kind; for an entry its amount; for a filed paper its library row, the
+// reminders to come and the task made, but only for a person who may open
+// it (an uploader who is not a shareholder is told a private paper is
+// saved, and its kind, and no more); for one to sort, the rules' guess and
+// whether Gemini can be asked.
+function outcome(ctx, id) {
+  const { db } = ctx;
+  const doc = db.get('Intake_Docs', id);
+  const file = db.get('Files', doc.file_id);
+  const out = { status: doc.status, kind: doc.kind, mime: file.mime, thumb: file.thumb || '' };
+  if (doc.status === 'to_sort') return { ...out, guess: doc.guess, can_ai: hasGeminiKey() };
+  if (doc.status === 'ready') return { ...out, amount: (doc.proposal.entry || {}).amount || 0 };
+  if (doc.status !== 'confirmed' || !filedAtOnce(doc.kind) || !mayOpen(ctx, file)) return out;
+  return { ...out, file: fileView(ctx, file), reminders: reminderDays(db, file), task: replyTaskOf(db, file), replaced: (doc.result || {}).replaced || 0 };
+}
+
+// By the person who uploaded it, or anyone who may open its paper.
+function result(ctx, { id }) {
+  const doc = ctx.db.get('Intake_Docs', id);
+  if (!doc || (doc.uploaded_by !== ctx.user.id && hidden(ctx, doc))) throw new AppError('NOT_FOUND');
+  return outcome(ctx, id);
 }
 
 // ---- Preparing entries ------------------------------------------------------------
@@ -327,21 +373,88 @@ function prepare(db, doc, kind, columns = {}) {
   return { aiUsed, proposal: { target: 'file', file: { doc_date: found.date || '', doc_no: found.bill_no || '', amount: found.amount || null, party_id: found.party_id || '' }, unsure: [] } };
 }
 
-// columns: for a Loyverse file, which column is which ({field, index}),
-// where its header wasn't recognised.
-function setKind(ctx, { id, kind, columns }) {
-  const { db } = ctx;
-  const doc = openDoc(db, id, ['needs_kind', 'ready']);
-  const { proposal, aiUsed } = prepare(db, doc, kind, Object.fromEntries((columns || []).map((c) => [c.field, c.index])));
-  db.update('Intake_Docs', doc, { kind, status: 'ready', proposal, ai_used: aiUsed });
-  return saved(doc.id);
+// A paper filed by itself goes back to being an unfiled upload (its kind
+// is being changed): its details are emptied, an earlier copy it replaced
+// is the paper again, and the tasks made for it are closed.
+function unfile(db, doc) {
+  const file = db.get('Files', doc.file_id);
+  releaseEarlier(db, file);
+  db.update('Files', file, { kind: '', sensitive: false, title: '', doc_date: '', doc_no: '', party: '', expires_on: '', period_from: '', reply_by: '', reminders: [] });
 }
 
-function openDoc(db, id, states) {
-  const doc = db.get('Intake_Docs', id);
-  if (!doc) throw new AppError('NOT_FOUND');
+// Files a paper that goes on no record, at once: named and placed in
+// Drive, with what the rules read (and what Gemini read, when asked).
+function filePaper(ctx, doc, kind, ai) {
+  const { db } = ctx;
+  const { named, ...facts } = paperFacts(db, doc, kind, ai);
+  const file = db.update('Files', db.get('Files', doc.file_id), { ...facts, kind, sensitive: Boolean(INTAKE_KINDS[kind].sensitive), category_id: '', reminders: [] });
+  const replaced = replaceEarlier(db, file, named);
+  replyTask(db, file);
+  fileOn(ctx, db.update('Intake_Docs', doc, { kind, proposal: null }), [], 'confirmed', null, { date: facts.doc_date, no: facts.doc_no, party: facts.party });
+  if (replaced) db.update('Intake_Docs', db.get('Intake_Docs', doc.id), { result: { records: [], next: null, replaced } });
+}
+
+// Settles what an upload is: a paper that goes on no record is filed at
+// once; anything else is prepared for the check screen. ai: what Gemini
+// read, when the person asked for it.
+function settle(ctx, given, kind, columns = {}, ai = null) {
+  const { db } = ctx;
+  if (given.status === 'confirmed') unfile(db, given);
+  const doc = db.get('Intake_Docs', given.id);
+  if (filedAtOnce(kind)) {
+    filePaper(ctx, doc, kind, ai);
+    return;
+  }
+  const { proposal, aiUsed } = prepare(db, doc, kind, columns);
+  db.update('Intake_Docs', doc, { kind, status: 'ready', proposal, ai_used: aiUsed || Boolean(ai), result: null });
+}
+
+// columns: for a Loyverse file, which column is which ({field, index}),
+// where its header wasn't recognised. A paper filed by itself can be given
+// another kind (an entry's kind makes it a prepared entry).
+function setKind(ctx, { id, kind, columns }) {
+  const doc = openDoc(ctx, id, ['needs_kind', 'ready', 'to_sort', 'confirmed']);
+  if (doc.status === 'confirmed' && !filedAtOnce(doc.kind)) throw new AppError('CONFLICT', { by: '' });
+  settle(ctx, doc, kind, Object.fromEntries((columns || []).map((c) => [c.field, c.index])));
+  return saved(doc.id, outcome(ctx, doc.id));
+}
+
+// What Gemini is asked about a paper the rules couldn't tell.
+const PAPER_ASK = `What is this paper? Reply with JSON only: {"kind":"","title":"","date":"YYYY-MM-DD","number":"","party":"","expires_on":"YYYY-MM-DD","reply_by":"YYYY-MM-DD"}. `
+  + `kind is one of: ${Object.keys(INTAKE_KINDS).join(', ')} (other when none fits). title: a short name for the paper. number: its licence, reference or bill number. `
+  + 'party: who issued it or the other side. reply_by: the day an answer is due. Use "" when not shown.';
+
+// "Read with Gemini" for a paper to sort: only with the person's yes to the
+// question, given with this very call (private papers and staff papers
+// alike; owner's choice, 8 Dec 2026). The use is written in the activity log.
+function readAi(ctx, { id, consent }) {
+  const { db } = ctx;
+  const doc = openDoc(ctx, id, ['to_sort']);
+  if (consent !== true) throw required('consent');
+  if (!hasGeminiKey()) throw new AppError('CONFLICT', { by: '' });
+  const file = db.get('Files', doc.file_id);
+  db.insert('Audit_Log', {
+    user_id: ctx.user.id, user_name: ctx.user.display_name, action: 'gemini', table_name: 'Files', record_id: file.id, before: null, after: null, reason: file.name, op_id: '',
+  });
+  const ai = askGemini(db, file, PAPER_ASK);
+  const read = Boolean(ai && INTAKE_KINDS[ai.kind]);
+  if (read) settle(ctx, db.update('Intake_Docs', doc, { ai_used: true }), ai.kind, {}, ai);
+  return saved(doc.id, { ...outcome(ctx, doc.id), ai_read: read });
+}
+
+// An upload in one of these states, for a person who may open its paper
+// (a private one looks as if it isn't there).
+function openDoc(ctx, id, states) {
+  const doc = ctx.db.get('Intake_Docs', id);
+  if (!doc || hidden(ctx, doc)) throw new AppError('NOT_FOUND');
   if (!states.includes(doc.status)) throw new AppError('CONFLICT', { by: '' });
   return doc;
+}
+
+// A private business paper's upload, for anyone but a shareholder.
+function hidden(ctx, doc) {
+  const file = ctx.db.get('Files', doc.file_id);
+  return Boolean(file && ownersOnly(file) && ctx.level < 3);
 }
 
 // ---- Reading ---------------------------------------------------------------------
@@ -351,6 +464,7 @@ function docView(db, d) {
   const user = db.get('Users', d.uploaded_by);
   return {
     id: d.id, status: d.status, kind: d.kind, guess: d.guess, text: d.text, proposal: d.proposal, ai_used: d.ai_used,
+    // One that came by email has no uploader's name.
     result: d.result, discard_reason: d.discard_reason, created_at: d.created_at, uploaded_by: user ? user.display_name : '',
     file: file ? { id: file.id, name: file.name, mime: file.mime, size: file.size } : null,
   };
@@ -358,20 +472,23 @@ function docView(db, d) {
 
 function get(ctx, { id }) {
   const d = ctx.db.get('Intake_Docs', id);
-  if (!d) throw new AppError('NOT_FOUND');
-  return docView(ctx.db, d);
+  if (!d || hidden(ctx, d)) throw new AppError('NOT_FOUND');
+  return { ...docView(ctx.db, d), can_ai: hasGeminiKey() };
 }
 
+// Waiting to be confirmed (and set aside when left too long).
 const OPEN = new Set(['reading', 'needs_kind', 'ready']);
+// Still to do something with: those, and papers to sort (which are kept).
+const TO_DO = new Set([...OPEN, 'to_sort']);
 
 // For Home: how many uploaded papers are still to check.
-export const papersOpen = (db) => db.all('Intake_Docs').filter((d) => OPEN.has(d.status)).length;
+export const papersOpen = (db) => db.all('Intake_Docs').filter((d) => TO_DO.has(d.status)).length;
 
 function list(ctx, query) {
   const { db } = ctx;
-  let rows = db.all('Intake_Docs');
-  if (query.status === 'open') rows = rows.filter((d) => OPEN.has(d.status));
-  if (query.status === 'done') rows = rows.filter((d) => !OPEN.has(d.status) && d.status !== 'set_aside' && d.status !== 'discarded');
+  let rows = db.all('Intake_Docs').filter((d) => !hidden(ctx, d));
+  if (query.status === 'open') rows = rows.filter((d) => TO_DO.has(d.status));
+  if (query.status === 'done') rows = rows.filter((d) => !TO_DO.has(d.status) && d.status !== 'set_aside' && d.status !== 'discarded');
   if (query.status === 'set_aside') rows = rows.filter((d) => d.status === 'set_aside' || d.status === 'discarded');
   const items = rows.map((d) => {
     const v = docView(db, d);
@@ -399,7 +516,7 @@ function fileOn(ctx, doc, records, status, next = null, facts = {}) {
 
 function confirm(ctx, input) {
   const { db } = ctx;
-  const doc = openDoc(db, input.id, ['ready']);
+  const doc = openDoc(ctx, input.id, ['ready']);
   const def = INTAKE_KINDS[doc.kind];
   if (def.target === 'money') {
     if (!def.kinds.includes(input.kind)) throw fieldError({ kind: { code: 'val.choice', params: {} } });
@@ -600,7 +717,8 @@ function fileChoices(ctx) {
 // ---- Setting aside ------------------------------------------------------------------
 
 // The hourly job: uploads never confirmed are set aside after 30 days, the
-// file moved to Drive's bin (recoverable there for 30 days more).
+// file moved to Drive's bin (recoverable there for 30 days more). A paper
+// to sort is not one of them: it is kept.
 export function setAsideOld(db) {
   const before = new Date(db.now.getTime() - SET_ASIDE_DAYS * 86400000).toISOString();
   let n = 0;
@@ -621,7 +739,7 @@ export function setAsideOld(db) {
 // clean-up has emptied is read again, and the person says what it is.
 function bringBack(ctx, { id }) {
   const { db } = ctx;
-  const doc = openDoc(db, id, ['set_aside', 'discarded']);
+  const doc = openDoc(ctx, id, ['set_aside', 'discarded']);
   const file = db.get('Files', doc.file_id);
   if (db.all('Files').some((f) => f.id !== file.id && f.checksum === file.checksum && f.status === 'active')) throw fieldError({ id: { code: 'val.file_exists', params: { id: '' } } });
   try {
@@ -631,14 +749,14 @@ function bringBack(ctx, { id }) {
     throw new AppError('NOT_FOUND');
   }
   db.update('Files', file, { status: 'active' });
-  db.update('Intake_Docs', doc, { status: doc.proposal ? 'ready' : 'needs_kind', text: doc.text || textOf(file).slice(0, CELL_TEXT), discard_reason: '' });
+  db.update('Intake_Docs', doc, { status: doc.proposal ? 'ready' : 'to_sort', text: doc.text || textOf(file).slice(0, CELL_TEXT), discard_reason: '' });
   return saved(doc.id);
 }
 
 // Files the document on a record that already exists (instead of a duplicate).
 function attach(ctx, { id, record_id: recordId }) {
   const { db } = ctx;
-  const doc = openDoc(db, id, ['needs_kind', 'ready']);
+  const doc = openDoc(ctx, id, ['needs_kind', 'ready', 'to_sort']);
   const table = recordId.startsWith('TRX-') ? 'Transactions' : recordId.startsWith('DLV-') ? 'Deliveries' : null;
   const row = table ? db.get(table, recordId) : null;
   if (!row) throw fieldError({ record_id: { code: 'val.not_found', params: {} } });
@@ -649,7 +767,7 @@ function attach(ctx, { id, record_id: recordId }) {
 
 function discard(ctx, { id, reason }) {
   const { db } = ctx;
-  const doc = openDoc(db, id, ['needs_kind', 'ready']);
+  const doc = openDoc(ctx, id, ['needs_kind', 'ready', 'to_sort']);
   db.setReason(reason);
   db.update('Intake_Docs', doc, { status: 'discarded', discard_reason: reason });
   // The same file may be uploaded again later.
@@ -661,7 +779,9 @@ function discard(ctx, { id, reason }) {
 
 export const INTAKE_HANDLERS = {
   'intake.upload': upload,
+  'intake.result': result,
   'intake.kind': setKind,
+  'intake.read_ai': readAi,
   'intake.get': get,
   'intake.list': list,
   'intake.confirm': confirm,

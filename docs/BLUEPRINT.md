@@ -76,7 +76,7 @@ The pipeline, as states:
 
 How reading works:
 - Text is read by Google Drive's free text reading.
-- The free Gemini key is optional. It is used only for receipts and bills (and for handwriting on cards if the setting allows it), never for staff papers.
+- The free Gemini key is optional. By itself the app uses it only for receipts and bills (and for handwriting on cards if the setting allows it), never for staff papers or private business papers. A person can ask for it on one paper the rules could not tell ("Read with Gemini"): the app asks first, every time, and writes the use in the activity log (owner's choice, 8 Dec 2026).
 - The kind is worked out from the text and from what is currently open in the app: requisitions, café orders, unpaid bills, leave requests, and entries already saved.
 
 Kinds (24): `book_delivery`, `vendor_bill`, `utility_bill`, `expense`, `payment_receipt`, `courier_slip`, `bank_slip`, `statement`, `loyverse`, `staff_leave`, `staff_resignation`, `staff_cv`, `staff_identity`, `staff_other`, `other`, `account_statement`, `requisition_list`, `customer_sale`, `agreement`, `quotation`, `shopping_list`, `membership_card`, `loyalty_card`, `customer_list`.

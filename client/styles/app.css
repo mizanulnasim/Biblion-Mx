@@ -473,7 +473,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .cards, .warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .card { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
-.card p { margin: var(--space-1) 0; }
+.card p, .paper p { margin: var(--space-1) 0; }
 .card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .warnings { margin: var(--space-2) 0; padding-left: var(--space-5); color: var(--warn-text); }
 /* One rhythm: the parts of a panel, like the fields of a form, sit 16px apart. */
@@ -505,7 +505,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .panel .form, .work-row, .find-box { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
 /* And so do the blocks of a page. */
-.ann-list, .home-more, .home-counts, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .dropzone, .expiry, .setup-find, .upload-files, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
+.ann-list, .home-more, .home-counts, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .expiry, .setup-find, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
 .details { display: grid; grid-template-columns: fit-content(50%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .details dt { color: var(--text-muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
@@ -561,7 +561,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .gate-chip { margin-top: var(--space-1); padding: 0 var(--space-3); border-radius: var(--radius); background: var(--ink-light); color: var(--ok-fill); font: 1.35rem/1.4 var(--font-label); }
 .gate-rows { list-style: none; margin: var(--space-3) 0 var(--space-4); padding: 0; }
 .gate-rows li { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; margin-bottom: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface); }
-.gate-rows li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gate-rows li > span:first-child, .paper > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gate-rows small { color: var(--text-muted); align-items: baseline; }
 .gate-rows .gate-why { color: var(--danger); font-weight: 600; }
 .gate-rows .gate-why.is-wait { color: var(--warn-text); }
@@ -650,14 +650,6 @@ fieldset.panel { margin: 0; min-width: 0; }
 .req-actions { justify-content: flex-start; flex-wrap: wrap; }
 @media (max-width: 760px) { .req-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .req-row .line-title { grid-column: 1 / -1; } }
 
-/* ---- Uploads ---- */
-.dropzone {
-  display: grid; gap: var(--space-1); place-items: center; text-align: center;
-  padding: var(--space-6) var(--space-4);
-  border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer;
-}
-.dropzone:hover, .dropzone.is-over, .dropzone:focus-within { border-color: var(--accent-text); }
-.dropzone-title { font-weight: 600; font-size: var(--fs-md); }
 .drop-layer {
   position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
   background: var(--scrim); color: var(--ink-light); font-size: var(--fs-xl); font-weight: 700; pointer-events: none;
@@ -847,7 +839,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 @media (max-width: 560px) { .lv-line { grid-template-columns: minmax(0, 1fr); } }
 
 /* The document library (pages/documents.js). */
-.doc-thumb { width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); display: grid; place-items: center; }
+.doc-thumb { flex: none; width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); display: grid; place-items: center; }
 .doc-type { background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
 dialog.dialog-wide { width: min(960px, 96vw); }
 .doc-stage { overflow: auto; max-height: 50vh; display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius); }

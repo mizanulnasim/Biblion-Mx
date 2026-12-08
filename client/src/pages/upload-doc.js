@@ -17,7 +17,7 @@ import { money, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { INTAKE_GROUPS, INTAKE_KINDS } from '../../../shared/intake/kinds.js';
+import { INTAKE_GROUPS, INTAKE_KINDS, filedAtOnce } from '../../../shared/intake/kinds.js';
 import { fileForm } from './upload-file.js';
 import { loyverseForm, loyverseResult } from './upload-loyverse.js';
 import { linesForm, listResult } from './upload-lines.js';
@@ -43,9 +43,34 @@ function scanView(doc, url) {
   return html`<pre class="scan-text">${doc.text}</pre>`;
 }
 
+// "Read this paper with Gemini?": asked every time, for every paper the
+// app's own rules could not tell. Nothing is sent unless the person says
+// yes; onRead(reply) runs once Gemini was asked.
+function askGemini(id, onRead) {
+  const dialog = formDialog(t('paper.ai.title'), html`
+    <p>${t('paper.ai.body')}</p>
+    <p class="notice notice-warn">${t('paper.ai.warning')}</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-primary" data-act="yes">${t('paper.ai.yes')}</button>
+      <button type="button" class="btn" data-act="no">${t('paper.ai.no')}</button>
+    </div>
+    <p class="muted">${t('paper.ai.every_time')}</p>`);
+  on(dialog, 'click', {
+    no: () => dialog.close(),
+    yes: (e, btn) => tapWrite(btn, () => write('intake.read_ai', { id, consent: true }), (reply) => {
+      dialog.close();
+      onRead(reply);
+    }, t('paper.ai.reading')),
+  });
+}
+
+// Whether the person still has to say what it is.
+const noKind = (doc) => doc.status === 'needs_kind' || doc.status === 'to_sort';
+
 function kindStep(doc) {
   return html`<section class="panel"><h2 class="section-title">${t('intake.what_is_it')}</h2>
     <p class="help">${t('intake.what_help')}</p>
+    ${doc.status === 'to_sort' && doc.can_ai ? html`<div class="form-actions"><button type="button" class="btn" data-act="gemini">${t('paper.read_ai')}</button></div>` : ''}
     ${Object.keys(INTAKE_GROUPS).map((g) => html`<h3 class="kind-group">${t(INTAKE_GROUPS[g])}</h3>
     <div class="kind-grid">${Object.keys(INTAKE_KINDS).filter((k) => INTAKE_KINDS[k].group === g).map((k) => html`<button type="button" class="btn kind-btn ${doc.guess === k ? 'btn-primary' : ''}" data-act="kind" data-kind="${k}">
       ${t(INTAKE_KINDS[k].label)}${doc.guess === k ? html`<span class="kind-guess">${t('intake.looks_like')}</span>` : ''}</button>`)}</div>`)}</section>`;
@@ -91,6 +116,8 @@ function resultView(doc) {
     ${next ? html`<p class="notice">${can(next.perm) ? html`<a href="#${next.to}">${t(next.text)}</a>` : html`${t(next.text)} ${t('intake.next.not_yours')}`}</p>` : ''}
     ${doc.status === 'confirmed' && !records.length && !(doc.result || {}).sales && !(doc.result || {}).items ? html`<p>${t('intake.kept_only')}</p>` : ''}
     <div class="form-actions">${gone ? html`<button type="button" class="btn" data-act="bring-back">${t('intake.bring_back')}</button>` : ''}
+      ${doc.status === 'confirmed' && filedAtOnce(doc.kind) ? html`<a class="btn" href="#/documents?id=${doc.file.id}">${t('paper.open_in_documents')}</a>
+      <button type="button" class="btn" data-act="change-kind">${t('paper.choose_kind')}</button>` : ''}
       <a class="btn btn-primary" href="#/upload">${t('intake.another')}</a></div>
   </section>`;
 }
@@ -318,15 +345,15 @@ export const uploadDocPage = {
             ${doc.text && doc.file && doc.file.mime.startsWith('image/') ? html`<details><summary>${t('intake.read_text')}</summary><pre class="scan-text">${doc.text}</pre></details>` : ''}
           </section>
           <div class="check-side">
-            ${doc.status === 'needs_kind' ? kindStep(doc) : ''}
+            ${noKind(doc) ? kindStep(doc) : ''}
             ${ready ? html`<section class="panel">
               <div class="panel-head"><h2 class="section-title">${t(INTAKE_KINDS[doc.kind].label)}</h2>
                 <button type="button" class="btn btn-small" data-act="change-kind">${t('intake.change_kind')}</button></div>
               ${unsureView(doc.proposal)}
               <div class="entry-slot"></div>
             </section>` : ''}
-            ${ready || doc.status === 'needs_kind' ? html`<div class="form-actions"><button type="button" class="btn btn-danger-quiet" data-act="discard">${t('intake.discard')}</button></div>` : ''}
-            ${!ready && doc.status !== 'needs_kind' ? resultView(doc) : ''}
+            ${ready || noKind(doc) ? html`<div class="form-actions"><button type="button" class="btn btn-danger-quiet" data-act="discard">${t('intake.discard')}</button></div>` : ''}
+            ${!ready && !noKind(doc) ? resultView(doc) : ''}
           </div>
         </div>`);
       if (!ready) return;
@@ -363,6 +390,17 @@ export const uploadDocPage = {
       }
     }
 
+    function readWithGemini() {
+      askGemini(doc.id, (reply) => {
+        if (!reply.data.ai_read) toast(t('paper.ai.failed'), 'error');
+        load();
+      });
+    }
+
+    // ai: "Read with Gemini" was pressed on another page; the question is
+    // asked here, over the paper, once.
+    let ask = Boolean(query.ai);
+
     async function load() {
       try {
         [doc, boot, books] = await Promise.all([
@@ -372,6 +410,8 @@ export const uploadDocPage = {
         ]);
         values = null;
         draw();
+        if (ask && doc.status === 'to_sort' && doc.can_ai) readWithGemini();
+        ask = false;
         if (doc.file && !scanUrl) {
           const { data } = await read('files.get', { id: doc.file.id });
           scanUrl = dataUrl(data.mime, data.data);
@@ -389,6 +429,7 @@ export const uploadDocPage = {
         doc = { ...doc, status: 'needs_kind' };
         draw();
       },
+      gemini: () => readWithGemini(),
       'bring-back': (e, btn) => tapWrite(btn, () => write('intake.bring_back', { id: doc.id }), load),
       'open-entry': (e, btn) => openEntry(btn.dataset.id, load),
       discard: () => {
