@@ -571,6 +571,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .tip-row > a { flex: 1; }
 .tip-row::after { position: static !important; transform: none !important; }
 .tip-row > .tip-text { order: 1; flex-basis: 100%; }
+.field-check > .tip-row { flex-wrap: nowrap; align-items: flex-start; }
 
 /* ---- Daily shift and day closing ---- */
 fieldset.panel { margin: 0; min-width: 0; }
