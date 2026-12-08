@@ -64,13 +64,13 @@ export function fieldView(f, value, values = {}) {
 }
 
 // `extra` is drawn after the fields (for example the approval notice).
-// A field that is {group, help, fields} is those fields folded away under
+// A field that is {group, fields} (and a line of help, if given) is those fields folded away under
 // the group's name: open only when one of them is filled in. One that is
 // {section, fields} is those fields under a heading, always open.
 export function formView({ fields, values = {}, submit, extra = '' }) {
   const one = (f) => fieldView(f, values[f.name], values);
   return html`<form class="form" novalidate>
-    ${fields.map((f) => (f.section ? html`<fieldset class="panel"><legend class="section-title">${f.section}</legend>${f.fields.map(one)}</fieldset>` : f.group ? html`<details class="fold" ${f.fields.some((x) => values[x.name]) ? 'open' : ''}><summary>${f.group}</summary><p class="help">${f.help}</p>${f.fields.map(one)}</details>` : one(f)))}
+    ${fields.map((f) => (f.section ? html`<fieldset class="panel"><legend class="section-title">${f.section}</legend>${f.fields.map(one)}</fieldset>` : f.group ? html`<details class="fold" ${f.fields.some((x) => values[x.name]) ? 'open' : ''}><summary>${f.group}</summary>${f.help ? html`<p class="help">${f.help}</p>` : ''}${f.fields.map(one)}</details>` : one(f)))}
     ${extra}
     <div class="form-error" role="alert"></div>
     <div class="form-actions"><button type="submit" class="btn btn-primary">${submit}</button></div>

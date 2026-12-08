@@ -49,11 +49,11 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
   assert.deepEqual(menuOf(PEOPLE.shareholder), [
     'home: /',
     'tasks: /notices /tasks /tasks/repeating',
-    'money: /money /pay /closing /suppliers* /shareholders* /statements* /claims*',
+    'money: /money /pay /closing /suppliers* /claims* /shareholders* /statements*',
     'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
-    'events: /shop-events /gate /events',
+    'events: /shop-events /events /gate',
     'staff: /staff /attendance /rota /leave* /payroll* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
     'documents: /uploads /documents',
     'reports: /reports',
@@ -68,7 +68,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'books: /books /books/sales /books/deliveries /books/orders* /books/reqs* /books/stocktake* /books/moves*',
     'cafe: /cafe/count /cafe/orders /cafe/items',
     'customers: /customers /promotions',
-    'events: /shop-events /gate /events',
+    'events: /shop-events /events /gate',
     'staff: /staff /attendance /rota /leave* /people* /reviews* /stars* /hr-records* /recruitment* /leaving*',
     'documents: /uploads /documents',
     'reports: /reports',
@@ -82,7 +82,7 @@ test('The menu each built-in role sees (a * marks a tab under "More" on a phone)
     'mywork: /rota /me/attendance /leave /me/pay* /reviews* /claims* /procedures* /stars* /me/leaving*',
     'books: /books /books/deliveries /books/reqs* /books/moves*',
     'cafe: /cafe/count',
-    'events: /shop-events /gate /events',
+    'events: /shop-events /events /gate',
     'reports: /reports',
   ]);
 });
@@ -204,7 +204,7 @@ test('A phone\'s tab strip shows three tabs, filled from those marked for "More"
     return `${first.map((tab) => tab.path).join(' ')} | ${rest.map((tab) => tab.path).join(' ')}`;
   };
   // Three, then the rest under "More".
-  assert.equal(strip(PEOPLE.shareholder, 'money'), '/money /pay /closing | /suppliers /shareholders /statements /claims');
+  assert.equal(strip(PEOPLE.shareholder, 'money'), '/money /pay /closing | /suppliers /claims /shareholders /statements');
   assert.equal(strip(PEOPLE.staff, 'mywork'), '/rota /me/attendance /leave | /me/pay /reviews /claims /procedures /stars /me/leaving');
   // Filled up to three from the tabs marked `more`, in their order.
   const filled = phoneTabs([{ path: '/a' }, { path: '/b', more: true }, { path: '/c', more: true }, { path: '/d', more: true }, { path: '/e', more: true }]);

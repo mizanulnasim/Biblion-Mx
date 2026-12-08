@@ -20,22 +20,22 @@ import { DAY_STEPS, MONTH_STEPS } from '../steps/checklists.js';
 
 export const SETTING_AREAS = Object.freeze({
   shop: { title: 'set.area.shop', perm: 'settings.manage' },
+  display: { title: 'me.display', perm: 'settings.manage' },
+  security: { title: 'set.area.security', perm: 'settings.manage' },
   approvals: { title: 'nav.approvals', perm: 'settings.manage', intro: 'approvals.intro' },
   closing: { title: 'set.area.closing', perm: 'settings.manage', intro: 'set.area.closing_intro' },
-  payroll: { title: 'set.area.payroll', perm: 'setup.hr' },
-  attendance: { title: 'set.area.attendance', perm: 'setup.hr' },
-  leave: { title: 'set.area.leave', perm: 'setup.hr' },
-  leaving: { title: 'set.area.leaving', perm: 'setup.hr' },
+  books: { title: 'set.area.books', perm: 'setup.books' },
   cafe: { title: 'set.area.cafe', perm: 'settings.manage' },
   customers: { title: 'set.area.customers', perm: 'settings.manage' },
   events: { title: 'set.area.events', perm: 'settings.manage', intro: 'set.area.events_intro' },
-  books: { title: 'set.area.books', perm: 'setup.books' },
   tasks: { title: 'set.area.tasks', perm: 'setup.tasks' },
+  attendance: { title: 'set.area.attendance', perm: 'setup.hr' },
+  leave: { title: 'set.area.leave', perm: 'setup.hr' },
+  payroll: { title: 'set.area.payroll', perm: 'setup.hr' },
+  leaving: { title: 'set.area.leaving', perm: 'setup.hr' },
   stars: { title: 'set.area.stars', perm: 'setup.hr', intro: 'set.area.stars_intro' },
   reading: { title: 'set.area.reading', perm: 'settings.manage', intro: 'settings.intake_intro' },
-  security: { title: 'set.area.security', perm: 'settings.manage' },
   backup: { title: 'set.area.backup', perm: 'backup.manage' },
-  display: { title: 'me.display', perm: 'settings.manage' },
 });
 
 const APPROVE = Object.freeze({ final: 'approvals.final', shareholder: 'approvals.shareholder' });

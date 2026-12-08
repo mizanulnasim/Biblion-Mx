@@ -46,9 +46,9 @@ defineChecklist('day', {
     const cafeStock = db.all('Cafe_Items').some((i) => i.status === 'active' && i.kind === 'stock');
     const tasks = tasksDue(db, date);
     return [
+      ...(cafeStock ? [{ id: 'cafe', state: counted ? 'done' : 'todo' }] : []),
       { id: 'shift', state: shift ? 'done' : 'todo', record_id: shift ? shift.id : '' },
       { id: 'cash', state: !shift ? 'todo' : shortOver === 0 ? 'done' : 'warn', params: { amount: Math.abs(shortOver), short: shortOver < 0 } },
-      ...(cafeStock ? [{ id: 'cafe', state: counted ? 'done' : 'todo' }] : []),
       { id: 'deliveries', manual: true },
       ...(tasks.total ? [{ id: 'tasks', state: tasks.open ? 'todo' : 'done', params: { count: tasks.open } }] : []),
       { id: 'waiting', state: waiting ? 'warn' : 'done', params: { count: waiting } },

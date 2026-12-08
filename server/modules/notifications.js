@@ -29,11 +29,15 @@ const DAY_MS = 86400000;
 function syncApprovals(ctx) {
   const { db } = ctx;
   const items = approvalItems(ctx);
-  const keys = new Set(items.map((i) => `approve:${i.key}`));
+  const areas = new Map(items.map((i) => [`approve:${i.key}`, i.area]));
   for (const n of db.all('Notifications')) {
-    if (n.user_id === ctx.user.id && n.key.startsWith('approve:') && !n.done && !keys.has(n.key)) {
+    if (n.user_id !== ctx.user.id || !n.key.startsWith('approve:') || n.done) continue;
+    if (!areas.has(n.key)) {
       const by = decidedBy(db, n.key.slice('approve:'.length));
       db.update('Notifications', n, { done: by ? { t: 'ntf.done_by', p: { name: by } } : { t: 'ntf.done', p: {} }, read_at: n.read_at || db.nowIso });
+    } else if (n.area !== areas.get(n.key)) {
+      // One still waiting, filed before its kind moved to another part.
+      db.update('Notifications', n, { area: areas.get(n.key) });
     }
   }
   for (const i of items) notify(db, ctx.user.id, { area: i.area, key: `approve:${i.key}`, text: i.text, link: i.link, priority: 'high' });

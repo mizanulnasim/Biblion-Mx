@@ -59,10 +59,10 @@ const SOURCES = [
     key: `Deliveries:${d.id}:pay`, at: d.created_at, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
   })),
   (ctx) => registrationsToVerify(ctx).map((r) => ({
-    key: `Event_Registrations:${r.id}`, at: r.created_at, area: 'accounts', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
+    key: `Event_Registrations:${r.id}`, at: r.created_at, area: 'events', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
   })),
   (ctx, name) => refundsWaiting(ctx).map((r) => ({
-    key: `Event_Registrations:${r.id}:refund`, at: r.created_at, area: 'accounts', text: { t: 'ntf.refund_asked', p: { by: name.user(r.refund_by), name: r.name, amount: { m: r.refund_amount } } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
+    key: `Event_Registrations:${r.id}:refund`, at: r.created_at, area: 'events', text: { t: 'ntf.refund_asked', p: { by: name.user(r.refund_by), name: r.name, amount: { m: r.refund_amount } } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
   })),
   (ctx, name) => salaryChangesWaiting(ctx).map((c) => ({
     key: `Salary_Changes:${c.id}`, at: c.created_at, area: 'hr', text: { t: 'ntf.salary_change', p: { name: name.user(c.entered_by), staff: name.staff(c.staff_id), amount: { m: c.total } } }, link: `/staff/one?id=${c.staff_id}`,
@@ -71,7 +71,7 @@ const SOURCES = [
     key: `Applicants:${a.id}`, at: a.created_at, area: 'hr', text: { t: 'ntf.applicant_approve', p: { name: a.name, position: a.position } }, link: '/recruitment',
   })),
   (ctx, name) => promotionsWaiting(ctx).map((p) => ({
-    key: `Promotions:${p.id}`, at: p.created_at, area: 'core', text: { t: 'ntf.promotion_waiting', p: { name: name.user(p.created_by), subject: p.subject } }, link: `/promotion?id=${p.id}`,
+    key: `Promotions:${p.id}`, at: p.created_at, area: 'events', text: { t: 'ntf.promotion_waiting', p: { name: name.user(p.created_by), subject: p.subject } }, link: `/promotion?id=${p.id}`,
   })),
   // Stock changes one by one; a day's typed sales as one.
   (ctx, name) => {

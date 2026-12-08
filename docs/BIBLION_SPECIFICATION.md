@@ -79,7 +79,7 @@ Every user has one role. Each role has a level:
 - Managers and staff are linked to their staff record.
 
 ### 2.2 Permissions
-- Each permission belongs to an **area** (HR, Tasks, Accounts, Books, Café, Closing, Administration) and a **kind** (view, create, edit, approve, manage). Users shows them grouped by area, in this order (owner's choice, 8 Dec 2026): Accounts, Closing, Books, Café, Customers and events, Staff, Tasks, Administration. The full list is in S2.
+- Each permission belongs to an **area** (HR, Tasks, Accounts, Books, Café, Closing, Administration) and a **kind** (view, create, edit, approve, manage). Users shows them grouped by area, in this order (owner's choice, 8 Dec 2026): Money, Closing, Books, Café, Customers & events, Staff, Tasks, Administration. A group has one name everywhere (owner's choice, 8 Dec 2026): the areas written Accounts, HR and Customers in S2 are shown as Money, Staff and Customers & events, and the type shown above mixed lists is Customers & events. The full list is in S2.
 - On top of the role, each person can be **given** extra permissions or have some **taken away** (per-person grants and denies).
 - The Owner role always has every permission and can never lose any. The last active owner can't be disabled.
 - Users, roles, passwords and permissions are managed by owners only.
@@ -270,8 +270,8 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
   - their payslip issued, and their salary paid;
   - a delivery's payment they may make (when the person receiving couldn't);
   - a customer order (owner's choice, 2 Dec 2026) arrived (the person who took it).
-- **History**: 12 months, newest first, grouped by day. Search by any word, filter by part of the app (Accounts, Books, Café, HR, Tasks), show only unread. "Load more" brings older ones. "Mark all read" clears the bell. Each can also be dismissed.
-- **Personal preferences** (My settings): mute kinds of notification (`notify.muted`: Accounts, Books, Café, Staff, Tasks, Events, in the order of the Notifications page's types (owner's choice, 8 Dec 2026); approvals and urgent alerts always arrive); how many hours before a task's due time to remind (`tasks.remind_hours`, 24); email on or off and the address (`notify.email_enabled`, `notify.email`).
+- **History**: 12 months, newest first, grouped by day. Search by any word, filter by part of the app (Tasks, Money, Books, Café, Events, Staff, System), show only unread. An event payment to verify, a refund asked and an email to customers waiting are under Events (owner's choice, 8 Dec 2026). "Load more" brings older ones. "Mark all read" clears the bell. Each can also be dismissed.
+- **Personal preferences** (My settings): mute kinds of notification (`notify.muted`: Money, Books, Café, Staff, Tasks, Events, in the order of the Notifications page's types (owner's choice, 8 Dec 2026); approvals and urgent alerts always arrive); how many hours before a task's due time to remind (`tasks.remind_hours`, 24); email on or off and the address (`notify.email_enabled`, `notify.email`).
 - **The owner alert address** receives urgent system alerts: a failed backup or restore test, an override (`notify.owner_email`).
 - **The shareholders' daily warnings email** goes to each shareholder with email on, the set minutes after the shop closes (60, `notify.after_close_min`), only on days with something to say, in their own language. It lists: money overdue (salaries, profit shares, supplier payments); what waits for their approval; the day's shift missing or the day not closed; the drawer short or over; and what managers made final that day.
 - **The weekly owner digest**, Saturday morning: last week's sales, profit so far, cash, what is owed, top books and café waste, by email and in notifications.
@@ -423,7 +423,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
 - **To pay** (owner's choice, 2 Dec 2026; it replaces "Pay staff" and "Vendor bills") is one list of what the shop owes that the person may pay, each kind for those who hold its permission: staff salaries and staff food allowance (staff pay), vendors' bills one line a bill (paying vendors), publishers one line each (paying publishers), approved expense claims (entering expenses, for the staff below them), and each shareholder's unpaid salary and profit share (shareholder pay). Entering expenses opens To pay as well (owner's choice, 3 Dec 2026): a manager, who holds it and no pay permission, sees the approved expense claims and nothing else: no other line, tab or amount in the total. Her payments wait for a shareholder where they did before. Someone with none of these permissions has no To pay.
   - **Each line:** who, what for (the month, the bill and its date, the claim), when it is due, how much is owed, and **Pay**. Overdue lines are marked and come first; then by the day due; lines with no day last.
   - **The total** at the top: "Tk X to pay, Tk Y of it overdue", for everything the person may pay.
-  - **The "who" filter:** All · Staff salaries · Staff food allowance · Vendors · Publishers · Expense claims · Shareholders, showing only the person's kinds. The choice is kept in the address (`#/pay?who=salary`; several are written `who=vendor,publisher`), so Home's "Salaries to pay" and "Bills due" lines open the list already filtered.
+  - **The "who" filter:** All · Vendors · Publishers · Staff salaries · Staff food allowance · Expense claims · Event refunds · Shareholders, the order of Home's "What we owe" (owner's choice, 8 Dec 2026), showing only the person's kinds. The choice is kept in the address (`#/pay?who=salary`; several are written `who=vendor,publisher`), so Home's "Salaries to pay" and "Bills due" lines open the list already filtered.
   - **Every figure is its own page's**, never worked out a second time: a salary is what Salaries & payslips has left to pay, a bill what the vendor's statement has left on it, a publisher what Vendors & publishers shows as owed, a shareholder's line the item on Shareholders.
   - **A salary without its payslip** can't be paid: its line says "Payslip not issued yet" with a link to Salaries & payslips for those who may open it, and shows no amount; it is not in the total, because the amount is settled only when the payslip is issued (the unpaid days cut are chosen then). This is so for this month's salary and for an overdue one of an earlier month alike (owner's choice, 3 Dec 2026): the overdue one is still marked overdue and still comes first.
 - **The pay form** opens over the page, filled in: who and what for, what is owed now, the amount (what is owed; less pays a part and leaves the rest on the list; an expense claim is always paid whole), the account it is paid from (the one the person last paid from on this phone), the date (today), a note, and the kind's own field (the bill a vendor payment pays; the day a publisher payment settles sales up to, suggested as on the money screen). It says before saving whether the entry will be final or wait for a shareholder, exactly as the money screen does, and saves the same money entry, so approvals, duplicate warnings, the month lock and offline saving are the same.
@@ -524,7 +524,7 @@ Accounts → Data check finds broken links (for example a payment naming a missi
 ### 7.2 Day closing
 - **The end of the day in one screen:** a guided screen for the manager at night: the daily shift, the cash count by notes, the bKash and bank balances, then the closing checklist and "Close the day".
 - **Balances:** at closing the person types the balance the bKash app and the bank show; any difference from the app's figure is flagged.
-- **Steps.** Which steps must be done is a setting (`closing.day_steps`): daily shift, cash count, café count, deliveries, tasks. Other steps are shown as warnings: entries from the day still waiting, items unsent on this phone.
+- **Steps.** Which steps must be done is a setting (`closing.day_steps`): daily shift, cash count, café count, deliveries, tasks. Other steps are shown as warnings: entries from the day still waiting, items unsent on this phone. The checklist runs in the order of a manager's "Today's work" (owner's choice, 8 Dec 2026): café count, daily shift, cash counted, deliveries, tasks, entries still waiting.
 - Each step shows its live status, with "Open" to fix it.
 - A manager may close without a required step by giving a reason, which is kept on the closing and logged.
 - Steps the app can't see for itself (deliveries entered; at month end the reviews) are ticked by hand, recording who and when. Getting started and onboarding are ticked the same way.
@@ -1064,6 +1064,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
   - documents (versioned, with expiry);
   - job descriptions (with revisions);
   - the sign-in it is linked to, and a punch PIN for the shop's punch device.
+- **The form is in headed groups** (owner's choice, 8 Dec 2026): Person · Job · Hours · Sign-in and punch · Pay · Personal · Emergency and family · Skills and background. The last three are folded away until one of their fields is filled in; a group none of whose fields the person may see (Pay without the salary permission) is not shown.
 - **One staff member is one page** (owner's choice, 2 Dec 2026). Opening a person shows, at the top, their photo, name, staff number, designation, department and status, with the record's actions in one row (Activate for a draft, Edit, ID card; Change photo and Print staff file under "More"). Under that, the page's own tabs:
   - **Details** (`staff.view`): the record, probation and its decisions.
   - **Attendance** (`attendance.view`): the person's month, as 16.4, with "Add a punch" for `attendance.manage`.
@@ -1344,15 +1345,15 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 | Home | |
 | Tasks | Announcements · Tasks · Repeating (the subject opens on Tasks) |
 | My work | Rota · Attendance · Leave \| Pay · Reviews · Expense claims · My job & procedures · Biblion Stars · Resigning |
-| Money | Money in & out · To pay · Closing \| Vendors & publishers · Shareholders · Match a bank statement · Expense claims |
+| Money | Money in & out · To pay · Closing \| Vendors & publishers · Expense claims · Shareholders · Match a bank statement *(owner's choice, 8 Dec 2026)* |
 | Books | Book list · Sales · Deliveries \| Customer orders · Orders to publishers · Stock count · Stock changes *(owner's choice, 8 Dec 2026)* |
 | Café | Daily count · Supply orders · Items |
 | Customers | Customers & cards · Emails to customers |
-| Events | Our events · Space bookings |
+| Events | Our events · Space bookings · Gate *(owner's choice, 8 Dec 2026)* |
 | Staff | Everyone · Attendance · Rota \| Leave · Salaries & payslips · Overview · Reviews · Biblion Stars · Incidents, training & assets · Hiring · Leaving *(owner's choice, 8 Dec 2026)* |
 | Documents | To check · All documents |
 | Reports | |
-| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, salaries & payslips (owner's choice, 2 Dec 2026), books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages, then (owner's choice, 8 Dec 2026) Users · Setup: money · Recurring expenses · Café setup · Setup: event partners · Setup: task categories · Setup: HR lists · Leave types and holidays · Punch devices · Settings: letters · Settings: reviews · Settings: onboarding · Activity log · Backup. |
+| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, salaries & payslips (owner's choice, 2 Dec 2026), books, café, reading documents, letters, the activity log, backup). The sections run (owner's choice, 8 Dec 2026): The shop · Display · Signing in · Approvals · Day and month closing · Books · Café · Customer cards · Event pages and payments · Tasks · Attendance · Leave and rota · Salaries & payslips · Leaving · Biblion Stars · Reading documents · Backups. Getting started is listed first among its pages, then (owner's choice, 8 Dec 2026) Users · Setup: money · Recurring expenses · Café setup · Setup: event partners · Setup: task categories · Setup: HR lists · Leave types and holidays · Punch devices · Settings: letters · Settings: reviews · Settings: onboarding · Activity log · Backup. |
 
 - **Who sees what:** a person sees a subject when one of its tabs is theirs. The subject opens the first tab they may open. Nobody is shown a link to a page they may not open.
 - **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Announcements are with Tasks for everyone; My work shows only to someone with a staff record.
@@ -1720,16 +1721,16 @@ Once a night, between 03:00 and 06:00 and after the night's backup, the app clea
 - **The start date.** The app starts fresh on a date (best an 11th). Past records stay where they were kept before, read-only, as history; the last month before the start is finished there.
 - **Getting started** is one guided setup for shareholders, shown on Home until done. Each step opens the screen where its figures go; steps the app can see tick themselves, the rest are ticked by hand:
   1. business details (Setup → Business), the start date, Biblion's GPS location, users and access;
-  2. money account balances;
-  3. each shareholder: what the business owed him and what he owed it, the shop's cash he held (his "Cash with …" opening balance), and "salary from";
-  4. open shareholder loans, entered as loans on the start date, with the account balance adjusted (section 6.6);
-  5. other people's dues;
-  6. vendor and publisher balances, with "owed since";
-  7. staff owed to the business, and what the business owed them;
-  8. leave balances (adjusted with the reason "Opening balance from the earlier HR records");
-  9. opening book stock (deliveries of their own kind, approved like a delivery, in parts if needed);
-  10. the first café closing count, on the start date's evening;
-  11. staff and salaries, book stock and café items, as needed;
+  2. staff and salaries, book stock and café items, as needed: staff advances, leave balances and the first café count below need these records (owner's choice, 8 Dec 2026);
+  3. money account balances;
+  4. each shareholder: what the business owed him and what he owed it, the shop's cash he held (his "Cash with …" opening balance), and "salary from";
+  5. open shareholder loans, entered as loans on the start date, with the account balance adjusted (section 6.6);
+  6. other people's dues;
+  7. vendor and publisher balances, with "owed since";
+  8. staff owed to the business, and what the business owed them;
+  9. leave balances (adjusted with the reason "Opening balance from the earlier HR records");
+  10. opening book stock (deliveries of their own kind, approved like a delivery, in parts if needed);
+  11. the first café closing count, on the start date's evening;
   12. **confirm the shop's policies:** each policy (the GPS radius and outside-the-area rule; earned leave timing and part months; the meaning of the barista's flexibility; breaks; which steps closing requires; the punch device; shifts outside opening hours; public holidays; leaving rules) opens its settings in Setup and is ticked "confirmed" by a shareholder, keeping who and when. Until every policy is confirmed, owners see a reminder on Home.
 - **Opening figures** are taken as at the evening before the start date.
 - **Corrections.** Opening figures and the start date can be corrected until the first new month is closed (with the password), then they lock.

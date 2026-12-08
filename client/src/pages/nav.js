@@ -40,9 +40,9 @@ const SUBJECTS = Object.freeze([
     { path: '/closing', title: 'nav.closing', tab: 'tab.closing', hint: 'nav.closing_hint', perm: 'closing.day',
       or: [{ path: '/daily', title: 'nav.daily', perm: 'acc.daily' }, { path: '/closing/month', title: 'nav.month_closing', perm: 'closing.month' }] },
     { path: '/suppliers', title: 'nav.suppliers', hint: 'nav.suppliers_hint', perm: 'acc.view_all', more: true },
+    { path: '/claims', title: 'nav.claims', hint: 'nav.claims_hint', perm: 'acc.expense', more: true },
     { path: '/shareholders', title: 'nav.shareholders', hint: 'nav.shareholders_hint', perm: 'acc.shareholders', more: true },
     { path: '/statements', title: 'nav.statements', hint: 'nav.statements_hint', perm: 'acc.view_all', more: true },
-    { path: '/claims', title: 'nav.claims', hint: 'nav.claims_hint', perm: 'acc.expense', more: true },
   ] },
   { id: 'books', title: 'sub.books', icon: 'book', part: 'stock', tabs: [
     { path: '/books', title: 'nav.books', hint: 'nav.books_hint', perm: 'books.view' },
@@ -64,8 +64,8 @@ const SUBJECTS = Object.freeze([
   ] },
   { id: 'events', title: 'sub.events', icon: 'star', part: 'events', tabs: [
     { path: '/shop-events', title: 'nav.shop_events', hint: 'nav.shop_events_hint' },
-    { path: '/gate', title: 'nav.gate', hint: 'nav.gate_hint' },
     { path: '/events', title: 'nav.events', hint: 'nav.events_hint' },
+    { path: '/gate', title: 'nav.gate', hint: 'nav.gate_hint' },
   ] },
   { id: 'staff', title: 'nav.staff', icon: 'badge', part: 'staff', tabs: [
     { path: '/staff', title: 'nav.staff', tab: 'tab.everyone', hint: 'nav.staff_hint', perm: 'staff.view' },

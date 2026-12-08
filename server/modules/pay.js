@@ -56,11 +56,11 @@ function shareholderRows(db) {
 // Overdue first, then by the day due; lines with no day last.
 const order = (a, b) => (a.overdue !== b.overdue ? (a.overdue ? -1 : 1) : (a.due_by || '9') < (b.due_by || '9') ? -1 : (a.due_by || '9') > (b.due_by || '9') ? 1 : a.name.localeCompare(b.name));
 
-// Each kind's permission and its lines.
+// Each kind's permission and its lines, in the order of Home's "What we owe".
 const GROUPS = [
-  ['acc.staffpay', (ctx) => staffRows(ctx.db)],
   ['acc.vendor.pay', (ctx, today) => vendorRows(ctx.db, today)],
   ['acc.publisher.pay', (ctx, today) => publisherRows(ctx.db, today)],
+  ['acc.staffpay', (ctx) => staffRows(ctx.db)],
   ['acc.expense', (ctx) => [...claimRows(ctx), ...refundsToPay(ctx)]],
   ['acc.shareholders', (ctx) => shareholderRows(ctx.db)],
 ];

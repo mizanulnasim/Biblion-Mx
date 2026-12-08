@@ -33,7 +33,7 @@ export const MARKED = 'display:grid;grid-template-columns:auto minmax(0,1fr);gap
 // inside, where the row does not cut it off.
 const TABS = 'display:flex;overflow-x:auto;position:relative;margin-bottom:var(--space-2);border-bottom:1px solid var(--border)';
 const TAB = 'flex:1 0 0;display:grid;justify-items:center;align-content:start;gap:2px;min-width:max-content;min-height:var(--control);padding:6px 8px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
-const NAME = 'min-width:28px;max-width:7.5em;text-wrap:balance';
+const NAME = 'min-width:28px;max-width:6.5em;text-wrap:balance';
 // How wide an edge fades where the tabs go on beyond it.
 const FADE = 36;
 // Shows at which edges a row of tabs has more to the side.

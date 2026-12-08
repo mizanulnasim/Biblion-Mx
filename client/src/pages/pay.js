@@ -21,12 +21,13 @@ import { KINDS } from '../../../shared/money/kinds.js';
 import { kindLabel, payLink } from './money-common.js';
 import { approvalNotice, fieldsFor, publisherHint, sendMoney } from './money-fields.js';
 
-// Each kind of line: its name in the filter and who may pay it.
+// Each kind of line: its name in the filter and who may pay it, in the
+// order of Home's "What we owe".
 const WHO = Object.freeze({
-  salary: { label: 'paynow.who.salary', perm: 'acc.staffpay' },
-  food: { label: 'paynow.who.food', perm: 'acc.staffpay' },
   vendor: { label: 'paynow.who.vendor', perm: 'acc.vendor.pay' },
   publisher: { label: 'paynow.who.publisher', perm: 'acc.publisher.pay' },
+  salary: { label: 'paynow.who.salary', perm: 'acc.staffpay' },
+  food: { label: 'paynow.who.food', perm: 'acc.staffpay' },
   claim: { label: 'paynow.who.claim', perm: 'acc.expense' },
   refund: { label: 'paynow.who.refund', perm: 'events.manage' },
   shareholder: { label: 'paynow.who.shareholder', perm: 'acc.shareholders' },

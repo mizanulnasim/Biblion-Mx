@@ -5,6 +5,8 @@
 //   date         the day records start (opening figures are as at the
 //                evening before)
 //   users        users and what each may do
+//   lists        staff and salaries, café items: staff advances, leave
+//                balances and the first café count need them
 //   accounts     money account balances
 //   shareholders shop cash each shareholder held, and what was owed each way
 //   loans        what was owed on each shareholder loan
@@ -14,12 +16,12 @@
 //   leave        staff leave balances
 //   stock        the opening book stock, approved by someone else
 //   cafe         the first café count
-//   lists        staff and salaries, café items, as needed
 //   policies     every shop policy confirmed (POLICIES)
 export const START_STEPS = Object.freeze([
   { id: 'business', manual: true, path: '/setup?area=shop' },
   { id: 'date', manual: false, path: '' },
   { id: 'users', manual: true, path: '/users' },
+  { id: 'lists', manual: true, path: '/staff' },
   { id: 'accounts', manual: true, path: '/setup/money' },
   { id: 'shareholders', manual: true, path: '/setup/money' },
   { id: 'loans', manual: true, path: '/shareholders' },
@@ -29,7 +31,6 @@ export const START_STEPS = Object.freeze([
   { id: 'leave', manual: true, path: '/leave?opening=1' },
   { id: 'stock', manual: false, path: '/books/stocktake' },
   { id: 'cafe', manual: false, path: '/cafe/count' },
-  { id: 'lists', manual: true, path: '/staff' },
   { id: 'policies', manual: false, path: '' },
 ]);
 
