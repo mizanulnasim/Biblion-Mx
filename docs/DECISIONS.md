@@ -728,3 +728,5 @@ The owner said: "search should include all and everything". Search everything no
 - **A training** opens the page as it is: the page's second list can't be handed a search by a link (only the first can). Café items, repeating tasks, loans, claims, reviews, the stock count and the Setup pages have no search of their own, so their results open the page, without "See all".
 - **Headings** reuse the pages' own names; no new wording was needed.
 - **Cost:** a search still reads each table once at most, from the cache; a cold search reads about twenty more small tables than before (the test's ceiling went from 35 to 60 reads).
+
+- **Confirmed by the owner (8 Dec 2026):** staff find deliveries and orders to publishers; approvers see the leave reason; claim amounts show to the claimant and to those who decide or pay; a user result shows a custom role's name only; a training result opens the HR records page; the first search after a quiet spell may read every table once.
