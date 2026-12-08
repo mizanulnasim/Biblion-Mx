@@ -249,4 +249,5 @@ export async function clearUserData() {
   for (const entry of await cache.all()) if (entry.user_id === id) await cache.remove(entry.key);
   device.remove('token');
   device.remove('meta');
+  device.remove('since');
 }

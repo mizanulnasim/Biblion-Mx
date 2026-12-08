@@ -1,6 +1,7 @@
 // Background work while someone is signed in:
 //   - sends entries saved on this phone when the connection comes back, when
-//     the tab becomes visible, and every 60 s while online;
+//     the tab becomes visible, and every 60 s while online; papers waiting
+//     on this phone go at the same moments (pages/upload.js sends them);
 //   - polls the server's change number per area every 30 s (every 2 minutes
 //     once nothing has changed for 5) and tells the pages of an area that
 //     changed, so only those redraw; after a change it fetches the unread
@@ -11,7 +12,9 @@
 import { onApiEvent, read, sendQueue } from './api.js';
 import { t } from './i18n.js';
 import { hasUnsavedChanges } from './router.js';
-import { getState, setState } from './state.js';
+import { can, getState, setState } from './state.js';
+import { pageAt } from './pages.js';
+import { idbStore } from '../offline/idb.js';
 import { toast } from '../ui/toast.js';
 
 const SEND_EVERY_MS = 60000;
@@ -63,8 +66,19 @@ export function onArea(area, fn) {
   };
 }
 
+// The upload page's code is loaded only when a paper is waiting.
+async function sendPapers() {
+  try {
+    if (can('intake.upload') && (await idbStore('papers').keys()).length) await (await pageAt('/upload')).sendWaiting();
+  } catch (err) {
+    // The page's code couldn't be loaded, or the phone's store can't be
+    // read: the papers stay and the next round tries again.
+  }
+}
+
 async function send() {
   if (!getState().online) return;
+  sendPapers();
   const report = await sendQueue();
   if (!report) return;
   if (report.sent) toast(t('sync.sent', { count: report.sent }));
