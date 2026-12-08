@@ -13,7 +13,7 @@ import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
 import { setState } from '../core/state.js';
 import { dateShort } from '../core/format.js';
-import { AREA_FAMILY, notificationItem } from './notify-common.js';
+import { AREA_FAMILY, AREA_ICON, notificationItem } from './notify-common.js';
 import { choose, chosen, onTypes, typeBar } from '../ui/types.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 
@@ -74,7 +74,7 @@ export const notificationsPage = {
         }
         items = append ? [...items, ...data.items] : data.items;
         more = data.more;
-        render(bar, typeBar(KEY, { types: data.types.map((x) => ({ ...x, label: t(AREA_LABEL[x.id]), family: AREA_FAMILY[x.id] })), total: data.all, sorts: LIST_SORTS.notifications }));
+        render(bar, typeBar(KEY, { types: data.types.map((x) => ({ ...x, label: t(AREA_LABEL[x.id]), family: AREA_FAMILY[x.id], icon: AREA_ICON[x.id] })), total: data.all, sorts: LIST_SORTS.notifications }));
         render(body, listView(items, now.sort === 'newest'));
         body.removeAttribute('aria-busy');
         moreBar.hidden = !more;

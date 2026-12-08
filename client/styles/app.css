@@ -25,7 +25,7 @@ small code { font-size: 1em; }
 [hidden] { display: none !important; }
 
 /* ---- Buttons and icons ---- */
-.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 /* Buttons: primary (one a view), secondary, quiet; compact only in rows. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -120,7 +120,8 @@ small code { font-size: 1em; }
   background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
 }
 .nav-link:hover { background: var(--surface-2); }
-.nav-link.is-current { background: var(--surface-2); color: var(--accent-text); font-weight: 600; }
+/* The open subject: bold, on a pale tint of its part's colour (ui/shell.js). */
+:is(.nav-link, .bottom-link).is-current { border-radius: var(--radius); color: var(--text); font-weight: 700; }
 .nav-link .badge { margin-left: auto; }
 .nav-foot { margin-top: auto; border-top: 1px solid var(--border); background: var(--surface); }
 /* The person's own things stay in reach under a long menu. */
@@ -197,7 +198,6 @@ small code { font-size: 1em; }
     border: 0; background: transparent; color: var(--text-muted);
     font: inherit; font-size: var(--fs-xs); text-decoration: none; text-align: center; cursor: pointer;
   }
-  .bottom-link.is-current { color: var(--accent-text); font-weight: 600; }
   .bottombar .pop { flex: 1; display: flex; position: static; }
   .bottombar .pop-menu { position: fixed; inset: auto auto calc(68px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); }
   .bottombar .pop .icon { box-sizing: content-box; padding: 2px; border: 2px solid; border-radius: 50%; color: var(--accent-text); }
@@ -350,7 +350,6 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   color: var(--text); text-decoration: none;
 }
-.tile .icon { color: var(--accent-text); }
 .stat { gap: var(--space-1); align-content: start; }
 .item-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
 .item-row > * { min-width: 0; }
@@ -433,9 +432,12 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table { border: 0; background: transparent; }
   .table thead { display: none; }
-  .table tr { margin-bottom: var(--space-3); padding: var(--space-2) 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .table tr { position: relative; margin-bottom: var(--space-3); padding: var(--space-2) 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .table td { display: grid; grid-template-columns: minmax(96px, 38%) 1fr; gap: var(--space-3); border: 0; padding: var(--space-1) var(--space-3); }
   .table td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--fs-sm); white-space: normal; }
+  /* A row's type icon (ui/list.js) stands at the card's top left, before the first heading. */
+  .lead .icon { position: absolute; left: var(--space-3); }
+  .lead::before { padding-left: 30px; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
   .table td:not([data-label]):empty { display: none; }
@@ -707,7 +709,6 @@ fieldset.panel { margin: 0; min-width: 0; }
 .kiosk-title { margin: 0; font-size: var(--fs-xl); }
 .kiosk-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .kiosk-person { width: 100%; min-height: 96px; display: grid; gap: var(--space-1); place-content: center; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--shadow); }
-.kiosk-person:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .kiosk-name { font-size: var(--fs-lg); font-weight: 700; }
 .kiosk-next { color: var(--accent-text); font-weight: 600; }
 .kiosk-pin input { font-size: var(--fs-xl); letter-spacing: 0.4em; text-align: center; }
@@ -723,7 +724,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 }
 .rota-cell.muted { color: var(--text-muted); }
 .rota-day { width: 100%; height: 100%; min-height: var(--control); padding: var(--space-1) var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.rota-day:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.rota-day:focus-visible { outline-offset: 1px; }
 .leave-left { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
 /* My pay's weeks stay a narrow column on a computer. */
 .leave-left ~ .slip { max-width: 30rem; }

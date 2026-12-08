@@ -19,9 +19,9 @@ import { CUSTOMER_TYPES, LIST_SORTS } from '../../../shared/lists/order.js';
 import { openStoredFile } from '../ui/open-file.js';
 
 const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.ending', 'warn'], expired: ['cust.state.expired', 'muted'] };
-// Each type's name and colour family: a member as customers are, loyalty
-// (free drinks) as the café is.
-const TYPES = { members: ['cust.tab.members', 'events'], loyalty: ['cust.tab.loyalty', 'stock'], others: ['cust.tab.others', 'other'] };
+// Each type's name, colour family and icon: a member as customers are,
+// with a card; loyalty (free drinks) as the café is.
+const TYPES = { members: ['cust.tab.members', 'events', 'badge'], loyalty: ['cust.tab.loyalty', 'stock', 'cup'], others: ['cust.tab.others', 'other', 'users'] };
 const cardText = (m) => html`<span class="pairs"><span>${t('cust.card_no', { number: m.number })}</span><span>${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}</span></span>`;
 
 // A customer's details; with `member`, a new customer's membership card too.
@@ -74,7 +74,7 @@ export const customersPage = {
       key: 'customers',
       action: 'customers.list',
       area: 'core',
-      types: CUSTOMER_TYPES.map((id) => ({ id, label: t(TYPES[id][0]), family: TYPES[id][1] })),
+      types: CUSTOMER_TYPES.map((id) => ({ id, label: t(TYPES[id][0]), family: TYPES[id][1], icon: TYPES[id][2] })),
       typeOf: (x) => (x.member ? 'members' : x.loyalty.free ? 'loyalty' : 'others'),
       sorts: LIST_SORTS.customers,
       searchLabel: t('cust.search'),

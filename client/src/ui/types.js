@@ -1,14 +1,16 @@
-// Above a list that mixes kinds of things (owner's choice, 8 Dec 2026):
-// a button for each type present with its count, "All" first, and "Sort
-// by". Each row carries its type's colour on its left edge. What a person
-// last chose is kept per list on this device. A list the server pages asks
-// it for the type and the order (ui/list.js); one the phone holds whole is
-// filtered and ordered here, by the same rules (shared/lists/order.js).
+// Above a list that mixes kinds of things (owner's choice, 8 Dec 2026): a
+// row of tabs, one for each type present (its icon in its colour, its name,
+// its count beneath), "All" first, and "Sort by". Each row starts with its
+// type's icon in the type's colour. What a person last chose is kept per
+// list on this device. A list the server pages asks it for the type and
+// the order (ui/list.js); one the phone holds whole is filtered and ordered
+// here, by the same rules (shared/lists/order.js).
 
 import { html } from './html.js';
-import { t } from '../core/i18n.js';
+import { icon } from './icons.js';
+import { localDigits, t } from '../core/i18n.js';
 import { device, getState } from '../core/state.js';
-import { FAMILIES, arrange, typeCounts } from '../../../shared/lists/order.js';
+import { FAMILIES, PART_ICONS, arrange, typeCounts } from '../../../shared/lists/order.js';
 
 const SORT = {
   urgent: 'sort.urgent', newest: 'sort.newest', waiting: 'sort.waiting', type: 'sort.type', largest: 'sort.largest',
@@ -16,18 +18,20 @@ const SORT = {
 };
 const FAMILY = { money: 'types.money', buying: 'types.buying', staff: 'types.staff', events: 'types.events', tasks: 'types.tasks', stock: 'types.stock' };
 
-// A colour's name: a family's own, or one of the further colours for types
-// that belong to no family, so that a list's types can be told apart.
-const COLOURS = new Set([...FAMILIES, 'indigo', 'olive', 'sky', 'other']);
-const colour = (family, none) => (COLOURS.has(family) ? `var(--type-${family})` : none);
-// A row's style: a thin strip of its family's colour down its left edge,
-// and the row moved clear of it; plain: a row with room of its own (a
-// table's row outside a box).
-export const edge = (family, plain = false) => `box-shadow:inset 4px 0 ${colour(family, 'transparent')}${plain ? '' : ';padding-left:var(--space-3)'}`;
-// A type's button: a pill outlined in its own colour. The chosen one is
-// filled with the accent; "All", not chosen, is as writing.
-const PILL = 'border:2px solid;border-radius:999px;color:';
-const CHOSEN = 'var(--on-fill);background:var(--accent-text);border-color:var(--accent-text)';
+// A part's colour: its own, or that of "other" for a type of no part.
+const colour = (family) => `var(--type-${PART_ICONS[family] ? family : 'other'})`;
+// A row's mark: its type's icon in the type's colour (name: an icon of the
+// type's own, where its part's would not tell it apart), sitting on the
+// row's first line of writing (inline: among a table cell's words).
+export const mark = (family, name, inline = false) => icon(name || PART_ICONS[family] || PART_ICONS.other, `color:${colour(family)};${inline ? 'vertical-align:-5px' : 'position:relative;top:5px'}`);
+// A row that starts with its mark: the mark, then all else beside it.
+export const MARKED = 'display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:baseline';
+// The tabs: one line of equal widths over a thin rule, moved sideways when
+// there are more than fit. A tab: icon, name, count; the chosen one bold
+// and underlined in its colour. Its focus ring is drawn inside, where the
+// row does not cut it off.
+const TABS = 'display:flex;overflow-x:auto;position:relative;margin-bottom:var(--space-2);border-bottom:1px solid var(--border)';
+const TAB = 'flex:1 0 0;display:grid;justify-items:center;gap:2px;min-width:max-content;min-height:var(--control);padding:6px 8px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;white-space:nowrap;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
 
 // The families as a list's types, with whatever belongs to none last.
 export const familyTypes = () => [...FAMILIES.map((id) => ({ id, label: t(FAMILY[id]), family: id })), { id: 'other', label: t('types.other'), family: 'other' }];
@@ -45,15 +49,16 @@ export function chosen(key, sorts = []) {
   return { type: last.type || '', sort: sorts.includes(last.sort) ? last.sort : sorts[0] || '' };
 }
 
-// types: those present, [{id, label, family, count}] (a count not known is
-// left out); total: how many rows in all.
+// types: those present, [{id, label, family, icon, count}] (icon: the
+// type's own, else its part's; a count not known is left out); total: how
+// many rows in all.
 export function typeBar(key, { types, total, sorts = [] }) {
   const now = chosen(key, sorts);
   const on = types.some((x) => x.id === now.type) ? now.type : '';
-  const button = (id, label, family) => html`<button type="button" class="btn btn-small" data-type="${id}" aria-pressed="${id === on}" style="${PILL}${id === on ? CHOSEN : id ? colour(family, 'var(--text-muted)') : 'var(--text)'}">${label}</button>`;
+  const tab = (id, label, count, glyph, tint) => html`<button type="button" data-type="${id}" aria-pressed="${id === on}" style="${TAB}${id === on ? `${tint};font-weight:700` : 'transparent'}">${icon(glyph, `color:${tint}`)}<span style="min-width:28px">${label}</span>${count === null ? '' : html`<span class="muted" style="font-weight:400">${localDigits(String(count))}</span>`}</button>`;
   if (types.length < 2 && sorts.length < 2) return '';
   return html`<div class="type-bar" data-key="${key}">
-    ${types.length > 1 ? html`<div class="links">${button('', t('types.all', { count: total }))}${types.map((x) => button(x.id, x.count === null ? x.label : t('types.one', { name: x.label, count: x.count }), x.family))}</div>` : ''}
+    ${types.length > 1 ? html`<div style="${TABS}">${tab('', t('types.all'), total, 'menu', 'var(--text)')}${types.map((x) => tab(x.id, x.label, x.count, x.icon || PART_ICONS[x.family] || PART_ICONS.other, colour(x.family)))}</div>` : ''}
     ${sorts.length > 1 ? html`<div class="links"><label class="field-inline">${t('sort.by')} <select>${sorts.map((s) => html`<option value="${s}" ${s === now.sort ? 'selected' : ''}>${t(SORT[s])}</option>`)}</select></label></div>` : ''}
   </div>`;
 }
@@ -71,6 +76,7 @@ export function typedRows(key, rows, { types, sorts = [], of = (row) => row }) {
 }
 
 // Keeps a choice made in any bar under root, then tells which list changed.
+// Whenever a bar is drawn, its chosen tab is brought into view.
 export function onTypes(root, changed) {
   const pick = (e) => {
     const bar = e.target.closest('.type-bar');
@@ -79,9 +85,17 @@ export function onTypes(root, changed) {
     choose(bar.dataset.key, button ? { type: button.dataset.type } : { sort: e.target.value });
     changed(bar.dataset.key);
   };
+  const drawn = new MutationObserver(() => {
+    for (const tab of root.querySelectorAll('.type-bar [aria-pressed="true"]')) {
+      const row = tab.parentElement;
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    }
+  });
+  drawn.observe(root, { childList: true, subtree: true });
   root.addEventListener('click', pick);
   root.addEventListener('change', pick);
   return () => {
+    drawn.disconnect();
     root.removeEventListener('click', pick);
     root.removeEventListener('change', pick);
   };

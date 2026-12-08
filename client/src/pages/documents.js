@@ -26,6 +26,8 @@ import { kindLabel, paperFacts, picture } from './paper-common.js';
 const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group;
 // The colour of each type of document.
 const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff', legal: 'indigo', other: 'other' };
+// A group's own icon, where its colour's is another's.
+const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
 const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
 
 function editDetails(f, onDone) {
@@ -199,7 +201,7 @@ export const documentsPage = {
     let wanted = query.id;
     const list = mountList(el, {
       key: 'documents', action: 'files.list', area: 'intake', searchLabel: t('docs.search'), empty: t('docs.none'), emptySearch: t('list.no_match'),
-      types: Object.keys(INTAKE_GROUPS).map((id) => ({ id, label: t(INTAKE_GROUPS[id]), family: GROUP_FAMILY[id] })),
+      types: Object.keys(INTAKE_GROUPS).map((id) => ({ id, label: t(INTAKE_GROUPS[id]), family: GROUP_FAMILY[id], icon: GROUP_ICON[id] })),
       typeOf: groupOf,
       sorts: LIST_SORTS.documents,
       filters: [
