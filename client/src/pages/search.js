@@ -90,7 +90,7 @@ function hereView(typed) {
     ...settings.slice(0, SETTINGS_SHOWN),
   ];
   return groupView(t('search.pages'), count(Math.min(pages.length, PAGES) + settings.length), rows, settings.length > SETTINGS_SHOWN
-    ? html`<p><a href="#/setup?find=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(settings.length), list: t('nav.setup') })}</a></p>` : '');
+    ? html`<p class="panel-head"><a href="#/setup?find=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(settings.length), list: t('nav.setup') })}</a></p>` : '');
 }
 
 function recentView(recent) {

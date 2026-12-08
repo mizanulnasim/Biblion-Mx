@@ -263,7 +263,7 @@ export const moneyFormPage = {
         ${formView({
           fields: [...fieldsFor(values.kind, boot, { links: true, values }), ...eventField(values.kind, boot, keptEvent)],
           values,
-          submit: replaces ? t('money.save_correction') : t('common.save'),
+          submit: t('common.save'),
           extra: html`${KINDS[values.kind].bill ? html`${linesView(lines, boot)}${deliveryView(values, boot)}` : ''}<div class="supplier-slot" aria-live="polite"></div><div class="approval-slot" aria-live="polite">${approvalNotice(values, boot)}</div>`,
         })}</section>`);
       const form = el.querySelector('form');

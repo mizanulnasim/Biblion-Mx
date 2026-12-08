@@ -22,7 +22,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { INTAKE_GROUPS, INTAKE_KINDS, filedAtOnce } from '../../../shared/intake/kinds.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { GROUP_FAMILY, groupOf, kindLabel, paperFacts, picture } from './paper-common.js';
-import { tiny } from '../ui/icons.js';
+import { adds, tiny } from '../ui/icons.js';
 
 // A group's own icon, where its colour's is another's.
 const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
@@ -211,7 +211,7 @@ export const documentsPage = {
       filters: [
         { name: 'linked', label: t('docs.all_files'), options: [{ value: 'to_sort', label: t('paper.to_sort') }, { value: 'no', label: t('docs.not_linked') }, { value: 'expiring', label: t('docs.expiring') }] },
       ],
-      tools: html`<a class="btn btn-primary" href="#/upload">${t('nav.upload')}</a><button type="button" class="btn" data-act="tool" data-tool="pdf">${t('docs.one_pdf')}</button>`,
+      tools: html`<button type="button" class="btn" data-act="tool" data-tool="pdf">${t('docs.one_pdf')}</button><a class="btn btn-primary" href="#/upload">${adds(t('nav.upload'))}</a>`,
       onData: (data) => {
         items = data.items;
         canAi = data.can_ai;

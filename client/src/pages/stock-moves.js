@@ -7,7 +7,7 @@ import { html } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
 import { chip } from '../ui/feedback.js';
 import { t } from '../core/i18n.js';
-import { dateShort, money } from '../core/format.js';
+import { count, dateShort, money } from '../core/format.js';
 import { MOVE_KINDS } from './books-common.js';
 
 export const stockMovesPage = {
@@ -28,7 +28,7 @@ export const stockMovesPage = {
         { label: t('money.field.date'), cell: (m) => dateShort(m.date), kind: 'nowrap' },
         { label: t('moves.title'), cell: (m) => html`<strong>${m.title}</strong>${m.reason ? html`<br><span class="muted">${m.reason}</span>` : ''}` },
         { label: t('moves.kind'), cell: (m) => t(MOVE_KINDS[m.kind]) },
-        { label: t('books.copies'), cell: (m) => (m.qty > 0 ? `+${m.qty}` : String(m.qty)), kind: 'num' },
+        { label: t('books.copies'), cell: (m) => count(m.qty > 0 ? `+${m.qty}` : m.qty), kind: 'num' },
         { label: t('moves.amount'), cell: (m) => (m.sale_amount ? money(m.sale_amount) : ''), kind: 'num' },
         { label: t('moves.by'), cell: (m) => html`${m.entered_by}${m.status === 'cancelled' ? html` ${chip(t('money.state.cancelled'), 'muted')}` : m.status === 'waiting' ? html` ${chip(t('books.delivery_status.waiting'), 'warn')}` : ''}` },
       ],

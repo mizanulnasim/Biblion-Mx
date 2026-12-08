@@ -28,7 +28,7 @@ function tableView(columns, rows, markOf) {
     <tbody>${rows.map((row) => html`<tr data-act="row" data-id="${row.id}" tabindex="0">
       ${columns.map((c, i) => (markOf && !i
     ? html`<td data-label="${c.label}" class="lead ${c.kind || ''}"><span>${markOf(row)} ${c.cell(row)}</span></td>`
-    : html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`))}
+    : html`<td ${c.label ? html`data-label="${c.label}"` : ''} class="${c.kind || ''}"><span>${c.cell(row)}</span></td>`))}
     </tr>`)}</tbody>
   </table>`;
 }
@@ -63,7 +63,8 @@ function filterView(f, value) {
 }
 
 // options: {key, action, area, columns:[{label, cell(row), kind}], empty, emptySearch,
-//           searchLabel, tools (html for the bar), onRow(row), onTool(name),
+//           (a column of a row's buttons has no label), searchLabel, tools
+//           (html for the bar), onRow(row), onTool(name),
 //           filters: [{name, label, options:[{value,label}]}], initial: {name: value},
 //           onData(reply) (the whole reply, for anything sent beside the rows),
 //           fixed: {name: value} sent with every query (a page's own tabs),
@@ -106,7 +107,7 @@ export function mountList(el, options) {
     </div>
     <div class="list-types"></div>
     <div class="list-notice"></div>
-    <div class="list-body" data-paged aria-live="polite"></div>
+    <div class="list-body" aria-live="polite"></div>
     <div class="list-pager"></div>`);
   const notice = el.querySelector('.list-notice');
   const bar = el.querySelector('.list-types');
@@ -132,10 +133,12 @@ export function mountList(el, options) {
         render(notice, staleNotice(cachedAt));
         if (typed) render(bar, typeBar(options.key, { types: data.types.map((x) => ({ ...types.find((y) => y.id === x.id), count: x.count })), total: data.all, sorts: options.sorts }));
         if (!data.total) {
-          // Narrowed by a search or a filter, the way out is one tap.
-          const narrowed = query.q || query.type || filters.some((f) => query[f.name]);
-          render(body, narrowed
-            ? emptyState(options.emptySearch, html`<button type="button" class="btn" data-act="show-all">${t('list.show_all')}</button>`)
+          // Narrowed by a search or a filter, the way out is one tap. What
+          // the list's own starting filter hides is not a failed search.
+          const starts = options.initial || {};
+          const sought = query.q || query.type || filters.some((f) => query[f.name] && query[f.name] !== starts[f.name]);
+          render(body, sought || filters.some((f) => query[f.name])
+            ? emptyState(sought ? options.emptySearch : t('common.empty'), html`<button type="button" class="btn btn-small" data-act="show-all">${t('list.show_all')}</button>`)
             : emptyState(options.empty));
           render(pager, '');
           return;

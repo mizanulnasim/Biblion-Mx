@@ -176,7 +176,7 @@ export const payPage = {
     const slot = (name) => el.querySelector(`[data-slot="${name}"]`);
     const tabView = (who, label) => {
       const lit = who ? shown.includes(who) : !shown.length;
-      return html`<button type="button" class="tab ${lit ? 'is-active' : ''}" data-act="who" data-who="${who}" aria-pressed="${lit}">${label}</button>`;
+      return html`<button type="button" class="tab-link ${lit ? 'is-current' : ''}" data-act="who" data-who="${who}" aria-pressed="${lit}">${label}</button>`;
     };
     const draw = () => {
       render(slot('who'), kinds.length > 1 ? html`<nav class="tabs" aria-label="${t('paynow.col.who')}">${tabView('', t('paynow.who.all'))}${kinds.map((who) => tabView(who, t(WHO[who].label)))}</nav>` : '');

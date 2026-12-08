@@ -18,7 +18,7 @@ import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money, num, today } from '../core/format.js';
+import { count, dateShort, money, num, today } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -202,7 +202,7 @@ export const deliveryPage = {
             <!-- Where "add at least one title" is shown. -->
             <input type="hidden" name="lines">
             <div class="form-error" role="alert"></div>
-            <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_delivery')}</button></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
           </section>
         </form>`);
       const form = el.querySelector('form');
@@ -387,8 +387,8 @@ function openDelivery(id, onChanged) {
         <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('books.copies')}</th><th scope="col">${t('books.damaged')}</th><th scope="col">${t('books.unit_cost')}</th></tr></thead>
         <tbody>${d.lines.map((l) => html`<tr>
           <td data-label="${t('books.title')}"><span>${l.title}</span></td>
-          <td data-label="${t('books.copies')}" class="num"><span>${l.qty}</span></td>
-          <td data-label="${t('books.damaged')}" class="num"><span>${l.damaged}</span></td>
+          <td data-label="${t('books.copies')}" class="num"><span>${count(l.qty)}</span></td>
+          <td data-label="${t('books.damaged')}" class="num"><span>${count(l.damaged)}</span></td>
           <td data-label="${t('books.unit_cost')}" class="num nowrap"><span>${money(l.unit_cost)}</span></td></tr>`)}</tbody>
       </table></div>`);
     body.querySelector('[data-act="file"]')?.addEventListener('click', () => openStoredFile(d.file_id));

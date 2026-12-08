@@ -86,9 +86,9 @@ function pageView(data, years, cleared) {
       ${clearedView(cleared)}
       <p class="help">${t('clr.help')}</p>
     </section>
-    <section class="panel"><h2 class="section-title">${t('bkp.storage')}</h2>
+    <section class="panel"><div class="panel-head"><h2 class="section-title">${t('bkp.storage')}</h2>
+        <button type="button" class="btn btn-small" data-act="storage">${t('bkp.check_storage')}</button></div>
       <div data-slot="storage">${storageView(data.storage)}</div>
-      <div class="form-actions"><button type="button" class="btn" data-act="storage">${t('bkp.check_storage')}</button></div>
     </section>`;
 }
 

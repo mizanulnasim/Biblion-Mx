@@ -22,6 +22,27 @@ export function emptyState(text, action = '') {
   return html`<div class="empty"><p>${text}</p>${action}</div>`;
 }
 
+// A page of short tables (the Setup lists) gets one search of its own once
+// it has 8 rows: what is typed hides the rows without it. Returns what to
+// call after a table is drawn again.
+export function rowsFind(el) {
+  const box = el.insertBefore(document.createElement('label'), el.firstChild);
+  box.className = 'field find-box';
+  const find = box.appendChild(document.createElement('input'));
+  find.type = 'search';
+  find.placeholder = t('hrr.search');
+  find.setAttribute('aria-label', find.placeholder);
+  const narrow = () => {
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+    box.hidden = rows.length < 8;
+    for (const tr of rows) tr.hidden = !words.every((w) => tr.textContent.toLowerCase().includes(w));
+  };
+  find.addEventListener('input', narrow);
+  narrow();
+  return narrow;
+}
+
 // `retry` adds "Try again", which draws the page afresh (see the router).
 export function errorBox(text, retry) {
   return html`<div class="alert" role="alert"><span>${text}</span>${retry ? html`<button type="button" class="btn btn-small" data-retry>${t('common.retry')}</button>` : ''}</div>`;

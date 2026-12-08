@@ -5,7 +5,8 @@
 // logo) is made small here before it is sent, and shown from its file.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { adds } from '../ui/icons.js';
+import { chip, emptyState, errorBox, rowsFind } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -88,7 +89,7 @@ function sectionView(key, data) {
   return html`<section class="panel">
     <div class="panel-head">
       <h2 class="section-title">${t(list.title)}</h2>
-      <button type="button" class="btn" data-act="add" data-key="${key}">${t(list.add)}</button>
+      <button type="button" class="btn btn-small" data-act="add" data-key="${key}">${adds(t(list.add), true)}</button>
     </div>
     <p class="help">${t(list.help)}</p>
     <div class="list-body">${data.rows.length ? html`<table class="table">
@@ -98,7 +99,7 @@ function sectionView(key, data) {
         ${list.columns.map((c) => html`<td data-label="${t(fields[c].label)}"><span>${cell(fields[c], r[c], data)}</span></td>`)}
         <td data-label="${t('users.status')}" class="nowrap">${r.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</td>
       </tr>`)}</tbody>
-    </table>` : emptyState(t('setup.empty'))}</div>
+    </table>` : emptyState(t('common.empty'))}</div>
   </section>`;
 }
 
@@ -152,12 +153,14 @@ function mountLists(el, page) {
   const data = {};
   render(el, html`<div class="setup-notice"></div>${keys.map((k) => html`<div data-list="${k}" aria-busy="true"></div>`)}`);
   const notice = el.querySelector('.setup-notice');
+  const narrow = rowsFind(el);
   const load = async (key) => {
     const region = el.querySelector(`[data-list="${key}"]`);
     try {
       data[key] = (await read(`list.${key}`)).data;
       render(region, sectionView(key, data[key]));
       showPictures(region);
+      narrow();
       region.removeAttribute('aria-busy');
     } catch (err) {
       render(notice, errorBox(errorText(err), true));

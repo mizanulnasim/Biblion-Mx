@@ -23,10 +23,10 @@ import { MARKED, mark } from '../ui/types.js';
 const ACCOUNT_ICON = { drawer: 'cash', bkash: 'mobile', bank: 'bank', owner: 'users' };
 
 function balancesView(accounts) {
-  return html`<ul class="balances">${accounts.map((a) => html`<li class="balance">
-    <span class="balance-name" style="${MARKED}">${mark('money', ACCOUNT_ICON[a.kind])}<span>${a.name}</span></span>
-    ${t(ACCOUNT_KINDS[a.kind]) === a.name ? '' : html`<span class="muted">${t(ACCOUNT_KINDS[a.kind])}</span>`}
-    <strong class="balance-amount ${a.balance < 0 ? 'is-negative' : ''}">${money(a.balance)}</strong>
+  return html`<ul class="tiles">${accounts.map((a) => html`<li class="tile">
+    <span class="tile-text" style="${MARKED}">${mark('money', ACCOUNT_ICON[a.kind])}<span>${a.name}</span></span>
+    <span class="stat-value" style="${a.balance < 0 ? 'color:var(--danger)' : ''}">${money(a.balance)}</span>
+    ${t(ACCOUNT_KINDS[a.kind]) === a.name ? '' : html`<span class="tile-text">${t(ACCOUNT_KINDS[a.kind])}</span>`}
   </li>`)}</ul>`;
 }
 

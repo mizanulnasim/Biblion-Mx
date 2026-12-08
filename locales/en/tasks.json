@@ -34,7 +34,7 @@
   "tasks.move": "Move",
   "tasks.cancel": "Cancel task",
   "tasks.cancelled": "Task cancelled.",
-  "tasks.give": "Give a task",
+  "tasks.give": "New task",
   "tasks.given": "Task given.",
   "tasks.title": "Task",
   "tasks.details": "Details",
@@ -62,7 +62,7 @@
   "tasks.none_day": "No tasks for this day.",
   "tasks.to_check": "{count, plural, one {# task waits} other {# tasks wait}} for your check",
   "tasks.send_back": "Send back",
-  "tasks.add_repeating": "Add a repeating task",
+  "tasks.add_repeating": "New repeating task",
   "tasks.no_repeating": "No repeating tasks yet.",
   "tasks.repeat": "Repeats",
   "tasks.repeat.daily": "Every working day",
@@ -108,7 +108,7 @@
   "tasks.dates_help": "Dates as YYYY-MM-DD, separated by commas.",
   "tasks.teams": "Teams",
   "tasks.no_teams": "No teams yet.",
-  "tasks.add_team": "Add a team",
+  "tasks.add_team": "New team",
   "val.nobody": "Nobody active is in that group.",
   "val.between": "Enter a number from {min} to {max}.",
   "val.photo_needed": "Add the photo first.",
@@ -167,6 +167,5 @@
   "tasks.history.done": "Done",
   "tasks.history.given": "Given by me",
   "tasks.history.team": "Teams",
-  "tasks.search": "Search by title, person, team or date",
-  "tasks.none_history": "None yet."
+  "tasks.search": "Search by title, person, team or date"
 }

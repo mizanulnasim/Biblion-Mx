@@ -21,7 +21,7 @@ const KIND = { stock: 'cafe.kind.stock', supply: 'cafe.kind.supply' };
 function editItem(item, vendors, onSaved, start = {}) {
   // Empty for a 0, so an unset level or price shows blank.
   const values = item ? Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === 'number' ? (v ? String(v) : '') : v])) : { kind: 'stock', status: 'active', order_multiple: '1', cover_days: '7', lead_days: '1', daily: true, ...start };
-  const dialog = formDialog(item ? itemName(item) : t('cafe.add_item'), formView({
+  const dialog = formDialog(item ? itemName(item) : t('cafe.new_item'), formView({
     submit: t('common.save'),
     values,
     fields: [
@@ -118,12 +118,12 @@ export const cafeItemsPage = {
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
             <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>
             <td data-label="${t('users.status')}" class="nowrap"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>
-          </tr>`)}</tbody></table></div>` : emptyState(t('setup.empty'))}</section>`;
+          </tr>`)}</tbody></table></div>` : emptyState(t('common.empty'))}</section>`;
     }
     function draw() {
       render(el, html`${can('cafe.setup') ? html`<div class="list-bar">
           <button type="button" class="btn" data-act="checklist">${t('cafe.checklist')}</button>
-          <button type="button" class="btn btn-primary" data-act="add">${adds(t('cafe.add_item'))}</button></div>` : ''}
+          <button type="button" class="btn btn-primary" data-act="add">${adds(t('cafe.new_item'))}</button></div>` : ''}
         ${unlistedView()}${section('stock')}${section('supply')}`);
     }
     // Names typed on bills that are no item: make one, or link to one.

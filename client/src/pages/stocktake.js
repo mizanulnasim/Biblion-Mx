@@ -14,7 +14,7 @@ import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort, money } from '../core/format.js';
+import { count, dateShort, money } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -67,7 +67,8 @@ function countView(take, filter) {
   return html`
     <section class="panel">
       <div class="panel-head"><h2 class="section-title">${take.number} · ${take.opening ? t('take.opening_title', { date: dateShort(take.date) }) : scope}</h2>
-        <span class="muted">${t('take.progress', { counted, total: take.lines.length })}</span></div>
+        <span class="muted">${t('take.progress', { counted, total: take.lines.length })}</span>
+        <button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel">${t('take.cancel')}</button></div>
       ${take.sent_back_reason ? html`<p class="notice notice-warn">${t('take.sent_back', { reason: take.sent_back_reason })}</p>` : ''}
       <div class="list-bar"><label class="search"><input type="search" value="${filter}" placeholder="${t('take.find')}" data-role="filter"></label></div>
       <form class="take-form" novalidate>
@@ -75,14 +76,13 @@ function countView(take, filter) {
           <thead><tr><th scope="col">${t('books.title')}</th>${blind ? '' : html`<th scope="col">${t('take.expected')}</th>`}<th scope="col">${t('take.counted')}</th></tr></thead>
           <tbody>${rows.map((l) => html`<tr>
             <td data-label="${t('books.title')}"><span>${l.title}${l.several ? html` · <strong>${t('take.at_price', { price: money(l.printed_price) })}</strong>` : ''}${l.author ? html`<br><span class="muted">${l.author}</span>` : ''}</span></td>
-            ${blind ? '' : html`<td data-label="${t('take.expected')}" class="num"><span>${l.expected}</span></td>`}
+            ${blind ? '' : html`<td data-label="${t('take.expected')}" class="num"><span>${count(l.expected)}</span></td>`}
             <td data-label="${t('take.counted')}"><span><input class="count-input" name="${l.key}" inputmode="numeric" value="${l.counted ?? ''}" aria-label="${t('take.count_of', { title: l.title })}">${l.counted_by ? html` <span class="muted">${l.counted_by}</span>` : ''}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('list.no_match'))}
       </form>
       <div class="take-error"></div>
       <div class="form-actions">
-        <button type="button" class="btn btn-danger-quiet" data-act="cancel">${t('take.cancel')}</button>
-        <button type="button" class="btn" data-act="save">${t('take.save')}</button>
+        <button type="button" class="btn" data-act="save">${t('common.save')}</button>
         <button type="button" class="btn btn-primary" data-act="apply">${t(take.opening ? 'take.send' : 'take.apply')}</button>
       </div>
     </section>`;

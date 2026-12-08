@@ -43,18 +43,14 @@ small code { font-size: 1em; }
 .btn-small { position: relative; min-height: var(--control-compact); padding: 6px 12px; font-size: var(--fs-sm); }
 /* Compact controls look the same and still take a 44px tap. */
 .btn-small::after, .links a::after, .check a::after, .link-btn::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--control); transform: translateY(-50%); }
-/* One filled button a screen: a row's actions are all outlined alike, the main one in the accent. */
-.btn-small.btn-primary { background: transparent; color: var(--accent-text); }
+/* One filled button a screen: a row's actions are all outlined alike, in the colour of the writing; the main one has the accent's edge. */
+.btn-small.btn-primary { background: var(--surface); color: var(--text); }
 .btn-small.btn-primary:hover { background: var(--surface-2); filter: none; }
 .more-btn::after { content: "▾"; position: static; height: auto; transform: none; margin-left: var(--space-1); }
 .more-btn[aria-expanded="true"]::after { content: "▴"; }
 .more-menu { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); contain: inline-size; }
 .more-menu[hidden] { display: none; }
-.btn-small:not(.btn-primary), .check-actions .btn:not(.btn-primary), .card-actions .btn:not(.btn-primary) {
-  background: transparent; color: var(--accent-text);
-}
-.check-actions .btn-danger-quiet, .card-actions .btn-danger-quiet { color: var(--danger); order: 9; }
-.btn-small:not(.btn-primary):hover, .check-actions .btn:not(.btn-primary):hover, .card-actions .btn:not(.btn-primary):hover { background: var(--surface-2); }
+.check-actions .btn-danger-quiet, .card-actions .btn-danger-quiet { order: 9; }
 .icon-btn {
   display: inline-grid; place-items: center; flex: none; width: var(--control); height: var(--control);
   border: 0; border-radius: var(--radius); background: transparent; color: inherit;
@@ -133,14 +129,15 @@ small code { font-size: 1em; }
 .page-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); justify-items: start; margin-bottom: var(--space-3); }
 .page-top > .links { margin: 0; }
 /* A subject's tabs: plain words on a line, the open one bold and underlined in the accent (owner's choice, 8 Dec 2026). */
-.subject-tabs { justify-self: stretch; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border); }
+/* One size for a subject's strip and a page's own tabs, on a phone and a computer; a strip too long slides sideways, the page never does. */
+.subject-tabs, .tabs { justify-self: stretch; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
 .tab-link {
-  display: inline-flex; align-items: center; min-height: var(--control); margin-bottom: -1px; padding: 0 2px;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: var(--control); min-height: var(--control); padding: 0 2px;
   border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-muted);
-  font: 500 var(--fs-md)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer;
+  font: inherit; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .tab-link:hover { color: var(--text); }
-.tab-link.is-current, .tab.is-active { color: var(--accent-text); border-bottom-color: currentColor; font-weight: 700; }
+.tab-link.is-current { color: var(--accent-text); border-bottom-color: currentColor; font-weight: 700; }
 /* Small menus: +, and a subject's "More" on a phone. */
 .pop { position: relative; }
 .pop-menu {
@@ -155,7 +152,6 @@ small code { font-size: 1em; }
   .top-search + .icon-btn { display: none; }
   .tab-more, .tab-more > .pop-menu { display: contents; }
   .tab-more > button { display: none; }
-  .subject-tabs { flex-wrap: nowrap; gap: 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
 }
 .back-link { display: inline-flex; align-items: center; min-height: var(--control); border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 @media print { .page-top { display: none; } }
@@ -167,16 +163,13 @@ small code { font-size: 1em; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; padding-bottom: 68px; }
   .conn-label { display: none; }
   .topbar { padding: var(--space-2); gap: 0; }
-  /* The title keeps one line, in a smaller size; the language switch and + are in the menu and the bottom bar. */
-  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-md), 4.8vw, var(--fs-xl)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The title is smaller, and takes a second line rather than being cut; the language switch and + are in the menu and the bottom bar. */
+  .page-title { margin: 0 var(--space-1); font-size: clamp(var(--fs-md), 4.6vw, var(--fs-xl)); }
   .lang-btn, .topbar .add, .top-search { display: none; }
   .nav-lang { display: flex; }
-  .outlet > .page-find { display: block; margin-bottom: var(--space-3); }
-  /* Three tabs and "More" share the line; "More" keeps to the right and shortens first. */
-  .subject-tabs { flex-wrap: nowrap; gap: 0 var(--space-3); }
-  .subject-tabs > .tab-link { flex: none; font-size: var(--fs-sm); }
-  .tab-more { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; }
-  .tab-more > button { display: block; min-width: 0; max-width: 100%; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+  /* Three tabs and "More" share the line; "More" keeps to the right, and its menu is not cut off. */
+  .subject-tabs { overflow: visible; }
+  .tab-more { margin-left: auto; }
   .pop-menu .tab-link { margin: 0; padding-inline: var(--space-3); border-bottom: 0; border-radius: var(--radius); }
   .pop-menu .tab-link.is-current { background: var(--surface-2); }
   .outlet { padding: var(--space-4) var(--space-3); }
@@ -216,6 +209,7 @@ small code { font-size: 1em; }
 /* ---- Forms ---- */
 .form { display: grid; gap: var(--space-4); max-width: 760px; }
 .form > .panel { margin-bottom: 0; }
+.page:has(> .form) > .panel { max-width: 760px; }
 /* Fields folded away under one name (the form's own spacing inside). */
 .form > .fold > .field { margin-top: var(--space-4); }
 .form > .fold[open] > summary, .form > .fold > .help { margin: 0; }
@@ -285,7 +279,7 @@ small code { font-size: 1em; }
 .empty p { margin: 0 0 var(--space-3); }
 .empty p:last-child { margin: 0; }
 /* Inside a box an empty list is a short grey line on the left, like the rest of the box. */
-:is(.panel, .card) .empty { padding: var(--space-2) 0; text-align: left; }
+:is(.panel, .card, .dialog) .empty { padding: var(--space-2) 0; text-align: left; }
 .alert {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -316,7 +310,6 @@ small code { font-size: 1em; }
 .home-more { margin-top: calc(-1 * var(--space-2)); }
 /* Facts that belong side by side: each stays whole, and they stack when there is no room. */
 .pairs { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
-.home-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: 0; }
 .home-lines .is-warn, .home-lines .is-warn a { color: var(--warn-text); }
 /* A list of links: plain rows with a line between; a row that opens one thing has an arrow and opens it wherever it is tapped. */
 :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) { gap: 0; }
@@ -332,9 +325,6 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .one-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .work-row, .punch-fix, .owe-parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .owe-parts { font-size: var(--fs-sm); }
-.tiles.figures { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-2); }
-.figures .tile { padding: var(--space-3); }
-.figures .stat-value { font-size: var(--fs-lg); }
 .punch-card > p { flex: 1 1 100%; }
 .punch-thin { padding-block: var(--space-2); }
 .notice {
@@ -344,17 +334,18 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 }
 .notice-warn { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
 .section-title { font: 1.15rem var(--font-label); margin-bottom: var(--space-3); }
-.tiles { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+/* Figures and accounts: one grid of tiles of one height in a row; inside a box a tile is tinted, not edged (no box inside a box). */
+.tiles { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .tile {
-  display: grid; gap: var(--space-1); height: 100%; padding: var(--space-4);
+  display: grid; gap: var(--space-1); align-content: start; height: 100%; padding: var(--space-3);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   color: var(--text); text-decoration: none;
 }
-.stat { gap: var(--space-1); align-content: start; }
+.panel .tile { border-color: transparent; background: var(--surface-2); }
 .item-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
 .item-row > * { min-width: 0; }
 @media (max-width: 640px) { .item-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } .item-row select, .item-row [data-k="name"] { grid-column: span 2; } }
-.stat-value { font-size: var(--fs-xl); font-weight: 700; color: var(--text); }
+.stat-value { font-size: var(--fs-lg); font-weight: 700; }
 /* One series, in the accent colour: bars from the baseline, rounded at the data end. */
 .bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); align-items: end; height: 160px; margin: var(--space-3) 0; border-bottom: 1px solid var(--border); }
 .bar-col { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; justify-items: center; }
@@ -364,10 +355,6 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .tile:hover, .waiting-item:hover, .rota-day:hover { border-color: var(--accent-text); }
 .tile-text { color: var(--text-muted); font-size: var(--fs-sm); }
 
-/* A page's own tabs (Customers & cards). */
-/* On a narrow screen the strip itself slides sideways; the page never does. */
-.tabs { display: flex; gap: var(--space-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
-.tab { flex: none; white-space: nowrap; min-height: var(--control); background: none; border: 0; border-bottom: 3px solid transparent; padding: 0 2px; color: var(--text-muted); font: inherit; font-weight: 500; cursor: pointer; }
 
 /* Biblion Stars: the board, podium places and tiers. */
 .star-board { list-style: none; margin: 0; padding: 0; }
@@ -391,7 +378,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
    pair up in equal columns and the main action spans the width. */
 .list-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .list-bar > * { flex: none; min-width: 0; }
-.list-bar > .search { flex: 1 1 160px; }
+.list-bar > .search { flex: 1 1 160px; min-width: min(14rem, 100%); }
 .list-bar > .btn { order: 1; }
 .list-bar > .btn:not(.btn ~ .btn) { margin-left: auto; }
 .list-bar:not(:has(> :not([hidden]))) { display: none; }
@@ -453,7 +440,6 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   :is(.pay-rows, .reg-rows) td.is-none { display: none; }
   .pay-rows td:last-child, .reg-rows td:nth-child(n + 5), .reg-how { grid-column: 1 / -1; margin-top: var(--space-2); }
   .reg-rows .reg-came { padding: 0; }
-  .pay-rows .btn { width: 100%; min-height: var(--control); }
 }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); }
 .pager-text { white-space: nowrap; color: var(--text-muted); }
@@ -465,10 +451,10 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 @media (max-width: 600px) { .pager-buttons { order: 1; flex-basis: 100%; justify-content: space-between; } }
 
 /* ---- Cards, panels, details ---- */
-.fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--control); cursor: pointer; list-style: none; }
-.fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::after { content: "▾"; color: var(--text-muted); }
-.fold[open] > summary::after { content: "▴"; }
+/* Every fold opens from a line with the same mark at its end (an announcement's "Read more" and a task's comments keep their own). */
+summary:not(.ann *, .task *) { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control); cursor: pointer; }
+summary:not(.ann *, .task *)::after { content: "▾"; margin-left: auto; color: var(--text-muted); }
+[open] > summary:not(.ann *, .task *)::after { content: "▴"; }
 .fold[open] > summary { margin-bottom: var(--space-3); }
 .fold > summary .section-title { margin: 0; }
 .intro { margin-top: 0; color: var(--text-muted); }
@@ -487,9 +473,10 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   scroll-margin-top: 5rem;
 }
 @media (max-width: 600px) { .panel, .ann { --pad: var(--space-4); padding: var(--space-4); } }
-/* Every heading of a box sits on a tinted band, so it is not taken for an item. */
+/* Every heading of a box sits on a tinted band, so it is not taken for an item; a band is one height with or without a small button or a link in it. */
 .panel > :is(.section-title, .panel-head:has(.section-title)), .panel.fold > summary, fieldset.panel > legend {
-  margin-inline: calc(-1 * var(--pad)); padding: var(--space-3) var(--pad);
+  display: flex; align-items: center; gap: var(--space-1) var(--space-2); min-height: 54px;
+  margin-inline: calc(-1 * var(--pad)); padding: var(--space-1) var(--pad);
   background: color-mix(in srgb, var(--accent-text) 14%, var(--surface)); border-block: 1px solid var(--border);
 }
 .panel > :is(.section-title, .panel-head:has(.section-title)):first-child, .panel.fold > summary, fieldset.panel > legend {
@@ -507,7 +494,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .panel .form, .work-row, .find-box { max-width: 480px; }
 .panel .form-actions { justify-content: flex-start; }
 /* And so do the blocks of a page. */
-.ann-list, .home-more, .home-counts, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .balances, .panel, .alert, .stale, .messages, .days, .expiry, .setup-find, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
+.ann-list, .home-more, .notice, .tiles, .tabs, .links, .list-bar, .notify-list, .panel, .alert, .stale, .messages, .days, .expiry, .setup-find, .list-pager, .page > :is(.help, .muted, .field, .form-actions) { margin-bottom: var(--space-4); }
 .details { display: grid; grid-template-columns: fit-content(50%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .details dt { color: var(--text-muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
@@ -517,11 +504,6 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .num { text-align: right; }
 .table td.num > span { justify-self: start; }
 .amount { white-space: nowrap; font-weight: 600; }
-.balances { list-style: none; margin-top: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.balance { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.balance-name { font-weight: 600; }
-.balance-amount { font-size: var(--fs-lg); }
-.balance-amount.is-negative { color: var(--danger); }
 .approval { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius); }
 .approval-final { background: var(--ok-bg); color: var(--ok-text); }
 .approval-wait { background: var(--warn-bg); color: var(--warn-text); }
@@ -573,7 +555,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .field textarea { resize: vertical; }
 /* A line of words with its action at the end: the words wrap, the action stays beside them. */
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.panel-head .section-title { margin: 0; flex: 1 1 10rem; }
+.panel-head .section-title { margin: 0; flex: 1 1 7rem; }
 :is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
 /* A notification is a sentence: on a phone it keeps the width and its buttons go under it. */
@@ -605,7 +587,7 @@ fieldset.panel { margin: 0; min-width: 0; }
   margin: var(--space-2) 0 0; padding-bottom: var(--space-1); border-bottom: 1px solid var(--border);
   font: 700 1.05rem var(--font-label);
 }
-:is(.subhead, .kind-group):not(:first-child) { margin-top: var(--space-4); }
+:is(.subhead, .kind-group):not(:first-child, .panel > *) { margin-top: var(--space-4); }
 .subhead a { color: inherit; text-decoration: none; }
 .dues, .count-rows, .choice-list, .own-values { display: grid; gap: var(--space-2); }
 .due-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
@@ -781,7 +763,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .print-only { display: none; }
 
 @media print {
-  .topbar, .sidenav, .bottombar, .scrim, .no-print, .toasts, .page-find { display: none !important; }
+  .topbar, .sidenav, .bottombar, .scrim, .no-print, .toasts { display: none !important; }
   .print-only { display: block !important; }
   .app, .outlet { display: block; margin: 0; padding: 0; }
   body, .app, .outlet { background: none; }
@@ -815,7 +797,7 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 .guide { display: inline-flex; flex-direction: column; gap: var(--space-1); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .perm-groups { display: flex; flex-direction: column; gap: var(--space-2); }
-.perm-area summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
+.perm-area summary { font-weight: 600; }
 .perm-area .field-inline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-1) 0; }
 .perm-area .field-inline select { flex: none; min-height: var(--control-compact); padding-block: 0; }
 .checks .field-check { font-weight: normal; }
@@ -823,12 +805,8 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 /* A promotional email's words, as written. */
 .prm-preview { white-space: pre-wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
 
-/* Find on this page (ui/find.js): beside the title, giving way first so
-   the title is never crushed; on a phone the first thing in the page.
-   A computer's Search box (ui/shell.js) sits beside it, the same. */
-.page-find, .top-search { flex: 0 9999 16rem; min-width: 0; }
-:is(.page-find, .top-search) input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-overflow: ellipsis; }
-.find-hidden { display: none !important; }
+/* A computer's Search box (ui/shell.js): beside the title, giving way first so the title is never crushed. */
+.top-search { flex: 0 9999 16rem; min-width: 0; }
 /* Search (pages/search.js): a result is one link, its name over a quieter line. */
 .found a { display: block; min-height: var(--control); padding: var(--space-1) 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .found strong { color: var(--accent-text); }
@@ -883,13 +861,11 @@ dialog.dialog-wide { width: min(960px, 96vw); }
    button, and every link that stands on its own line, is a full-height target. */
 @media (pointer: coarse) {
   :root { --control-compact: var(--control); }
-  :is(.links, .home-counts, .panel-head, .home-lines, .owe-parts, .setup-links, .subhead, .notify-item, .waiting-list, .check, .check-actions, .day-sales, td) a:not(.btn),
+  :is(.links, .panel-head, .home-lines, .owe-parts, .setup-links, .subhead, .notify-item, .waiting-list, .check, .check-actions, .day-sales, td) a:not(.btn),
   .link-btn, .field-check label, label.field-check { display: inline-flex; align-items: center; min-height: var(--control); }
-  .btn-small, .tab, .links a { min-width: var(--control); justify-content: center; }
+  .btn-small, .links a { min-width: var(--control); justify-content: center; }
   .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
-  summary:not(.ann summary) { padding-block: 10px; }
+  .task summary { padding-block: 10px; }
   :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:nth-child(n) { padding-block: 2px; }
-  .tab-link, .tab-more > button { min-width: var(--control); justify-content: center; }
   .task .link-btn { min-height: 0; }
-  :is(.page-find, .top-search) input { min-height: var(--control); }
 }

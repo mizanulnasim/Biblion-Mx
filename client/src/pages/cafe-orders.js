@@ -140,7 +140,7 @@ function receiveDialog(o, boot, onDone) {
     <p class="help">${t('cafe.expiry_help')}</p>
     <p class="bill-total"></p>
     <div class="form-error" role="alert"></div>
-    <div class="form-actions"><button type="submit" class="btn btn-primary">${t('cafe.save_bill')}</button></div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
   </form>`);
   const form = dialog.querySelector('form');
   const rows = () => {
@@ -257,7 +257,7 @@ export const cafeOrderPage = {
             <button type="button" class="btn btn-small" data-act="add-name">${t('cafe.add_item')}</button>
           </div>
           <div class="form-error" role="alert"></div>
-          <div class="form-actions"><button type="submit" class="btn">${t('req.save_draft')}</button><button type="button" class="btn btn-primary" data-act="submit">${t('cafe.submit')}</button></div>
+          <div class="form-actions"><button type="submit" class="btn">${t('common.save')}</button><button type="button" class="btn btn-primary" data-act="submit">${t('cafe.submit')}</button></div>
         </form>` : html`<section class="panel no-print"><div class="list-body"><table class="table">
           <thead><tr><th scope="col">${t('cafe.item')}</th><th scope="col">${t('cafe.order_qty')}</th><th scope="col">${t('cafe.bought_qty')}</th><th scope="col">${t('cafe.reason')}</th></tr></thead>
           <tbody>${o.lines.filter((l) => l.qty > 0).map((l) => html`<tr>

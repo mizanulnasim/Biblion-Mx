@@ -96,7 +96,7 @@ Setup page     Getting started · Café lists · Repeating bills · Money lists 
 - **Phone bottom bar:** Home · Tasks · **+** · the person's daily job · Menu. The daily job is Café count for staff, Daily shift for a manager, Money for a shareholder.
 - **+** offers only what the person may do: Money out, Money in, Upload a paper (straight to the camera or file chooser), Take a customer order, New task.
 - **Search** finds pages, settings and records (staff, customers, books, money entries and bills, vendors, events). Amounts are found however they are typed ("3,250" or "3250"). No keyboard shortcut.
-- **"Find on this page"** stays for long pages with no search of their own, but never takes the title's place.
+- **"Find on this page"** stays for long pages with no search of their own, but never takes the title's place. (Removed on 8 Dec 2026: see "One look for the same thing everywhere".)
 - **Notifications:** the same line arriving again replaces the earlier one, so nothing appears 14 times. They open as a panel over the page.
 
 ### Home, by role

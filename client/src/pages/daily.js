@@ -81,7 +81,7 @@ function formHtml(prep, v) {
     <div class="panel">
       ${f({ name: 'note', label: t('money.field.note'), type: 'textarea' })}
       <div class="form-error" role="alert"></div>
-      <div class="form-actions"><button type="submit" class="btn btn-primary">${v.replaces ? t('money.save_correction') : t('shift.save')}</button></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
     </div>
   </form>`;
 }
@@ -174,9 +174,9 @@ export const dailyPage = {
     let watching = false;
 
     render(el, html`<div class="form">
-      <div class="panel"><div class="panel-head">
-        <label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" data-role="date" max="${today()}"></label>
+      <div class="panel" style="padding-bottom:0;overflow:hidden"><div class="panel-head"><h2 class="section-title">${t('nav.daily')}</h2>
         <a class="btn btn-small" href="#/closing?date=${date}">${t('shift.go_closing')}</a>
+        <label class="field-inline"><span class="sr-only">${t('money.field.date')}</span><input type="date" value="${date}" data-role="date" max="${today()}"></label>
       </div></div>
       <div class="shift-body" aria-busy="true"></div></div>`);
     const body = el.querySelector('.shift-body');

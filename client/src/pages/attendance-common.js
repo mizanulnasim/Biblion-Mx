@@ -125,7 +125,7 @@ export function fixesView(fixes, { canWithdraw }) {
 export function openFix({ date, day, type = 'in', staffId = null, onSaved }) {
   const counted = (day ? day.punches : []).filter((p) => p.status === 'ok' || p.status === 'check');
   const dialog = formDialog(t(staffId ? 'hr.add_punch' : 'hr.ask_fix'), formView({
-    submit: t(staffId ? 'hr.add_punch' : 'hr.send_fix'),
+    submit: t(staffId ? 'common.save' : 'hr.send_fix'),
     values: { date, type },
     fields: [
       { name: 'date', label: t('money.field.date'), type: 'date', required: true },

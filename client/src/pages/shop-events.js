@@ -20,7 +20,7 @@ import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { latinDigits } from '../../../shared/lib/digits.js';
-import { dateShort, hours, money } from '../core/format.js';
+import { count, dateShort, hours, money } from '../core/format.js';
 import { ROLE, STATUS, publicLink } from './event-common.js';
 
 const TABS = { upcoming: 'ev.upcoming', earlier: 'ev.earlier', participants: 'sev.participants', types: 'sev.types' };
@@ -248,7 +248,7 @@ export const shopEventsPage = {
     let tab = tabs.includes(query.tab) ? query.tab : 'upcoming';
     let setup = { items: [] };
     let list = null;
-    const bar = () => html`<nav class="tabs">${tabs.map((k) => html`<button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
+    const bar = () => html`<nav class="tabs">${tabs.map((k) => html`<button type="button" class="tab-link ${k === tab ? 'is-current' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
     render(el, html`<div class="tab-slot">${bar()}</div><div class="body-slot"></div>`);
     const slot = el.querySelector('.body-slot');
     async function loadTypes() {
@@ -270,7 +270,7 @@ export const shopEventsPage = {
           columns: [
             { label: t('users.name'), cell: (p) => html`<strong>${p.name}</strong><br><span class="muted">${p.phone}</span>` },
             { label: t('sev.groups'), cell: (p) => html`${p.member ? chip(t('cust.tab.members'), 'ok') : ''} ${p.loyalty ? chip(t('cust.tab.loyalty'), 'ok') : ''}` },
-            { label: t('sev.events_count'), cell: (p) => p.events, kind: 'num' },
+            { label: t('sev.events_count'), cell: (p) => count(p.events), kind: 'num' },
             { label: t('sev.last'), cell: (p) => (p.last ? html`${dateShort(p.last)}<br><span class="muted">${p.last_title}</span>` : '') },
           ],
           onRow: (p) => {

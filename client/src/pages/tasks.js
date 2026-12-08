@@ -98,7 +98,7 @@ const linkOptions = () => [{ value: '', label: t('tasks.link.none') }, ...Object
 
 function giveTask(lists, onDone) {
   const dialog = formDialog(t('tasks.give'), formView({
-    submit: t('tasks.give'),
+    submit: t('common.save'),
     values: { due_date: today(), priority: 'normal', ...doingValues(null, lists.check_default) },
     fields: [
       { name: 'title', label: t('tasks.title'), required: true },
@@ -184,7 +184,7 @@ export const tasksPage = {
     const shown = SHOWN[query.show];
     // From Search: the task to open once the lists are here.
     let wanted = query.task;
-    const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab ${k === which ? 'is-active' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
+    const bar = () => html`<nav class="tabs">${Object.keys(HISTORY).map((k) => html`<button type="button" class="tab-link ${k === which ? 'is-current' : ''}" data-which="${k}" aria-pressed="${k === which}">${t(HISTORY[k])}</button>`)}</nav>`;
     render(page, html`<div class="tasks-main"></div>
       <section class="panel"><h2 class="section-title">${t('tasks.history')}</h2><div class="tab-slot">${bar()}</div><div class="history-slot"></div></section>`);
     const el = page.querySelector('.tasks-main');
@@ -196,7 +196,7 @@ export const tasksPage = {
         area: 'hr',
         fixed: { which },
         searchLabel: t('tasks.search'),
-        empty: t('tasks.none_history'),
+        empty: t('common.empty'),
         emptySearch: t('list.no_match'),
         types: familyTypes(),
         typeOf: (x) => taskFamily(x.link),
@@ -377,12 +377,12 @@ function editTemplate(tpl, lists, onDone) {
 // Teams: named groups of people tasks can be given to.
 function teamsView(data) {
   const names = new Map(data.staff.map((s) => [s.id, s.name]));
-  return html`<section class="panel"><h2 class="section-title">${t('tasks.teams')}</h2>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('tasks.teams')}</h2>
+    <button type="button" class="btn btn-small" data-act="team">${adds(t('tasks.add_team'), true)}</button></div>
     ${data.teams.length ? html`<ul class="punches">${data.teams.map((x) => html`<li class="punch">
       <span><strong>${x.name}</strong> <span class="muted">${x.members.map((id) => names.get(id) || '').filter(Boolean).join(', ')}</span></span>
       ${x.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}
-      <button type="button" class="btn btn-small" data-act="team" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_teams'))}
-    <div class="form-actions"><button type="button" class="btn" data-act="team">${t('tasks.add_team')}</button></div></section>`;
+      <button type="button" class="btn btn-small" data-act="team" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_teams'))}</section>`;
 }
 
 function editTeam(team, staff, onDone) {

@@ -87,7 +87,7 @@
   "users.temp_password": "Temporary password",
   "users.roles": "Roles",
   "users.roles_help": "Owner, Manager and Staff are built in. Make your own at the staff or manager level, with its own permissions (for example \"Senior barista\").",
-  "users.role_add": "Add a role",
+  "users.role_add": "New role",
   "users.role_level": "Level",
   "users.level_1": "Staff level",
   "users.level_2": "Manager level",

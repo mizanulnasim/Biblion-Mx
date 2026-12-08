@@ -48,7 +48,6 @@
   "shift.line_short": "Drawer short {amount}",
   "shift.line_over": "Drawer over {amount}",
   "shift.balanced_final": "The drawer balances. The shift will be final when saved.",
-  "shift.save": "Save shift",
   "shift.entered": "Daily shift for {date}",
   "shift.open": "Open entry",
   "shift.label": "Daily shift, {date}",

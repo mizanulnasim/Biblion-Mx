@@ -20,7 +20,7 @@ import { clock, dateShort, dateShortTime, hours, money, monthLabel, today } from
 import { dhakaDate } from '../../../shared/hr/attendance.js';
 import { details, kindLabel, reasonTexts } from './money-common.js';
 import { openEntry } from './money-entry.js';
-import { icon } from '../ui/icons.js';
+import { icon, tiny } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
@@ -101,7 +101,7 @@ function shopView(v) {
   const monthHref = `/reports?report=monthly&month=${s.month.key}`;
   const part = (label, amount, href) => (amount ? html`<li><a href="#${href}">${label}</a> <span>${money(amount)}</span></li>` : '');
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('home.shop_now')}</h2><a href="#/dashboard">${t('home.all_figures')}</a></div>
-    <ul class="tiles figures">
+    <ul class="tiles">
       ${stat(t('dash.sales_today'), s.sales.today.amount === null ? t('dash.no_shift') : money(s.sales.today.amount), `/reports?report=daily&date=${v.today}`, against(s.sales.today, s.sales.last_week), 'cash')}
       ${stat(t('home.cash'), money(s.on_hand), '/money', '', 'money')}
       ${stat(t('dash.month_so_far', { month: monthLabel(s.month.key) }), money(s.month.total), monthHref, t('home.month_dates', { from: day(s.month.from), to: day(s.month.to) }), 'daily')}
@@ -222,9 +222,9 @@ function newsView(v) {
 
 function mineLine(me) {
   if (!me) return '';
-  return html`<p class="home-counts">
-    ${me.star ? html`<a href="#/stars">${icon('star')} ${me.star.total ? t('stars.you', { rank: me.star.rank, count: me.star.total }) : t('stars.you_none')}</a>` : ''}
-    <a href="#/leave">${t('leave.balance', { days: t('leave.days', { count: me.leave }) })}</a></p>`;
+  return html`<nav class="links">
+    ${me.star ? html`<a href="#/stars">${tiny('star')}&nbsp;${me.star.total ? t('stars.you', { rank: me.star.rank, count: me.star.total }) : t('stars.you_none')}</a>` : ''}
+    <a href="#/leave">${t('leave.balance', { days: t('leave.days', { count: me.leave }) })}</a></nav>`;
 }
 
 function page(state, s) {

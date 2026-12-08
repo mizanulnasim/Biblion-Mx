@@ -98,6 +98,9 @@ export function figure(amount) {
   return `${amount < 0 ? '−' : ''}${grouped(abs)}`;
 }
 
+// A bare number (copies, days, people) in the person's own digits.
+export const count = (n) => localDigits(String(n));
+
 // "Nov 2026" from "2026-11".
 export function monthLabel(month) {
   return whole(t('date.month_year', { mon: t(MONTHS[Number(month.slice(5, 7)) - 1]), year: localDigits(month.slice(0, 4)) }));

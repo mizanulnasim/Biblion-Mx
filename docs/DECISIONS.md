@@ -505,7 +505,7 @@ Events, emails and search:
 - An event's places are always set beforehand, and never oversold.
 - Customers see nothing about places until only 10 are left, then "Only N places left", then "Sold out".
 - Promotional emails (events, offers, announcements) to customers from any list: everyone, members, loyalty customers, an event's or a kind of event's participants, customers with special orders, or picked by hand. Everyone with an email gets them, with an unsubscribe link in each. A manager writes; a shareholder approves and may change the words.
-- A search on every list ("Find on this page" where a page has no search of its own).
+- A search on every list ("Find on this page" where a page has no search of its own). (Removed on 8 Dec 2026: see "One look for the same thing everywhere".)
 
 HR (December 2026):
 - A photo ID card generator: each staff member's card with the photo and the blood group, print-ready for download. The blood group is entered while recruiting.
@@ -530,7 +530,7 @@ After the Phase 1 audit (`docs/AUDIT_PHASE1.md`), asked one by one. Where a choi
 After using the app the owner found it clumsy: a menu too long to find anything in, jumps from page to page, the same thing in several places. Five reviewers then used the app as its users and the plan was revised against what they found (`docs/AUDIT_USERS.md`, `docs/MIND_MAP.md`). The owner approved the revised plan with these eight choices, each of which replaces an earlier one where they differ.
 
 1. **The menu** is replaced, on phones and computers, by eleven subjects with tabs inside (Home, Tasks, My work, Money, Books, Café, Customers, Events, Staff, Documents, Reports, Setup). This replaces "Computer menu: stays as it is" of the same morning and the rule that the menu is ordered by how often each entry is opened.
-2. **Search:** one Search in the top bar finds pages and settings as well as records, with no keyboard shortcut. This replaces "no command palette". "Find on this page" stays for long pages and never hides the title.
+2. **Search:** one Search in the top bar finds pages and settings as well as records, with no keyboard shortcut. This replaces "no command palette". "Find on this page" stays for long pages and never hides the title. (Removed on 8 Dec 2026: see "One look for the same thing everywhere".)
 3. **The Dashboard** leaves the menu. Its main figures open a shareholder's Home; the rest is one tap behind them as "All figures".
 4. **The language switch** moves, on a phone, to the foot of the menu beside My settings and Sign out. It stays in a computer's top bar. Refresh and the connection light stay.
 5. **A staff member's own things** (rota, attendance, leave, pay, reviews, expense claims, notices, resigning) are one menu entry, "My work".
@@ -871,3 +871,37 @@ The owner's words: "Check across the app if all groups and orders are logical. R
 - **Events' tabs** (owner: "Gate after Space bookings") run Our events · Space bookings · Gate.
 - **The day-closing checklist starts with the café count** (owner: "Café count before shift"), then daily shift, cash counted, deliveries, tasks, entries waiting: the sequence of a manager's "Today's work" on Home. Which steps are required is unchanged.
 
+## One look for the same thing everywhere (owner's choice, 8 Dec 2026)
+
+The owner's words: "Why the tabs are different sizes? Harmonize everything everywhere". One rule for each kind of thing; where a page differed, the page changed, not the rule. Task lines on the Tasks page and its "New task" band keep their look ("No need to change the task"). Public pages and printed documents are not part of this.
+
+- **Tabs:** every row of text tabs (a subject's pages and the tabs inside a page) is one size on phone and computer: the normal lettering at the normal size, 44 px high, 20 px apart, the open one bold in the shop's colour with the thicker line.
+- **"More":** keeps its place at the right and its word. When the open page is one under "More", "More" itself is drawn as the open tab.
+- **Buttons that add, in a box:** small, outlined, with a plus sign, on the box's band at the right. None stands large in the body of a box or at its foot ("New review", "New leaving record", "New applicant", "New holiday", the Setup lists, shares and loans).
+- **Bands are one height** (54 px) with or without a button; a band whose words do not fit a phone's width wraps.
+- **Plus sign:** every button that opens a form for a new entry has it; no other button does.
+- **Search boxes** are 44 px high everywhere, the top bar's included. Setup's "Find a setting" names itself inside the box only (the name is still read out).
+- **Things that fold open** all show the same small arrow, down when shut and up when open (My settings, announcements, the staff form's groups, a shareholder's account). Task lines keep theirs.
+- **No button takes two lines on a phone:** "ID cards", "Print / PDF".
+- **Order of buttons:** outlined ones first, the filled main one last (Documents, a book's row); prints and downloads sit in the list's toolbar (Reports); "Check now" is a small button on the band on the Dashboard and on Backup; "Pay" on To pay and the buttons on a staff member's Home are the same small size; cancelling a stock count is a small red-lettered button on the band.
+- **No double arrows:** a link that ends in an arrow has no arrow in its words.
+- **Underlines:** only "Read more" under an announcement is underlined.
+- **Nothing to show:** inside a box or a dialog the words stand at the left; they read "No <things> yet." or "Nothing here yet.". A list that opens narrowed (for example "Not collected yet") and has nothing says "Nothing here yet." with a small outlined "Show everything".
+- **A box that starts with a date or a button** has a band naming it, the date or button on the band (Sales, Café count, Daily shift, Attendance, Leaving, Biblion Stars).
+- **Forms in a page** are one width (760 px at most) with fields 480 px at most.
+- **Tiles of figures** are one grid everywhere (Home, Dashboard, Money's accounts); inside a box a tile is tinted and has no line round it, so no box sits in a box.
+- **Headings:** a smaller part of a page is the small bold label with a line under it (a day on Notifications, the letterhead in Setup, the Dashboard's parts).
+- **Dates and ranges:** no year for a day of this year; a range is written with one sign, "–". The Activity log names what was done in words ("Staff: changed"); the code shows on hover.
+- **Back** always reads "‹ Back".
+- **Titles on a phone** are never cut: a long one gets smaller, then takes a second line.
+- **A strip of types too wide for the screen** fades at the side that has more, on a computer as on a phone (Staff's tabs use the same cue).
+- **Numbers on their own** (counts of days, copies, people) are in Bangla digits in Bangla, like money and dates.
+- **States** start with a capital ("Draft").
+- **Tables:** a column of a row's buttons has no heading (Vendors & publishers lost "Actions").
+
+### What the owner chose, asked one by one (8 Dec 2026)
+
+- **"New … everywhere":** every button that opens a form for a new entry reads "New <thing>" ("New title", "New delivery", "New staff member", "New task", "নতুন …" in Bangla), and the dialog it opens has the same words as its title. Buttons that do something other than make a record keep their verb (Take a customer order, Save a paper, Record leave for someone, Pay, Check now). The middle button of the phone's bottom bar and its menu stay "Add".
+- **"Save everywhere":** every form and dialog ends with "Save". The exceptions do something else: Pay, Publish, Send, and the steps that make something from what is on the page (Make order, Make draft).
+- **"Outline words in black":** the words of every outlined button are in the colour of the writing, small buttons included; only links and the filled button carry the shop's colour. This replaces the green words the main small button had.
+- **"Remove Find on this page":** the box that narrowed the rows of a page is gone, on phone and computer. Every long list has its own search, the top bar has Search everything, and Setup keeps "Find a setting". The Setup lists (Setup: money, recurring expenses, HR lists and the like), which had only Find, show a search of their own once a page has 8 rows.

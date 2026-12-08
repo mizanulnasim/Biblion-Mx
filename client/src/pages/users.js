@@ -57,13 +57,13 @@ function userForm(user, options) {
   return formView({
     fields,
     values: user || { role_id: 'ROL-STAFF', status: 'active', accounts: [], own_password: options.own_password_start },
-    submit: user ? t('common.save') : t('users.add'),
+    submit: t('common.save'),
     extra: permissionsBlock(user, options.roles),
   });
 }
 
 function openUser(user, options, onSaved) {
-  const dialog = formDialog(user ? t('users.edit_title', { name: user.display_name }) : t('users.add_title'), userForm(user, options));
+  const dialog = formDialog(user ? t('users.edit_title', { name: user.display_name }) : t('users.add'), userForm(user, options));
   const form = dialog.querySelector('form.form');
   // Owners have every permission and any account; others no shareholder.
   const showByLevel = () => {
@@ -136,7 +136,7 @@ function openRole(role, onSaved) {
 }
 
 const rolesView = (roles) => html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('users.roles')}</h2>
-    <button type="button" class="btn" data-act="role">${t('users.role_add')}</button></div>
+    <button type="button" class="btn btn-small" data-act="role">${adds(t('users.role_add'), true)}</button></div>
   <p class="help">${t('users.roles_help')}</p>
   ${roles.some((r) => r.custom) ? html`<ul class="waiting-list">${roles.filter((r) => r.custom).map((r) => html`<li class="check-item">
     <span><strong>${r.name}</strong> ${chip(t(r.level === 2 ? 'users.level_2' : 'users.level_1'), 'muted')} ${r.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}</span>

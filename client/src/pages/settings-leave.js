@@ -16,13 +16,13 @@ import { leaveTypeName } from './leave-common.js';
 // The kinds of leave: Paid and Unpaid are built in; shareholders add others.
 function typesView(types) {
   const yes = (on, id) => (on ? html`<span class="muted">${t(id)}</span>` : '');
-  return html`<section class="panel"><h2 class="section-title">${t('leave.types')}</h2>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.types')}</h2>
+      <button type="button" class="btn btn-small" data-act="type">${adds(t('leave.add_type'), true)}</button></div>
     <p class="help">${t('leave.types_help')}</p>
     <ul class="punches">${types.map((x) => html`<li class="punch">
       <span><strong>${leaveTypeName(x)}</strong> ${yes(x.paid, 'leave.type.paid')} ${yes(x.from_balance, 'leave.type.from_balance')} ${yes(x.half_days, 'leave.type.half_days')} ${yes(x.needs_paper, 'leave.type.needs_paper')}</span>
       ${x.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}
-      ${x.built_in ? html`<span class="muted">${t('leave.type.built_in')}</span>` : html`<button type="button" class="btn btn-small" data-act="type" data-id="${x.id}">${t('common.edit')}</button>`}</li>`)}</ul>
-    <div class="form-actions"><button type="button" class="btn" data-act="type">${t('leave.add_type')}</button></div></section>`;
+      ${x.built_in ? html`<span class="muted">${t('leave.type.built_in')}</span>` : html`<button type="button" class="btn btn-small" data-act="type" data-id="${x.id}">${t('common.edit')}</button>`}</li>`)}</ul></section>`;
 }
 
 function editType(type, onDone) {
@@ -53,11 +53,12 @@ function editType(type, onDone) {
 }
 
 function holidaysView(data) {
-  return html`<section class="panel"><h2 class="section-title">${t('leave.holidays', { year: data.year })}</h2>
-    <div class="list-bar">
-      <button type="button" class="btn" data-act="year" data-by="-1">${t('leave.year_before')}</button>
-      <button type="button" class="btn" data-act="year" data-by="1">${t('leave.year_after')}</button>
-      <button type="button" class="btn btn-primary" data-act="holiday">${adds(t('leave.add_holiday'))}</button>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.holidays', { year: data.year })}</h2>
+      <button type="button" class="btn btn-small" data-act="holiday">${adds(t('leave.add_holiday'), true)}</button>
+    </div>
+    <div class="check-actions">
+      <button type="button" class="btn btn-small" data-act="year" data-by="-1">${t('leave.year_before')}</button>
+      <button type="button" class="btn btn-small" data-act="year" data-by="1">${t('leave.year_after')}</button>
     </div>
     ${data.items.length ? html`<ul class="punches">${data.items.map((h) => html`<li class="punch">
       <span><strong>${dateShort(`${h.date}T06:00:00Z`)}</strong> ${h.name}${h.name_bn ? html` <span class="muted">${h.name_bn}</span>` : ''}</span>

@@ -12,6 +12,7 @@
 // Also: the list of uploads.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { errorBox } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
@@ -402,11 +403,11 @@ export const uploadsPage = {
       action: 'intake.list',
       area: 'intake',
       searchLabel: t('intake.search'),
-      empty: t('intake.empty'),
+      empty: t('common.empty'),
       emptySearch: t('list.no_match'),
       initial: { status: 'open' },
       filters: [{ name: 'status', label: t('intake.all'), options: [{ value: 'open', label: t('intake.filter.open') }, { value: 'done', label: t('intake.filter.done') }, { value: 'set_aside', label: t('intake.filter.set_aside') }] }],
-      tools: html`<a class="btn btn-primary" href="#/upload">${t('nav.upload')}</a>`,
+      tools: html`<a class="btn btn-primary" href="#/upload">${adds(t('nav.upload'))}</a>`,
       columns: [
         { label: t('intake.when'), cell: (d) => dateShortTime(d.created_at), kind: 'nowrap' },
         { label: t('intake.file'), cell: (d) => d.name },

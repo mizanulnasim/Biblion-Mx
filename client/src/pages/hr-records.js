@@ -3,6 +3,7 @@
 // its own page.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, facts } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
 import { formDialog } from '../ui/dialog.js';
@@ -87,9 +88,9 @@ export const hrRecordsPage = {
     people = null;
     render(el, html`<nav class="links"><a href="#/assets">${t('lists.assets')}</a></nav>
       <section class="panel"><div class="panel-head"><h2 class="section-title">${t('hrr.incidents')}</h2>
-        <button type="button" class="btn btn-small" data-act="incident">${t('hrr.add_incident')}</button></div><div class="incidents"></div></section>
+        <button type="button" class="btn btn-small" data-act="incident">${adds(t('hrr.add_incident'), true)}</button></div><div class="incidents"></div></section>
       <section class="panel"><div class="panel-head"><h2 class="section-title">${t('hrr.trainings')}</h2>
-        <button type="button" class="btn btn-small" data-act="training">${t('hrr.add_training')}</button></div><div class="trainings"></div></section>`);
+        <button type="button" class="btn btn-small" data-act="training">${adds(t('hrr.add_training'), true)}</button></div><div class="trainings"></div></section>`);
     const incidents = mountList(el.querySelector('.incidents'), {
       key: 'incidents',
       action: 'incidents.list',
@@ -102,7 +103,7 @@ export const hrRecordsPage = {
         { name: 'status', label: t('hrr.all_status'), options: options(STATUS) },
       ],
       columns: [
-        { label: t('rec.date'), cell: (r) => dateShort(r.date, true), kind: 'nowrap' },
+        { label: t('rec.date'), cell: (r) => dateShort(r.date), kind: 'nowrap' },
         { label: t('hrr.what'), cell: (r) => html`<strong>${r.title}</strong><span class="muted">${facts(`${t(KIND[r.kind])}${r.customer ? ` · ${t('hrr.from_customer', { name: r.customer })}` : ''}`)}</span>` },
         { label: t('hrr.people'), cell: (r) => names(r.staff) },
         { label: t('hrr.severity'), cell: (r) => html`${chip(t(SEVERITY[r.severity][0]), SEVERITY[r.severity][1])} ${r.status === 'closed' ? chip(t(STATUS.closed), 'muted') : ''}`, kind: 'nowrap' },
@@ -117,7 +118,7 @@ export const hrRecordsPage = {
       empty: t('hrr.none_trainings'),
       emptySearch: t('list.no_match'),
       columns: [
-        { label: t('rec.date'), cell: (r) => dateShort(r.date, true), kind: 'nowrap' },
+        { label: t('rec.date'), cell: (r) => dateShort(r.date), kind: 'nowrap' },
         { label: t('rec.title'), cell: (r) => html`<strong>${r.title}</strong>${r.trainer ? html`<br><span class="muted">${t('hrr.led_by', { name: r.trainer })}</span>` : ''}` },
         { label: t('hrr.attendees'), cell: (r) => names(r.attendees) },
       ],

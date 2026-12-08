@@ -2,7 +2,7 @@
 // reading it found, interviews, reference checks, moving them on), the
 // onboarding checklists of new people, and Settings → Onboarding.
 
-import { html, render } from '../ui/html.js';
+import { html, on, render } from '../ui/html.js';
 import { adds } from '../ui/icons.js';
 import { chip, errorBox, facts } from '../ui/feedback.js';
 import { mountList } from '../ui/list.js';
@@ -49,7 +49,7 @@ function recordsView(a) {
     <div class="field"><label class="btn">${t(a.cv_file_id ? 'jobs.replace_cv' : 'jobs.add_cv')}<input type="file" accept="image/*,application/pdf" data-role="cv" hidden></label>
       <label class="field-check"><input type="checkbox" data-role="cv-ai"> ${t('jobs.cv_ai')}</label><p class="help">${t('jobs.cv_ai_help')}</p></div>
     <h3 class="section-title">${t('jobs.interviews')}</h3>
-    ${a.interviews.length ? html`<dl class="details">${a.interviews.map((i) => html`<dt>${dateShort(i.at, true)}</dt>
+    ${a.interviews.length ? html`<dl class="details">${a.interviews.map((i) => html`<dt>${dateShort(i.at)}</dt>
       <dd>${i.interviewers ? t('jobs.interview_by', { mode: t(MODE[i.mode]), names: i.interviewers }) : t(MODE[i.mode])}<br><strong>${t('jobs.advice_was', { advice: t(ADVICE[i.recommendation]) })}</strong>
         <br><span class="muted">${facts(scores(i))}</span>${i.note ? html`<span class="muted">${i.note}</span>` : ''}</dd>`)}</dl>` : ''}
     <button type="button" class="btn btn-small" data-act="interview">${t('jobs.add_interview')}</button>
@@ -66,7 +66,7 @@ function editApplicant(a, data, onDone) {
   const moves = a ? a.next.filter((n) => n !== 'approved' || data.can_approve) : [];
   const values = a ? { ...a, expected_salary: a.expected_salary ? String(a.expected_salary) : '' } : {};
   const dialog = formDialog(a ? a.name : t('jobs.add'), formView({
-    submit: a ? t('common.save') : t('jobs.add'),
+    submit: t('common.save'),
     values,
     fields: [
       { name: 'name', label: t('users.name'), required: true },
@@ -254,7 +254,8 @@ export const recruitmentPage = {
   perm: 'recruitment.manage',
   mount(el) {
     render(el, html`<div class="onboarding-slot"></div><section class="panel"><div class="panel-head"><h2 class="section-title">${t('jobs.applicants')}</h2>
-      <a href="#/recruitment/vacancies">${t('lists.vacancies')}</a></div><div class="applicants"></div></section>`);
+      <a href="#/recruitment/vacancies">${t('lists.vacancies')}</a>
+      <button type="button" class="btn btn-small" data-act="add">${adds(t('jobs.add'), true)}</button></div><div class="applicants"></div></section>`);
     const slot = el.querySelector('.onboarding-slot');
     let data = { vacancies: [], can_approve: false };
     async function loadOnboarding() {
@@ -279,7 +280,6 @@ export const recruitmentPage = {
         { value: 'open', label: t('jobs.open') }, { value: 'hired', label: t('jobs.stage.hired') },
         { value: 'rejected', label: t('jobs.stage.rejected') }, { value: 'withdrawn', label: t('jobs.stage.withdrawn') }] }],
       initial: { stage: 'open' },
-      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('jobs.add'))}</button>`,
       onData: (d) => {
         data = d;
       },
@@ -291,8 +291,8 @@ export const recruitmentPage = {
         { label: t('jobs.source'), cell: (a) => a.source },
       ],
       onRow: (a) => editApplicant(a, data, reload),
-      onTool: () => editApplicant(null, data, reload),
     });
+    const offAdd = on(el.querySelector('.panel-head'), 'click', { add: () => editApplicant(null, data, reload) });
     const onTick = async (e) => {
       const box = e.target;
       if (!box.dataset.ob) return;
@@ -305,6 +305,7 @@ export const recruitmentPage = {
     return () => {
       list.destroy();
       offArea();
+      offAdd();
       el.removeEventListener('change', onTick);
     };
   },

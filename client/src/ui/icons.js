@@ -43,7 +43,8 @@ export function icon(name, style = '') {
   return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ${style ? html`style="${style}"` : ''}><path d="${PATHS[name]}"/></svg>`;
 }
 
-// What a button that opens a new entry's form says: a plus, then its words.
-export const adds = (label) => html`${icon('plus')}${label}`;
-// A small icon among a chip's words.
+// A small icon among a chip's words, or on a small button.
 export const tiny = (name) => icon(name, 'width:14px;height:14px;vertical-align:-2px');
+// What a button that opens a new entry's form says: a plus (small: on a
+// small button, as in a box's band), then its words.
+export const adds = (label, small) => html`${small ? tiny('plus') : icon('plus')}${label}`;
