@@ -111,7 +111,7 @@ export function ticketScreen(view, fresh = false) {
       ${f.scan ? `<i class="tk-perf"></i><div class="tk-stub">${qrSvg(f.scan, f.labels.show)}<div class="tk-code"><span>${esc(f.labels.show)}</span><b>${esc(f.code)}</b></div></div>` : ''}
       ${f.foot ? `<p class="tk-foot">${esc(f.foot)}</p>` : ''}</article>
     <div class="pub-tk-acts">${live ? `<button type="button" class="pub-btn" data-do="png">${icon('down')}${t('pub.ticket.download')}</button>` : ''}
-      ${f.state === 'cancelled' || f.state === 'ended' ? '' : `<button type="button" class="pub-btn is-quiet" data-do="calendar">${icon('calendar')}${t('pub.calendar')}</button>`}</div></div></main>`, { title: f.title, back: true });
+      ${f.state === 'cancelled' || f.state === 'ended' ? '' : `<button type="button" class="pub-btn" data-do="calendar">${icon('calendar')}${t('pub.calendar')}</button>`}</div></div></main>`, { title: f.title, back: true });
   scrollTo(0, 0);
   root.querySelector('.pub-tk-acts').addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-do]');

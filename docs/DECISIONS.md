@@ -794,7 +794,7 @@ The owner said "Do all" to this plan. The one rule behind it: a part's colour sh
 - **Page tabs** (the words at the top of a page) stay words only, with the shop-green underline. **Section bands** stay neutral.
 - **Type tabs that do not fit** (Money in & out and Search on a phone): the edge where more tabs lie fades out, only on the side that has more, and follows as the row is moved or the window changes size. A long name goes onto two lines and is never cut; Documents' "Business papers (shareholders only)" tab reads "Business papers" beside its padlock, with the whole wording as the button's title and spoken name.
 - **Figure and account boxes** start with a small icon of their kind in their part's colour. Money's accounts: cash drawer a banknote, mobile money a handset, bank a bank, held by a shareholder two people. Home and Dashboard: sales a banknote, cash on hand the wallet, the month a calendar, profit or loss bars, what is owed a clock, books a book, café a cup, staff the staff card, tasks the tick, last night's closing a padlock. Three icons were added in the same manner: bank, banknote, handset.
-- **Buttons that open a new entry's form** ("New entry", "Add a book", "Give a task" …: the filled one on a page) start with the plus and keep the shop's green.
+- **Buttons that open a new entry's form** ("New entry", "Add a book", "Give a task" …) start with the plus. (They were in the shop's green; now white, see "Simple white buttons" below.)
 - **Chips** are unchanged, but "Shareholders only" starts with a small padlock.
 - **Documents:** a file with no picture shows a page icon in the colour of its type of document with PDF, IMG or TXT beneath, in place of the grey square. A real picture stays.
 - **Setup:** each section's heading and each row of "More settings" starts with the icon of the part it sets up (the app's own: sliders; security a padlock). **Reports:** the reports are chosen from a drop-down, which cannot hold icons, so the icon of the chosen report's part stands before it.
@@ -903,5 +903,16 @@ The owner's words: "Why the tabs are different sizes? Harmonize everything every
 
 - **"New … everywhere":** every button that opens a form for a new entry reads "New <thing>" ("New title", "New delivery", "New staff member", "New task", "নতুন …" in Bangla), and the dialog it opens has the same words as its title. Buttons that do something other than make a record keep their verb (Take a customer order, Save a paper, Record leave for someone, Pay, Check now). The middle button of the phone's bottom bar and its menu stay "Add".
 - **"Save everywhere":** every form and dialog ends with "Save". The exceptions do something else: Pay, Publish, Send, and the steps that make something from what is on the page (Make order, Make draft).
-- **"Outline words in black":** the words of every outlined button are in the colour of the writing, small buttons included; only links and the filled button carry the shop's colour. This replaces the green words the main small button had.
+- **"Outline words in black":** the words of every outlined button are in the colour of the writing, small buttons included; only links carry the shop's colour. This replaces the green words the main small button had.
 - **"Remove Find on this page":** the box that narrowed the rows of a page is gone, on phone and computer. Every long list has its own search, the top bar has Search everything, and Setup keeps "Find a setting". The Setup lists (Setup: money, recurring expenses, HR lists and the like), which had only Find, show a search of their own once a page has 8 rows.
+- **A page's main "New …" button is full width on a phone, above its list** (owner, seeing the small button on Hiring's band: "Is it intuitive? Does this ui makes sense?"): Hiring, Leaving and Reviews have it under the box's heading (after the search and filter where there are any), as Staff, Money and Books do. The small button on a band is only for a second list on a page that already has a main one (the Setup pages, roles on Users).
+
+## Simple white buttons (owner's choice, 8 Dec 2026)
+
+The owner: "for only button designs, i like this kind of simple white buttons better. The green color shop accent buttons are not something I like." Shown the staff app with every button white, they chose "Staff app and customer pages".
+
+- **Every button is white** with a thin grey edge and words in the colour of the writing: "New …", "Save", "Give a task", dialog buttons, the buttons in rows, and on the customer pages "Book a place", "Submit", "Download ticket", "Copy". This replaces "one filled green button a screen".
+- **The main one** keeps its place (first on a phone, full width) and has a slightly darker edge; nothing else marks it.
+- **Removing:** red words; inside a confirmation the button has a red edge too, never a red fill.
+- **Not buttons, unchanged:** links, the open tab's underline, the bottom bar's open page, counts on the bell and the round initials keep the shop's colour; chips keep their status colours.
+

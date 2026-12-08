@@ -254,8 +254,7 @@ export const recruitmentPage = {
   perm: 'recruitment.manage',
   mount(el) {
     render(el, html`<div class="onboarding-slot"></div><section class="panel"><div class="panel-head"><h2 class="section-title">${t('jobs.applicants')}</h2>
-      <a href="#/recruitment/vacancies">${t('lists.vacancies')}</a>
-      <button type="button" class="btn btn-small" data-act="add">${adds(t('jobs.add'), true)}</button></div><div class="applicants"></div></section>`);
+      <a href="#/recruitment/vacancies">${t('lists.vacancies')}</a></div><div class="applicants"></div></section>`);
     const slot = el.querySelector('.onboarding-slot');
     let data = { vacancies: [], can_approve: false };
     async function loadOnboarding() {
@@ -274,6 +273,7 @@ export const recruitmentPage = {
       action: 'applicants.list',
       area: 'hr',
       searchLabel: t('jobs.search'),
+      tools: html`<button type="button" class="btn btn-primary" data-act="add">${adds(t('jobs.add'))}</button>`,
       empty: t('jobs.none'),
       emptySearch: t('list.no_match'),
       filters: [{ name: 'stage', label: t('jobs.all_stages'), options: [
