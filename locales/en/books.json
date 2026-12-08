@@ -72,6 +72,8 @@
   "books.change_title": "Change stock: {title}",
   "books.change_kind": "What happened",
   "books.copies": "Copies",
+  "books.move_copies": "{qty} {count, plural, one {copy} other {copies}}",
+  "books.move_printed": "printed price {price}",
   "books.reason": "Reason",
   "books.stock_changed": "Stock changed.",
   "books.cancel_move": "Cancel",

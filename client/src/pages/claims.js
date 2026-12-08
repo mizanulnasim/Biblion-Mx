@@ -26,7 +26,7 @@ const day = (d) => dateShort(`${d}T06:00:00Z`);
 
 function claimLine(c, actions) {
   return html`<li class="check-item"><span class="pairs"><strong>${money(c.amount)}</strong><span><strong>${c.category}</strong> ${chip(t(STATE[c.status][0]), STATE[c.status][1])}</span></span>
-    <span class="pairs muted">${c.name ? html`<span>${c.name}</span>` : ''}<span>${day(c.date)}</span>${c.note ? html`<span>${c.note}</span>` : ''}${c.decide_note ? html`<span>${t('hr.note', { note: c.decide_note })}</span>` : ''}</span>
+    <span class="pairs muted"><span>${c.name ? t('claims.spent_by', { name: c.name, date: day(c.date) }) : t('claims.spent_on', { date: day(c.date) })}</span>${c.note ? html`<span>${t('claims.note', { note: c.note })}</span>` : ''}${c.decide_note ? html`<span>${t('claims.decide_note', { note: c.decide_note })}</span>` : ''}</span>
     <span class="check-actions">${c.file_id ? html`<button type="button" class="btn btn-small" data-act="receipt" data-file="${c.file_id}">${t('claims.receipt')}</button>` : ''}${actions}</span></li>`;
 }
 

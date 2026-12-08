@@ -19,7 +19,7 @@
   "val.steps_reason": "{count, plural, other {#টি জরুরি ধাপ বাকি আছে}}। এগোতে চাইলে কারণ লিখুন।",
   "steps.tick": "হয়ে গেছে",
   "steps.untick": "হয়নি",
-  "steps.ticked_by": "{name}, {time}",
+  "steps.ticked_by": "সম্পন্ন চিহ্ন দিয়েছেন {name}, {time}",
   "steps.skip_reason": "এগুলো বাকি রেখে কেন এগোচ্ছেন",
   "steps.skip_help": "{count, plural, other {#টি জরুরি ধাপ বাকি আছে}}। কারণটি এই বন্ধের রেকর্ডের সাথে থেকে যাবে।",
   "steps.skipped": "সব জরুরি ধাপ শেষ না করেই বন্ধ করা হয়েছে: {reason}",

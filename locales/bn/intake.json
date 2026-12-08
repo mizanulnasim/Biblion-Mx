@@ -220,6 +220,8 @@
   "docs.all_kinds": "সব ধরন",
   "docs.all_files": "সব ফাইল",
   "docs.not_linked": "এখনো কিছুর সাথে যুক্ত হয়নি",
+  "docs.number": "নং {number}",
+  "docs.filed_on_line": "যুক্ত আছে: {what}",
   "docs.expiring": "শিগগিরই মেয়াদ শেষ",
   "docs.what": "ডকুমেন্ট",
   "docs.uploaded": "আপলোড",

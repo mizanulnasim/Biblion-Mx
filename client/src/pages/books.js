@@ -79,8 +79,8 @@ function changeStock(book, onSaved) {
 function movesView(items, book) {
   if (!items.length) return html`<p class="empty">${t('books.no_moves')}</p>`;
   return html`<ul class="moves">${items.map((m) => html`<li class="${m.status === 'cancelled' ? 'is-cancelled' : ''}">
-    <span class="pairs"><span>${dateShort(m.date)}</span><span>${t(MOVE_KINDS[m.kind])}</span><strong>${m.qty > 0 ? `+${m.qty}` : m.qty}</strong>${severalPrices(book) && m.printed_price ? html`<span>${money(m.printed_price)}</span>` : ''}${m.reason ? html`<span>${m.reason}</span>` : ''}</span>
-    <span class="muted">${m.entered_by}${m.status === 'cancelled' ? html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}` : ''}</span>
+    <span class="pairs"><span>${dateShort(m.date)}</span><span>${t(MOVE_KINDS[m.kind])}</span><strong>${t('books.move_copies', { qty: m.qty > 0 ? `+${m.qty}` : m.qty, count: Math.abs(m.qty) })}</strong>${severalPrices(book) && m.printed_price ? html`<span>${t('books.move_printed', { price: money(m.printed_price) })}</span>` : ''}${m.reason ? html`<span>${m.reason}</span>` : ''}</span>
+    <span class="muted">${t('money.by_name', { name: m.entered_by })}${m.status === 'cancelled' ? html` · ${chip(t('money.state.cancelled'), 'muted')} ${m.cancel_reason}` : ''}</span>
     ${m.status === 'waiting' ? chip(t('books.delivery_status.waiting'), 'warn') : ''}
     ${m.can_approve ? html`<button type="button" class="btn btn-small" data-act="approve-move" data-id="${m.id}">${t(m.kind === 'sale' ? 'books.approve_sales' : 'books.delivery_approve')}</button>` : ''}
     ${m.can_cancel ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-move" data-id="${m.id}">${t(m.status === 'waiting' ? 'books.delivery_reject' : 'books.cancel_move')}</button>` : ''}

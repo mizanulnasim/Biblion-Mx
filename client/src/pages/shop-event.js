@@ -212,8 +212,11 @@ function aboutView(e) {
   const gate = e.came_open && e.status !== 'draft' && e.status !== 'cancelled';
   return html`
     <section class="panel"><div class="panel-head"><h2 class="section-title">${e.title}</h2>${chip(t(STATUS[e.status][0]), STATUS[e.status][1])}</div>
-      <p class="muted pairs"><span>${e.type}</span><span>${dateShort(e.date)}, ${hours(e.start, e.end)}</span>${e.venue ? html`<span>${e.venue}</span>` : ''}<span>${e.price ? money(e.price) : t('sev.free')}</span>
-        <span>${e.capacity ? t('sev.taken_of', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</span></p>
+      <dl class="details"><dt>${t('sev.type')}</dt><dd>${e.type}</dd>
+        <dt>${t('bkp.when')}</dt><dd>${dateShort(e.date)}, ${hours(e.start, e.end)}</dd>
+        ${e.venue ? html`<dt>${t('sev.venue')}</dt><dd>${e.venue}</dd>` : ''}
+        <dt>${t('sev.price')}</dt><dd>${e.price ? money(e.price) : t('sev.free')}</dd>
+        <dt>${t('sev.places')}</dt><dd>${e.capacity ? t('sev.taken_of_line', { taken: e.taken, capacity: e.capacity }) : t('sev.taken', { count: e.taken })}</dd></dl>
       ${e.with ? html`<p>${ownWords(e, 'with')}</p>` : ''}
       <p>${facts(placesLine(e))}</p>
       ${e.blurb ? html`<p><strong>${e.blurb}</strong></p>` : ''}
@@ -235,7 +238,7 @@ function aboutView(e) {
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-event">${t('sev.cancel_event')}</button></div>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('sev.tasks')}</h2>
       ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
-        <span class="muted pairs"><span>${dateShort(x.due_date)}</span><span>${ROLE[x.who] ? t(ROLE[x.who]) : x.who}</span>${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
+        <span class="muted pairs"><span>${t('sev.task_line', { date: dateShort(x.due_date), who: ROLE[x.who] ? t(ROLE[x.who]) : x.who })}</span>${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
 }
 
 // How a registration's ticket email stands, with "Send again".
@@ -274,9 +277,9 @@ function regsView(e) {
           <th scope="col">${t('users.name')}</th><th scope="col">${t('sev.seats')}</th><th scope="col">${t('sev.how_pay')}</th><th scope="col" class="nowrap">${t('money.field.amount')}</th><th scope="col">${t('money.field.state')}</th>
           ${e.came_open ? html`<th scope="col">${t('tkt.state.came')}</th>` : ''}<th scope="col"></th></tr></thead>
         <tbody>${e.registrations.map((r) => html`<tr data-reg="${r.id}" data-find="${`${r.name} ${r.code} ${r.phone} ${r.email} ${r.txn_id}`.toLowerCase()}" data-came="${confirmed(r) && !r.came ? 'no' : ''}">
-          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong> <code>${r.code}</code><span class="muted pairs"><span>${r.phone}</span>${r.email ? html`<span>${r.email}</span>` : ''}</span>${mailLine(r)}</span></td>
+          <td data-label="${t('users.name')}"><span><strong>${r.name}</strong><span class="muted pairs"><span>${t('sev.code_line', { code: r.code })}</span><span>${r.phone}</span>${r.email ? html`<span>${r.email}</span>` : ''}</span>${mailLine(r)}</span></td>
           <td data-label="${t('sev.seats')}" class="num reg-seats"><span>${r.seats}</span></td>
-          <td data-label="${t('sev.how_pay')}" class="nowrap reg-how"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><code>${r.txn_id}</code>` : ''}</span></td>
+          <td data-label="${t('sev.how_pay')}" class="nowrap reg-how"><span>${t(METHOD[r.method])}${r.txn_id ? html`<br><span class="muted">${t('sev.txn')}</span><br><code>${r.txn_id}</code>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap reg-amt${r.amount ? '' : ' is-none'}"><span>${r.amount ? money(r.amount) : ''}</span></td>
           <td data-label="${t('money.field.state')}"><span>${chip(t(REG[r.status][0], { amount: r.amount }), REG[r.status][1])}${r.status === 'pending' && r.hold_until ? html`<br><span class="muted">${t('sev.held_until', { time: dateShortTime(r.hold_until) })}</span>` : ''}${refundLine(r)}</span></td>
           ${e.came_open ? html`<td data-label="${t('tkt.state.came')}" class="reg-came"><span>${confirmed(r) ? html`<button type="button" class="gate-tick" data-act="came" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}"

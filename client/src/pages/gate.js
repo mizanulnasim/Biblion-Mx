@@ -68,7 +68,7 @@ function found(rows, typed) {
 function rowView(r) {
   // What can't come in says why, in red, and is dimmed; tapping its tick gives the full answer, and marks nothing.
   const why = r.state === 'door' ? t('tkt.state.door', { amount: r.due }) : WHY[r.state] ? t(WHY[r.state]) : '';
-  return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><small class="pairs"><span>${seats(r.seats)}</span><code>${r.code}</code><span>…${r.phone4}</span>${r.came && r.came_at ? html`<span>${t('gate.came_at', { time: timeOf(r.came_at) })}</span>` : ''}</small>
+  return html`<li class="${why ? 'is-dim' : ''}"><span><strong>${r.name}</strong><small class="pairs"><span>${seats(r.seats)}</span><span>${t('sev.code_line', { code: r.code })}</span><span>${t('gate.phone_ends', { digits: r.phone4 })}</span>${r.came && r.came_at ? html`<span>${t('gate.came_at', { time: timeOf(r.came_at) })}</span>` : ''}</small>
     ${why ? html`<small class="gate-why${r.state === 'checking' ? ' is-wait' : ''}">${why}</small>` : ''}</span>
     ${r.state === 'cancelled' ? '' : html`<button type="button" class="gate-tick" data-act="tick" data-id="${r.id}" aria-pressed="${r.came ? 'true' : 'false'}" aria-label="${t('gate.tick', { name: r.name })}">✓</button>`}</li>`;
 }

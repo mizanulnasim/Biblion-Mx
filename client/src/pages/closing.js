@@ -51,7 +51,7 @@ function view(data, phoneStep) {
         ${data.closed ? chip(t('closing.closed'), 'ok') : chip(t('closing.open'), 'warn')}</div>
       <ol class="checklist">${steps.map((s) => html`<li class="check check-${s.state}">
         ${chip(t(STATE[s.state][0]), STATE[s.state][1])}
-        ${s.manual ? html`<span>${stepText(s)}</span> ${tickedBy(s)} ${data.closed ? '' : tickButton('day', data.date, s)}` : html`<a href="${stepLink(s, data.date)}">${stepText(s)}</a>`}</li>`)}</ol>
+        ${s.manual ? html`<span>${stepText(s)}${s.by ? html`<br>${tickedBy(s)}` : ''}</span> ${data.closed ? '' : tickButton('day', data.date, s)}` : html`<a href="${stepLink(s, data.date)}">${stepText(s)}</a>`}</li>`)}</ol>
       ${data.closed ? html`<p class="muted">${t('closing.closed_by', { name: data.closed.by, time: dateShortTime(data.closed.at) })}${data.closed.note ? html` · ${data.closed.note}` : ''}</p>` : ''}
       ${data.balances.length ? html`<ul class="moves">${data.balances.map((b) => html`<li><span>${t('closing.balance_line', { name: b.name, shown: money(b.shown), app: money(b.app) })}</span>
         ${b.diff ? chip(t('closing.balance_diff', { amount: money(b.diff) }), 'danger') : chip(t('closing.balance_same'), 'ok')}</li>`)}</ul>` : ''}

@@ -11,6 +11,8 @@
   "bkp.rows": "Rows",
   "bkp.size": "Size",
   "bkp.result": "Result",
+  "bkp.checksum": "Checksum",
+  "bkp.by": "started by {name}",
   "bkp.file_actions": "Download or restore",
   "bkp.ok": "Done",
   "bkp.failed": "Failed",
