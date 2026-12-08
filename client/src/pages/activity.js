@@ -59,7 +59,8 @@ function actionName(code) {
 
 const TABLE_LABELS = { Users: 'activity.table.users', Files: 'activity.table.files', Payslips: 'activity.table.payslips', Staff: 'activity.table.staff' };
 
-const label = (map, key) => (map[key] ? t(map[key]) : key);
+// A table with no name in words is left to its record's code.
+const tableName = (key) => (TABLE_LABELS[key] ? t(TABLE_LABELS[key]) : '');
 
 function changeText(value) {
   if (value === null || value === undefined || value === '') return '—';
@@ -72,7 +73,7 @@ function showEntry(entry) {
     <dl class="details">
       <dt>${t('activity.when')}</dt><dd>${dateTime(entry.at)}</dd>
       <dt>${t('activity.who')}</dt><dd>${entry.user_name}</dd>
-      <dt>${t('activity.record')}</dt><dd><span>${label(TABLE_LABELS, entry.table_name)}</span> <code>${entry.record_id}</code></dd>
+      <dt>${t('activity.record')}</dt><dd><span>${tableName(entry.table_name)}</span> <code>${entry.record_id}</code></dd>
       ${entry.reason ? html`<dt>${t('activity.reason')}</dt><dd>${entry.reason}</dd>` : ''}
     </dl>
     ${fields.length ? html`<table class="table changes">
@@ -111,7 +112,7 @@ export const activityPage = {
           { label: t('activity.when'), cell: (a) => dateShortTime(a.at), kind: 'nowrap' },
           { label: t('activity.who'), cell: (a) => a.user_name },
           { label: t('activity.what'), cell: (a) => html`<span title="${a.action}">${actionName(a.action)}</span>` },
-          { label: t('activity.record'), cell: (a) => html`${label(TABLE_LABELS, a.table_name)} <code>${a.record_id}</code>`, kind: 'code' },
+          { label: t('activity.record'), cell: (a) => html`${tableName(a.table_name)} <code>${a.record_id}</code>`, kind: 'code' },
         ],
         onRow: showEntry,
       });

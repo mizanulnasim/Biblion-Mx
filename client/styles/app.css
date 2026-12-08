@@ -388,6 +388,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 @media (max-width: 600px) {
   .list-bar > :not(.chip) { flex: 1 1 100%; }
   .list-bar > :is(.filter, .field-inline, .btn:not(.btn-primary)) { flex-basis: calc(50% - var(--space-3)); }
+  .list-bar > .field-inline:first-child { flex-basis: 100%; }
   /* A long label takes a second line; it never pushes the page wider. */
   .list-bar > .btn { white-space: normal; }
 }
@@ -420,10 +421,15 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .table thead { display: none; }
   .table tr { position: relative; margin-bottom: var(--space-3); padding: var(--space-2) 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .table td { display: grid; grid-template-columns: minmax(96px, 38%) 1fr; gap: var(--space-3); border: 0; padding: var(--space-1) var(--space-3); }
-  .table td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--fs-sm); white-space: normal; }
+  .table td::before { content: attr(data-label); color: var(--text-muted); font: var(--fs-sm)/1.5 var(--font); white-space: normal; }
+  .rota td { align-items: center; }
   /* A row's type icon (ui/list.js) stands at the card's top left, before the first heading. */
   .lead .icon { position: absolute; left: var(--space-3); }
   .lead::before { padding-left: 30px; }
+  /* A first cell with no label (Documents' picture): the icon, then what is under it. */
+  .lead[data-label=""] { display: block; }
+  .lead[data-label=""]::before { content: none; }
+  .lead[data-label=""] .icon { position: static; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
   .table td:not([data-label]):empty, .table td:has(> span:empty) { display: none; }
@@ -557,7 +563,7 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .panel-head, .notify-item, .punch, .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .panel-head .section-title { margin: 0; flex: 1 1 7rem; }
 :is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
-:is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
+:is(.notify-item, .punch, .day-head, .check) > :is(.btn, .check-actions) { margin-left: auto; }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
 .warning p { margin: 0 0 var(--space-2); }
 .existing { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-1); }
@@ -607,7 +613,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .checklist { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: var(--space-2); }
 /* A step: its state in a column of one width, so every step's words start at the same place. */
 .check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control); }
-.check > .chip { flex: none; min-width: 4rem; text-align: center; }
+.check > :is(.chip, .btn) { flex: none; }
+.check > .chip { min-width: 4rem; text-align: center; }
 .check a { position: relative; color: var(--text); }
 @media (max-width: 520px) { .due-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } }
 

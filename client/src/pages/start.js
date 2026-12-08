@@ -9,7 +9,7 @@ import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort } from '../core/format.js';
+import { count, dateShort } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { onTick, tickButton, tickedBy } from '../ui/steps.js';
 
@@ -38,7 +38,7 @@ function stateChip(step) {
 
 function stepView(step, n, startDate) {
   return html`<li class="check-item">
-    <span>${stateChip(step)} <strong>${n}. ${t(TITLE[step.id])}</strong></span>
+    <span>${stateChip(step)} <strong>${count(n)}. ${t(TITLE[step.id])}</strong></span>
     <span class="help">${t(HELP[step.id])}</span>
     ${step.info.count !== undefined ? html`<span class="muted">${t('start.count', { count: step.info.count })}</span>` : ''}
     ${step.id === 'policies' ? '' : step.id === 'date' ? html`<div class="start-date">${formView({

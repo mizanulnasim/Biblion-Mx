@@ -82,7 +82,7 @@ export const requisitionsPage = {
 
 // The requisition as text: what WhatsApp or an email gets.
 function asText(r) {
-  const lines = r.lines.filter((l) => l.qty > 0).map((l, i) => `${i + 1}. ${l.title} × ${l.qty}`);
+  const lines = r.lines.filter((l) => l.qty > 0).map((l, i) => `${count(i + 1)}. ${l.title} × ${count(l.qty)}`);
   return [t('req.text_head', { number: r.number, publisher: r.publisher, date: dateShort(r.date) }), ...lines, t('req.text_foot')].join('\n');
 }
 

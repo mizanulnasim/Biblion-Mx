@@ -10,7 +10,7 @@ import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.j
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { getLang, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
@@ -245,7 +245,7 @@ async function calendarDialog(month) {
       <ul class="moves">${dates.map((date) => {
     const away = data.items.filter((l) => l.from <= date && l.to >= date);
     const holiday = data.holidays.find((h) => h.date === date);
-    return away.length || holiday ? html`<li><span><strong>${shortDate(date)}</strong>${holiday ? html` ${chip(holiday.name, 'muted')}` : ''}</span>
+    return away.length || holiday ? html`<li><span><strong>${shortDate(date)}</strong>${holiday ? html` ${chip((getLang() === 'bn' && holiday.name_bn) || holiday.name, 'muted')}` : ''}</span>
         <span>${away.map((l) => html`${l.staff_name}${l.half ? ` (${t(HALF[l.half])})` : ''}${l.waiting ? html` ${chip(t('hr.fix.waiting'), 'warn')}` : ''} `)}</span></li>` : '';
   })}</ul>${data.items.length ? '' : emptyState(t('leave.cal_none'))}`);
     slot.removeAttribute('aria-busy');

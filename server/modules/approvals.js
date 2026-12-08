@@ -61,7 +61,7 @@ const SOURCES = [
     key: `Deliveries:${d.id}:pay`, at: d.created_at, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
   })),
   (ctx) => registrationsToVerify(ctx).map((r) => ({
-    key: `Event_Registrations:${r.id}`, at: r.created_at, area: 'events', text: { t: 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount }, method: r.method } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
+    key: `Event_Registrations:${r.id}`, at: r.created_at, area: 'events', text: { t: r.method === 'bank' ? 'ntf.registration_verify_bank' : 'ntf.registration_verify', p: { name: r.name, amount: { m: r.amount } } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,
   })),
   (ctx, name) => refundsWaiting(ctx).map((r) => ({
     key: `Event_Registrations:${r.id}:refund`, at: r.created_at, area: 'events', text: { t: 'ntf.refund_asked', p: { by: name.user(r.refund_by), name: r.name, amount: { m: r.refund_amount } } }, link: `/shop-event?id=${r.event_id}&reg=${r.id}`,

@@ -102,7 +102,7 @@
   "books.search_deliveries": "ডেলিভারি খুঁজুন",
   "books.no_deliveries": "এখনো কোনো ডেলিভারি নেই।",
   "books.sales_title": "বই বিক্রি",
-  "books.amount": "টাকার অঙ্ক (টাকা)",
+  "books.amount": "পরিমাণ (টাকা)",
   "books.sales_total": "মোট: {total}",
   "books.sales_saved": "বিক্রি সেভ হয়েছে।",
   "books.sales_label": "বই বিক্রি, {date}",

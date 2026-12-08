@@ -3,6 +3,7 @@
 // person's own plans and recognitions on their Reviews page.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -81,7 +82,7 @@ export function mountRecords(holder, staffId) {
       data = (await read('staff_records.list', { staff_id: staffId || null })).data;
       if (!data.kinds.length && !data.items.length) return render(holder, '');
       return render(holder, html`<section class="panel"><h2 class="section-title">${t(staffId ? 'rec.title_staff' : 'rec.title_mine')}</h2>
-        ${data.kinds.length ? html`<div class="form-actions">${data.kinds.map((k) => html`<button type="button" class="btn btn-small" data-act="rec-add" data-kind="${k}">${t(KIND[k][1])}</button>`)}</div>` : ''}
+        ${data.kinds.length ? html`<div class="form-actions">${data.kinds.map((k) => html`<button type="button" class="btn btn-small" data-act="rec-add" data-kind="${k}">${adds(t(KIND[k][1]), true)}</button>`)}</div>` : ''}
         ${data.items.length ? html`<ul class="moves">${data.items.map((r) => itemView(r, data.kinds.includes(r.kind)))}</ul>` : emptyState(t('rec.none'))}</section>`);
     } catch (err) {
       return render(holder, errorBox(errorText(err), true));

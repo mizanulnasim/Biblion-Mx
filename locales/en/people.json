@@ -53,7 +53,7 @@
   "reviews.score_of": "{score} of 5",
   "reviews.note": "Note",
   "reviews.summary": "Summary",
-  "reviews.facts": "In this period: worked {worked} days ({hours}) · late {late} · absent {absent} · on leave {leave} · tasks done {done}, not done {not_done}, missed {missed}",
+  "reviews.facts": "In this period: worked {worked} days ({hours}) · Late {late} · Absent {absent} · On leave {leave} · Tasks done {done}, not done {not_done}, missed {missed}",
   "reviews.scores": "Scores",
   "reviews.their_view": "Their own view",
   "reviews.my_view": "My own view",
@@ -83,8 +83,8 @@
   "home.salary_overdue": "{count, plural, one {# salary is} other {# salaries are}} overdue",
   "home.cafe_to_order": "{count, plural, one {# café item} other {# café items}} to order today",
   "home.books_to_order": "{count, plural, one {# title} other {# titles}} to reorder today",
-  "reviews.facts_more": "Hours short {short} · overtime {over} · average break {brk} · tasks done on time {on_time}",
-  "reviews.facts_more_short": "Hours short {short} · average break {brk} · tasks done on time {on_time}",
+  "reviews.facts_more": "Hours short {short} · Overtime {over} · Average break {brk} · Tasks done on time {on_time}",
+  "reviews.facts_more_short": "Hours short {short} · Average break {brk} · Tasks done on time {on_time}",
   "rec.title_staff": "Plans and records",
   "rec.title_mine": "My plans and recognitions",
   "rec.none": "Nothing recorded yet.",
@@ -118,5 +118,6 @@
   "notices.search": "Search by title, words or date",
   "notices.title": "Title",
   "notices.to": "For",
+  "notices.posted_on": "Posted {date}",
   "notices.read_col": "Read"
 }

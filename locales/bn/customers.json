@@ -128,7 +128,7 @@
   "sev.last": "শেষ ইভেন্ট",
   "sev.search": "ইভেন্ট, ধরন বা জায়গা",
   "sev.none_upcoming": "সামনে কোনো ইভেন্ট নেই।",
-  "sev.public_page": "ইভেন্টের পাবলিক পেজ",
+  "sev.public_page": "পাবলিক পেজ",
   "sev.places": "সিট",
   "sev.taken_of": "{capacity}টির মধ্যে {taken}টি",
   "sev.taken_of_line": "{capacity}টি সিটের মধ্যে {taken}টি নেওয়া হয়েছে",

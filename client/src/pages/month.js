@@ -15,7 +15,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, monthLabel, money, today } from '../core/format.js';
+import { count, dateShort, monthLabel, money, today } from '../core/format.js';
 import { reportView } from '../ui/report.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { openStoredFile } from '../ui/open-file.js';
@@ -261,7 +261,7 @@ export const shareholdersPage = {
           <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.shares')}</h2>
             ${can('closing.month') ? html`<button type="button" class="btn btn-small" data-act="shares">${t('sh.change_shares')}</button>` : ''}</div>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
-              <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
+              <span class="muted">${facts(h.shares.map((x) => `${x.name} ${count(x.percent)}%`).join(' · '))}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
             <nav class="links"><a href="#/shareholders/changes">${t('shc.title')}</a></nav></section>
           <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.loans')}${loansAbout}</h2>
             ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan">${adds(t('sh.add_loan'), true)}</button>` : ''}</div>${loansHelp}

@@ -10,7 +10,7 @@ import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { money, monthLabel } from '../core/format.js';
+import { count, money, monthLabel } from '../core/format.js';
 import { icon } from '../ui/icons.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 
@@ -26,16 +26,16 @@ const FIND_FROM = 8;
 // A row's fold spans the name and the points: its arrow at the row's end.
 function rowView(r) {
   return html`<li class="star-row ${r.rank <= 3 && r.total ? `podium-${r.rank}` : ''}">
-    <span class="star-rank">${r.rank}</span>
+    <span class="star-rank">${count(r.rank)}</span>
     <div class="star-who"><strong>${r.name}</strong>
       <div class="star-badges">${r.position ? html`<span class="muted">${r.position}</span>` : ''}${r.manager ? chip(t('stars.manager'), 'muted') : ''}${r.tier ? html`<span class="tier tier-${r.tier}">${t(TIER[r.tier])}</span>` : ''}${r.badges.map((b) => chip(t(BADGE[b]), 'ok'))}</div></div>
     <span class="star-points">${t('stars.points', { count: r.total })}</span>
     <details style="grid-column:2/-1"><summary>${t('stars.how')}</summary>
         <dl class="slip">
-          <dt>${t('stars.part.tasks', { count: r.counts.tasks })}</dt><dd>${r.parts.tasks}</dd>
-          <dt>${t('stars.part.on_time', { count: r.counts.on_time })}</dt><dd>${r.parts.on_time}</dd>
-          <dt>${t('stars.part.attendance', { present: r.counts.present, late: r.counts.late, absent: r.counts.absent })}</dt><dd>${r.parts.attendance}</dd>
-          <dt>${t('stars.part.reviews')}</dt><dd>${r.parts.reviews}</dd>
+          <dt>${t('stars.part.tasks', { count: r.counts.tasks })}</dt><dd>${count(r.parts.tasks)}</dd>
+          <dt>${t('stars.part.on_time', { count: r.counts.on_time })}</dt><dd>${count(r.parts.on_time)}</dd>
+          <dt>${t('stars.part.attendance', { present: r.counts.present, late: r.counts.late, absent: r.counts.absent })}</dt><dd>${count(r.parts.attendance)}</dd>
+          <dt>${t('stars.part.reviews')}</dt><dd>${count(r.parts.reviews)}</dd>
         </dl></details>
   </li>`;
 }

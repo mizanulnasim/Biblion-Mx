@@ -83,7 +83,7 @@
   "pay.my_account": "My pay account",
   "pay.owed_to_you": "The shop owes you {amount}",
   "pay.advance_to_return": "Advance still to be taken from your pay: {amount}",
-  "pay.account_parts": "Payslips {payslips} · food allowance earned {food} · salary paid {salary} · food allowance paid {food_paid} · deducted {deductions}",
+  "pay.account_parts": "Payslips {payslips} · Food allowance earned {food} · Salary paid {salary} · Food allowance paid {food_paid} · Deducted {deductions}",
   "pay.my_payslips": "My payslips",
   "pay.account": "Pay account",
   "pay.owed_to_name": "The shop owes {name} {amount}",

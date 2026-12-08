@@ -2,6 +2,7 @@
 // for this person; and one person's month, shown on their page.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -97,7 +98,7 @@ function person(el, query, named) {
           <div class="panel-head"><h2 class="section-title">${named ? data.staff.name : t('nav.attendance')}</h2>
             <label class="field-inline"><span class="sr-only">${t('hr.month')}</span><input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
           <p class="muted">${t('hr.usual_hours', { hours: hoursText(data.staff) })}</p>
-          ${monthView(data, { fixLabel: can('attendance.manage') ? t('hr.add_punch') : '' })}
+          ${monthView(data, { fixLabel: can('attendance.manage') ? adds(t('hr.add_punch'), true) : '' })}
         </section>
         ${fixesView(data.fixes, { canWithdraw: false })}`);
     } catch (err) {

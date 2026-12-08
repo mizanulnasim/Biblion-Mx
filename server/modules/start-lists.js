@@ -15,9 +15,9 @@ const CATEGORIES = [
 ];
 
 const SHIFTS = [
-  { name: 'Morning', name_bn: 'সকাল', start: '09:00', end: '17:00' },
-  { name: 'Day', name_bn: 'দিন', start: '11:00', end: '19:00' },
-  { name: 'Evening', name_bn: 'সন্ধ্যা', start: '15:00', end: '23:00' },
+  { name: 'Morning', name_bn: 'সকালের শিফট', start: '09:00', end: '17:00' },
+  { name: 'Day', name_bn: 'দিনের শিফট', start: '11:00', end: '19:00' },
+  { name: 'Evening', name_bn: 'সন্ধ্যার শিফট', start: '15:00', end: '23:00' },
 ];
 
 // Paid and Unpaid leave are built in (shared/hr/leave.js).

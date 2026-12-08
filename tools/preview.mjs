@@ -135,8 +135,8 @@ function seed(server, state) {
   call(server, 'settings.attendance.save', { ...call(server, 'settings.attendance', {}, token).data, lat: PREVIEW_PLACE.lat, lng: PREVIEW_PLACE.lng, device_enabled: true }, token);
   // Rota: two shifts, a public holiday next week, and one person's approved
   // leave.
-  const morning = call(server, 'rota.shift.save', { name: 'Morning', name_bn: 'সকাল', start: '08:00', end: '14:00', status: 'active' }, token).data.record_id;
-  const evening = call(server, 'rota.shift.save', { name: 'Evening', name_bn: 'সন্ধ্যা', start: '14:00', end: '21:00', status: 'active' }, token).data.record_id;
+  const morning = call(server, 'rota.shift.save', { name: 'Morning', name_bn: 'সকালের শিফট', start: '08:00', end: '14:00', status: 'active' }, token).data.record_id;
+  const evening = call(server, 'rota.shift.save', { name: 'Evening', name_bn: 'সন্ধ্যার শিফট', start: '14:00', end: '21:00', status: 'active' }, token).data.record_id;
   call(server, 'rota.set', { staff_id: people[3], date: day(-2), value: morning, reason: 'Stock count' }, token);
   call(server, 'holidays.save', { date: day(-5), name: 'Sample holiday', name_bn: 'নমুনা ছুটি', status: 'active' }, token);
   call(server, 'leave.apply', { staff_id: people[3], kind: 'paid', from: day(-8), to: day(-9), reason: 'Preview sample' }, token);

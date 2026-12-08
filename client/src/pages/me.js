@@ -19,16 +19,16 @@ function displayForm(settings) {
     submit: t('common.save'),
     values: settings,
     fields: [
-      { name: 'lang', label: t('me.language'), type: 'select', options: [{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা' }] },
+      { name: 'lang', label: t('me.language'), type: 'select', required: true, options: [{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা' }] },
       {
-        name: 'theme', label: t('me.theme'), type: 'select',
+        name: 'theme', label: t('me.theme'), type: 'select', required: true,
         options: [
           { value: 'system', label: t('me.theme_system') },
           { value: 'light', label: t('me.theme_light') },
           { value: 'dark', label: t('me.theme_dark') },
         ],
       },
-      { name: 'accent', label: t('me.accent'), type: 'color', help: t('me.accent_help') },
+      { name: 'accent', label: t('me.accent'), type: 'color', required: true, help: t('me.accent_help') },
     ],
   });
 }
@@ -76,7 +76,7 @@ function passwordForm() {
 // waits for a manager.
 function detailsView(d) {
   return html`<details class="panel fold" data-fold="details"><summary><h2 class="section-title">${t('me.details')}</h2></summary>
-    ${d.number ? html`<p>${t('me.staff_number', { number: d.number })}</p>` : ''}
+    ${d.number ? html`<p style="margin-bottom:var(--space-4)">${t('me.staff_number', { number: d.number })}</p>` : ''}
     ${d.waiting ? html`<p class="notice notice-warn">${t('me.details_waiting')}</p>` : ''}
     ${d.rejected ? html`<p class="notice">${t('me.details_rejected', { note: d.rejected.decide_note })}</p>` : ''}
     ${d.allowed ? formView({

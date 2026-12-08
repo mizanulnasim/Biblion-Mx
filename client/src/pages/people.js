@@ -9,7 +9,7 @@ import { errorText } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShort } from '../core/format.js';
+import { count, dateShort } from '../core/format.js';
 
 // Where people are today, as Today's team groups them.
 const GROUPS = [
@@ -17,7 +17,7 @@ const GROUPS = [
   ['hr.state.out', ['out']], ['hr.state.leave', ['leave']], ['team.group.off', ['off', 'holiday']],
 ];
 const person = (id, name) => html`<a href="#/staff/one?id=${id}">${name}</a>`;
-const stat = (label, value, href) => html`<li><a class="tile stat" href="#${href}"><span class="tile-text">${label}</span><span class="stat-value">${value}</span></a></li>`;
+const stat = (label, value, href) => html`<li><a class="tile stat" href="#${href}"><span class="tile-text">${label}</span><span class="stat-value">${count(value)}</span></a></li>`;
 const panel = (title, body) => html`<section class="panel"><h2 class="section-title">${t(title)}</h2>${body}</section>`;
 
 function overviewView(d) {
@@ -35,9 +35,9 @@ function overviewView(d) {
     <div class="pair"><section class="panel"><h2 class="section-title">${t('ppl.headcount')}</h2>
       <ul class="tiles">${stat(t('ppl.working_here'), h.active, '/staff')}${h.draft ? stat(t('ppl.drafts'), h.draft, '/staff') : ''}
         ${h.notice ? stat(t('ppl.serving_notice'), h.notice, '/leaving') : ''}</ul>
-      ${h.by_department.length > 1 ? html`<p class="muted">${facts(h.by_department.map((x) => `${x.name || t('ppl.no_department')} ${x.count}`).join(' · '))}</p>` : ''}</section>
+      ${h.by_department.length > 1 ? html`<p class="muted">${facts(h.by_department.map((x) => `${x.name || t('ppl.no_department')} ${count(x.count)}`).join(' · '))}</p>` : ''}</section>
     ${d.today ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('ppl.today')}</h2><a href="#/team">${t('ppl.see_team')}</a></div>
-      <p>${facts(GROUPS.map(([label, states]) => [label, states.reduce((n, k) => n + (d.today[k] || 0), 0)]).filter(([, n]) => n).map(([label, n]) => `${t(label)} ${n}`).join(' · ') || t('ppl.nobody_today'))}</p></section>` : ''}</div>
+      <p>${facts(GROUPS.map(([label, states]) => [label, states.reduce((n, k) => n + (d.today[k] || 0), 0)]).filter(([, n]) => n).map(([label, n]) => `${t(label)} ${count(n)}`).join(' · ') || t('ppl.nobody_today'))}</p></section>` : ''}</div>
     <div class="pair">${panel('ppl.alerts', alerts.length ? html`<ul class="moves">${alerts}</ul>` : emptyState(t('ppl.no_alerts')))}
     ${panel('ppl.leave', d.leave.length ? html`<ul class="moves">${d.leave.map((l) => html`<li><span class="pairs"><strong>${l.name}</strong>${l.now ? html`<span class="muted">${t('ppl.on_leave_now')}</span>` : ''}</span><span class="muted">${dateShort(l.from)}${l.to !== l.from ? ` – ${dateShort(l.to)}` : ''}</span></li>`)}</ul>`
     : emptyState(t('ppl.no_leave')))}</div>

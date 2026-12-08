@@ -18,14 +18,19 @@ export const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events'
 // icon, so a file with no picture shows only what kind of file it is.
 export function picture(f, marked) {
   if (f.thumb) return html`<img class="doc-thumb" src="${f.thumb}" alt="" loading="lazy">`;
-  return html`<span class="doc-thumb" aria-hidden="true" style="align-content:center;gap:2px;border:0;color:var(--text-muted);font-size:var(--fs-xs);font-weight:600">${marked ? '' : icon('log', `position:static;color:var(--type-${GROUP_FAMILY[groupOf(f)]})`)}${f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT'}</span>`;
+  const kind = f.mime === 'application/pdf' ? 'PDF' : f.mime.startsWith('image/') ? 'IMG' : 'TXT';
+  const look = 'color:var(--text-muted);font-size:var(--fs-xs);font-weight:600';
+  // Under the row's icon, the kind of file as a small line.
+  if (marked) return html`<span aria-hidden="true" style="display:block;${look}">${kind}</span>`;
+  return html`<span class="doc-thumb" aria-hidden="true" style="align-content:center;gap:2px;border:0;${look}">${icon('log', `position:static;color:var(--type-${GROUP_FAMILY[groupOf(f)]})`)}${kind}</span>`;
 }
 
 // What was read from a paper, each fact saying what it is. expiry: whether
 // the day it runs out is said here (Documents shows it as a chip instead).
-// The kind is said unless it is the plain "Anything else".
+// The kind is said unless it is the plain "Anything else" or one the app
+// makes itself (a salary receipt), which has no kind of its own to say.
 export function paperFacts(f, expiry) {
-  const out = f.to_sort ? [t('paper.to_sort')] : f.kind === 'other' ? [] : [kindLabel(f.kind)];
+  const out = f.to_sort ? [t('paper.to_sort')] : f.kind === 'other' || !INTAKE_KINDS[f.kind] ? [] : [kindLabel(f.kind)];
   if (f.to_sort && f.guess) out.push(t('paper.looks_like', { kind: kindLabel(f.guess) }));
   if (f.doc_no) out.push(t('docs.number', { number: f.doc_no }));
   if (f.party) out.push(t('paper.from', { party: f.party }));

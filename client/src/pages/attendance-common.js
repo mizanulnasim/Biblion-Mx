@@ -7,7 +7,7 @@ import { chip, emptyState, facts } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, whileBusy } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { getLang, t } from '../core/i18n.js';
 import { write } from '../core/api.js';
 import { currentPlace } from '../core/place.js';
 import { clock, dateShort, duration, hours, timeOf, today } from '../core/format.js';
@@ -61,14 +61,17 @@ function punchLine(p) {
 // What a day was meant to be, in a few words: "Morning 07:00–13:00",
 // "10:00 am – 6:00 pm", "Day off", "On leave", "Victory Day".
 export function planText(plan) {
-  let named = plan.holiday ? ` · ${plan.holiday}` : '';
+  const bn = getLang() === 'bn';
+  const holiday = (bn && plan.holiday_bn) || plan.holiday;
+  const shift = (bn && plan.shift_bn) || plan.shift;
+  let named = holiday ? ` · ${holiday}` : '';
   if (plan.kind === 'leave') return t(plan.leave_kind === 'unpaid' ? 'hr.plan.unpaid' : 'hr.plan.leave') + named;
   if (plan.half_leave) named = ` · ${t(plan.half_leave === 'first' ? 'hr.plan.half_first' : 'hr.plan.half_second')}${named}`;
-  if (plan.kind === 'holiday') return plan.holiday;
+  if (plan.kind === 'holiday') return holiday;
   if (plan.kind === 'off') return t('hr.state.off') + named;
   if (!plan.start) return t('hr.no_hours') + named;
   const span = hours(plan.start, plan.end);
-  return (plan.shift ? `${plan.shift} ${span}` : span) + named;
+  return (shift ? `${shift} ${span}` : span) + named;
 }
 
 export function dayFacts(d) {
@@ -190,7 +193,7 @@ async function sendPunch(payload, onDone) {
 // Right after punching out: "Which shift tomorrow?" (rulebook 16.3); the
 // choice is confirmed by a manager like any other.
 function chooseTomorrow({ date, shifts }) {
-  const dialog = formDialog(t('hr.which_tomorrow'), html`<div class="choice-list">${shifts.map((x) => html`<button type="button" class="btn" data-shift="${x.id}">${x.name} ${hours(x.start, x.end)}</button>`)}
+  const dialog = formDialog(t('hr.which_tomorrow'), html`<div class="choice-list">${shifts.map((x) => html`<button type="button" class="btn" data-shift="${x.id}">${(getLang() === 'bn' && x.name_bn) || x.name} ${hours(x.start, x.end)}</button>`)}
     <button type="button" class="btn" data-shift="">${t('hr.not_now')}</button></div><p class="form-error" role="alert"></p>`);
   dialog.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-shift]');

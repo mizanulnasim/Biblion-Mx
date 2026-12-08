@@ -198,7 +198,7 @@ function calendar(ctx, { month }) {
   const last = datesBetween(first, `${m}-31`).filter((d) => d.slice(0, 7) === m).pop();
   const items = db.all('Leaves').filter((l) => (l.status === 'approved' || l.status === 'waiting') && l.from <= last && l.to >= first)
     .map((l) => ({ staff_name: n.get(l.staff_id) || '', from: l.from, to: l.to, kind: l.kind, half: l.half || '', waiting: l.status === 'waiting' }));
-  const holidays = db.all('Holidays').filter((h) => h.status === 'active' && h.date.slice(0, 7) === m).map((h) => ({ date: h.date, name: h.name }));
+  const holidays = db.all('Holidays').filter((h) => h.status === 'active' && h.date.slice(0, 7) === m).map((h) => ({ date: h.date, name: h.name, name_bn: h.name_bn || '' }));
   return { month: m, items, holidays };
 }
 

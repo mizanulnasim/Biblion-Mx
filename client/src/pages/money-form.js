@@ -11,7 +11,7 @@
 // kind, dated today.
 
 import { html, render } from '../ui/html.js';
-import { icon } from '../ui/icons.js';
+import { adds, icon } from '../ui/icons.js';
 import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { holdDropped } from '../ui/files.js';
@@ -316,7 +316,7 @@ export const moneyFormPage = {
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'btn btn-small';
-        add.textContent = t('setup.add_category');
+        render(add, adds(t('setup.add_category'), true));
         add.addEventListener('click', () => newCategory(boot, (id) => {
           values = { ...current(), category_id: id };
           draw();

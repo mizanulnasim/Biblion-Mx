@@ -5,6 +5,7 @@
 // gate's ticket QR codes, and this page, which opens the title scanned.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { formDialog } from '../ui/dialog.js';
 import { emptyState, errorBox } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
@@ -71,7 +72,7 @@ async function pickBook(boot, onBook) {
   let last = '';
   dialog.addEventListener('close', () => stop && stop());
   const unknown = (code) => render(found, html`<p class="notice notice-warn">${t('scan.unknown', { isbn: code })}</p>
-    ${can('books.catalog') ? html`<div class="form-actions"><button type="button" class="btn btn-primary" data-act="add" data-isbn="${code}">${t('books.add')}</button></div>` : ''}`);
+    ${can('books.catalog') ? html`<div class="form-actions"><button type="button" class="btn btn-primary" data-act="add" data-isbn="${code}">${adds(t('books.add'))}</button></div>` : ''}`);
   on(dialog, 'click', {
     add: (e, btn) => {
       dialog.close();

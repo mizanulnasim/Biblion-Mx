@@ -152,7 +152,7 @@ export const manageNoticesPage = {
       },
       columns: [
         { label: t('notices.title'), cell: (d) => html`<strong>${d.title}</strong> ${chip(t(KIND[d.kind]), 'muted')} ${d.status === 'archived' ? chip(t('notices.archived'), 'muted') : ''}` },
-        { label: t('notices.to'), cell: (d) => html`${t(AUDIENCE[d.audience])}<br><span class="muted">${dateShort(d.published_at)}</span>` },
+        { label: t('notices.to'), cell: (d) => html`${t(AUDIENCE[d.audience])}<br><span class="muted">${t('notices.posted_on', { date: dateShort(d.published_at) })}</span>` },
         {
           label: t('notices.read_col'),
           cell: (d) => {

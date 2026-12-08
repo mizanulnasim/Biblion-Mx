@@ -32,7 +32,7 @@ function foodWeeksView(weeks, upTo) {
 function paymentsView(payments = []) {
   if (!payments.length) return '';
   return html`<h3 class="kind-group">${t('pay.payments')}</h3>
-    <dl class="details">${payments.map((p) => html`<dt style="align-self:center">${day(p.date)}</dt><dd class="punch">
+    <dl class="details">${payments.map((p) => html`<dt style="align-self:center">${day(p.date)}</dt><dd class="punch" style="flex-wrap:nowrap">
       <span>${t('pay.payment_line', { amount: money(p.amount), month: monthName(p.month) })}</span>
       ${p.receipt ? html`<button type="button" class="btn btn-small" data-act="receipt" data-id="${p.receipt}">${t('pay.receipt_open')}</button>` : ''}</dd>`)}</dl>`;
 }
