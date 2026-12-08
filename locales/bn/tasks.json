@@ -34,7 +34,7 @@
   "tasks.move": "সরান",
   "tasks.cancel": "কাজটি বাতিল করুন",
   "tasks.cancelled": "কাজটি বাতিল হয়েছে।",
-  "tasks.give": "কাজ দিন",
+  "tasks.give": "নতুন কাজ",
   "tasks.given": "কাজ দেওয়া হয়েছে।",
   "tasks.title": "কাজ",
   "tasks.details": "বিস্তারিত",
@@ -62,7 +62,7 @@
   "tasks.none_day": "এই দিনে কোনো কাজ নেই।",
   "tasks.to_check": "{count, plural, other {#টি কাজ}} আপনার যাচাইয়ের অপেক্ষায়",
   "tasks.send_back": "ফেরত পাঠান",
-  "tasks.add_repeating": "নিয়মিত কাজ যোগ করুন",
+  "tasks.add_repeating": "নতুন নিয়মিত কাজ",
   "tasks.no_repeating": "এখনো কোনো নিয়মিত কাজ নেই।",
   "tasks.repeat": "কত দিন পরপর",
   "tasks.repeat.daily": "প্রতি কর্মদিবসে",
@@ -108,7 +108,7 @@
   "tasks.dates_help": "তারিখগুলো YYYY-MM-DD আকারে লিখুন, কমা দিয়ে আলাদা করে।",
   "tasks.teams": "টিম",
   "tasks.no_teams": "এখনো কোনো টিম নেই।",
-  "tasks.add_team": "টিম যোগ করুন",
+  "tasks.add_team": "নতুন টিম",
   "val.nobody": "ওই গ্রুপে সক্রিয় কেউ নেই।",
   "val.between": "{min} থেকে {max}-এর মধ্যে একটি সংখ্যা লিখুন।",
   "val.photo_needed": "আগে ছবিটি দিন।",
@@ -167,6 +167,5 @@
   "tasks.history.done": "হয়ে গেছে",
   "tasks.history.given": "আমার দেওয়া",
   "tasks.history.team": "টিম",
-  "tasks.search": "শিরোনাম, নাম, টিম বা তারিখ দিয়ে খুঁজুন",
-  "tasks.none_history": "এখনো কিছু নেই।"
+  "tasks.search": "শিরোনাম, নাম, টিম বা তারিখ দিয়ে খুঁজুন"
 }

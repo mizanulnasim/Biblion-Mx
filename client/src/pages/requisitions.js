@@ -15,7 +15,7 @@ import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort } from '../core/format.js';
+import { count, dateShort } from '../core/format.js';
 import { isDirty, markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -106,9 +106,9 @@ function sentView(r) {
     <thead><tr><th scope="col">${t('books.title')}</th><th scope="col">${t('req.asked')}</th><th scope="col">${t('req.received')}</th><th scope="col">${t('req.not_coming')}</th><th scope="col">${t('req.expected')}</th></tr></thead>
     <tbody>${r.lines.map((l) => html`<tr>
       <td data-label="${t('books.title')}"><span>${l.title}</span></td>
-      <td data-label="${t('req.asked')}" class="num"><span>${l.qty}</span></td>
-      <td data-label="${t('req.received')}" class="num"><span>${l.received || 0}</span></td>
-      <td data-label="${t('req.not_coming')}" class="num"><span>${l.cancelled || 0}</span></td>
+      <td data-label="${t('req.asked')}" class="num"><span>${count(l.qty)}</span></td>
+      <td data-label="${t('req.received')}" class="num"><span>${count(l.received || 0)}</span></td>
+      <td data-label="${t('req.not_coming')}" class="num"><span>${count(l.cancelled || 0)}</span></td>
       <td data-label="${t('req.expected')}" class="num"><span><strong>${l.remaining}</strong></span></td></tr>`)}</tbody>
   </table></div>`;
 }
@@ -150,7 +150,7 @@ export const requisitionPage = {
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
           <div class="form-error" role="alert"></div>
           <div class="form-actions">
-            <button type="submit" class="btn">${t('req.save_draft')}</button>
+            <button type="submit" class="btn">${t('common.save')}</button>
             <button type="button" class="btn btn-primary" data-act="send">${t('req.send')}</button>
           </div>
         </form>`);

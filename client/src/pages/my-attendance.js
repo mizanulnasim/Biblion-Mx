@@ -53,9 +53,9 @@ export const myAttendancePage = {
       render(el, html`${staleNotice(cachedAt)}
         ${punching ? punchCard(today, { extra: () => html`<p>${pin}</p>` }) : ''}
         <section class="panel">
-          <div class="list-bar">
-            <label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label>
+          <div class="panel-head"><h2 class="section-title">${t('nav.my_attendance')}</h2>
             ${punching ? '' : pin}
+            <label class="field-inline"><span class="sr-only">${t('hr.month')}</span><input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label>
           </div>
           ${monthView(data.month, { fixLabel: t('hr.ask_fix') })}
         </section>

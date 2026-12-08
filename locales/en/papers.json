@@ -38,7 +38,7 @@
   "paper.to_sort": "To sort",
   "paper.looks_like": "looks like: {kind}",
   "paper.from": "from {party}",
-  "paper.period": "{from} to {to}",
+  "paper.period": "{from} – {to}",
   "paper.reply_by": "reply by {date}",
   "paper.original": "Original: {place}",
   "paper.earlier_count": "{count, plural, one {# earlier copy} other {# earlier copies}}",

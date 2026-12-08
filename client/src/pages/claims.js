@@ -53,9 +53,9 @@ function handleView(d) {
   return html`<section class="panel"><h2 class="section-title">${t('claims.to_decide', { count: waiting.length })}</h2>
     ${waiting.length ? html`<ul class="waiting-list">${waiting.map((c) => claimLine(c, html`
       <button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${c.id}" data-decision="accept">${t('hr.accept')}</button>
-      <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button>`))}</ul>` : emptyState(t('claims.nothing'))}</section>
+      <button type="button" class="btn btn-small" data-act="decide" data-id="${c.id}" data-decision="reject">${t('hr.reject')}</button>`))}</ul>` : emptyState(t('common.empty'))}</section>
   <section class="panel"><h2 class="section-title">${t('claims.to_pay', { count: toPay.length })}</h2>
-    ${toPay.length ? html`<ul class="waiting-list">${toPay.map((c) => claimLine(c, html`<button type="button" class="btn btn-small btn-primary" data-act="pay" data-id="${c.id}">${t('pay.pay_amount', { amount: money(c.amount) })}</button>`))}</ul>` : emptyState(t('claims.nothing'))}</section>`;
+    ${toPay.length ? html`<ul class="waiting-list">${toPay.map((c) => claimLine(c, html`<button type="button" class="btn btn-small btn-primary" data-act="pay" data-id="${c.id}">${t('pay.pay_amount', { amount: money(c.amount) })}</button>`))}</ul>` : emptyState(t('common.empty'))}</section>`;
 }
 
 export const claimsPage = {

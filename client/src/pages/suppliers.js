@@ -84,7 +84,7 @@ function edit(kind, supplier, categories, onSaved) {
       credit_limit: text(supplier.credit_limit), discount: text(supplier.discount), pay_months: supplier.pay_months.map(String),
     }
     : { status: 'active', pays_on: 'sale', area: 'shared', pay_months: [] };
-  const dialog = formDialog(t(kind === 'vendor' ? 'suppliers.vendor' : 'suppliers.publisher'), formView({ fields: fields(kind, categories), values, submit: t('common.save') }));
+  const dialog = formDialog(supplier ? supplier.name : t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher'), formView({ fields: fields(kind, categories), values, submit: t('common.save') }));
   const form = dialog.querySelector('form.form');
   showTerms(form);
   form.addEventListener('change', (e) => {
@@ -129,7 +129,7 @@ function statement(supplier) {
           <td data-label="${t('money.what')}"><span>${lineText(l)}${l.ref ? html` <code>${l.ref}</code>` : ''}${l.covers_up_to ? html`<br><span class="muted">${t('suppliers.covers', { date: dateShort(l.covers_up_to) })}</span>` : ''}</span></td>
           <td data-label="${t('money.field.amount')}" class="num nowrap"><span>${money(l.amount)}</span></td>
           <td data-label="${t('suppliers.owed')}" class="num nowrap"><span>${money(l.owed)}</span></td></tr>`)}</tbody>
-      </table></div>` : emptyState(t('suppliers.no_lines'))}`);
+      </table></div>` : emptyState(t('common.empty'))}`);
   }).catch((err) => render(body, errorBox(errorText(err), true))).finally(() => body.removeAttribute('aria-busy'));
 }
 
@@ -142,7 +142,7 @@ export const suppliersPage = {
     let categories = [];
     let kind = query.kind === 'vendor' ? 'vendor' : 'publisher';
     let list = null;
-    const bar = () => html`<nav class="tabs">${['publisher', 'vendor'].map((k) => html`<button type="button" class="tab ${k === kind ? 'is-active' : ''}" data-kind-tab="${k}" aria-pressed="${k === kind}">${t(k === 'vendor' ? 'suppliers.vendors' : 'suppliers.publishers')}</button>`)}</nav>`;
+    const bar = () => html`<nav class="tabs">${['publisher', 'vendor'].map((k) => html`<button type="button" class="tab-link ${k === kind ? 'is-current' : ''}" data-kind-tab="${k}" aria-pressed="${k === kind}">${t(k === 'vendor' ? 'suppliers.vendors' : 'suppliers.publishers')}</button>`)}</nav>`;
     render(el, html`<p class="intro">${t('suppliers.intro')}</p><div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
     function mount() {
       if (list) list.destroy();
@@ -152,7 +152,7 @@ export const suppliersPage = {
         area: 'money',
         fixed: { kind },
         searchLabel: t('suppliers.search'),
-        empty: t('setup.empty'),
+        empty: t('common.empty'),
         emptySearch: t('list.no_match'),
         tools: can('setup.books') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher'))}</button>` : '',
         onData: (reply) => {
@@ -164,7 +164,7 @@ export const suppliersPage = {
           { label: t('suppliers.terms'), cell: (s) => (kind === 'publisher' ? facts(t('suppliers.terms_line', { commission: s.commission, discount: s.sell_discount, pays: t(PAYS_ON[s.pays_on]) })) : s.phone) },
           { label: t('suppliers.owed'), cell: (s) => html`<span class="${s.owed < 0 ? 'muted' : ''}">${money(s.owed)}</span>`, kind: 'num nowrap' },
           {
-            label: t('suppliers.actions'),
+            label: '',
             cell: (s) => html`<span class="check-actions"><button type="button" class="btn btn-small" data-act="pay" data-id="${s.id}">${t('suppliers.pay')}</button>
               ${can('setup.books') ? html`<button type="button" class="btn btn-small" data-act="edit" data-id="${s.id}">${t('books.edit')}</button>` : ''}</span>`,
             kind: 'nowrap',

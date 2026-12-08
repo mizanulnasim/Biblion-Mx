@@ -20,7 +20,7 @@
   "rep.title.loans": "Loan register",
   "rep.title.dues": "Due and advance list",
   "rep.title.all_money": "All money in and out",
-  "rep.range": "{from} to {to}",
+  "rep.range": "{from} – {to}",
   "rep.as_of": "As of {date}",
   "rep.not_closed": "Provisional: the month isn't closed yet, so these figures can still change",
   "rep.no_shift": "No daily shift has been entered for this date.",

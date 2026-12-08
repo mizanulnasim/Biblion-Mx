@@ -5,6 +5,7 @@
 // the card history, and what they ordered and booked.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite, whileBusy } from '../ui/form.js';
@@ -81,8 +82,8 @@ export const customersPage = {
       empty: t('cust.empty'),
       emptySearch: t('list.no_match'),
       filters: [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }],
-      tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
-        <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>` : ''}`,
+      tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${adds(t('cust.add'))}</button>
+        <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${adds(t('cust.add_member'))}</button>` : ''}`,
       columns: [
         { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
         { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },
@@ -148,7 +149,7 @@ function customerView(c) {
       ${manage ? html`<button type="button" class="btn" data-act="free">${t('cust.record_free')}</button>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('cust.history')}</h2>
       ${c.history.length ? html`<ul class="moves">${c.history.map((h) => html`<li><span>${dateShort(h.date)} · ${HISTORY[h.what](h)}</span>
-        ${manage && h.can_cancel ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-free" data-id="${h.id}">${t('cust.cancel_free')}</button>` : ''}</li>`)}</ul>` : emptyState(t('cust.no_history'))}</section>
+        ${manage && h.can_cancel ? html`<button type="button" class="btn btn-small btn-danger-quiet" data-act="cancel-free" data-id="${h.id}">${t('cust.cancel_free')}</button>` : ''}</li>`)}</ul>` : emptyState(t('common.empty'))}</section>
     ${c.orders.length || c.bookings.length ? html`<section class="panel"><h2 class="section-title">${t('cust.orders_bookings')}</h2><ul class="moves">
       ${c.orders.map((o) => html`<li><span>${dateShort(o.date)} · ${o.title} × ${o.qty}</span><span class="muted">${o.number}</span></li>`)}
       ${c.bookings.map((b) => html`<li><span>${dateShort(b.date)} · ${b.title}</span><span class="muted">${b.number}</span></li>`)}</ul></section>` : ''}`;

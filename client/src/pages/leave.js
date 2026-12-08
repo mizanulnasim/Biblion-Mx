@@ -4,6 +4,7 @@
 // shareholders) adjusting a balance with a reason.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -72,7 +73,7 @@ function overviewView(o) {
         <button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${l.id}" data-decision="accept">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="decide" data-id="${l.id}" data-decision="reject">${t('hr.reject')}</button>` }))}</ul></section>` : ''}
     <section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.upcoming')}</h2>
-        <button type="button" class="btn btn-small" data-act="record">${t('leave.record')}</button>
+        <button type="button" class="btn btn-small" data-act="record">${adds(t('leave.record'), true)}</button>
         <button type="button" class="btn btn-small" data-act="calendar">${t('leave.calendar')}</button></div>
       ${o.upcoming.length ? html`<ul class="waiting-list">${o.upcoming.map((l) => leaveLine(l, { who: true, actions: html`
         <button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>
@@ -105,7 +106,7 @@ function applyDialog({ staff = null, onDone }) {
   ];
   if (staff) fields.unshift({ name: 'staff_id', label: t('nav.staff'), type: 'select', required: true, placeholder: t('money.choose'), options: staff.map((s) => ({ value: s.staff.id, label: s.staff.name })) });
   const dialog = formDialog(t(staff ? 'leave.record' : 'leave.ask'), formView({
-    submit: t(staff ? 'leave.record' : 'hr.send_fix'),
+    submit: t(staff ? 'common.save' : 'hr.send_fix'),
     values: { kind: 'paid', from: today(), to: today() },
     fields,
     extra: html`<p class="notice" data-role="preview" hidden></p>`,

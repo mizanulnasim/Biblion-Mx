@@ -94,9 +94,9 @@ function person(el, query, named) {
     try {
       data = (await read('attendance.staff', { staff_id: query.id, month })).data;
       render(el, html`<section class="panel">
-          ${named ? html`<h2 class="section-title">${data.staff.name}</h2>` : ''}
+          <div class="panel-head"><h2 class="section-title">${named ? data.staff.name : t('nav.attendance')}</h2>
+            <label class="field-inline"><span class="sr-only">${t('hr.month')}</span><input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
           <p class="muted">${t('hr.usual_hours', { hours: hoursText(data.staff) })}</p>
-          <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
           ${monthView(data, { fixLabel: can('attendance.manage') ? t('hr.add_punch') : '' })}
         </section>
         ${fixesView(data.fixes, { canWithdraw: false })}`);
@@ -148,7 +148,7 @@ export const attendancePage = {
       emptySearch: t('list.no_match'),
       filters: [{ name: 'status', label: t('leave.any_state'), options: Object.keys(FIX_STATUS).map((k) => ({ value: k, label: t(FIX_STATUS[k][0]) })) }],
       columns: [
-        { label: t('money.field.date'), cell: (f) => dateShort(f.date, true), kind: 'nowrap' },
+        { label: t('money.field.date'), cell: (f) => dateShort(f.date), kind: 'nowrap' },
         { label: t('users.name'), cell: (f) => f.staff_name },
         { label: t('hr.fix_what'), cell: (f) => `${t(TYPE[f.type])} ${clock(f.time)}` },
         { label: t('hr.fix_reason'), cell: (f) => f.reason },
@@ -163,7 +163,8 @@ export const attendancePage = {
           can('attendance.manage') ? read('attendance.checks').then((r) => r.data) : { punches: [], fixes: [] },
         ]);
         render(el, html`${checksView(checks)}
-          ${boardView(board, html`<div class="list-bar"><label class="field-inline">${t('money.field.date')} <input type="date" data-role="date" value="${date}" max="${today()}"></label></div>`)}`);
+          ${boardView(board, html`<div class="panel-head"><h2 class="section-title">${t('nav.attendance')}</h2>
+            <label class="field-inline"><span class="sr-only">${t('money.field.date')}</span><input type="date" data-role="date" value="${date}" max="${today()}"></label></div>`)}`);
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }

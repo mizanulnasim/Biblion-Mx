@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, money, today } from '../core/format.js';
+import { count, dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { MOVE_KINDS, forecastText } from './books-common.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -38,7 +38,7 @@ function bookFields(publishers) {
 function editBook(book, publishers, onSaved) {
   const text = (n) => (n === null || n === undefined || n === 0 ? '' : String(n));
   const values = book ? { ...book, printed_price: String(book.printed_price), sell_price: text(book.sell_price), low_stock: book.low_stock === null ? '' : String(book.low_stock), loyverse_price: text(book.loyverse_price) } : { status: 'active' };
-  const dialog = formDialog(book ? t('books.edit_title') : t('books.add_title'), formView({ fields: bookFields(publishers), values, submit: t('common.save') }));
+  const dialog = formDialog(book ? t('books.edit_title') : t('books.add'), formView({ fields: bookFields(publishers), values, submit: t('common.save') }));
   bindForm(dialog.querySelector('form.form'), {
     schema: ACTIONS['books.save'].schema,
     busyLabel: t('common.saving'),
@@ -138,17 +138,17 @@ function openBook(book, publishers, onChanged) {
       <dt>${t('books.printed_price')}</dt><dd>${money(book.printed_price)}</dd>
       <dt>${t('books.price')}</dt><dd>${money(book.price)}</dd>
       ${book.cost !== null ? html`<dt>${t('books.cost')}</dt><dd>${money(book.cost)}</dd>` : ''}
-      <dt>${t('books.on_hand')}</dt><dd><strong>${book.on_hand}</strong>${priceSplit(book)}</dd>
+      <dt>${t('books.on_hand')}</dt><dd><strong>${count(book.on_hand)}</strong>${priceSplit(book)}</dd>
       ${book.forecast ? html`<dt>${t('books.forecast')}</dt><dd>${forecastText(book.forecast)}</dd>` : ''}
       ${book.notes ? html`<dt>${t('books.notes')}</dt><dd>${book.notes}</dd>` : ''}
       ${book.loyverse_name || book.loyverse_sku ? html`<dt>${t('books.loyverse')}</dt><dd>${[book.loyverse_name, book.loyverse_sku, book.loyverse_price ? money(book.loyverse_price) : ''].filter(Boolean).join(' · ')}</dd>` : ''}
       ${book.isbn ? html`<dt>${t('books.isbn')}</dt><dd><code>${book.isbn}</code> ${book.web.includes('isbn') ? chip(t('books.from_web'), 'muted') : ''}</dd>` : ''}
     </dl>
-    <div class="dialog-actions">
-      ${can('books.adjust') ? html`<button type="button" class="btn" data-act="change">${t('books.change_stock')}</button>` : ''}
-      ${can('books.sell') ? html`<button type="button" class="btn" data-act="return">${t('books.customer_return')}</button>` : ''}
-      ${can('books.catalog') ? html`<button type="button" class="btn" data-act="edit">${t('books.edit')}</button>` : ''}
-      ${can('books.catalog') && (!book.author || !book.isbn) ? html`<button type="button" class="btn" data-act="web">${t('books.web_lookup')}</button>` : ''}
+    <div class="form-actions">
+      ${can('books.adjust') ? html`<button type="button" class="btn btn-small" data-act="change">${t('books.change_stock')}</button>` : ''}
+      ${can('books.sell') ? html`<button type="button" class="btn btn-small" data-act="return">${t('books.customer_return')}</button>` : ''}
+      ${can('books.catalog') && (!book.author || !book.isbn) ? html`<button type="button" class="btn btn-small" data-act="web">${t('books.web_lookup')}</button>` : ''}
+      ${can('books.catalog') ? html`<button type="button" class="btn btn-small btn-primary" data-act="edit">${t('books.edit')}</button>` : ''}
     </div>
     <h3 class="section-title">${t('books.history')}</h3>
     <div class="moves-slot" aria-busy="true"></div>`);
@@ -238,13 +238,13 @@ export const booksPage = {
           { name: 'stock', label: t('books.all_stock'), options: [{ value: 'in', label: t('books.in_stock') }, { value: 'out', label: t('books.out_of_stock') }, { value: 'low', label: t('books.low') }, { value: 'slow', label: t('books.slow') }, { value: 'waiting', label: t('books.waiting') }] },
         ],
         // The other book pages are the subject's tabs; taking an order is not one.
-        tools: html`${can('books.order') ? html`<a class="btn" href="#/books/order">${t('order.new_title')}</a>` : ''}
+        tools: html`${can('books.order') ? html`<a class="btn" href="#/books/order">${adds(t('order.new_title'))}</a>` : ''}
           ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('books.add'))}</button>` : ''}`,
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },
           { label: t('books.publisher'), cell: (b) => b.publisher },
           { label: t('books.price'), cell: (b) => money(b.price), kind: 'nowrap num' },
-          { label: t('books.on_hand'), cell: (b) => html`<span class="${b.on_hand < 0 ? 'warn-text' : ''}">${b.on_hand}</span>${b.low && b.status === 'active' ? html` ${chip(t('books.low_chip'), 'warn')}` : ''}`, kind: 'nowrap num' },
+          { label: t('books.on_hand'), cell: (b) => html`<span class="${b.on_hand < 0 ? 'warn-text' : ''}">${count(b.on_hand)}</span>${b.low && b.status === 'active' ? html` ${chip(t('books.low_chip'), 'warn')}` : ''}`, kind: 'nowrap num' },
         ],
         onRow: (b) => openBook(b, publishers, () => list.reload()),
         onTool: () => editBook(null, publishers, () => list.reload()),

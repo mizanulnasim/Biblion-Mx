@@ -74,7 +74,7 @@
   "pay.line.cut": "Unpaid days: {days} × salary ÷ {divisor}",
   "pay.line.net": "Net pay",
   "pay.payslip": "Payslip",
-  "pay.print": "Print or save as PDF",
+  "pay.print": "Print / PDF",
   "pay.joined": "Joined {date}",
   "pay.slip_cancelled": "This payslip was cancelled: {reason}",
   "pay.this_month": "Paid and given in this month",

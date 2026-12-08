@@ -10,7 +10,7 @@ import { errorText, tapWrite } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { onArea } from '../core/live.js';
-import { dateShortTime, money, monthLabel } from '../core/format.js';
+import { count, dateShortTime, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { messageText } from './notify-common.js';
 import { against, day, stat } from './figure-common.js';
@@ -27,7 +27,7 @@ function weekdayChart(rows) {
   <details><summary>${t('dash.as_table')}</summary><table class="report-grid">
     <thead><tr><th>${t('dash.weekday')}</th><th class="num">${t('dash.average')}</th><th class="num">${t('dash.days')}</th></tr></thead>
     <tbody>${rows.map((r) => html`<tr><td data-label="${t('dash.weekday')}">${t(WEEKDAY[r.day])}</td>
-      <td class="num" data-label="${t('dash.average')}">${money(r.average)}</td><td class="num" data-label="${t('dash.days')}">${r.days}</td></tr>`)}</tbody></table></details>`;
+      <td class="num" data-label="${t('dash.average')}">${money(r.average)}</td><td class="num" data-label="${t('dash.days')}">${count(r.days)}</td></tr>`)}</tbody></table></details>`;
 }
 
 // The nightly check's last findings, each opening what it is about, with
@@ -56,13 +56,13 @@ function view(d, checks) {
       ${stat(t('dash.month_so_far', { month: monthLabel(s.month.key) }), money(s.month.total), monthHref, s.month.projected === null ? '' : t('dash.projected', { amount: money(s.month.projected) }), 'daily')}
       ${stat(t('dash.books_month'), money(s.month.books), monthHref, '', 'book', 'stock')}
       ${stat(t('dash.cafe_month'), money(s.month.cafe), monthHref, '', 'cup', 'stock')}
-    </ul><h3 class="section-title">${t('dash.by_weekday')}</h3>${s.weekdays.some((w) => w.days) ? weekdayChart(s.weekdays) : emptyState(t('dash.no_shifts'))}</section>
+    </ul><h3 class="subhead">${t('dash.by_weekday')}</h3>${s.weekdays.some((w) => w.days) ? weekdayChart(s.weekdays) : emptyState(t('dash.no_shifts'))}</section>
     <section class="panel"><h2 class="section-title">${t('dash.money')}</h2><ul class="tiles">
       ${stat(t('dash.on_hand'), money(m.on_hand), '/money', m.accounts.filter((a) => a.balance).map((a) => `${a.name} ${money(a.balance)}`).join(' · '), 'money')}
       ${stat(t('dash.owed'), money(m.owed), '/reports?report=payables', '', 'clock')}
       ${stat(t('dash.ahead', { days: m.ahead.days }), money(m.ahead.left), '/reports?report=tracker', t('dash.ahead_note', { due: money(m.ahead.due) }), 'daily')}
     </ul>
-    <h3 class="section-title">${t('dash.went')}</h3>
+    <h3 class="subhead">${t('dash.went')}</h3>
     ${m.went.length ? html`<dl class="slip">${m.went.map((w) => html`<dt>${w.name || t('dash.other')}</dt><dd>${money(w.amount)}</dd>`)}</dl>` : emptyState(t('dash.nothing_spent'))}</section>
     <section class="panel"><h2 class="section-title">${t('dash.people_tasks')}</h2><ul class="tiles">
       ${stat(t('dash.staff_today'), t('dash.staff_in', { in: d.staff.in, count: d.staff.today }), '/team', t('dash.staff_tomorrow', { count: d.staff.tomorrow }), 'badge', 'staff')}

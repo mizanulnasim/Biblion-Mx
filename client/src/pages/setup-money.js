@@ -3,7 +3,8 @@
 // inactive, so old entries still show its name.
 
 import { html, on, render } from '../ui/html.js';
-import { chip, emptyState, errorBox, latestOnly } from '../ui/feedback.js';
+import { adds } from '../ui/icons.js';
+import { chip, emptyState, errorBox, latestOnly, rowsFind } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
@@ -95,14 +96,14 @@ function sectionView(section, rows, data) {
   return html`<section class="panel">
     <div class="panel-head">
       <h2 class="section-title">${t(section.title)}</h2>
-      <button type="button" class="btn" data-act="add" data-key="${section.key}">${t(section.add)}</button>
+      <button type="button" class="btn btn-small" data-act="add" data-key="${section.key}">${adds(t(section.add), true)}</button>
     </div>
     <p class="help">${t(section.help)}</p>
     <div class="list-body">${rows.length ? html`<table class="table">
       <thead><tr>${columns.map((c) => html`<th scope="col">${c.label}</th>`)}</tr></thead>
       <tbody>${rows.map((r) => html`<tr data-act="edit" data-key="${section.key}" data-id="${r.id}" tabindex="0">
         ${columns.map((c) => html`<td data-label="${c.label}" class="${c.kind || ''}"><span>${c.cell(r, data)}</span></td>`)}</tr>`)}</tbody>
-    </table>` : emptyState(t('setup.empty'))}</div>
+    </table>` : emptyState(t('common.empty'))}</div>
   </section>`;
 }
 
@@ -158,6 +159,7 @@ export const setupMoneyPage = {
     render(el, html`<div class="setup-notice"></div><div class="setup-body" aria-busy="true"></div>`);
     const body = el.querySelector('.setup-body');
     const notice = el.querySelector('.setup-notice');
+    const narrow = rowsFind(el);
     const load = latestOnly(body);
     const reload = () => load(
       () => read('setup.money'),
@@ -165,6 +167,7 @@ export const setupMoneyPage = {
         data = reply.data;
         render(notice, '');
         render(body, SECTIONS.map((s) => sectionView(s, data[s.key], data)));
+        narrow();
       },
       (err) => render(notice, errorBox(errorText(err), true)),
     );

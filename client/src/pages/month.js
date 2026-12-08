@@ -6,6 +6,7 @@
 // shares from a date, and loans with their yearly interest.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -252,17 +253,17 @@ export const shareholdersPage = {
         if (who === undefined) who = data.you;
         render(el, html`
           <section class="panel"><h2 class="section-title">${t('sh.accounts')}</h2><p class="help">${t('sh.accounts_help')}</p><div data-role="accounts"></div></section>
-          <section class="panel"><h2 class="section-title">${t('sh.shares')}</h2>
+          <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.shares')}</h2>
+            ${can('closing.month') ? html`<button type="button" class="btn btn-small" data-act="shares">${t('sh.change_shares')}</button>` : ''}</div>
             ${data.history.length ? html`<ul class="punches">${data.history.map((h) => html`<li class="punch"><span><strong>${t('sh.from_date', { date: day(h.from) })}</strong>
               <span class="muted">${h.shares.map((x) => `${x.name} ${x.percent}%`).join(' · ')}</span></span></li>`)}</ul>` : emptyState(t('sh.no_shares'))}
-            <nav class="links"><a href="#/shareholders/changes">${t('shc.title')}</a></nav>
-            ${can('closing.month') ? html`<div class="form-actions"><button type="button" class="btn" data-act="shares">${t('sh.change_shares')}</button></div>` : ''}</section>
-          <section class="panel"><h2 class="section-title">${t('sh.loans')}</h2><p class="help">${t('sh.loans_help')}</p>
+            <nav class="links"><a href="#/shareholders/changes">${t('shc.title')}</a></nav></section>
+          <section class="panel"><div class="panel-head"><h2 class="section-title">${t('sh.loans')}</h2>
+            ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan">${adds(t('sh.add_loan'), true)}</button>` : ''}</div><p class="help">${t('sh.loans_help')}</p>
             ${data.loans.length ? html`<ul class="punches">${data.loans.map((l) => html`<li class="punch"><span><strong>${t('sh.loan_number', { number: l.number })} · ${l.name}</strong>
               <span class="pairs muted"><span>${t(l.direction === 'given' ? 'sh.given' : 'sh.taken')}</span><span>${t('sh.rate_line', { rate: l.rate })}</span><span>${t('sh.balance', { amount: money(l.balance) })}</span></span></span>
               ${l.status === 'open' ? '' : chip(t('sh.closed'), 'muted')}
-              ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan" data-id="${l.id}">${t('common.edit')}</button>` : ''}</li>`)}</ul>` : emptyState(t('sh.no_loans'))}
-            ${can('acc.loans') ? html`<div class="form-actions"><button type="button" class="btn" data-act="loan">${t('sh.add_loan')}</button></div>` : ''}</section>
+              ${can('acc.loans') ? html`<button type="button" class="btn btn-small" data-act="loan" data-id="${l.id}">${t('common.edit')}</button>` : ''}</li>`)}</ul>` : emptyState(t('sh.no_loans'))}</section>
           ${data.unlinked.length ? unlinkedView(data) : ''}`);
         draw();
       } catch (err) {

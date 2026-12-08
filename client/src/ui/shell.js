@@ -6,11 +6,11 @@
 // the page, and the bottom bar on phones. A subject's icon is drawn in its
 // part's colour; the open subject stands on a pale tint of that colour.
 
-import { pageFind } from './find.js';
 import { cameFrom, openedFromMenu, reloadPage } from '../core/router.js';
 import { pathOf } from '../core/came-from.js';
 import { html, on, render } from './html.js';
 import { icon } from './icons.js';
+import { cue } from './types.js';
 import { holdDropped } from './files.js';
 import { getLang, t } from '../core/i18n.js';
 import { can, device, getState, subscribe } from '../core/state.js';
@@ -86,15 +86,16 @@ function bottomView(path, level) {
 }
 
 // A subject's tabs, for someone with two or more of them. On a phone the
-// rest (pages/nav.js phoneTabs) open under "More", which carries the name
-// of the tab shown when that is one of them. Four tabs on the strip may
-// be wider than a phone: the strip then slides.
+// rest (pages/nav.js phoneTabs) open under "More", which keeps its words
+// and its place, and is drawn as the open tab when the page shown is one
+// of them (the page's title names it). Four tabs on the strip may be
+// wider than a phone: the strip then slides.
 function tabsView(subject, path) {
   const { first, rest } = phoneTabs(subject.tabs);
   const here = rest.find((tab) => tab.path === path);
   const link = (tab) => html`<a href="#${tab.path}" class="tab-link ${tab.path === path ? 'is-current' : ''}" ${current(tab.path === path)}>${t(tab.tab || tab.title)}</a>`;
   return html`<nav class="subject-tabs" aria-label="${t(subject.title)}" style="${rest.length ? '' : 'overflow-x:auto;scrollbar-width:none'}">${first.map(link)}
-    ${rest.length ? popView('tab-more', html`<button type="button" class="tab-link more-btn ${here ? 'is-current' : ''}" data-pop aria-expanded="false">${t(here ? here.tab || here.title : 'common.more')}</button>`, rest.map(link)) : ''}</nav>`;
+    ${rest.length ? popView('tab-more', html`<button type="button" class="tab-link more-btn ${here ? 'is-current' : ''}" data-pop aria-expanded="false">${t('common.more')}</button>`, rest.map(link)) : ''}</nav>`;
 }
 
 // Files dragged over the app show "Drop to upload"; dropped anywhere, they
@@ -174,8 +175,7 @@ export function mountShell(root, { onSignOut }) {
       <header class="topbar">
         <button class="skip" data-act="skip">${t('shell.skip')}</button>
         <h1 class="page-title"></h1>
-        <label class="page-find" hidden><span class="visually-hidden">${t('shell.find_page')}</span><input type="search" placeholder="${t('shell.find_page')}" autocomplete="off"></label>
-        <label class="top-search"><span class="visually-hidden">${t('search.all')}</span><input type="search" placeholder="${t('search.all')}" autocomplete="off"></label>
+        <label class="search top-search"><span class="visually-hidden">${t('search.all')}</span><input type="search" placeholder="${t('search.all')}" autocomplete="off"></label>
         <a class="icon-btn" href="#/search" aria-label="${t('nav.search')}" title="${t('nav.search')}">${icon('search')}</a>
         ${addView('icon-btn', 'visually-hidden')}
         <button class="icon-btn" data-act="refresh" aria-label="${t('shell.refresh')}" title="${t('shell.refresh')}">${icon('refresh')}</button>
@@ -195,10 +195,8 @@ export function mountShell(root, { onSignOut }) {
   const title = root.querySelector('.page-title');
   const conn = root.querySelector('.conn-slot');
   const bell = root.querySelector('.bell-count');
-  const findBox = root.querySelector('.page-find');
   const searchBox = root.querySelector('.top-search');
   let path = '/';
-  const finder = pageFind(outlet, findBox);
   // Drawn again only when it changed, so an open menu or what is typed
   // stays; focus on a small menu's button is kept through a new drawing.
   const drawn = new Map();
@@ -230,16 +228,9 @@ export function mountShell(root, { onSignOut }) {
     if (open) nav.querySelector('.nav-close').focus();
     else if (inside) bottom.querySelector('[data-act="open-menu"]').focus();
   };
-  // "Find on this page" sits beside the title on a computer; on a phone it
-  // is the first thing in the page, so the title keeps its place.
-  const placeFind = () => {
-    if (narrow.matches) outlet.prepend(findBox);
-    else title.after(findBox);
-  };
   const onNarrow = () => {
     closePop(false);
     setMenu(false);
-    placeFind();
   };
   narrow.addEventListener('change', onNarrow);
   const onKey = (e) => {
@@ -299,7 +290,6 @@ export function mountShell(root, { onSignOut }) {
     setPage(page, nextPath) {
       path = nextPath;
       document.title = `${t(page.title)} · Biblion`;
-      finder.reset();
       // On Search the page's own box is the one.
       searchBox.hidden = nextPath === '/search';
       searchBox.querySelector('input').value = '';
@@ -321,16 +311,20 @@ export function mountShell(root, { onSignOut }) {
       render(top, html`${subject && subject.tabs.length > 1 ? tabsView(subject, at) : ''}
         ${links.length ? html`<nav class="links">${links.map((item) => html`<a href="#${item.path}">${t(item.title)}</a>`)}</nav>` : ''}
         ${from && pathOf(from) !== parent.path ? html`<a class="back-link" href="${from}">‹ ${t('shell.back')}</a>`
-    : parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back_to', { page: t(parent.title) })}</a>`
+    : parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back')}</a>`
     : subject ? '' : html`<button type="button" class="back-link" data-act="back">‹ ${t('shell.back')}</button>`}`);
       if (top.children.length) outlet.prepend(top);
       // The open tab, when past the right edge of its strip, is slid into view.
-      const tab = top.querySelector('.subject-tabs > .is-current');
-      if (tab) tab.parentElement.scrollLeft = tab.getBoundingClientRect().right - tab.parentElement.getBoundingClientRect().right;
-      placeFind();
+      // Its edges fade where more tabs lie beyond them.
+      const strip = top.querySelector('.subject-tabs');
+      const tab = strip && strip.querySelector(':scope > .is-current');
+      if (tab) strip.scrollLeft = tab.getBoundingClientRect().right - strip.getBoundingClientRect().right;
+      if (strip) {
+        strip.addEventListener('scroll', () => cue(strip));
+        cue(strip);
+      }
     },
     destroy() {
-      finder.destroy();
       narrow.removeEventListener('change', onNarrow);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('click', onPop);

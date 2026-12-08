@@ -347,7 +347,7 @@ export const shopEventPage = {
       try {
         e = (await read('shop_events.get', { id: query.id })).data;
         m = view === 'money' ? (await read('shop_events.money', { id: query.id })).data : null;
-        render(el, html`${views.length ? html`<nav class="tabs">${views.map((k) => html`<button type="button" class="tab ${k === view ? 'is-active' : ''}" data-act="view" data-view="${k}" aria-pressed="${k === view}">${t(VIEWS[k])}</button>`)}</nav>` : ''}
+        render(el, html`${views.length ? html`<nav class="tabs">${views.map((k) => html`<button type="button" class="tab-link ${k === view ? 'is-current' : ''}" data-act="view" data-view="${k}" aria-pressed="${k === view}">${t(VIEWS[k])}</button>`)}</nav>` : ''}
           ${view === 'money' ? moneyView(e, m) : view === 'regs' ? regsView(e) : aboutView(e)}`);
         if (e.band && e.band.key !== banded && navigator.onLine) {
           banded = e.band.key;

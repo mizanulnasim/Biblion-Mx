@@ -54,7 +54,7 @@ export const orderFormPage = {
       render(el, html`${bookList(boot.books, boot.publishers)}
         <p class="intro">${t('order.intro')}</p>
         <section class="panel">${formView({
-          submit: t('order.save'),
+          submit: t('common.save'),
           values: start,
           fields: [
             { name: 'customer_name', label: t('order.customer'), required: true, autocomplete: 'off' },

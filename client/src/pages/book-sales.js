@@ -151,7 +151,8 @@ export const bookSalesPage = {
         <div class="no-stock"></div>
         ${bookList(boot.books, boot.publishers)}
         <form class="form panel" novalidate>
-          <label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label>
+          <div class="panel-head"><h2 class="section-title">${t('books.sales_title')}</h2>
+            <label class="field-inline"><span class="sr-only">${t('money.field.date')}</span><input type="date" value="${date}" max="${today()}" data-role="date"></label></div>
           <div class="lines">${lines.map((l, i) => lineRow(l, i, findBook(l.book, boot.books, boot.publishers)))}</div>
           <!-- Where "add at least one title" is shown. -->
           <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>
@@ -159,7 +160,7 @@ export const bookSalesPage = {
           <p class="sales-total"></p>
           <div class="upload-reason"></div>
           <div class="form-error" role="alert"></div>
-          <div class="form-actions"><button type="submit" class="btn btn-primary">${t('books.save_sales')}</button></div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
         </form>
         <section class="panel"><div class="panel-head"><h2 class="section-title">${t('books.typed_on', { date: dateShort(date) })}</h2>
           <a href="#/books/moves?kind=sale">${t('books.all_sales')}</a></div><div class="day-sales" aria-busy="true"></div></section>`);

@@ -41,8 +41,8 @@ function view(d) {
   return html`
     ${d.can_decide ? html`<p class="notice notice-warn">${t('stars.decide_notice')} <button type="button" class="btn btn-small" data-act="decide">${t('stars.decide')}</button></p>` : ''}
     <section class="panel"><div class="panel-head"><h2 class="section-title">${icon('star')} ${t('stars.title', { month: monthLabel(d.month) })}</h2>
-        ${d.live ? chip(t('stars.live'), 'ok') : chip(t('stars.final'), 'muted')}</div>
-      <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" value="${d.month}" data-role="month"></label></div>
+        ${d.live ? chip(t('stars.live'), 'ok') : chip(t('stars.final'), 'muted')}
+        <label class="field-inline"><span class="sr-only">${t('hr.month')}</span><input type="month" value="${d.month}" data-role="month"></label></div>
       ${d.board.length ? html`<ol class="star-board">${d.board.map(rowView)}</ol>` : emptyState(t('stars.empty'))}
       <p class="help">${t('stars.rules', w)}</p></section>
     ${d.months.length ? html`<section class="panel"><h2 class="section-title">${t('stars.past')}</h2><ul class="home-lines">${d.months.map((m) => html`<li>

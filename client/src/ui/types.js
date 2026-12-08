@@ -38,7 +38,7 @@ const NAME = 'display:grid;align-content:center;height:2.4em;overflow-wrap:anywh
 // How wide an edge fades where the tabs go on beyond it.
 const FADE = 36;
 // Shows at which edges a row of tabs has more to the side.
-function cue(row) {
+export function cue(row) {
   const before = row.scrollLeft > 1;
   const after = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
   const fade = before || after ? `linear-gradient(90deg,${before ? 'transparent' : 'black'},black ${FADE}px,black calc(100% - ${FADE}px),${after ? 'transparent' : 'black'})` : '';

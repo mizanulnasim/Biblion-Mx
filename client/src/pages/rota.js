@@ -5,6 +5,7 @@
 // list of shifts here too.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
@@ -115,7 +116,7 @@ function weekView(week, bar) {
 // The days the person can't work, to add or remove.
 function unavailableView(data) {
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.unavailable')}</h2>
-      ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${t('rota.add_unavailable')}</button>` : ''}</div>
+      ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${adds(t('rota.add_unavailable'), true)}</button>` : ''}</div>
     <p class="help">${t('rota.unavailable_help')}</p>
     ${data.items.length ? html`<ul class="punches">${data.items.map((u) => html`<li class="punch">
       <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
@@ -145,7 +146,7 @@ function addUnavailable(onDone) {
 
 function shiftsView(shifts) {
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.shifts')}</h2>
-      <button type="button" class="btn btn-small" data-act="shift">${t('rota.add_shift')}</button></div>
+      <button type="button" class="btn btn-small" data-act="shift">${adds(t('rota.add_shift'), true)}</button></div>
     <p class="help">${t('rota.shifts_help')}</p>
     ${shifts.length ? html`<ul class="punches">${shifts.map((s) => html`<li class="punch">
       <span class="pairs"><strong>${s.name}</strong><span>${hours(s.start, s.end)}</span></span>

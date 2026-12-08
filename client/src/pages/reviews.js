@@ -4,6 +4,7 @@
 // Reviews (the criteria, and whether people give their own view first).
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
@@ -62,7 +63,7 @@ function scoreDialog(title, lines, { submit, extra = '', withSummary = false, su
 
 function rateDialog(r, onDone) {
   const { dialog, collect, form } = scoreDialog(t('reviews.review_of', { name: r.staff.name }), r.criteria, {
-    submit: t('reviews.save_draft'),
+    submit: t('common.save'),
     withSummary: true,
     summary: r.summary,
     extra: html`${factsView(r.facts)}${linesView(r.self, t('reviews.their_view'))}
@@ -122,7 +123,7 @@ function ackDialog(r, onDone) {
 function startDialog(staff, onDone, staffId = '') {
   const from = `${today().slice(0, 7)}-01`;
   const dialog = formDialog(t('reviews.start'), formView({
-    submit: t('reviews.start'),
+    submit: t('common.save'),
     values: { from, to: today(), staff_id: staffId },
     fields: [
       { name: 'staff_id', label: t('nav.staff'), type: 'select', required: true, placeholder: t('money.choose'), options: staff.map((s) => ({ value: s.id, label: s.name })) },
@@ -167,8 +168,8 @@ function person(el, staffId) {
     try {
       data = (await read('reviews.list')).data;
       const theirs = data.theirs.filter((r) => r.staff.id === staffId);
-      render(el, html`<section class="panel">
-        ${data.staff.some((x) => x.id === staffId) ? html`<div class="list-bar"><button type="button" class="btn" data-act="start">${t('reviews.start')}</button></div>` : ''}
+      render(el, html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.reviews')}</h2>
+        ${data.staff.some((x) => x.id === staffId) ? html`<button type="button" class="btn btn-small" data-act="start">${adds(t('reviews.start'), true)}</button>` : ''}</div>
         ${theirs.length ? html`<ul class="waiting-list">${theirs.map((r) => reviewItem(r, { manager: true, named: false }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>`);
     } catch (err) {
       render(el, errorBox(errorText(err), true));
@@ -199,8 +200,8 @@ export const reviewsPage = {
       try {
         data = (await read('reviews.list')).data;
         render(el, html`
-          ${can('performance.manage') ? html`<section class="panel"><h2 class="section-title">${t('reviews.theirs')}</h2>
-            <div class="list-bar"><button type="button" class="btn btn-primary" data-act="start">${t('reviews.start')}</button></div>
+          ${can('performance.manage') ? html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('reviews.theirs')}</h2>
+            <button type="button" class="btn btn-small" data-act="start">${adds(t('reviews.start'), true)}</button></div>
             ${data.theirs.length ? html`<ul class="waiting-list">${data.theirs.map((r) => reviewItem(r, { manager: true }))}</ul>` : emptyState(t('reviews.none_theirs'))}</section>` : ''}
           ${can('self.staff') ? html`<section class="panel"><h2 class="section-title">${t('reviews.mine')}</h2>
             ${data.mine.length ? html`<ul class="waiting-list">${data.mine.map((r) => reviewItem(r, { manager: false }))}</ul>` : emptyState(t('reviews.none_mine'))}</section>

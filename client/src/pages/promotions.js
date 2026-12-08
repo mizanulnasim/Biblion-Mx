@@ -144,7 +144,7 @@ export const promotionsPage = {
   mount(el, { query }) {
     let tab = TABS[query.tab] ? query.tab : 'open';
     let list = null;
-    const bar = () => html`<nav class="tabs">${Object.keys(TABS).map((k) => html`<button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
+    const bar = () => html`<nav class="tabs">${Object.keys(TABS).map((k) => html`<button type="button" class="tab-link ${k === tab ? 'is-current' : ''}" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}</button>`)}</nav>`;
     render(el, html`<p class="help">${t('prm.intro')}</p><div class="tab-slot">${bar()}</div><div class="body-slot"></div>`);
     const go = (id) => {
       location.hash = `#/promotion?id=${id}`;

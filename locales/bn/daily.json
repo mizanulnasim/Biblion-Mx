@@ -48,7 +48,6 @@
   "shift.line_short": "ড্রয়ারে {amount} কম",
   "shift.line_over": "ড্রয়ারে {amount} বেশি",
   "shift.balanced_final": "ড্রয়ার মিলে গেছে। সেভ করলেই শিফট চূড়ান্ত হয়ে যাবে।",
-  "shift.save": "শিফট সেভ করুন",
   "shift.entered": "{date}-এর দৈনিক শিফট",
   "shift.open": "এন্ট্রি খুলুন",
   "shift.label": "দৈনিক শিফট, {date}",

@@ -78,8 +78,9 @@ export const cafeCountPage = {
 
     function draw(sheet, expiring) {
       const blindOnce = sheet.lines.every((l) => l.blind);
-      const day = html`<div class="panel-head"><label class="field-inline">${t('money.field.date')} <input type="date" value="${date}" max="${today()}" data-role="date"></label>
-        ${sheet.saved ? html`<span class="chip chip-ok">${t('cafe.count_saved')}</span>` : ''}</div>`;
+      const day = html`<div class="panel-head"><h2 class="section-title">${t('tab.cafe_count')}</h2>
+        ${sheet.saved ? html`<span class="chip chip-ok">${t('cafe.count_saved')}</span>` : ''}
+        <label class="field-inline"><span class="sr-only">${t('money.field.date')}</span><input type="date" value="${date}" max="${today()}" data-role="date"></label></div>`;
       render(el, html`
         <datalist id="waste-reasons">${WASTE_REASONS.map((r) => html`<option value="${t(r)}"></option>`)}</datalist>
         ${expiryView(expiring)}
@@ -88,7 +89,7 @@ export const cafeCountPage = {
           <p class="help">${t('cafe.count_help')}${blindOnce ? html` ${t('cafe.blind')}` : ''}</p>
           <div class="count-rows">${sheet.lines.map((l, i) => lineRow(l, i, blindOnce))}</div>
           <div class="form-error" role="alert"></div>
-          <div class="form-actions"><button type="submit" class="btn btn-primary">${t('cafe.save_count')}</button></div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
         </form>` : html`<section class="panel">${day}${emptyState(t('cafe.no_stock_items'))}</section>`}`);
       const dayInput = el.querySelector('[data-role="date"]');
       // The day is not part of the count: choosing another leaves nothing unsaved.

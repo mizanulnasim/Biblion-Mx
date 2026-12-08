@@ -136,7 +136,7 @@ function valuesOf(staff) {
 
 function openStaff(staff, users, shifts, lists, onSaved) {
   const dialog = formDialog(staff ? staff.name : t('hr.add_staff'), formView({
-    submit: staff ? t('common.save') : t('hr.add_staff'),
+    submit: t('common.save'),
     values: valuesOf(staff),
     fields: fieldsFor(staff, users, shifts, lists),
   }));
@@ -212,7 +212,7 @@ export const staffPage = {
         lists = data.lists;
         items = data.items;
       },
-      tools: html`<button type="button" class="btn" data-act="tool" data-tool="cards">${t('card.print_all')}</button>
+      tools: html`<button type="button" class="btn" data-act="tool" data-tool="cards" title="${t('card.print_all_title')}" aria-label="${t('card.print_all_title')}">${t('card.print_all')}</button>
         ${can('staff.edit') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('hr.add_staff'))}</button>` : ''}`,
       columns,
       onRow: (staff) => {
@@ -315,7 +315,7 @@ function detailsView(s) {
 // hold and what was recorded about them, plans and records.
 function recordsView(s) {
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('hr.documents')}</h2>
-      ${can('staff.edit') ? html`<button type="button" class="btn btn-small" data-act="add-doc">${t('hr.add_document')}</button>` : ''}</div>
+      ${can('staff.edit') ? html`<button type="button" class="btn btn-small" data-act="add-doc">${adds(t('hr.add_document'), true)}</button>` : ''}</div>
       ${s.documents.length ? html`<ul class="moves">${s.documents.map((d) => html`<li><span><button type="button" class="link-btn" data-act="open-doc" data-id="${d.id}"><strong>${d.category}</strong></button>
         ${d.current ? '' : chip(t('hr.earlier_version'), 'muted')} ${d.sensitive ? chip(t('docs.sensitive'), 'warn') : ''}</span>
         <span class="muted">${d.doc_date ? t('hr.doc_dated', { date: dateShort(d.doc_date) }) : t('hr.doc_added', { date: dateShort(d.created_at) })}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
@@ -323,8 +323,8 @@ function recordsView(s) {
     <div data-role="letters"></div>
     ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><dl class="details">
       ${s.assets.map((a) => html`<dt>${t('hr.holds')}</dt><dd>${a.name}${a.serial ? html` <span class="muted">${t('hr.serial_no', { serial: a.serial })}</span>` : ''}</dd>`)}
-      ${s.incidents.map((r) => html`<dt>${dateShort(r.date, true)}</dt><dd>${t(r.kind === 'complaint' ? 'hr.was.complaint' : 'hr.was.incident', { title: r.title })}</dd>`)}
-      ${s.trainings.map((r) => html`<dt>${dateShort(r.date, true)}</dt><dd>${t('hr.was.training', { title: r.title })}</dd>`)}</dl></section>` : ''}
+      ${s.incidents.map((r) => html`<dt>${dateShort(r.date)}</dt><dd>${t(r.kind === 'complaint' ? 'hr.was.complaint' : 'hr.was.incident', { title: r.title })}</dd>`)}
+      ${s.trainings.map((r) => html`<dt>${dateShort(r.date)}</dt><dd>${t('hr.was.training', { title: r.title })}</dd>`)}</dl></section>` : ''}
     <div data-role="records"></div>`;
 }
 
@@ -368,7 +368,7 @@ const TABS = [
 
 function addDocument(s, categories, onDone) {
   const dialog = formDialog(t('hr.add_document'), formView({
-    submit: t('hr.add_document'),
+    submit: t('common.save'),
     fields: [
       { name: 'category_id', label: t('intake.file.category'), type: 'select', required: true, placeholder: t('money.choose'), options: categories.map((c) => ({ value: c.id, label: c.name })) },
       { name: 'file', label: t('hr.file'), type: 'file', required: true },
@@ -437,7 +437,7 @@ export const staffOnePage = {
     function showTab() {
       offTab();
       for (const btn of el.querySelectorAll('[data-tab]')) {
-        btn.classList.toggle('is-active', btn.dataset.tab === tab);
+        btn.classList.toggle('is-current', btn.dataset.tab === tab);
         btn.setAttribute('aria-pressed', String(btn.dataset.tab === tab));
       }
       offTab = tabs.find((x) => x[0] === tab)[3](el.querySelector('[data-role="tab-body"]'), s, query) || (() => {});
@@ -450,7 +450,7 @@ export const staffOnePage = {
           photoUrl = dataUrl(data.mime, data.data);
         }
         render(el, html`${headView(s, photoUrl)}
-          <nav class="tabs" aria-label="${s.name}">${tabs.map(([name, label]) => html`<button type="button" class="tab" data-act="tab" data-tab="${name}">${t(label)}</button>`)}</nav>
+          <nav class="tabs" aria-label="${s.name}">${tabs.map(([name, label]) => html`<button type="button" class="tab-link" data-act="tab" data-tab="${name}">${t(label)}</button>`)}</nav>
           <div data-role="tab-body"></div>`);
         showTab();
       } catch (err) {

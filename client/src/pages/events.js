@@ -15,7 +15,7 @@ import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { dateShort, hours, money } from '../core/format.js';
+import { count, dateShort, hours, money } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const STATUS = { booked: ['ev.status.booked', 'muted'], confirmed: ['ev.status.confirmed', 'ok'], done: ['ev.status.done', 'ok'], cancelled: ['ev.status.cancelled', 'muted'] };
@@ -121,7 +121,7 @@ export const eventsPage = {
   mount(el, { query }) {
     let when = WHEN[query.when] ? query.when : 'upcoming';
     let list = null;
-    const bar = () => html`<nav class="tabs">${Object.keys(WHEN).map((k) => html`<button type="button" class="tab ${k === when ? 'is-active' : ''}" data-when="${k}" aria-pressed="${k === when}">${t(WHEN[k])}</button>`)}</nav>`;
+    const bar = () => html`<nav class="tabs">${Object.keys(WHEN).map((k) => html`<button type="button" class="tab-link ${k === when ? 'is-current' : ''}" data-when="${k}" aria-pressed="${k === when}">${t(WHEN[k])}</button>`)}</nav>`;
     render(el, html`<div class="tab-slot">${bar()}</div><div class="list-slot"></div>`);
     function mount() {
       if (list) list.destroy();
@@ -137,7 +137,7 @@ export const eventsPage = {
         columns: [
           { label: t('money.field.date'), cell: (b) => html`${dateShort(b.date)}<br><span class="muted">${hours(b.start, b.end)}</span>`, kind: 'nowrap' },
           { label: t('ev.title'), cell: (b) => html`<strong>${b.title}</strong>${b.kind ? html`<br><span class="muted">${b.kind}</span>` : ''}` },
-          { label: t('ev.people'), cell: (b) => b.people || '', kind: 'num' },
+          { label: t('ev.people'), cell: (b) => (b.people ? count(b.people) : ''), kind: 'num' },
           { label: t('money.field.state'), cell: (b) => html`${chip(t(STATUS[b.status][0]), STATUS[b.status][1])} ${b.clashes.length ? chip(t('ev.clash', { numbers: b.clashes.join(', ') }), 'warn') : ''}` },
         ],
         onRow: (b) => openBooking(b, () => list.reload()),

@@ -38,7 +38,7 @@
   "paper.to_sort": "বাছাই বাকি",
   "paper.looks_like": "মনে হচ্ছে: {kind}",
   "paper.from": "{party} থেকে",
-  "paper.period": "{from} থেকে {to}",
+  "paper.period": "{from} – {to}",
   "paper.reply_by": "জবাব {date}-এর মধ্যে",
   "paper.original": "মূল কপি: {place}",
   "paper.earlier_count": "{count, plural, one {আগের #টি কপি} other {আগের #টি কপি}}",

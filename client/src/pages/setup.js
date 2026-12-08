@@ -77,7 +77,7 @@ function ownView(item) {
 
 // Drawn after a section's fields.
 const EXTRAS = {
-  shop: () => html`<h3 class="section-title">${t('shop.preview')}</h3><article class="doc">${letterhead()}</article>`,
+  shop: () => html`<h3 class="subhead">${t('shop.preview')}</h3><article class="doc">${letterhead()}</article>`,
   attendance: () => html`<p><button type="button" class="btn" data-act="here">${t('hr.use_here')}</button></p>`,
 };
 
@@ -255,8 +255,8 @@ export const setupPage = {
     render(el, html`<div aria-busy="true"></div>`);
     read('settings.view').then((reply) => {
       data = reply.data;
-      render(el, html`<div class="field setup-find find-box"><label for="setup-search">${t('set.search')}</label>
-          <input id="setup-search" class="setup-search" type="search" autocomplete="off"></div>
+      render(el, html`<label class="field setup-find find-box"><span class="sr-only">${t('set.search')}</span>
+          <input class="setup-search" type="search" placeholder="${t('set.search')}" autocomplete="off"></label>
         <div class="setup-none" hidden>${emptyState(t('set.search_none'))}</div>
         ${linksView()}
         ${Object.keys(data.areas).map((area) => html`<div data-slot="${area}">${areaView(area, data.areas[area])}</div>`)}`);
