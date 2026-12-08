@@ -26,6 +26,7 @@ import { KINDS } from '../../../shared/money/kinds.js';
 import { saveUnlessSimilar } from './money-common.js';
 import { BOUGHT_WITH_CASH, approvalNotice, fieldsFor, publisherHint, sendMoney } from './money-fields.js';
 import { matchItem, similarItem } from '../../../shared/cafe/match.js';
+import { headed, tips } from '../ui/tip.js';
 
 const FIELDS = ['kind', 'date', 'amount', 'account_id', 'to_account_id', 'category_id', 'party_id', 'direction', 'covers_up_to', 'period', 'instalment', 'loan_id', 'note', 'ref',
   'utility', 'bill_month', 'units', 'meter', 'late_fee', 'due_date', 'delivery_mode', 'delivery_amount', 'delivery_service_id', 'delivery_paid', 'delivery_account_id', 'event_id'];
@@ -85,7 +86,7 @@ function linesView(lines, boot) {
   const total = lines.reduce((t, l) => t + num(l.qty) * num(l.rate), 0);
   // Every name an item goes by, to pick from as you type.
   const names = [...new Set(boot.cafe_items.flatMap((c) => [c.name, c.name_bn, ...String(c.aliases || '').split(',')].map((x) => (x || '').trim()).filter(Boolean)))];
-  return html`<section class="panel items-panel"><h2 class="section-title">${t('items.title')}</h2><p class="help">${t('items.help')}</p>
+  return html`<section class="panel items-panel">${headed(t('items.title'), t('items.help'))}
     <datalist id="cafe-item-names">${names.map((n) => html`<option value="${n}"></option>`)}</datalist>
     ${lines.map((l, i) => html`<div class="item-row" data-i="${i}">
       <input data-k="name" list="cafe-item-names" autocomplete="off" value="${l.name}" placeholder="${t('items.item')}" aria-label="${t('items.item')}">
@@ -257,9 +258,9 @@ export const moneyFormPage = {
       render(el, html`
         ${replaces ? html`<p class="notice">${t('money.correcting', { id: replaces })}</p>` : ''}
         ${pairId ? html`<p class="notice">${t('money.pair_note', { id: pairId })}</p>` : ''}
-        <section class="panel">${!replaces && can('intake.upload') ? html`<div class="panel-head"><label class="btn">${t('money.bill_photo')}
+        <section class="panel">${!replaces && can('intake.upload') ? html`<div class="panel-head tip-row"><label class="btn">${t('money.bill_photo')}
           <input type="file" accept="image/*,application/pdf" capture="environment" data-role="bill-photo" hidden></label>
-          <span class="muted">${t('money.bill_photo_help')}</span></div>` : ''}
+          ${tips(t('money.bill_photo_help'))}</div>` : ''}
         ${formView({
           fields: [...fieldsFor(values.kind, boot, { links: true, values }), ...eventField(values.kind, boot, keptEvent)],
           values,

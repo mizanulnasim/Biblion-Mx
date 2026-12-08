@@ -103,6 +103,7 @@
   "common.saving": "সেভ হচ্ছে…",
   "common.busy": "একটু অপেক্ষা করুন…",
   "form.optional": "(ঐচ্ছিক)",
+  "tip.about": "এ সম্পর্কে",
   "state.loading": "লোড হচ্ছে…",
   "state.cached": "সংযোগ নেই। এই ফোনে সেভ করা {time}-এর হিসাব দেখানো হচ্ছে।",
   "list.pages": "পাতা",

@@ -14,6 +14,7 @@ import { write } from '../core/api.js';
 import { dateShort, money } from '../core/format.js';
 import { bookLabel, bookList, findBook } from './books-common.js';
 import { RECEIPT_NEEDS } from '../../../shared/intake/loyverse.js';
+import { headed } from '../ui/tip.js';
 
 const FIELD = { date: 'intake.col.date', item: 'intake.col.item', qty: 'intake.col.qty', net: 'intake.col.net', price: 'intake.col.price' };
 
@@ -41,7 +42,7 @@ function salesView(p, books, names) {
       <span class="muted">${dateShort(l.date)} · ${t('intake.lv.copies_amount', { count: l.qty, amount: money(l.amount) })}</span>
       ${l.typed ? html`<br><span class="help">${t('intake.lv.replaces', { count: l.typed })}</span>` : ''}`))}</ul>
     <p class="help">${t('intake.lv.unmatched_help')}</p>
-    ${p.cafe.length ? html`<h3 class="kind-group">${t('intake.lv.cafe')}</h3><p class="help">${t('intake.lv.cafe_help')}</p>
+    ${p.cafe.length ? html`${headed(t('intake.lv.cafe'), t('intake.lv.cafe_help'), true)}
       <ul class="moves">${p.cafe.map((c) => html`<li><span>${c.name}</span><span>${t('intake.lv.sold_used', { sold: c.sold, used: c.counted ? c.used : '—' })}
         ${c.gap ? chip(t('intake.lv.gap'), 'warn') : ''}</span></li>`)}</ul>` : ''}`;
 }

@@ -17,6 +17,7 @@ import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { LETTER_LABEL } from './letters.js';
 import { payHere } from './money-common.js';
+import { headed } from '../ui/tip.js';
 
 const STATUS = {
   requested: ['leaving.status.requested', 'warn'],
@@ -116,8 +117,8 @@ function handoverView(d, staff, teams) {
     ${teams.length ? html`<optgroup label="${t('leaving.hand_teams')}">${teams.map((x) => html`<option value="team:${x.id}">${x.name}</option>`)}</optgroup>` : ''}
     ${d.staff.position ? html`<option value="hold">${t('leaving.hand_hold', { position: d.staff.position })}</option>` : ''}
     <option value="cancel">${t('leaving.hand_cancel')}</option>`;
-  return html`<section class="panel"><h2 class="section-title">${t('leaving.handover')}</h2>
-    ${d.handover.length ? html`<p class="help">${t('leaving.handover_help')}</p><ul class="moves">${d.handover.map((x) => html`<li><span><strong>${x.title}</strong>
+  return html`<section class="panel">${d.handover.length ? headed(t('leaving.handover'), t('leaving.handover_help')) : html`<h2 class="section-title">${t('leaving.handover')}</h2>`}
+    ${d.handover.length ? html`<ul class="moves">${d.handover.map((x) => html`<li><span><strong>${x.title}</strong>
       <span class="muted">${x.kind === 'task' ? t('leaving.task_due', { date: shortDate(x.due_date) }) : t('leaving.repeating')}</span></span>
       <span class="hand-to"><select data-hand="${x.kind}:${x.id}" aria-label="${t('leaving.hand_choose')}">${choices}</select>
         <input type="text" data-reason="${x.kind}:${x.id}" placeholder="${t('leaving.hand_reason')}" aria-label="${t('leaving.hand_reason')}"></span></li>`)}</ul>

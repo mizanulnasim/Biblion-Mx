@@ -16,6 +16,7 @@ import { getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { tips } from '../ui/tip.js';
 
 const KIND = { join: 'shc.kind.join', leave: 'shc.kind.leave', transfer: 'shc.kind.transfer' };
 const HOW = { now: 'shc.how.now', parts: 'shc.how.parts', private: 'shc.how.private' };
@@ -110,9 +111,10 @@ export const shareChangesPage = {
         const [changes, holders] = await Promise.all([read('shares.changes'), read('shareholders.view')]);
         items = changes.data.items;
         people = holders.data.shareholders.filter((p) => p.status === 'active');
-        render(el, html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('shc.title')}</h2>
+        const [about, help] = tips(t('shc.help'));
+        render(el, html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('shc.title')}${about}</h2>
           ${getState().meta.user.level === 3 ? html`<button type="button" class="btn" data-act="propose">${t('shc.propose')}</button>` : ''}</div>
-          <p class="help">${t('shc.help')}</p>
+          ${help}
           ${items.length ? html`<ul class="waiting-list">${items.map((c) => changeView(c, getState().meta.user.id))}</ul>` : emptyState(t('shc.none'))}</section>
           <div data-slot="docs"></div>`);
       } catch (err) {

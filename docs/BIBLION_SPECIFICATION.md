@@ -152,7 +152,7 @@ The amount limit and the categories below apply on top of these switches.
   - It is saved and counted now, marked "waiting", and only a shareholder approves it.
   - Staff pay and owner pay can't be requested.
   - The person who sent a request may correct or cancel it while it is still waiting.
-- **Waiting list:** Home shows each waiting entry under "Waiting for you", with why it waits and any reason given. Shareholders are notified at once.
+- **Waiting list:** Home shows each waiting entry under "Waiting for you" as one row of two lines: what and how much, then where, who and the day (the time too, today). Why the entries wait is said once behind an (i) beside the group's heading; an entry that waits for another reason has its own (i) at its end (owner's choice, 8 Dec 2026). Shareholders are notified at once.
 - Entries waiting longer than 1 day are reminded to shareholders (`approve.waiting_days`).
 - Before Confirm on an upload, the check screen shows which approval rule each new entry will fall under.
 
@@ -1443,7 +1443,7 @@ One Search finds anything: a page, a setting, a bill, an event, a person. It rep
 - **Busy buttons:** a button is turned off while its action runs, shows a busy label, then comes back.
 - **Dialogs** stack. Escape closes only the top one.
 - **Unsaved changes:** leaving a form with unsaved changes asks first, except a long form that keeps a draft (18.6b), which leaves quietly.
-- **Tooltips** explain fields, figures, chips and buttons wherever they help, in both languages.
+- **Help behind an (i)** (owner's choice, 8 Dec 2026): a field's, a setting's or a box's explanation waits behind a small (i) after its label or heading, and opens in a pale box under it: on a computer when the mouse is over the (i) or the keyboard is on it, on a phone with a tap (a second tap, a tap elsewhere or Escape closes it). Errors and warnings are always shown. Screen readers still read a field's help with the field.
 - **Loading:** a page that hasn't drawn yet says it is loading. A page that couldn't load says why and offers "Try again".
 - **The way back:** a page that is not a tab (an entry, a form, one person's file) shows "Back to <its list>" at the top and lights that list's tab and its subject in the menu; a page with no list of its own shows "Back". Opened from another page than its list, it shows "Back" and leads to that page (owner's choice, 2 Dec 2026).
 - **You come back to where you were** (owner's choice, 2 Dec 2026): the app remembers, for each page, the page it was opened from (with that page's tab and filter), through a reload too. A form that has saved goes back there and the message about what happened shows on that page: the money entry, a delivery (else to Deliveries), and, when they were opened from another page, the daily shift, the café count, book sales and a customer order (opened from the menu these stay, showing what was saved). A page opened from the menu, the bottom bar or a subject's tabs was opened directly and comes from nowhere; what + offers comes from the page the person was on. A requisition and a café supply order stay open after saving, since they are then sent or printed.

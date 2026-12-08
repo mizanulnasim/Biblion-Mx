@@ -19,6 +19,7 @@ import { ACTIONS } from '../../../shared/contract/actions.js';
 import { monthName, periodText, slipLines } from './payslip.js';
 import { owedChip, payHere } from './money-common.js';
 import { decideRequest } from './decide-common.js';
+import { headed } from '../ui/tip.js';
 
 
 function slipDialog(row, month, onDone) {
@@ -227,7 +228,7 @@ export const payrollPage = {
         render(el, html`<div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${data.current}"></label></div>
           <section class="panel"><h2 class="section-title">${t('pay.payslips', { month: monthName(month) })}</h2>
             <p class="help pairs"><span>${periodText(data)}</span><span>${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })}</span><span>${t('pay.payslips_help')}</span></p>${monthTable(data)}</section>
-          <section class="panel"><h2 class="section-title">${t('pay.accounts')}</h2><p class="help">${t('pay.accounts_help')}</p>${data.rows.length ? accountsTable(data) : emptyState(t('pay.nobody'))}</section>`);
+          <section class="panel">${headed(t('pay.accounts'), t('pay.accounts_help'))}${data.rows.length ? accountsTable(data) : emptyState(t('pay.nobody'))}</section>`);
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }

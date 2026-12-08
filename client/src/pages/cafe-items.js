@@ -14,6 +14,7 @@ import { can } from '../core/state.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { dateShort } from '../core/format.js';
 import { forecastLine, itemName } from './cafe-common.js';
+import { headed } from '../ui/tip.js';
 
 const KIND = { stock: 'cafe.kind.stock', supply: 'cafe.kind.supply' };
 
@@ -116,8 +117,8 @@ export const cafeItemsPage = {
               ${i.forecast ? html`<small class="muted">${forecastLine(i.forecast, i.unit)}</small>` : ''}</span></td>
             <td data-label="${t('cafe.unit')}"><span>${i.pieces_per > 1 ? t('cafe.bought_as', { buy_unit: i.buy_unit, count: i.pieces_per, unit: i.unit }) : i.unit}${i.category ? html`<br><span class="muted">${i.category}</span>` : ''}${i.kind === 'stock' && !i.daily ? html` ${chip(t('cafe.not_daily'), 'muted')}` : ''}</span></td>
             <td data-label="${t('money.field.vendor')}"><span>${vendorName(i.vendor_id)}</span></td>
-            <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : '—'}</span></td>
-            <td data-label="${t('users.status')}" class="nowrap"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>
+            <td data-label="${t('cafe.shelf_life')}" class="nowrap"><span>${i.shelf_life_days ? t('cafe.days', { count: i.shelf_life_days }) : ''}</span></td>
+            <td data-label="${t('users.status')}" class="nowrap${i.status === 'active' ? ' is-none' : ''}"><span>${i.status === 'active' ? chip(t('users.active'), 'ok') : chip(t('users.inactive'), 'muted')}</span></td>
           </tr>`)}</tbody></table></div>` : emptyState(t('common.empty'))}</section>`;
     }
     function draw() {
@@ -129,7 +130,7 @@ export const cafeItemsPage = {
     // Names typed on bills that are no item: make one, or link to one.
     function unlistedView() {
       if (!unlisted.length) return '';
-      return html`<section class="panel"><h2 class="section-title">${t('cafe.unlisted')}</h2><p class="help">${t('cafe.unlisted_help')}</p>
+      return html`<section class="panel">${headed(t('cafe.unlisted'), t('cafe.unlisted_help'))}
         <ul class="waiting-list">${unlisted.map((u, i) => html`<li class="unlisted-row"><span><strong>${u.name}</strong>
           <span class="muted">${facts(t('cafe.unlisted_line', { bills: u.bills, qty: u.qty, unit: u.unit, date: dateShort(u.last) }))}</span></span>
           <span class="form-actions"><button type="button" class="btn btn-small" data-act="make" data-i="${i}">${t('cafe.make_item')}</button>

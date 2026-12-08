@@ -68,8 +68,7 @@ function formHtml(prep, v) {
       <p class="split-line" aria-live="polite"></p>
     </fieldset>
     <fieldset class="panel"><legend class="section-title">${drawerTitle(prep.drawer.name)}</legend>
-      <p class="help" id="f-handed-help">${t('shift.handed_help')}</p>
-      <div class="pair">${money_('handed', t('shift.handed'))}
+      <div class="pair">${money_('handed', t('shift.handed'), { help: t('shift.handed_help') })}
         ${f({ name: 'handed_to', label: t('shift.handed_to'), type: 'select', placeholder: t('money.choose'), options: [...accountOptions(prep, (a) => a.kind === 'owner'), ...accountOptions(prep, (a) => a.kind !== 'owner' && a.kind !== 'drawer')] })}</div>
       <details class="notes-count" ${CASH_NOTES.some((n) => v[`notes.${n}`]) ? 'open' : ''}><summary>${t('shift.by_notes')}</summary>
         <div class="notes-grid">${CASH_NOTES.map((n) => html`<label class="field-inline">${t('shift.note_of', { value: n })}

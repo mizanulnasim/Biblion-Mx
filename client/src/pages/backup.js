@@ -13,6 +13,7 @@ import { t, localDigits } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { dateShortTime, figure } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { headed } from '../ui/tip.js';
 
 const KINDS = {
   incremental: 'bkp.kind.incremental', daily: 'bkp.kind.daily', weekly: 'bkp.kind.weekly', monthly: 'bkp.kind.monthly', before: 'bkp.kind.before',
@@ -77,8 +78,7 @@ function pageView(data, years, cleared) {
       </tr></thead><tbody>${data.runs.map((r) => runView(r, data.owner))}</tbody></table></div>` : emptyState(t('bkp.none'))}
       <p class="help">${t('bkp.elsewhere')}</p>
     </section>
-    <section class="panel"><h2 class="section-title">${t('bkp.years')}</h2>
-      <p class="help">${t('bkp.years_help')}</p>
+    <section class="panel">${headed(t('bkp.years'), t('bkp.years_help'))}
       ${years.length ? html`<ul class="moves">${years.map((y) => html`<li><span class="pairs"><strong>${localDigits(String(y.year))}</strong><span>${t('bkp.year_rows', { count: y.rows })}</span></span>
         <button type="button" class="btn btn-small" data-act="year" data-year="${y.year}">${t('bkp.year_excel')}</button></li>`)}</ul>` : emptyState(t('bkp.no_years'))}
     </section>

@@ -62,8 +62,10 @@ function filterView(f, value) {
     </select></label>`;
 }
 
-// options: {key, action, area, columns:[{label, cell(row), kind}], empty, emptySearch,
-//           (a column of a row's buttons has no label), searchLabel, tools
+// options: {key, action, area, columns:[{label, cell(row), kind, filter}], empty, emptySearch,
+//           (a column of a row's buttons has no label; a column with a
+//           filter's name is left out while that filter is chosen: it
+//           would say the same on every row), searchLabel, tools
 //           (html for the bar), onRow(row), onTool(name),
 //           filters: [{name, label, options:[{value,label}]}], initial: {name: value},
 //           onData(reply) (the whole reply, for anything sent beside the rows),
@@ -143,7 +145,7 @@ export function mountList(el, options) {
           render(pager, '');
           return;
         }
-        render(body, tableView(options.columns, rows, markOf));
+        render(body, tableView(options.columns.filter((c) => !query[c.filter]), rows, markOf));
         render(pager, pagerView(data));
         const row = wanted && rows.find((r) => r.id === wanted);
         wanted = '';

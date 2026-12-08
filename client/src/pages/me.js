@@ -12,6 +12,7 @@ import { applyLook } from '../core/look.js';
 import { mountSessions } from '../ui/sessions.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { SETTINGS } from '../../../shared/schema/settings.js';
+import { headed } from '../ui/tip.js';
 
 function displayForm(settings) {
   return formView({
@@ -87,7 +88,7 @@ function detailsView(d) {
         { name: 'address', label: t('hr.address'), type: 'textarea' },
       ],
     }) : html`<p class="muted">${t('me.details_ask')}</p>`}
-    <h3 class="kind-group">${t('me.extras')}</h3><p class="help">${t('me.extras_help')}</p>
+    ${headed(t('me.extras'), t('me.extras_help'), true)}
     <div data-slot="extras">${formView({
     submit: t('common.save'), values: d,
     fields: [

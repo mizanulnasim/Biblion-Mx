@@ -23,8 +23,9 @@ export function picture(f, marked) {
 
 // What was read from a paper, each fact saying what it is. expiry: whether
 // the day it runs out is said here (Documents shows it as a chip instead).
+// The kind is said unless it is the plain "Anything else".
 export function paperFacts(f, expiry) {
-  const out = [f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)];
+  const out = f.to_sort ? [t('paper.to_sort')] : f.kind === 'other' ? [] : [kindLabel(f.kind)];
   if (f.to_sort && f.guess) out.push(t('paper.looks_like', { kind: kindLabel(f.guess) }));
   if (f.doc_no) out.push(t('docs.number', { number: f.doc_no }));
   if (f.party) out.push(t('paper.from', { party: f.party }));

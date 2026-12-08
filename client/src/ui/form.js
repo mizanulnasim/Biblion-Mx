@@ -10,6 +10,7 @@ import { validate } from '../../../shared/lib/validate.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
 import { ApiError } from '../core/api.js';
 import { toast } from './toast.js';
+import { tips } from './tip.js';
 
 const optionView = (o, value) => html`<option value="${o.value}" ${String(o.value) === String(value ?? '') ? 'selected' : ''} ${o.disabled ? 'disabled' : ''}>${o.label}</option>`;
 
@@ -42,23 +43,25 @@ function controlView(f, id, value, describedBy, values) {
 
 // field: {name, label, type: text|password|date|select|textarea|checkbox|checks|color|file (with accept),
 //         options:[{value,label,disabled}] or groups:[{label, options}],
-//         placeholder (an empty first choice), help, autocomplete, inputmode, required}
+//         placeholder (an empty first choice), help (behind an (i)), autocomplete, inputmode, required}
 // values: the form's, for the fields under a ticked option (type checks).
 export function fieldView(f, value, values = {}) {
   const id = `f-${f.name}`;
   const describedBy = `${f.help ? `${id}-help ` : ''}${id}-err`;
   const control = controlView(f, id, value, describedBy, values);
+  // The help waits behind an (i) after the label, and opens under the field.
+  const [about, help] = f.help ? tips(f.help, `${id}-help`) : ['', ''];
   if (f.type === 'checkbox') {
     return html`<div class="field field-check">
-      <label for="${id}">${control} ${f.label}</label>
-      ${f.help ? html`<p class="help" id="${id}-help">${f.help}</p>` : ''}
+      <div class="tip-row"><label for="${id}">${control} ${f.label}</label>${about}</div>
+      ${help}
       <p class="field-error" id="${id}-err"></p>
     </div>`;
   }
   return html`<div class="field">
-    <label for="${id}">${f.label}${f.required ? '' : html` <span class="optional">${t('form.optional')}</span>`}</label>
+    <div><label for="${id}">${f.label}${f.required ? '' : html` <span class="optional">${t('form.optional')}</span>`}</label>${about}</div>
     ${control}
-    ${f.help ? html`<p class="help" id="${id}-help">${f.help}</p>` : ''}
+    ${help}
     <p class="field-error" id="${id}-err"></p>
   </div>`;
 }

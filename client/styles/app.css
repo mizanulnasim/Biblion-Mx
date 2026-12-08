@@ -224,6 +224,10 @@ small code { font-size: 1em; }
 .field input[type="color"] { width: 72px; padding: 2px; }
 .field [aria-invalid="true"] { border-color: var(--danger); }
 .help { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+/* Help behind an (i): the button, and its words in a pale box under what they explain. */
+.tip { position: relative; margin: -4px 0; padding: 4px; border: 0; background: none; color: var(--text-muted); vertical-align: -4px; cursor: pointer; }
+.tip .icon { display: block; width: 18px; height: 18px; }
+.tip-text { position: relative; margin: 0; padding: var(--space-2) 10px; border-radius: 8px; background: var(--surface-2); font-size: var(--fs-sm); }
 .field-error, .form-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .field-error:empty, .form-error:empty { display: none; }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
@@ -315,10 +319,9 @@ small code { font-size: 1em; }
 /* A link beside a box's heading, or a name in a table, is a link by its colour and weight. */
 td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .panel-head > a:not(.btn)::after { content: " ›"; white-space: pre; }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a)) { padding-right: var(--space-5); }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button, .btn, a ~ a))::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
-:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:not(:has(button, .btn, a ~ a)) a::before { content: ""; position: absolute; inset: 0; }
-.one-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button:not(.tip), .btn, a ~ a)) { padding-right: var(--space-5); }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:has(a:not(.btn)):not(:has(button:not(.tip), .btn, a ~ a))::after { content: "›"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
+:is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:not(:has(button:not(.tip), .btn, a ~ a)) a::before { content: ""; position: absolute; inset: 0; }
 .work-row, .punch-fix, .owe-parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .owe-parts { font-size: var(--fs-sm); }
 .punch-card > p { flex: 1 1 100%; }
@@ -348,7 +351,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .bar { width: min(32px, 70%); min-height: 2px; background: var(--accent-text); border-radius: 4px 4px 0 0; }
 .bar-col:hover .bar { opacity: 0.8; }
 .bar-label { font-size: var(--fs-xs); color: var(--text-muted); padding-top: var(--space-1); }
-.tile:hover, .waiting-item:hover, .rota-day:hover { border-color: var(--accent-text); }
+.tile:hover, .rota-day:hover { border-color: var(--accent-text); }
 .tile-text { color: var(--text-muted); font-size: var(--fs-sm); }
 
 
@@ -423,7 +426,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .lead::before { padding-left: 30px; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
-  .table td:not([data-label]):empty { display: none; }
+  .table td:not([data-label]):empty, .table td:has(> span:empty) { display: none; }
   /* To pay and an event's registrations on a phone: who, the amount beside the name, a small line under the amount, then the rest across. */
   :is(.pay-rows, .reg-rows) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-3); }
   :is(.pay-rows, .reg-rows) td:not(.reg-came), .pay-rows td:not([data-label]) { display: block; width: auto; padding: 0; }
@@ -433,7 +436,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   .pay-rows td:nth-child(3), .reg-amt { grid-area: 1 / 2; text-align: right; font-weight: 700; font-size: var(--fs-lg); }
   .reg-seats::before { margin-right: var(--space-1); }
   .reg-seats span { display: inline; }
-  :is(.pay-rows, .reg-rows) td.is-none { display: none; }
+  .table td.is-none { display: none; }
   .pay-rows td:last-child, .reg-rows td:nth-child(n + 5), .reg-how { grid-column: 1 / -1; margin-top: var(--space-2); }
   .reg-rows .reg-came { padding: 0; }
 }
@@ -554,8 +557,6 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .panel-head .section-title { margin: 0; flex: 1 1 7rem; }
 :is(.notify-item, .punch) > :first-child:not(:only-child), .day-head > .muted { flex: 1 1 10rem; min-width: 0; }
 :is(.notify-item, .punch, .day-head) > :is(.btn, .check-actions) { margin-left: auto; }
-/* A notification is a sentence: on a phone it keeps the width and its buttons go under it. */
-.notify-item > :first-child:not(:only-child) { flex-basis: 16rem; }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
 .warning p { margin: 0 0 var(--space-2); }
 .existing { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-1); }
@@ -563,11 +564,13 @@ fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% 
 .history { margin: 0; padding-left: var(--space-5); color: var(--text-muted); }
 .waiting { border-color: var(--warn-bg); }
 .waiting-list, .home-list, .att-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.waiting-item {
-  display: grid; gap: 2px; width: 100%; padding: var(--space-3); text-align: left;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
-}
-.waiting-why { color: var(--warn-text); font-size: var(--fs-sm); }
+/* A row that opens what it names, in two lines; and a row with an (i) at its end, whose words open under it. */
+.waiting-item { flex: 1; display: grid; min-width: 0; padding: 0; text-align: left; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.waiting-item .muted { font-size: var(--fs-sm); }
+.tip-row:nth-child(n) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.tip-row > a { flex: 1; }
+.tip-row::after { position: static !important; transform: none !important; }
+.tip-row > .tip-text { order: 1; flex-basis: 100%; }
 
 /* ---- Daily shift and day closing ---- */
 fieldset.panel { margin: 0; min-width: 0; }
@@ -780,8 +783,8 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
   border-radius: 999px; background: var(--danger); color: var(--on-danger);
   font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
 }
-.notify-list { list-style: none; margin-top: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.notify-item { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.notify-list { list-style: none; margin-top: 0; padding: 0; }
+.notify-item { flex-wrap: nowrap; padding: var(--space-1) 0; border-bottom: 1px solid var(--border); }
 .checks { display: flex; flex-direction: column; gap: var(--space-1); }
 .check-item [data-act="tick"] { align-self: flex-start; }
 .link-btn { position: relative; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -860,7 +863,6 @@ dialog.dialog-wide { width: min(960px, 96vw); }
   :is(.links, .panel-head, .home-lines, .owe-parts, .setup-links, .subhead, .notify-item, .waiting-list, .check, .check-actions, .day-sales, td) a:not(.btn),
   .link-btn, .field-check label, label.field-check { display: inline-flex; align-items: center; min-height: var(--control); }
   .btn-small, .links a { min-width: var(--control); justify-content: center; }
-  .one-line a { display: block; overflow: hidden; text-overflow: ellipsis; line-height: var(--control); }
   .task summary { padding-block: 10px; }
   :is(.home-lines, .owe-parts, .setup-links, .waiting-list, .checklist) > li:nth-child(n) { padding-block: 2px; }
   .task .link-btn { min-height: 0; }

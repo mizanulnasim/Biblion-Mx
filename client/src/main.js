@@ -15,6 +15,7 @@ import { mountKiosk } from './pages/kiosk.js';
 import { pageRoutes } from './core/pages.js';
 import { html, render } from './ui/html.js';
 import { errorBox } from './ui/feedback.js';
+import { watchTips } from './ui/tip.js';
 
 const root = document.getElementById('app');
 let shell = null;
@@ -149,6 +150,7 @@ async function boot() {
   else showSetup(root, { onDone: () => showSignIn(root, { onSignedIn: startSession }) });
 }
 
+watchTips(document);
 boot().catch(() => {
   render(root, html`<div class="auth"><div class="auth-card"><p role="alert">${t('err.network')}</p>
     <button class="btn btn-primary" onclick="location.reload()">${t('common.retry')}</button></div></div>`);

@@ -19,6 +19,7 @@ import { dateShort, money } from '../core/format.js';
 import { SETTINGS, SETTING_AREAS } from '../../../shared/schema/settings.js';
 import { findPages, finder } from './nav.js';
 import { MARKED, choose, chosen, mark, onTypes, typeBar } from '../ui/types.js';
+import { tips } from '../ui/tip.js';
 
 // What a kind of record is called.
 const KINDS = {
@@ -72,8 +73,8 @@ function findSettings(typed) {
 }
 
 // lead: the icon the rows start with, for a kind of record. The name has
-// a line to itself, its facts beneath.
-const row = (r, lead) => html`<li ${lead ? html`style="${MARKED}"` : ''}>${lead}<a href="${r.href}" style="display:block"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
+// a line to itself, its facts beneath; what a page is for is behind an (i).
+const row = (r, lead) => (r.about ? html`<li class="tip-row"><a href="${r.href}"><strong>${r.title}</strong></a>${tips(r.about)}</li>` : html`<li ${lead ? html`style="${MARKED}"` : ''}>${lead}<a href="${r.href}" style="display:block"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`);
 const count = (n, more) => `${localDigits(String(n))}${more ? '+' : ''}`;
 
 function groupView(title, total, rows, more = '', lead = '') {
@@ -86,7 +87,7 @@ function hereView(typed) {
   const settings = findSettings(typed);
   if (!pages.length && !settings.length) return '';
   const rows = [
-    ...pages.slice(0, PAGES).map((p) => ({ title: t(p.title), sub: p.hint ? t(p.hint) : '', href: `#${p.path}` })),
+    ...pages.slice(0, PAGES).map((p) => ({ title: t(p.title), about: p.hint ? t(p.hint) : '', href: `#${p.path}` })),
     ...settings.slice(0, SETTINGS_SHOWN),
   ];
   return groupView(t('search.pages'), count(Math.min(pages.length, PAGES) + settings.length), rows, settings.length > SETTINGS_SHOWN

@@ -103,6 +103,7 @@
   "common.saving": "Saving…",
   "common.busy": "Working…",
   "form.optional": "(optional)",
+  "tip.about": "About this",
   "state.loading": "Loading…",
   "state.cached": "No connection. Figures from {time}, saved on this phone.",
   "list.pages": "Pages",

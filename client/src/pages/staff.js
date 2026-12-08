@@ -189,14 +189,14 @@ export const staffPage = {
     let lists = { designations: [], employment_types: [], staff: [] };
     let items = [];
     const columns = [
-      { label: t('hr.number'), cell: (s) => s.number || '—', kind: 'nowrap' },
+      { label: t('hr.number'), cell: (s) => s.number, kind: 'nowrap' },
       { label: t('users.name'), cell: (s) => html`<strong>${s.name}</strong>${s.position ? html`<br><span class="muted">${s.position}</span>` : ''}` },
-      { label: t('hr.sign_in'), cell: (s) => s.user_name || '—' },
+      { label: t('hr.sign_in'), cell: (s) => s.user_name },
       { label: t('hr.hours_label'), cell: (s) => hoursText(s), kind: 'nowrap' },
       { label: t('hr.pin'), cell: (s) => (s.pin_set ? chip(t('hr.pin_set'), 'ok') : chip(t('hr.pin_missing'), 'muted')), kind: 'nowrap' },
-      { label: t('users.status'), cell: (s) => chip(t(STATUS[s.status][0]), STATUS[s.status][1]), kind: 'nowrap' },
+      { label: t('users.status'), cell: (s) => chip(t(STATUS[s.status][0]), STATUS[s.status][1]), kind: 'nowrap', filter: 'status' },
     ];
-    if (can('salary.view')) columns.splice(3, 0, { label: t('hr.salary'), cell: (s) => (s.salary ? money(s.salary) : '—'), kind: 'num' });
+    if (can('salary.view')) columns.splice(3, 0, { label: t('hr.salary'), cell: (s) => (s.salary ? money(s.salary) : ''), kind: 'num' });
     const list = mountList(el, {
       key: 'staff',
       action: 'staff.list',

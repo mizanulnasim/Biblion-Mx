@@ -170,7 +170,7 @@ function uploaded({ id, out }) {
     actions = html`<a class="btn btn-small btn-primary" href="#/upload/doc?id=${id}">${t('paper.check_confirm')}</a>`;
   } else if (f) {
     title = t('paper.saved', { title: f.title || kindLabel(f.kind) });
-    lines = [paperFacts(f, true).join(' · ')];
+    lines = [paperFacts(f, true).join(' · ')].filter(Boolean);
     if (out.reminders.length) lines.push(t('paper.reminders', { dates: out.reminders.map(dateDoc).join(t('paper.and')) }));
     if (out.task) lines.push(t('paper.task_made', { title: out.task.title, date: dateDoc(out.task.due_date) }));
     if (out.replaced) lines.push(t('paper.replaced_line'));
@@ -411,7 +411,7 @@ export const uploadsPage = {
       columns: [
         { label: t('intake.when'), cell: (d) => dateShortTime(d.created_at), kind: 'nowrap' },
         { label: t('intake.file'), cell: (d) => d.name },
-        { label: t('intake.kind'), cell: (d) => (d.kind ? t(INTAKE_KINDS[d.kind].label) : '—') },
+        { label: t('intake.kind'), cell: (d) => (d.kind ? t(INTAKE_KINDS[d.kind].label) : '') },
         { label: t('money.field.state'), cell: (d) => intakeChip(d.status), kind: 'nowrap' },
         { label: t('money.field.entered_by'), cell: (d) => d.uploaded_by || t('paper.by_email') },
       ],

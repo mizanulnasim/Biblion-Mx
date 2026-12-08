@@ -18,6 +18,7 @@ import { dateShort, hours, today } from '../core/format.js';
 import { decideRequest } from './decide-common.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { planText } from './attendance-common.js';
+import { headed, tips } from '../ui/tip.js';
 
 const REQUEST_STATUS = { partner: ['rota.status.partner', 'warn'], waiting: ['rota.status.waiting', 'warn'], approved: ['rota.status.approved', 'ok'], declined: ['rota.status.declined', 'danger'], withdrawn: ['rota.status.withdrawn', 'muted'] };
 const ASK = {
@@ -69,7 +70,7 @@ function requestText(r) {
 // Shifts outside opening hours waiting for a shareholder.
 function outsideView(week) {
   if (!(week.outside || []).length) return '';
-  return html`<section class="panel"><h2 class="section-title">${t('rota.outside_title')}</h2><p class="help">${t('rota.outside_help')}</p>
+  return html`<section class="panel">${headed(t('rota.outside_title'), t('rota.outside_help'))}
     <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span class="pairs"><strong>${r.name}</strong><span>${dateShort(r.date)}</span><span>${hours(r.start, r.end)}</span></span>
       <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;
@@ -115,9 +116,10 @@ function weekView(week, bar) {
 
 // The days the person can't work, to add or remove.
 function unavailableView(data) {
-  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.unavailable')}</h2>
+  const [about, help] = tips(t('rota.unavailable_help'));
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.unavailable')}${about}</h2>
       ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${adds(t('rota.add_unavailable'), true)}</button>` : ''}</div>
-    <p class="help">${t('rota.unavailable_help')}</p>
+    ${help}
     ${data.items.length ? html`<ul class="punches">${data.items.map((u) => html`<li class="punch">
       <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
       <button type="button" class="btn btn-small" data-act="unremove" data-id="${u.id}">${t('saved.remove')}</button></li>`)}</ul>` : emptyState(t('rota.no_unavailable'))}</section>`;
@@ -145,9 +147,10 @@ function addUnavailable(onDone) {
 }
 
 function shiftsView(shifts) {
-  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.shifts')}</h2>
+  const [about, help] = tips(t('rota.shifts_help'));
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('rota.shifts')}${about}</h2>
       <button type="button" class="btn btn-small" data-act="shift">${adds(t('rota.add_shift'), true)}</button></div>
-    <p class="help">${t('rota.shifts_help')}</p>
+    ${help}
     ${shifts.length ? html`<ul class="punches">${shifts.map((s) => html`<li class="punch">
       <span class="pairs"><strong>${s.name}</strong><span>${hours(s.start, s.end)}</span></span>
       <button type="button" class="btn btn-small" data-act="shift" data-id="${s.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('rota.no_shifts'))}</section>`;
