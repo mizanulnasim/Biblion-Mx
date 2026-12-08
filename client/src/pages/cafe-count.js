@@ -33,7 +33,7 @@ function lineRow(l, i, blindOnce) {
     <input id="${id(f)}" name="lines.${i}.${f}" inputmode="decimal" value="${value ?? ''}" aria-describedby="${id(f)}-err"><p class="field-error" id="${id(f)}-err"></p></div>`;
   return html`<div class="count-row">
     <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
-    <div class="count-name"><strong>${itemName(l)}</strong>
+    <div class="count-name"><h3 class="subhead">${itemName(l)}</h3>
       <span class="muted">${l.blind ? (blindOnce ? '' : t('cafe.blind')) : l.expected === null ? t('cafe.first_count') : facts(t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) }))}</span>
       ${l.used !== null && l.counted !== null ? html`<span class="muted">${t('cafe.used_line', { used: qtyUnit(l.used, l.unit) })}</span>` : ''}
       ${l.forecast ? html`<span class="muted forecast-line">${forecastLine(l.forecast, l.unit)}</span>` : ''}</div>
