@@ -98,7 +98,7 @@ function edit(p, onSaved) {
       if (mine !== finding) return;
       found = items;
       render(form.querySelector('.prm-found'), html`${items.filter((c) => !picked.some((x) => x.id === c.id)).map((c) => html`<li><span><strong>${c.name}</strong>
-        <span class="pairs muted"><span>${c.mobile}</span><span>${c.email || t('prm.no_email')}</span></span></span><button type="button" class="btn btn-small" data-act="pick" data-id="${c.id}">${t('prm.add_one')}</button></li>`)}`);
+        <span class="pairs muted"><span>${t('cust.mobile')}: ${c.mobile}</span><span>${c.email ? `${t('cust.email')}: ${c.email}` : t('prm.no_email')}</span></span></span><button type="button" class="btn btn-small" data-act="pick" data-id="${c.id}">${t('prm.add_one')}</button></li>`)}`);
     };
     if (!wordsOnly) {
       form.addEventListener('change', (e) => {

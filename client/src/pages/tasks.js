@@ -57,8 +57,8 @@ export function taskItem(task, { mine = false, manage = false, who = false, chec
   // Waiting to send: the button it was done with is not offered again.
   const sent = unsent.get(task.id);
   return html`<li class="task ${task.overdue ? 'is-overdue' : ''}">
-    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${task.title}</strong></button></span>
-    <span class="task-state">${who || (mine && !task.staff_id) ? html`<span class="muted">${t('tasks.for_who', { who: whoText(task) })}</span>` : ''}<span class="muted">${t('tasks.due_when', { when: whenText(task) })}</span>
+    <span><button type="button" class="link-btn" data-act="view" data-id="${task.id}"><strong>${who || (mine && !task.staff_id) ? `${whoText(task)} · ` : ''}${task.title}</strong></button></span>
+    <span class="task-state"><span class="muted">${whenText(task)}</span>
       ${task.moved_from ? html`<span class="muted">${t('tasks.moved_from', { date: shortDate(task.moved_from) })}</span>` : ''}
       ${status ? chip(t(status[0]), status[1]) : ''}
       ${open && task.started_at ? chip(t('tasks.in_progress', { name: task.started_by }), 'warn') : ''}
@@ -629,7 +629,7 @@ export const repeatingTasksPage = {
         data = (await read('tasks.templates')).data;
         render(el, html`<div class="list-bar"><button type="button" class="btn btn-primary" data-act="add">${t('tasks.add_repeating')}</button></div>
           <section class="panel">${data.items.length ? html`<ul class="punches">${data.items.map((x) => html`<li class="punch">
-            <span><strong>${x.title}</strong> <span class="muted pairs"><span>${t('tasks.for_who', { who: whoText(x) })}</span><span>${repeatText(x)}</span>${x.due_time ? html`<span>${t('tasks.by_time', { time: clock(x.due_time) })}</span>` : ''}</span></span>
+            <span><strong>${x.title}</strong> <span class="muted pairs"><span>${whoText(x)}</span><span>${repeatText(x)}</span>${x.due_time ? html`<span>${clock(x.due_time)}</span>` : ''}</span></span>
             ${chip(t(TEMPLATE_STATUS[x.status][0]), TEMPLATE_STATUS[x.status][1])}
             <button type="button" class="btn btn-small" data-act="edit" data-id="${x.id}">${t('common.edit')}</button></li>`)}</ul>` : emptyState(t('tasks.no_repeating'))}</section>
           ${teamsView(data)}`);
