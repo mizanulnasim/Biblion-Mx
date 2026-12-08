@@ -112,5 +112,7 @@
   "mail.txn_word.bkash": "transaction ID",
   "mail.txn_word.bank": "reference or transaction number",
   "mail.hold_paid": "If you did pay, reply to this email or call us with your {txn_word} and we'll sort it out.",
-  "mail.refund_hello": "{name}, your refund is sent."
+  "mail.refund_hello": "{name}, your refund is sent.",
+  "mail.report_subject": "{shop} report: {report}",
+  "mail.report_body": "Please find the report {report} attached."
 }

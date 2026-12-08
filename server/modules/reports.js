@@ -22,7 +22,7 @@ import { UTILITIES } from '../../shared/money/utility.js';
 import { scheduleOf } from '../../shared/money/terms.js';
 import { forecast } from '../../shared/books/forecast.js';
 import { stockByPrice } from './books.js';
-import { setting, monthStarts } from '../kernel/settings.js';
+import { personalSettings, setting, monthStarts } from '../kernel/settings.js';
 import { lookups } from './money.js';
 import { ledger } from '../kernel/ledger.js';
 import { loanRegister, salaried, statements, withShares } from './month.js';
@@ -853,15 +853,32 @@ export function monthReport(db, report, month) {
   return { ...model, title: label(model.title) };
 }
 
-function get(ctx, input) {
+// A report's model for what was asked (and what was asked, filled in), for
+// a person who may see it.
+export function reportModel(ctx, input) {
   const spec = REPORTS[input.report];
   if (!ctx.can(spec.perm)) throw new AppError('FORBIDDEN');
   const asked = inputs(ctx.db, input.report, input);
   const party = PARTY[spec.input];
   // A statement with no publisher or vendor yet says so.
   const model = party && !asked.party_id ? { title: TITLES_EMPTY[party], sub: [], blocks: [note(t('rep.no_party'))] } : BUILD[input.report](ctx.db, { ...asked, overtime: ctx.level === 3 });
+  return { asked, model: { ...model, title: label(model.title) } };
+}
+
+// Where a report can be emailed: the vendors', publishers' and app users'
+// addresses.
+function addresses(db) {
+  const suppliers = db.all('Suppliers').filter((s) => s.status === 'active').map((s) => ({ name: s.name, email: s.email }));
+  const users = db.all('Users').filter((u) => u.status === 'active').map((u) => ({ name: u.display_name, email: personalSettings(db, u)['notify.email'] }));
+  return [...suppliers, ...users].filter((x) => x.email).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function get(ctx, input) {
+  const { asked, model } = reportModel(ctx, input);
+  const spec = REPORTS[input.report];
+  const party = PARTY[spec.input];
   return {
-    report: input.report, input: asked, model: { ...model, title: label(model.title) },
+    report: input.report, input: asked, model, addresses: addresses(ctx.db),
     choices: party ? suppliersOf(ctx.db, party).map((x) => ({ id: x.id, name: x.name })) : [],
     ...(spec.input.startsWith('hr_') ? { hr: hrChoices(ctx.db) } : {}),
   };

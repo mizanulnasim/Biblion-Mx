@@ -110,11 +110,11 @@ test('the shop now: sales and cash as on the Dashboard, profit as on the monthly
   assert.deepEqual(now.owe, { total: list.total, suppliers: of('vendor', 'publisher'), salaries: of('salary'), food: of('food'), claims: of('claim'), shareholders: of('shareholder') });
   assert.equal(now.owe.total, now.owe.suppliers + now.owe.salaries + now.owe.food + now.owe.claims + now.owe.shareholders);
   // Each part is its own page's figure.
-  const staff = s.call(s.owner, 'pay.staff').data.rows;
+  const staff = s.call(s.owner, 'payroll.month', {}).data.rows;
   const accounts = s.call(s.owner, 'shareholders.view').data.statements;
   assert.ok(net > 0 && now.owe.food > 0 && now.owe.shareholders > 0);
   assert.deepEqual([now.owe.suppliers, now.owe.salaries, now.owe.claims], [dash.money.owed, net, 340]);
-  assert.deepEqual([now.owe.salaries, now.owe.food], [staff.reduce((t, r) => t + r.to_pay, 0), staff.reduce((t, r) => t + r.food_owed, 0)]);
+  assert.deepEqual([now.owe.salaries, now.owe.food], [staff.reduce((t, r) => t + (r.issued ? r.to_pay : 0), 0), staff.reduce((t, r) => t + r.account.food_earned - r.account.food_paid, 0)]);
   assert.equal(now.owe.shareholders, accounts.reduce((t, x) => t + x.owed_to_them, 0));
   assert.deepEqual(pay.salaries, { count: 1, total: net });
 });

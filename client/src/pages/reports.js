@@ -1,12 +1,15 @@
 // Reports: choose one (only those this person may see; the icon beside
 // the choice is that of the part of the app it reports on) and what it is for;
 // it shows on the letterhead, prints (or saves as PDF from the print
-// dialog) and downloads as Excel. Opened from a report-printing task, the
-// print is what the task is done with.
+// dialog), downloads as Excel and is emailed as PDF (and Excel) to an
+// address typed or picked. Opened from a report-printing task, the print
+// is what the task is done with.
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
-import { errorText, tapWrite } from '../ui/form.js';
+import { formDialog } from '../ui/dialog.js';
+import { toast } from '../ui/toast.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { reportView, workbook } from '../ui/report.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
@@ -14,6 +17,7 @@ import { can } from '../core/state.js';
 import { REPORTS, REPORT_GROUPS } from '../../../shared/reports/reports.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
 import { mark } from '../ui/types.js';
+import { ACTIONS } from '../../../shared/contract/actions.js';
 
 const TITLES = {
   daily: 'rep.title.daily', monthly: 'month.report', shareholders: 'rep.title.shareholders', salary: 'rep.title.salary',
@@ -59,6 +63,32 @@ function inputsView(report, input, choices, hr) {
   return range;
 }
 
+// "Email": to an address typed, or picked from the vendors', publishers'
+// and users' (offered as the person types); the PDF always, the Excel
+// when ticked. One that can't go now waits in the outbox.
+function emailDialog(report, { input: asked, addresses }) {
+  const dialog = formDialog(t('rep.email_title'), formView({
+    submit: t('docs.send'),
+    fields: [
+      { name: 'address', label: t('docs.to'), type: 'email', required: true, autocomplete: 'email' },
+      { name: 'excel', label: t('rep.email_excel'), type: 'checkbox' },
+      { name: 'message', label: t('docs.message'), type: 'textarea' },
+    ],
+  }));
+  const form = dialog.querySelector('form.form');
+  form.elements.address.setAttribute('list', 'rep-addresses');
+  render(form.appendChild(document.createElement('div')), html`<datalist id="rep-addresses">${addresses.map((x) => html`<option value="${x.email}">${x.name}</option>`)}</datalist>`);
+  bindForm(form, {
+    schema: ACTIONS['reports.email'].schema, busyLabel: t('rep.email_sending'),
+    mapValues: (v) => ({ ...Object.fromEntries(Object.entries(asked).filter(([, x]) => x)), report, address: v.address.trim(), excel: v.excel, message: v.message || null }),
+    onSubmit: (v) => write('reports.email', v),
+    onSaved: (reply) => {
+      dialog.close();
+      toast(reply.data.mail === 'sent' ? t('docs.sent') : t('rep.email_waiting'));
+    },
+  });
+}
+
 export const reportsPage = {
   path: '/reports',
   title: 'nav.reports',
@@ -82,6 +112,7 @@ export const reportsPage = {
             ${inputsView(report, data.input, data.choices, data.hr)}
             <button type="button" class="btn" data-act="print">${t('pay.print')}</button>
             <button type="button" class="btn" data-act="excel">${t('rep.download')}</button>
+            <button type="button" class="btn" data-act="email">${t('docs.email')}</button>
           </div>
           ${query.task ? html`<p class="notice no-print">${t('rep.task_note')}</p>` : ''}
           ${reportView(data.model)}`);
@@ -106,6 +137,7 @@ export const reportsPage = {
         const ref = Object.values(data.input).join(' – ');
         tapWrite(btn, () => write('reports.printed', { report, ref }), (reply) => query.task && write('tasks.record', { id: query.task, record_id: reply.record_id }));
       },
+      email: () => emailDialog(report, data),
       excel: () => {
         const bytes = xlsx(workbook(data.model));
         const a = document.createElement('a');

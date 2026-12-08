@@ -406,5 +406,9 @@
   "rep.col.spent": "Spent on it",
   "rep.col.result": "Made (a loss is a minus)",
   "rep.events_note": "Collected is what registrations paid, as checked. Costs and other money in are the money entries marked \"For event\".",
-  "rep.no_events": "No events in these dates."
+  "rep.no_events": "No events in these dates.",
+  "rep.email_title": "Email this report",
+  "rep.email_excel": "Also send the Excel file",
+  "rep.email_sending": "Sending…",
+  "rep.email_waiting": "Today's email allowance is used up: it waits in the outbox and goes once the allowance returns."
 }

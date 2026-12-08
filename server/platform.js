@@ -161,9 +161,18 @@ export function fileBytes(id) {
 // The text in a file: as it is for text files; otherwise read by Google
 // Drive (a temporary Google Doc made with text recognition, then deleted).
 export function readText(id, mime) {
-  const blob = DriveApp.getFileById(id).getBlob();
+  return blobText(DriveApp.getFileById(id).getBlob(), mime);
+}
+
+// The text in a file sent with a request, kept nowhere (a statement read
+// for matching).
+export function readBytesText(bytes, mime, name) {
+  return blobText(Utilities.newBlob(bytes, mime, name), mime);
+}
+
+function blobText(blob, mime) {
   if (mime.startsWith('text/')) return blob.getDataAsString();
-  const doc = Drive.Files.create({ name: `read-${id}`, mimeType: 'application/vnd.google-apps.document' }, blob, { ocrLanguage: 'bn' });
+  const doc = Drive.Files.create({ name: `read-${blob.getName()}`, mimeType: 'application/vnd.google-apps.document' }, blob, { ocrLanguage: 'bn' });
   try {
     return DocumentApp.openById(doc.id).getBody().getText();
   } finally {

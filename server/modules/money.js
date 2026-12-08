@@ -176,7 +176,39 @@ function boot(ctx) {
     // Each vendor's usual delivery arrangement: their last purchase's.
     delivery_usual: Object.fromEntries(Object.entries(db.totals('Transactions', 'delivery_usual', usualDelivery, undefined, (a, b) => (a > b ? a : b)))
       .map(([party, kept]) => [party, JSON.parse(kept.slice(kept.indexOf('|') + 1))])),
+    habits: habits(ctx, kinds),
   };
+}
+
+// The person's own entries of the last months, for the money form's smart
+// defaults (rulebook 6.2): `last`, the last entry of each kind they may
+// still enter ("Repeat last"); `usual`, the account and the vendor (or
+// other party) they use most for each kind, and for each kind and category
+// ("kind|category"), the latest winning a tie.
+const HABIT_DAYS = 180;
+const REPEATED = ['category_id', 'amount', 'account_id', 'to_account_id', 'party_id', 'direction', 'note'];
+function habits(ctx, kinds) {
+  const from = new Date(ctx.db.now.getTime() - HABIT_DAYS * 86400000).toISOString().slice(0, 10);
+  const mine = ctx.db.since('Transactions', from).filter((e) => counts(e) && e.entered_by === ctx.user.id && e.date >= from && kinds[e.kind] && kinds[e.kind] !== 'none')
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+  const last = {};
+  const tally = {};
+  for (const e of mine) {
+    last[e.kind] = { ...Object.fromEntries(REPEATED.filter((f) => e[f]).map((f) => [f, e[f]])), utility: ((e.details || {}).utility || {}).kind || '' };
+    for (const key of [e.kind, e.category_id ? `${e.kind}|${e.category_id}` : '']) {
+      for (const field of key ? ['account_id', 'party_id'] : []) {
+        if (!e[field]) continue;
+        const seen = ((tally[key] ||= {})[field] ||= {});
+        // Put last again, so the latest used wins a tie.
+        const times = (seen[e[field]] || 0) + 1;
+        delete seen[e[field]];
+        seen[e[field]] = times;
+      }
+    }
+  }
+  const most = (seen) => Object.keys(seen).reduce((best, id) => (seen[id] >= seen[best] ? id : best));
+  const usual = Object.fromEntries(Object.entries(tally).map(([key, fields]) => [key, Object.fromEntries(Object.entries(fields).map(([f, seen]) => [f, most(seen)]))]));
+  return { last, usual };
 }
 
 const EVENT_DAYS_BACK = 60;
