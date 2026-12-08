@@ -69,13 +69,13 @@ function view(d, checks) {
         ${d.to_order.cafe.map((c) => html`<li class="check-item"><a href="#/cafe/orders">${c.name}</a>
           <span class="muted">${t('dash.days_left', { count: c.lasts, qty: c.on_hand, unit: c.unit })} · ${t(c.rate.t, c.rate.p)}</span></li>`)}
         ${d.to_order.books.map((b) => html`<li class="check-item"><a href="#/books/reqs">${b.title}</a>
-          <span class="muted">${b.publisher} · ${t('books.forecast_line', { rate: t(b.rate.t, b.rate.p), days: b.lasts, date: day(b.order_by) })}</span></li>`)}</ul>`
+          <span class="muted">${t('dash.from_publisher', { name: b.publisher })} · ${t('books.forecast_line', { rate: t(b.rate.t, b.rate.p), days: b.lasts, date: day(b.order_by) })}</span></li>`)}</ul>`
     : emptyState(t('dash.nothing_to_order'))}</section>
     <section class="panel"><h2 class="section-title">${t('dash.best_books')}</h2>
       ${d.books.length ? html`<ul class="waiting-list">${d.books.map((b) => html`<li class="check-item"><a href="#/books">${b.title}</a>
         <span class="muted">${t('dash.sold', { count: b.qty, amount: money(b.amount) })}</span></li>`)}</ul>` : emptyState(t('dash.no_sales'))}</section>
     ${d.made_final.length ? html`<section class="panel"><h2 class="section-title">${t('dash.made_final')}</h2><ul class="waiting-list">
-      ${d.made_final.map((e) => html`<li class="check-item"><a href="#/money">${kindLabel(e.kind)} · ${money(e.amount)}</a><span class="muted">${e.name}</span></li>`)}</ul></section>` : ''}`;
+      ${d.made_final.map((e) => html`<li class="check-item"><a href="#/money">${kindLabel(e.kind)} · ${money(e.amount)}</a><span class="muted">${t('money.by_name', { name: e.name })}</span></li>`)}</ul></section>` : ''}`;
 }
 
 export const dashboardPage = {
