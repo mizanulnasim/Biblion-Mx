@@ -10,7 +10,7 @@ import { TIME } from '../../../shared/lib/clock.js';
 import { edge } from '../ui/types.js';
 
 // The colour family of a notification's part of the app (System has none).
-export const AREA_FAMILY = { accounts: 'money', books: 'stock', cafe: 'stock', hr: 'staff', tasks: 'tasks', core: 'other' };
+export const AREA_FAMILY = { accounts: 'money', books: 'stock', cafe: 'stock', hr: 'staff', tasks: 'tasks', events: 'events', core: 'other' };
 
 // A stored message's words: dates, amounts, months, money kinds and times
 // of day (stored "18:30") in the person's language.

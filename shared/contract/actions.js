@@ -24,7 +24,7 @@ import { LISTS, listSchema } from '../lists/lists.js';
 import { PERSONAL_KEYS, SETTINGS, SETTING_AREAS, areaSchema, settingRule } from '../schema/settings.js';
 
 // The parts of the app a notification belongs to.
-export const NOTIFY_AREAS = Object.freeze(['accounts', 'books', 'cafe', 'hr', 'tasks', 'core']);
+export const NOTIFY_AREAS = Object.freeze(['accounts', 'books', 'cafe', 'hr', 'tasks', 'events', 'core']);
 
 // Bumped whenever a request or reply changes shape. A client built for another
 // contract is told to update itself (v1 bug S10).

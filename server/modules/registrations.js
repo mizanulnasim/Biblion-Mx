@@ -52,7 +52,7 @@ const link = (r) => `/shop-event?id=${r.event_id}&reg=${r.id}`;
 // Tells everyone who runs events (not the one doing it).
 function tellManagers(db, r, key, id, params, but = '') {
   for (const u of db.all('Users').filter((x) => x.status === 'active' && x.id !== but && effectivePermissions(x).includes('events.manage'))) {
-    notify(db, u.id, { area: 'core', key: `${key}:${r.id}`, priority: 'high', text: { t: id, p: params }, link: link(r) });
+    notify(db, u.id, { area: 'events', key: `${key}:${r.id}`, priority: 'high', text: { t: id, p: params }, link: link(r) });
   }
 }
 
@@ -217,7 +217,7 @@ function decideRefund(ctx, { id, decision }) {
   if (r.refund_by === ctx.user.id) throw new AppError('OWN_ENTRY');
   const approved = decision === 'approve';
   const now = patch(db, r.id, { refund_state: approved ? 'approved' : 'refused', refund_decided_by: ctx.user.id, refund_decided_at: db.nowIso });
-  notify(db, r.refund_by, { area: 'core', key: `refund_decided:${r.id}`, text: { t: approved ? 'ntf.refund_approved' : 'ntf.refund_refused', p: { name: r.name, amount: { m: r.refund_amount } } }, link: link(r) });
+  notify(db, r.refund_by, { area: 'events', key: `refund_decided:${r.id}`, text: { t: approved ? 'ntf.refund_approved' : 'ntf.refund_refused', p: { name: r.name, amount: { m: r.refund_amount } } }, link: link(r) });
   if (approved) eventEmail(db, now, 'cancelled_refund', { amount: r.refund_amount, approved: true, ticket: Boolean(r.emailed_at) });
   else eventEmail(db, now, 'cancelled', { kept: r.amount, ticket: true });
   return saved(r.id);

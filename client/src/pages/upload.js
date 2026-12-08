@@ -159,7 +159,7 @@ function uploaded({ id, out }) {
   let actions = '';
   if (out.status === 'to_sort') {
     title = t('paper.saved_to_sort');
-    lines = [`${t('paper.cannot_tell')}${out.guess ? ` ${t('paper.looks_like_line', { kind: kindLabel(out.guess) })}` : ''}`];
+    lines = [...(f ? [f.name] : []), `${t('paper.cannot_tell')}${out.guess ? ` ${t('paper.looks_like_line', { kind: kindLabel(out.guess) })}` : ''}`];
     actions = html`${out.can_ai ? html`<a class="btn btn-small" href="#/upload/doc?id=${id}&ai=1">${t('paper.read_ai')}</a>` : ''}
       <a class="btn btn-small" href="#/upload/doc?id=${id}">${t('paper.choose_kind')}</a>`;
   } else if (out.status === 'ready') {

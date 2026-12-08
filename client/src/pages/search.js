@@ -110,7 +110,7 @@ function recordsView(found, typed) {
       sub: [r.date ? dateShort(r.date) : '', r.amount ? money(r.amount) : '', r.sub].filter(Boolean).join(' · '),
     }));
     const all = g.all && g.total > g.items.length
-      ? html`<p><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
+      ? html`<p class="panel-head"><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
     return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, KIND_FAMILY[g.kind] || 'other');
   };
   const close = groups.filter((g) => g.close);

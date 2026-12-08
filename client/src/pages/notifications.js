@@ -17,7 +17,7 @@ import { AREA_FAMILY, notificationItem } from './notify-common.js';
 import { choose, chosen, onTypes, typeBar } from '../ui/types.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 
-const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', tasks: 'ntf.area.tasks', core: 'ntf.area.core' };
+const AREA_LABEL = { accounts: 'ntf.area.accounts', books: 'ntf.area.books', cafe: 'ntf.area.cafe', hr: 'ntf.area.hr', events: 'ntf.area.events', tasks: 'ntf.area.tasks', core: 'ntf.area.core' };
 const SEARCH_WAIT_MS = 300;
 
 // The day a notification came, in Bangladesh.

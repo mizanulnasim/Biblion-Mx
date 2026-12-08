@@ -75,7 +75,7 @@
   "paper.change": "Change",
   "paper.owners_line": "Only shareholders can open it.",
   "paper.intro": "Take a photo or choose files. The app reads each one and puts it where it belongs.",
-  "paper.types": "Photos, PDF or CSV; a PDF up to 10 MB.",
+  "paper.types": "Photos, PDF, CSV or text files; up to 10 MB each.",
   "paper.photos_chosen": "{count} photos chosen. Are they pages of one paper?",
   "paper.join_one": "Yes, save as one paper",
   "paper.join_each": "No, each is its own paper",
