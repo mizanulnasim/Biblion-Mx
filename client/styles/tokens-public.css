@@ -6,6 +6,10 @@
    to download (class print-look, for the moment its colours are read)
    keeps the light ones. */
 :root.pub {
+  --brand-mist: #dcebdf;
+  /* Biblion's green as a filled button under white writing (the same in both themes), and the soft shade above a bar. */
+  --brand-sage-fill: #4f7a68;
+  --brand-shade-soft: rgb(40 36 20 / 10%);
   --pub-logo-filter: none;
   --pub-white-filter: none;
   --pub-plate: none;

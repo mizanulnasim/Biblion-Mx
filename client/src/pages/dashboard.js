@@ -14,6 +14,8 @@ import { dateShortTime, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { messageText } from './notify-common.js';
 import { against, day, stat } from './figure-common.js';
+import { edge, familyTypes, onTypes, typedRows } from '../ui/types.js';
+import { LIST_SORTS } from '../../../shared/lists/order.js';
 
 const WEEKDAY = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
 function weekdayChart(rows) {
@@ -28,21 +30,25 @@ function weekdayChart(rows) {
       <td class="num" data-label="${t('dash.average')}">${money(r.average)}</td><td class="num" data-label="${t('dash.days')}">${r.days}</td></tr>`)}</tbody></table></details>`;
 }
 
-// The nightly check's last findings, each opening what it is about.
+// The nightly check's last findings, each opening what it is about, with
+// a button for each type of finding.
 function checksView(c) {
+  const found = typedRows('dash-checks', c ? c.items : [], { types: familyTypes() });
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('chk.title')}</h2>
     <button type="button" class="btn btn-small" data-act="check">${t('chk.run')}</button></div>
     ${!c ? emptyState(t('chk.never')) : html`<p class="muted">${t('chk.ran', { time: dateShortTime(c.ran_at) })}</p>
-      ${c.items.length ? html`<ul class="home-lines">${c.items.map((i) => html`<li>${i.link ? html`<a href="#${i.link}">${messageText({ t: i.code, p: i.params })}</a>` : messageText({ t: i.code, p: i.params })}</li>`)}</ul>` : html`<p>${t('chk.clean')}</p>`}`}</section>`;
+      ${c.items.length ? html`${found.bar}<ul class="home-lines">${found.rows.map((i) => html`<li style="${edge(i.type)}">${i.link ? html`<a href="#${i.link}">${messageText({ t: i.code, p: i.params })}</a>` : messageText({ t: i.code, p: i.params })}</li>`)}</ul>` : html`<p>${t('chk.clean')}</p>`}`}</section>`;
 }
 
 function view(d, checks) {
   const s = d.sales;
   const m = d.money;
   const monthHref = `/reports?report=monthly&month=${s.month.key}`;
+  // What waits, by type and in the order chosen (most urgent first).
+  const waiting = typedRows('dash-waiting', d.waiting, { types: familyTypes(), sorts: LIST_SORTS.waiting });
   return html`
     <section class="panel"><h2 class="section-title">${t('dash.waiting', { count: d.waiting.length })}</h2>
-      ${d.waiting.length ? html`<ul class="home-lines">${d.waiting.map((w) => html`<li><a href="#${w.link}">${messageText(w.text)}</a></li>`)}</ul>` : emptyState(t('dash.nothing_waiting'))}</section>
+      ${d.waiting.length ? html`${waiting.bar}<ul class="home-lines">${waiting.rows.map((w) => html`<li style="${edge(w.type)}"><a href="#${w.link}">${messageText(w.text)}</a></li>`)}</ul>` : emptyState(t('dash.nothing_waiting'))}</section>
     ${checksView(checks)}
     <section class="panel"><h2 class="section-title">${t('dash.sales')}</h2><ul class="tiles">
       ${stat(t('dash.sales_today'), s.today.amount === null ? t('dash.no_shift') : money(s.today.amount), `/reports?report=daily&date=${d.today}`, against(s.today, s.last_week))}
@@ -83,10 +89,12 @@ export const dashboardPage = {
   title: 'nav.dashboard',
   perm: 'acc.view_all',
   mount(el) {
+    let got = null;
+    const draw = () => render(el, view(got[0].data, got[1].data));
     const load = async () => {
       try {
-        const [d, checks] = await Promise.all([read('dashboard.get'), read('checks.view')]);
-        render(el, view(d.data, checks.data));
+        got = await Promise.all([read('dashboard.get'), read('checks.view')]);
+        draw();
       } catch (err) {
         render(el, errorBox(errorText(err), true));
       }
@@ -95,12 +103,14 @@ export const dashboardPage = {
     load();
     const offMoney = onArea('money', load);
     const offHr = onArea('hr', load);
+    const offTypes = onTypes(el, draw);
     const offClick = on(el, 'click', {
       check: (e, btn) => tapWrite(btn, () => write('checks.run', {}), load, t('chk.running')),
     });
     return () => {
       offMoney();
       offHr();
+      offTypes();
       offClick();
     };
   },

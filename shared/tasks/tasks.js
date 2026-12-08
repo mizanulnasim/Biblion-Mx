@@ -77,5 +77,14 @@ export const TASK_LINKS = Object.freeze({
   }])),
 });
 
+// The colour family a task is drawn in, by what it opens
+// (shared/lists/order.js): buying, stock or money; a task that opens
+// nothing is a plain task.
+const LINK_FAMILY = {
+  'money:vendor_payment': 'buying', 'money:vendor_purchase_credit': 'buying', 'money:publisher_payment': 'buying',
+  'page:cafe_orders': 'buying', 'page:requisitions': 'buying', 'page:delivery': 'buying', 'page:cafe_count': 'stock', 'page:stocktake': 'stock',
+};
+export const taskFamily = (link) => (link ? LINK_FAMILY[link] || 'money' : 'tasks');
+
 // The roles a task can be given to (anyone with that role may do it).
 export const TASK_ROLES = Object.freeze(['owner', 'manager', 'staff']);

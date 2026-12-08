@@ -11,7 +11,8 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { page } from '../kernel/paging.js';
+import { typedPage } from '../kernel/paging.js';
+import { CUSTOMER_TYPES } from '../../shared/lists/order.js';
 import { setting } from '../kernel/settings.js';
 import { mobileOf } from '../../shared/lib/digits.js';
 
@@ -63,20 +64,21 @@ function row(db, c, on) {
 // `member` is the customer's card in use, when there is one.
 export const customerText = (c) => `${c.name} ${c.mobile} ${c.email} ${c.member ? c.member.number : ''} ${c.note}`;
 
-// The list: tabs (members, loyalty, all) with counts, search by any detail
-// (name, any part of the mobile, email, member number, note), and the
-// member card's state.
+// A customer under each of the list's types, and their facts for its "Sort
+// by" (shared/lists/order.js): a member is coloured as one whatever else.
+const IS = { members: (c) => Boolean(c.member), loyalty: (c) => c.loyalty.free > 0, others: (c) => !c.member && !c.loyalty.free };
+const customerFacts = (c) => ({ type: CUSTOMER_TYPES.find((id) => IS[id](c)), at: c.created_at, name: c.name });
+
+// The list: its types (members, loyalty, others) with counts, search by
+// any detail (name, any part of the mobile, email, member number, note),
+// the member card's state, and the order asked for (A to Z when not given).
 function list(ctx, query) {
   const { db } = ctx;
   const on = today(db);
-  const all = db.all('Customers').filter((c) => c.status === 'active').map((c) => ({ ...row(db, c, on), _row: c._row, created_at: c.created_at }));
-  const counts = { members: all.filter((c) => c.member).length, loyalty: all.filter((c) => c.loyalty.free).length, all: all.length };
-  let rows = all;
-  if (query.tab === 'members') rows = rows.filter((c) => c.member);
-  if (query.tab === 'loyalty') rows = rows.filter((c) => c.loyalty.free);
+  let rows = db.all('Customers').filter((c) => c.status === 'active').map((c) => ({ ...row(db, c, on), _row: c._row, created_at: c.created_at }));
   if (query.state) rows = rows.filter((c) => c.member && c.member.state === query.state);
-  const result = page(rows, query, customerText, (c) => c.name.toLowerCase(), true);
-  return { ...result, counts, items: result.items.map(({ _row, created_at: _c, ...c }) => c) };
+  const result = typedPage(rows, query, customerText, { of: customerFacts, order: CUSTOMER_TYPES, usual: 'name', keyOf: (c) => c.name.toLowerCase(), ascending: true, is: (c, type) => IS[type](c) });
+  return { ...result, items: result.items.map(({ _row, created_at: _c, ...c }) => c) };
 }
 
 // One customer: details, cards with their history, and what they ordered

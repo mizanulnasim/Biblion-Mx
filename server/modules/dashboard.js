@@ -133,7 +133,7 @@ function get(ctx) {
   const s = sales(db, today);
   return {
     today,
-    waiting: approvalItems(ctx).map((i) => ({ text: i.text, link: i.link, area: i.area })),
+    waiting: approvalItems(ctx).map(({ key: _key, ...i }) => i),
     sales: s,
     money: money(db, today, s.month),
     staff: staffToday(db, today),

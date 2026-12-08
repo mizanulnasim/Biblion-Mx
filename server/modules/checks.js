@@ -140,10 +140,15 @@ export function nightlyCheck(db) {
 // The last check run (null before the first).
 export const lastCheck = (db) => db.all('Night_Checks').sort((a, b) => (a.ran_at < b.ran_at ? 1 : -1))[0] || null;
 
+// The colour family of a finding (shared/lists/order.js): most are about
+// money; `other` is a figure in the sheet that belongs to none.
+const FINDING = { 'chk.stock_below': 'stock', 'chk.late_sales': 'stock', 'chk.delivery_total': 'buying', 'chk.not_number': 'other' };
+export const findingType = (code) => FINDING[code] || 'money';
+
 export const CHECK_HANDLERS = {
   'checks.view': (ctx) => {
     const c = lastCheck(ctx.db);
-    return c ? { ran_at: c.ran_at, items: c.items } : null;
+    return c ? { ran_at: c.ran_at, items: c.items.map((i) => ({ ...i, type: findingType(i.code) })) } : null;
   },
   'checks.run': (ctx) => {
     runCheck(ctx.db, ctx.user.id);

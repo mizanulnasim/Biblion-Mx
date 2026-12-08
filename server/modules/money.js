@@ -3,11 +3,11 @@
 
 import { AppError } from '../../shared/contract/errors.js';
 import { saved } from '../../shared/contract/reply.js';
-import { KINDS, cashEffect, kindAccess, payEffect } from '../../shared/money/kinds.js';
+import { KINDS, KIND_TYPES, cashEffect, kindAccess, payEffect } from '../../shared/money/kinds.js';
 import { ledger } from '../kernel/ledger.js';
 import { decide } from '../../shared/rules/approval.js';
 import { entryMarks, findDuplicates, findUnusual } from '../../shared/rules/duplicates.js';
-import { page, recentPage } from '../kernel/paging.js';
+import { recentPage, typedPage } from '../kernel/paging.js';
 import { approvalSettings, setting } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
 import { isMonthClosed } from '../kernel/locks.js';
@@ -213,20 +213,34 @@ export function entrySeen(ctx) {
   return (e) => (ctx.can('acc.view_all') || e.entered_by === ctx.user.id) && (ctx.level >= 2 || e.date >= since);
 }
 
+// An entry's facts for the list's types and "Sort by" (shared/lists/order.js):
+// waiting entries are the most urgent, then flagged ones nobody looked at.
+const entryFacts = (e) => ({
+  type: KINDS[e.kind].group, at: e.created_at, amount: e.amount, person: e.entered_by_name,
+  urgent: e.status !== 'active' ? 0 : e.approval === 'waiting' ? 2 : e.flagged_at && !e.looked_at ? 1 : 0,
+});
+
+// type: one of KIND_TYPES; sort: one of LIST_SORTS.money (newest first when
+// not given). The entries are the same whatever the order: only those the
+// person may see.
 function list(ctx, query) {
   const { db } = ctx;
   const names = lookups(db);
-  // The whole list's first pages needn't read closed years (kernel/paging.js).
-  if (ctx.can('acc.view_all') && ctx.level >= 2 && !query.kind && !query.state) {
+  // The whole list's first pages needn't read closed years (kernel/paging.js):
+  // the types then come without counts, which would need every year.
+  if (ctx.can('acc.view_all') && ctx.level >= 2 && !query.kind && !query.state && !query.type && (query.sort || 'newest') === 'newest') {
     const recent = recentPage(db, 'Transactions', query, (e) => ({ ...view(e, names), _row: e._row }), entryKey, (e) => e.date);
-    if (recent) return { ...recent, items: recent.items.map(({ _row, ...e }) => e) };
+    if (recent) {
+      const live = new Set(db.live('Transactions').map((e) => KINDS[e.kind].group));
+      return { ...recent, items: recent.items.map(({ _row, ...e }) => e), types: KIND_TYPES.filter((id) => live.has(id)).map((id) => ({ id, count: null })), all: recent.total };
+    }
   }
   const since = new Date(db.now.getTime() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
   let rows = (ctx.level < 2 ? db.since('Transactions', since) : db.all('Transactions')).filter(entrySeen(ctx));
   if (query.kind) rows = rows.filter((e) => e.kind === query.kind);
   if (query.state) rows = rows.filter(STATE_FILTERS[query.state]);
   const items = rows.map((e) => ({ ...view(e, names), _row: e._row }));
-  const result = page(items, query, entryText, entryKey);
+  const result = typedPage(items, query, entryText, { of: entryFacts, order: KIND_TYPES, usual: 'newest', keyOf: entryKey });
   return { ...result, items: result.items.map(({ _row, ...e }) => e) };
 }
 

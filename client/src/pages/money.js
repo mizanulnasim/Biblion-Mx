@@ -1,5 +1,7 @@
 // Money: every entry (or, for a manager, their own), newest first, with
-// the balance of each account for people who may see them.
+// the balance of each account for people who may see them. A button for
+// each type of entry (the money screen's groups, and the day's sales) and
+// "Sort by": the server filters and orders (ui/types.js).
 
 import { html, render } from '../ui/html.js';
 import { mountList } from '../ui/list.js';
@@ -8,7 +10,8 @@ import { read } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, money } from '../core/format.js';
 import { onArea } from '../core/live.js';
-import { KINDS } from '../../../shared/money/kinds.js';
+import { KINDS, KIND_GROUPS, KIND_TYPES, groupFamily } from '../../../shared/money/kinds.js';
+import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { ACCOUNT_KINDS, amountCell, details, kindLabel, stateChip } from './money-common.js';
 import { openEntry } from './money-entry.js';
 
@@ -55,8 +58,10 @@ export const moneyPage = {
       empty: t('money.empty'),
       emptySearch: t('list.no_match'),
       initial: { state: query.state },
+      types: KIND_TYPES.map((id) => ({ id, label: t((KIND_GROUPS.find((g) => g.id === id) || KINDS.daily_shift).label), family: groupFamily(id) })),
+      typeOf: (e) => KINDS[e.kind].group,
+      sorts: LIST_SORTS.money,
       filters: [
-        { name: 'kind', label: t('money.filter.all_kinds'), options: Object.keys(KINDS).map((k) => ({ value: k, label: kindLabel(k) })) },
         {
           name: 'state', label: t('money.filter.all_states'),
           options: [

@@ -17,6 +17,8 @@ import { personalSettings, setting } from '../kernel/settings.js';
 import { mailNow } from '../kernel/mail.js';
 import { approvalItems, ctxFor, decidedBy } from './approvals.js';
 import { notify } from '../kernel/notify.js';
+import { NOTIFY_AREAS } from '../../shared/contract/actions.js';
+import { arrange, typeCounts } from '../../shared/lists/order.js';
 
 const KEEP_DAYS = 365;
 const PAGE = 30;
@@ -51,15 +53,22 @@ export function unread(ctx) {
   return visible(ctx).filter((n) => !n.read_at).map(view);
 }
 
-// History: newest first; by part of the app, unread only, or any word.
+// A notification's facts for the list's types and "Sort by"
+// (shared/lists/order.js): its type is its part of the app.
+const URGENT = { urgent: 2, high: 1 };
+const facts = (n) => ({ type: n.area, at: n.created_at, unread: !n.read_at, urgent: URGENT[n.priority] || 0 });
+
+// History: newest first, or in the order asked for (sort); unread only, or
+// any word; one part of the app (area), with `types`, how many of each
+// part there are before that choice, and `all`, how many in all.
 function list(ctx, input) {
   syncApprovals(ctx);
   const lang = personalSettings(ctx.db, ctx.user).lang;
   const words = (input.q || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const items = visible(ctx).filter((n) => (!input.area || n.area === input.area) && (!input.unread || !n.read_at)
-    && words.every((w) => messageText(lang, n.text).toLowerCase().includes(w)));
+  const found = visible(ctx).filter((n) => (!input.unread || !n.read_at) && words.every((w) => messageText(lang, n.text).toLowerCase().includes(w)));
+  const items = arrange(input.area ? found.filter((n) => n.area === input.area) : found, input.sort, facts, NOTIFY_AREAS);
   const offset = input.offset || 0;
-  return { items: items.slice(offset, offset + PAGE).map(view), more: items.length > offset + PAGE };
+  return { items: items.slice(offset, offset + PAGE).map(view), more: items.length > offset + PAGE, types: typeCounts(found, facts, NOTIFY_AREAS), all: found.length };
 }
 
 function count(ctx) {

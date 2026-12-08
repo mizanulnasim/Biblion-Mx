@@ -1,10 +1,9 @@
-// Customers & cards (managers and shareholders): tabs for membership,
-// loyalty and everyone, with counts; search by any detail; members by card
-// state; adding a customer or a member. And one customer's page: details,
+// Customers & cards (managers and shareholders): a button each for
+// members, loyalty and the others, with counts, and "Sort by" (ui/types.js);
+// search by any detail; members by card state; adding a customer or a member. And one customer's page: details,
 // the membership card (add, renew, cancel), free drinks (record, cancel),
 // the card history, and what they ordered and booked.
 
-import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
@@ -16,10 +15,13 @@ import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { dateShort, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
+import { CUSTOMER_TYPES, LIST_SORTS } from '../../../shared/lists/order.js';
 import { openStoredFile } from '../ui/open-file.js';
 
 const STATES = { active: ['cust.state.active', 'ok'], ending: ['cust.state.ending', 'warn'], expired: ['cust.state.expired', 'muted'] };
-const TABS = { members: 'cust.tab.members', loyalty: 'cust.tab.loyalty', all: 'cust.tab.all' };
+// Each type's name and colour family: a member as customers are, loyalty
+// (free drinks) as the café is.
+const TYPES = { members: ['cust.tab.members', 'events'], loyalty: ['cust.tab.loyalty', 'stock'], others: ['cust.tab.others'] };
 const cardText = (m) => html`<span class="pairs"><span>${t('cust.card_no', { number: m.number })}</span><span>${t('cust.until', { date: dateShort(m.expires_on) })} ${chip(t(STATES[m.state][0]), STATES[m.state][1])}</span></span>`;
 
 // A customer's details; with `member`, a new customer's membership card too.
@@ -63,52 +65,35 @@ export const customersPage = {
   path: '/customers',
   title: 'nav.customers',
   perm: 'customers.view',
-  mount(el, { query }) {
-    let tab = TABS[query.tab] ? query.tab : 'members';
-    let counts = null;
-    let list = null;
-    const bar = () => html`<nav class="tabs" aria-label="${t('nav.customers')}">${Object.keys(TABS).map((k) => html`
-      <button type="button" class="tab ${k === tab ? 'is-active' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${k === tab}">${t(TABS[k])}${counts ? ` (${counts[k]})` : ''}</button>`)}</nav>`;
+  mount(el) {
     // The whole list as a file, under it; the bar above keeps to finding and adding.
-    render(el, html`<div class="tab-slot">${bar()}</div><div class="list-slot"></div>
+    render(el, html`<div class="list-slot"></div>
       <div class="form-actions"><button type="button" class="btn btn-small" data-act="file" data-as="pdf">${t('cust.pdf')}</button>
         <button type="button" class="btn btn-small" data-act="file" data-as="xlsx">${t('rep.download')}</button></div>`);
-    function mount() {
-      if (list) list.destroy();
-      list = mountList(el.querySelector('.list-slot'), {
-        key: `customers-${tab}`,
-        action: 'customers.list',
-        area: 'core',
-        fixed: { tab },
-        searchLabel: t('cust.search'),
-        empty: t('cust.empty'),
-        emptySearch: t('list.no_match'),
-        filters: tab === 'members' ? [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }] : [],
-        tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
-          <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>` : ''}`,
-        columns: [
-          { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
-          { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },
-          { label: t('cust.loyalty'), cell: (c) => (c.loyalty.free ? t('cust.free_line', { count: c.loyalty.free, date: dateShort(c.loyalty.last) }) : ''), kind: 'nowrap' },
-        ],
-        onData: (reply) => {
-          counts = reply.counts;
-          render(el.querySelector('.tab-slot'), bar());
-        },
-        onRow: (c) => {
-          location.hash = `#/customer?id=${c.id}`;
-        },
-        onTool: (name) => editCustomer(null, () => list.reload(), name === 'member'),
-      });
-    }
-    mount();
-    const off = on(el, 'click', {
-      tab: (e, btn) => {
-        tab = btn.dataset.tab;
-        keepInAddress('tab', tab);
-        render(el.querySelector('.tab-slot'), bar());
-        mount();
+    const list = mountList(el.querySelector('.list-slot'), {
+      key: 'customers',
+      action: 'customers.list',
+      area: 'core',
+      types: CUSTOMER_TYPES.map((id) => ({ id, label: t(TYPES[id][0]), family: TYPES[id][1] })),
+      typeOf: (x) => (x.member ? 'members' : x.loyalty.free ? 'loyalty' : 'others'),
+      sorts: LIST_SORTS.customers,
+      searchLabel: t('cust.search'),
+      empty: t('cust.empty'),
+      emptySearch: t('list.no_match'),
+      filters: [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }],
+      tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${t('cust.add')}</button>
+        <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${t('cust.add_member')}</button>` : ''}`,
+      columns: [
+        { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
+        { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },
+        { label: t('cust.loyalty'), cell: (c) => (c.loyalty.free ? t('cust.free_line', { count: c.loyalty.free, date: dateShort(c.loyalty.last) }) : ''), kind: 'nowrap' },
+      ],
+      onRow: (c) => {
+        location.hash = `#/customer?id=${c.id}`;
       },
+      onTool: (name) => editCustomer(null, () => list.reload(), name === 'member'),
+    });
+    const off = on(el, 'click', {
       // Made and kept on the server (sensitive), then opened.
       file: (e, btn) => openStoredFile(write('customers.export', {}).then((reply) => reply.data[btn.dataset.as])),
     });

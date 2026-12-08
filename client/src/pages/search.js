@@ -18,6 +18,7 @@ import { keepInAddress } from '../core/router.js';
 import { dateShort, money } from '../core/format.js';
 import { SETTINGS, SETTING_AREAS } from '../../../shared/schema/settings.js';
 import { findPages, finder } from './nav.js';
+import { choose, chosen, edge, onTypes, typeBar } from '../ui/types.js';
 
 // What a kind of record is called.
 const KINDS = {
@@ -28,6 +29,15 @@ const KINDS = {
   cafe_items: 'nav.cafe_items', cafe_orders: 'nav.cafe_orders', loans: 'sh.loans', claims: 'nav.claims', leave: 'nav.leave', payslips: 'pay.payslip_list',
   reviews: 'nav.reviews', records: 'hr.tab_records', letters: 'nav.letters', applicants: 'nav.recruitment', hr_records: 'nav.hr_records', leaving: 'nav.leaving',
   users: 'nav.users',
+};
+// Each kind's colour family (ui/types.js); documents, notices and set-up
+// lists belong to none.
+const KIND_FAMILY = {
+  money: 'money', loans: 'money', claims: 'money',
+  suppliers: 'buying', orders: 'buying', deliveries: 'buying', requisitions: 'buying', cafe_orders: 'buying',
+  staff: 'staff', leave: 'staff', payslips: 'staff', reviews: 'staff', records: 'staff', letters: 'staff', applicants: 'staff', hr_records: 'staff', leaving: 'staff', users: 'staff',
+  customers: 'events', events: 'events', bookings: 'events', registrations: 'events', promotions: 'events',
+  tasks: 'tasks', repeating: 'tasks', books: 'stock', stocktakes: 'stock', cafe_items: 'stock',
 };
 // The server is asked after this pause in typing, from this many characters.
 const PAUSE_MS = 350;
@@ -59,12 +69,13 @@ function findSettings(typed) {
   });
 }
 
-const row = (r) => html`<li><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
+// family: the rows' colour, for a kind of record.
+const row = (r, family) => html`<li ${family === undefined ? '' : html`style="${edge(family)}"`}><a href="${r.href}"><strong>${r.title}</strong>${r.sub ? html`<span class="muted">${facts(r.sub)}</span>` : ''}</a></li>`;
 const count = (n, more) => `${localDigits(String(n))}${more ? '+' : ''}`;
 
-function groupView(title, total, rows, more = '') {
+function groupView(title, total, rows, more = '', family = undefined) {
   return html`<section class="panel"><h2 class="section-title">${title} <span class="muted">${total}</span></h2>
-    <ul class="setup-links found">${rows.map(row)}</ul>${more}</section>`;
+    <ul class="setup-links found">${rows.map((r) => row(r, family))}</ul>${more}</section>`;
 }
 
 function hereView(typed) {
@@ -85,9 +96,13 @@ function recentView(recent) {
     <ul class="setup-links found">${recent.map((q) => html`<li><a href="#/search?q=${encodeURIComponent(q)}">${q}</a></li>`)}</ul></section>`;
 }
 
-// The kinds with exact matches first; then those found only by a name
-// close to what was typed, under a line that says so.
-function recordsView(groups, typed) {
+// A button for each kind found shows only that kind's box. Then the kinds
+// with exact matches first; then those found only by a name close to what
+// was typed, under a line that says so.
+function recordsView(found, typed) {
+  const one = chosen('search').type;
+  const groups = found.some((g) => g.kind === one) ? found.filter((g) => g.kind === one) : found;
+  const bar = typeBar('search', { types: found.map((g) => ({ id: g.kind, label: t(KINDS[g.kind]), family: KIND_FAMILY[g.kind] || '', count: g.total })), total: found.reduce((n, g) => n + g.total, 0) });
   const view = (g) => {
     const name = t(KINDS[g.kind]);
     const rows = g.items.map((r) => ({
@@ -96,10 +111,10 @@ function recordsView(groups, typed) {
     }));
     const all = g.all && g.total > g.items.length
       ? html`<p><a href="#${g.all.link}${g.all.link.includes('?') ? '&' : '?'}q=${encodeURIComponent(typed)}">${t('search.see_all', { count: count(g.all.total, g.more), list: name })}</a></p>` : '';
-    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`);
+    return groupView(name, count(g.total, g.more), rows, html`${all}${g.recent ? html`<p class="muted">${t('search.recent')}</p>` : ''}`, KIND_FAMILY[g.kind] || '');
   };
   const close = groups.filter((g) => g.close);
-  return html`${groups.filter((g) => !g.close).map(view)}${close.length ? html`<p class="muted">${t('search.close')}</p>${close.map(view)}` : ''}`;
+  return html`${bar}${groups.filter((g) => !g.close).map(view)}${close.length ? html`<p class="muted">${t('search.close')}</p>${close.map(view)}` : ''}`;
 }
 
 export const searchPage = {
@@ -135,6 +150,7 @@ export const searchPage = {
       phone.put({ key: recentKey(), user_id: getState().meta.user.id, data: recent, saved_at: Date.now() });
     };
     el.addEventListener('click', onOpen);
+    const offTypes = onTypes(records, () => render(records, found(kept.groups, kept.q)));
     const offClick = on(el, 'click', {
       clear: () => {
         recent = [];
@@ -149,6 +165,8 @@ export const searchPage = {
     const ask = (typed) => {
       if (typed === asked) return;
       asked = typed;
+      // Another search starts with every kind; Back to the same one keeps the kind chosen.
+      if (typed !== kept.q) choose('search', { type: '' });
       if (typed.length < MIN_TYPED) show('');
       else if (typed === kept.q && Date.now() - kept.at < KEPT_MS) show(found(kept.groups, typed));
       else if (!navigator.onLine) show(html`<p class="muted">${t('search.offline')}</p>`);
@@ -186,6 +204,7 @@ export const searchPage = {
     return () => {
       clearTimeout(timer);
       offClick();
+      offTypes();
       el.removeEventListener('click', onOpen);
     };
   },
