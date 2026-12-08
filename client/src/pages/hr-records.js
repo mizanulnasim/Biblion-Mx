@@ -103,7 +103,7 @@ export const hrRecordsPage = {
       ],
       columns: [
         { label: t('rec.date'), cell: (r) => dateShort(r.date, true), kind: 'nowrap' },
-        { label: t('hrr.what'), cell: (r) => html`<strong>${r.title}</strong><span class="muted">${facts(`${t(KIND[r.kind])}${r.customer ? ` · ${r.customer}` : ''}`)}</span>` },
+        { label: t('hrr.what'), cell: (r) => html`<strong>${r.title}</strong><span class="muted">${facts(`${t(KIND[r.kind])}${r.customer ? ` · ${t('hrr.from_customer', { name: r.customer })}` : ''}`)}</span>` },
         { label: t('hrr.people'), cell: (r) => names(r.staff) },
         { label: t('hrr.severity'), cell: (r) => html`${chip(t(SEVERITY[r.severity][0]), SEVERITY[r.severity][1])} ${r.status === 'closed' ? chip(t(STATUS.closed), 'muted') : ''}`, kind: 'nowrap' },
       ],
@@ -118,7 +118,7 @@ export const hrRecordsPage = {
       emptySearch: t('list.no_match'),
       columns: [
         { label: t('rec.date'), cell: (r) => dateShort(r.date, true), kind: 'nowrap' },
-        { label: t('rec.title'), cell: (r) => html`<strong>${r.title}</strong>${r.trainer ? html`<br><span class="muted">${r.trainer}</span>` : ''}` },
+        { label: t('rec.title'), cell: (r) => html`<strong>${r.title}</strong>${r.trainer ? html`<br><span class="muted">${t('hrr.led_by', { name: r.trainer })}</span>` : ''}` },
         { label: t('hrr.attendees'), cell: (r) => names(r.attendees) },
       ],
       onRow: (r) => trainingDialog(r, () => trainings.reload()),

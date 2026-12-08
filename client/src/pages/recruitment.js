@@ -48,15 +48,17 @@ function recordsView(a) {
     <div class="field"><label class="btn">${t(a.cv_file_id ? 'jobs.replace_cv' : 'jobs.add_cv')}<input type="file" accept="image/*,application/pdf" data-role="cv" hidden></label>
       <label class="field-check"><input type="checkbox" data-role="cv-ai"> ${t('jobs.cv_ai')}</label><p class="help">${t('jobs.cv_ai_help')}</p></div>
     <h3 class="section-title">${t('jobs.interviews')}</h3>
-    ${a.interviews.length ? html`<ul class="moves">${a.interviews.map((i) => html`<li><span><strong>${t(ADVICE[i.recommendation])}</strong>${facts(scores(i))}
-      ${i.note ? html`<span class="muted">${i.note}</span>` : ''}</span><span class="muted">${facts(`${dateShort(i.at, true)} · ${t(MODE[i.mode])}${i.interviewers ? ` · ${i.interviewers}` : ''}`)}</span></li>`)}</ul>` : ''}
+    ${a.interviews.length ? html`<dl class="details">${a.interviews.map((i) => html`<dt>${dateShort(i.at, true)}</dt>
+      <dd>${i.interviewers ? t('jobs.interview_by', { mode: t(MODE[i.mode]), names: i.interviewers }) : t(MODE[i.mode])}<br><strong>${t('jobs.advice_was', { advice: t(ADVICE[i.recommendation]) })}</strong>
+        <br><span class="muted">${facts(scores(i))}</span>${i.note ? html`<span class="muted">${i.note}</span>` : ''}</dd>`)}</dl>` : ''}
     <button type="button" class="btn btn-small" data-act="interview">${t('jobs.add_interview')}</button>
     <h3 class="section-title">${t('jobs.references')}</h3>
-    ${a.references.length ? html`<ul class="moves">${a.references.map((r) => html`<li><span><strong>${r.referee}</strong>${facts(`${r.relation ? `${r.relation} · ` : ''}${t(OUTCOME[r.outcome])}`)}
-      ${r.note ? html`<span class="muted">${r.note}</span>` : ''}</span><span class="pairs muted"><span>${r.phone}</span><span>${dateShort(r.at)}</span></span></li>`)}</ul>` : ''}
+    ${a.references.length ? html`<dl class="details">${a.references.map((r) => html`<dt>${dateShort(r.at)}</dt>
+      <dd><strong>${r.referee}</strong>${r.relation ? ` (${r.relation})` : ''}${r.phone ? html` <span class="muted">${t('jobs.ref_phone', { phone: r.phone })}</span>` : ''}
+        <br>${t('jobs.ref_said', { outcome: t(OUTCOME[r.outcome]) })}${r.note ? html`<br><span class="muted">${r.note}</span>` : ''}</dd>`)}</dl>` : ''}
     <button type="button" class="btn btn-small" data-act="reference">${t('jobs.add_reference')}</button>
-    <h3 class="section-title">${t('jobs.history')}</h3><ul class="punches">${a.history.map((h) => html`<li class="punch">
-      ${stageChip(h.stage)} <span class="pairs muted"><span>${dateShortTime(h.at)}</span><span>${h.by}</span></span>${h.note ? html` <span>“${h.note}”</span>` : ''}</li>`)}</ul>`;
+    <h3 class="section-title">${t('jobs.history')}</h3><dl class="details">${a.history.map((h) => html`<dt>${dateShortTime(h.at)}</dt>
+      <dd>${stageChip(h.stage)} <span class="muted">${t('jobs.moved_by', { name: h.by })}</span>${h.note ? html`<br>“${h.note}”` : ''}</dd>`)}</dl>`;
 }
 
 function editApplicant(a, data, onDone) {

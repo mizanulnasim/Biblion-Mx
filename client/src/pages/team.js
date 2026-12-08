@@ -27,7 +27,7 @@ const nameOf = (p) => (getLang() === 'bn' && p.name_bn ? p.name_bn : p.name);
 // The name opens the person's page, at their attendance, for those who may.
 function personView(p) {
   return html`<li class="check-item">${can('staff.view') ? html`<a href="#/staff/one?id=${p.id}&tab=attendance"><strong>${nameOf(p)}</strong></a>` : html`<strong>${nameOf(p)}</strong>`}
-    <span class="pairs">${p.start ? html`<span class="muted">${hours(p.start, p.end)}</span>` : ''}
+    <span class="pairs">${p.start ? html`<span class="muted">${t('hr.hours_were', { hours: hours(p.start, p.end) })}</span>` : ''}
       <span>${stateChip(p.state)} ${p.late_min ? chip(t('hr.late', { time: duration(p.late_min) }), 'warn') : ''}</span></span></li>`;
 }
 
@@ -43,7 +43,7 @@ function view(d) {
       <li class="check-item"><a href="#/tasks">${t('team.tasks', { open: d.tasks.open, total: d.tasks.total })}</a></li>
     </ul></section>
     ${d.to_check.length ? html`<section class="panel"><h2 class="section-title">${t('home.tasks_to_check', { count: d.to_check.length })}</h2>
-      <ul class="waiting-list">${d.to_check.map((x) => html`<li class="check-item"><a href="#/tasks">${x.title}</a><span class="muted">${x.name}</span></li>`)}</ul></section>` : ''}`;
+      <ul class="waiting-list">${d.to_check.map((x) => html`<li class="check-item"><a href="#/tasks">${x.title}</a>${x.name ? html`<span class="muted">${t('team.done_by', { name: x.name })}</span>` : ''}</li>`)}</ul></section>` : ''}`;
 }
 
 export const teamPage = {

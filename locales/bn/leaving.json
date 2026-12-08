@@ -104,6 +104,7 @@
   "leaving.hand_cancel": "বাতিল করুন",
   "leaving.hand_reason": "বাতিল করলে কারণ লিখুন",
   "leaving.repeating": "নিয়মিত",
+  "leaving.task_due": "শেষ করার তারিখ {date}",
   "leaving.handover_done": "সব কাজ বুঝিয়ে দেওয়া হয়েছে।",
   "val.handover_left": "আগে আরও {count}টি কাজ বুঝিয়ে দিতে হবে।",
   "val.no_position": "তাঁর কোনো পদ নেই, তাই পদের জন্য কাজ রেখে দেওয়া যাবে না।",

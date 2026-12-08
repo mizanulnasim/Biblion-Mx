@@ -29,7 +29,7 @@ function itemView(r, editable) {
       ${r.action ? html` · ${t(ACTION[r.action])}` : ''}${r.status === 'closed' ? html` ${chip(t('rec.closed'), 'muted')}` : ''}
       ${r.details ? html`<br><span class="muted">${r.details}</span>` : ''}
       ${r.goals.length ? html`<ul class="goal-list">${r.goals.map((g) => html`<li>${g.done ? '✓' : '○'} ${g.goal}${g.by ? html` <span class="muted">${t('rec.by_date', { date: dateShort(g.by, true) })}</span>` : ''}</li>`)}</ul>` : ''}</span>
-    <span class="muted">${dateShort(r.date, true)} · ${r.by}
+    <span class="muted">${t('rec.written', { date: dateShort(r.date, true), by: r.by })}
       ${editable ? html` <button type="button" class="btn btn-small" data-act="rec-edit" data-id="${r.id}">${t('common.edit')}</button>` : ''}</span></li>`;
 }
 

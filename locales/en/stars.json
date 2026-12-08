@@ -28,6 +28,8 @@
   "stars.rules": "Points: {task} a task done and {on_time} more on time; {day_on_time} a day worked on time, {day_late} when late, {absent} less a day absent; {review} × a review's average score.",
   "stars.past": "Earlier months",
   "stars.no_winner": "no winner",
+  "stars.won_by": "Winner: {name}",
+  "stars.given": "Given: {what}",
   "stars.decision": "The winner gets",
   "stars.bonus_amount": "Bonus (Tk)",
   "stars.bonus_help": "Added to the winner's payslip, through the usual approvals.",

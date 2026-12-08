@@ -98,7 +98,7 @@ export function monthView(data, { fixLabel = '' } = {}) {
       <div class="day-head">
         <strong>${dateShort(`${d.date}T06:00:00Z`)}</strong>
         <span>${stateChip(d.state)} ${d.waiting ? chip(t('hr.punch.check'), 'warn') : ''}</span>
-        <span class="muted">${dayFacts(d) || planText(d.plan)}</span>
+        <span class="muted">${dayFacts(d) || (d.plan.kind === 'work' && d.plan.start ? t('hr.hours_were', { hours: planText(d.plan) }) : planText(d.plan))}</span>
         ${fixLabel ? html`<button type="button" class="btn btn-small" data-act="fix" data-date="${d.date}">${fixLabel}</button>` : ''}
       </div>
       ${d.punches.length ? html`<ul class="punches">${d.punches.map(punchLine)}</ul>` : ''}
@@ -111,7 +111,7 @@ export function fixesView(fixes, { canWithdraw }) {
   const sorted = fixes.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return html`<section class="panel"><h2 class="section-title">${t('hr.fixes')}</h2>
     <ul class="punches">${sorted.map((f) => html`<li class="punch">
-      <span><strong>${dateShort(`${f.date}T06:00:00Z`)} · ${t(TYPE[f.type])} ${clock(f.time)}</strong></span>
+      <span><strong>${t('hr.fix_asked', { date: dateShort(`${f.date}T06:00:00Z`), type: t(TYPE[f.type]), time: clock(f.time) })}</strong></span>
       ${chip(t(FIX_STATUS[f.status][0]), FIX_STATUS[f.status][1])}
       <span class="muted">“${f.reason}”</span>
       ${f.decide_note ? html`<span class="muted">${t('hr.note', { note: f.decide_note })}</span>` : ''}

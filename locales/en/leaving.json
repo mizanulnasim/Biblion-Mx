@@ -104,6 +104,7 @@
   "leaving.hand_cancel": "Cancel it",
   "leaving.hand_reason": "Reason, if cancelling",
   "leaving.repeating": "Repeating",
+  "leaving.task_due": "due {date}",
   "leaving.handover_done": "Every task has been handed over.",
   "val.handover_left": "{count, plural, one {# task still needs} other {# tasks still need}} handing over first.",
   "val.no_position": "They have no position to hold tasks for.",

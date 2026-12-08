@@ -251,7 +251,7 @@ async function calendarDialog(month) {
 function recordView(data) {
   return html`${balanceView(data.balance)}
     ${data.leaves.length ? html`<ul class="waiting-list">${data.leaves.map((l) => html`${leaveLine(l)}${l.overrides.map((o) => html`<li class="muted">${t('leave.overridden', { by: o.by, reason: o.reason })}</li>`)}`)}</ul>` : ''}
-    ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><ul class="moves">${data.adjustments.map((a) => html`<li><span>${shortDate(a.date)} · ${days(a.days)}</span><span class="muted">${a.reason}</span></li>`)}</ul>` : ''}
+    ${data.adjustments.length ? html`<h3 class="kind-group">${t('leave.adjustments')}</h3><dl class="details">${data.adjustments.map((a) => html`<dt>${shortDate(a.date)}</dt><dd>${t(a.days < 0 ? 'leave.adjust_less' : 'leave.adjust_more', { days: days(Math.abs(a.days)), reason: a.reason })}</dd>`)}</dl>` : ''}
     <div class="list-body"><table class="table"><thead><tr><th scope="col">${t('leave.month')}</th><th scope="col">${t('leave.earned')}</th><th scope="col">${t('leave.used')}</th>
       <th scope="col">${t('leave.adjusted')}</th><th scope="col">${t('leave.left')}</th></tr></thead>
       <tbody>${data.months.map((m) => html`<tr><td data-label="${t('leave.month')}"><span>${monthLabel(m.month)}</span></td>

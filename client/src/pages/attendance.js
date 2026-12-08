@@ -40,7 +40,7 @@ function checksView(checks) {
     <h2 class="section-title">${t('hr.checks_waiting', { count: checks.punches.length + checks.fixes.length })}</h2>
     <ul class="waiting-list">
       ${checks.punches.map((p) => html`<li class="check-item">
-        <span class="pairs"><strong>${p.staff_name}</strong><strong>${t(TYPE[p.type])} ${timeOf(p.at)}</strong><span class="muted">${dateShort(p.at)}</span></span>
+        <span class="pairs"><strong>${p.staff_name}</strong><strong>${t('hr.punch_line', { type: t(TYPE[p.type]), time: timeOf(p.at) })}</strong><span class="muted">${dateShort(p.at)}</span></span>
         <span class="muted">${facts(`${flagsText(p.flags)}${p.distance_m ? ` · ${t('hr.metres_away', { distance: p.distance_m })}` : ''}`)}</span>
         ${p.reason ? html`<span>“${p.reason}”</span>` : ''}
         <span class="check-actions">
@@ -95,7 +95,7 @@ function person(el, query, named) {
       data = (await read('attendance.staff', { staff_id: query.id, month })).data;
       render(el, html`<section class="panel">
           ${named ? html`<h2 class="section-title">${data.staff.name}</h2>` : ''}
-          <p class="muted">${hoursText(data.staff)}</p>
+          <p class="muted">${t('hr.usual_hours', { hours: hoursText(data.staff) })}</p>
           <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${thisMonth()}"></label></div>
           ${monthView(data, { fixLabel: can('attendance.manage') ? t('hr.add_punch') : '' })}
         </section>

@@ -90,6 +90,7 @@
   "rec.title_staff": "পরিকল্পনা ও রেকর্ড",
   "rec.title_mine": "আমার পরিকল্পনা ও স্বীকৃতি",
   "rec.none": "এখনো কিছু লেখা হয়নি।",
+  "rec.written": "{date} তারিখে লিখেছেন {by}",
   "rec.kind.plan": "উন্নতির পরিকল্পনা",
   "rec.kind.recognition": "স্বীকৃতি",
   "rec.kind.disciplinary": "শৃঙ্খলাভঙ্গের রেকর্ড",

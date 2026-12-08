@@ -116,7 +116,7 @@ function handoverView(d, staff, teams) {
     <option value="cancel">${t('leaving.hand_cancel')}</option>`;
   return html`<section class="panel"><h2 class="section-title">${t('leaving.handover')}</h2>
     ${d.handover.length ? html`<p class="help">${t('leaving.handover_help')}</p><ul class="moves">${d.handover.map((x) => html`<li><span><strong>${x.title}</strong>
-      <span class="muted">${x.kind === 'task' ? shortDate(x.due_date) : t('leaving.repeating')}</span></span>
+      <span class="muted">${x.kind === 'task' ? t('leaving.task_due', { date: shortDate(x.due_date) }) : t('leaving.repeating')}</span></span>
       <span class="hand-to"><select data-hand="${x.kind}:${x.id}" aria-label="${t('leaving.hand_choose')}">${choices}</select>
         <input type="text" data-reason="${x.kind}:${x.id}" placeholder="${t('leaving.hand_reason')}" aria-label="${t('leaving.hand_reason')}"></span></li>`)}</ul>
       <div class="form-actions"><button type="button" class="btn btn-primary" data-act="handover">${t('leaving.handover_go')}</button></div>`

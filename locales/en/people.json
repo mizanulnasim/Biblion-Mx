@@ -90,6 +90,7 @@
   "rec.title_staff": "Plans and records",
   "rec.title_mine": "My plans and recognitions",
   "rec.none": "Nothing recorded yet.",
+  "rec.written": "Written on {date} by {by}",
   "rec.kind.plan": "Improvement plan",
   "rec.kind.recognition": "Recognition",
   "rec.kind.disciplinary": "Disciplinary record",

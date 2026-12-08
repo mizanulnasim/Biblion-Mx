@@ -19,7 +19,7 @@ function fileView(s, pictures, others) {
   return html`<div class="list-bar no-print"><button type="button" class="btn btn-primary" data-act="print">${t('pay.print')}</button></div>
     <article class="doc">${letterhead()}
       <h2 class="doc-title">${t('hr.staff_file')}</h2>
-      <p><strong>${s.name}</strong>${s.number ? ` · ${s.number}` : ''}${s.designation || s.position ? ` · ${s.designation || s.position}` : ''}${s.department ? ` · ${s.department}` : ''}</p>
+      <p><strong>${s.name}</strong>${s.number ? ` · ${t('me.staff_number', { number: s.number })}` : ''}${s.designation || s.position ? ` · ${s.designation || s.position}` : ''}${s.department ? ` · ${s.department}` : ''}</p>
       <dl class="details">
         ${row('cafe.name_bn', s.name_bn)}${row('hr.father', s.father_name)}${row('hr.mother', s.mother_name)}${row('hr.blood_group', s.blood_group)}
         ${row('hr.birth_date', s.birth_date && dateShort(s.birth_date, true))}${row('setup.phone', s.phone)}${row('hr.phone2', s.phone2)}${row('shop.email', s.email)}
@@ -29,7 +29,7 @@ function fileView(s, pictures, others) {
         ${row('hr.skills', s.skills)}${row('hr.languages', s.languages)}${row('hr.computer_skills', s.computer_skills)}
       </dl>
       <h3 class="section-title">${t('hr.documents')}</h3>
-      <ul class="moves">${s.documents.filter((d) => d.current).map((d) => html`<li><span>${d.category}</span><span class="muted">${d.doc_date ? dateShort(d.doc_date, true) : ''}</span></li>`)}</ul>
+      <ul class="moves">${s.documents.filter((d) => d.current).map((d) => html`<li><span>${d.category}</span><span class="muted">${d.doc_date ? t('hr.doc_dated', { date: dateShort(d.doc_date, true) }) : ''}</span></li>`)}</ul>
       ${others.length ? html`<p class="help">${t('hr.file_pdfs', { names: others.map((d) => d.category).join(', ') })}</p>` : ''}
     </article>
     ${pictures.map((p) => html`<article class="doc print-page"><h3 class="section-title">${p.category}</h3><img class="file-page" src="${p.url}" alt="${p.category}"></article>`)}`;

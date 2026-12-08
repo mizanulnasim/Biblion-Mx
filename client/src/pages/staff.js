@@ -270,7 +270,7 @@ function headView(s, photoUrl) {
   return html`<section class="panel staff-head">
       <div class="staff-photo">${photoUrl ? html`<img src="${photoUrl}" alt="${s.name}">` : html`<span>${t('hr.no_photo')}</span>`}</div>
       <div><h2 class="section-title">${s.name} ${chip(t(STATUS[s.status][0]), STATUS[s.status][1])}</h2>
-        <p class="muted">${facts([s.number, s.designation || s.position, s.department].filter(Boolean).join(' · '))}</p>
+        <p class="muted">${facts([s.number && t('me.staff_number', { number: s.number }), s.designation || s.position, s.department].filter(Boolean).join(' · '))}</p>
         <div class="check-actions">
           ${edit && s.status === 'draft' ? html`<button type="button" class="btn btn-primary" data-act="activate">${t('hr.activate')}</button>` : ''}
           ${edit ? html`<button type="button" class="btn btn-small" data-act="edit">${t('common.edit')}</button>` : ''}
@@ -305,13 +305,13 @@ function recordsView(s) {
       ${can('staff.edit') ? html`<button type="button" class="btn btn-small" data-act="add-doc">${t('hr.add_document')}</button>` : ''}</div>
       ${s.documents.length ? html`<ul class="moves">${s.documents.map((d) => html`<li><span><button type="button" class="link-btn" data-act="open-doc" data-id="${d.id}"><strong>${d.category}</strong></button>
         ${d.current ? '' : chip(t('hr.earlier_version'), 'muted')} ${d.sensitive ? chip(t('docs.sensitive'), 'warn') : ''}</span>
-        <span class="muted">${d.doc_date ? dateShort(d.doc_date) : dateShort(d.created_at)}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
+        <span class="muted">${d.doc_date ? t('hr.doc_dated', { date: dateShort(d.doc_date) }) : t('hr.doc_added', { date: dateShort(d.created_at) })}${d.expires_on ? ` · ${t('docs.expires', { date: dateShort(d.expires_on) })}` : ''}</span></li>`)}</ul>`
     : emptyState(t('hr.no_documents'))}</section>
     <div data-role="letters"></div>
-    ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><ul class="moves">
-      ${s.assets.map((a) => html`<li><span class="pairs"><strong>${a.name}</strong>${a.serial ? html`<span>${a.serial}</span>` : ''}</span><span class="muted">${t('hr.holds')}</span></li>`)}
-      ${s.incidents.map((r) => html`<li><span>${r.title}</span><span class="pairs muted"><span>${dateShort(r.date, true)}</span><span>${t(r.kind === 'complaint' ? 'hrr.kind.complaint' : 'hrr.kind.incident')}</span></span></li>`)}
-      ${s.trainings.map((r) => html`<li><span>${r.title}</span><span class="pairs muted"><span>${dateShort(r.date, true)}</span><span>${t('hr.training')}</span></span></li>`)}</ul></section>` : ''}
+    ${s.assets.length || s.incidents.length || s.trainings.length ? html`<section class="panel"><h2 class="section-title">${t('hr.held_and_done')}</h2><dl class="details">
+      ${s.assets.map((a) => html`<dt>${t('hr.holds')}</dt><dd>${a.name}${a.serial ? html` <span class="muted">${t('hr.serial_no', { serial: a.serial })}</span>` : ''}</dd>`)}
+      ${s.incidents.map((r) => html`<dt>${dateShort(r.date, true)}</dt><dd>${t(r.kind === 'complaint' ? 'hr.was.complaint' : 'hr.was.incident', { title: r.title })}</dd>`)}
+      ${s.trainings.map((r) => html`<dt>${dateShort(r.date, true)}</dt><dd>${t('hr.was.training', { title: r.title })}</dd>`)}</dl></section>` : ''}
     <div data-role="records"></div>`;
 }
 
