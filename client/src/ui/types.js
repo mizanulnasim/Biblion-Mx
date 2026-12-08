@@ -26,14 +26,15 @@ const colour = (family) => `var(--type-${PART_ICONS[family] ? family : 'other'})
 export const mark = (family, name, inline = false) => icon(name || PART_ICONS[family] || PART_ICONS.other, `color:${colour(family)};${inline ? 'vertical-align:-5px' : 'position:relative;top:5px'}`);
 // A row that starts with its mark: the mark, then all else beside it.
 export const MARKED = 'display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:baseline';
-// The tabs: one line of equal widths over a thin rule, moved sideways when
-// there are more than fit (an edge then fades where more lies beyond it).
-// A tab: icon, name (a long one on two lines, never cut), count; the
-// chosen one bold and underlined in its colour. Its focus ring is drawn
-// inside, where the row does not cut it off.
-const TABS = 'display:flex;overflow-x:auto;position:relative;margin-bottom:var(--space-2);border-bottom:1px solid var(--border)';
-const TAB = 'flex:1 0 0;display:grid;justify-items:center;align-content:start;gap:2px;min-width:max-content;min-height:var(--control);padding:6px 8px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
-const NAME = 'min-width:28px;max-width:7.5em;text-wrap:balance';
+// The tabs: one line over a thin rule, every tab the same width and height
+// on every list (one width on a phone, a wider one on a computer),
+// moved sideways when there are more than fit (an edge then fades where
+// more lies beyond it). A tab: icon, name (room for two lines, never
+// cut), count; the chosen one bold and underlined in its colour. Its
+// focus ring is drawn inside, where the row does not cut it off.
+const TABS = 'display:grid;grid-auto-flow:column;grid-auto-columns:clamp(66px,7vw,88px);overflow-x:auto;position:relative;margin-bottom:var(--space-2);border-bottom:1px solid var(--border)';
+const TAB = 'display:grid;justify-items:center;align-content:start;gap:2px;min-height:var(--control);padding:6px 1px 5px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-xs);line-height:1.2;outline-offset:-3px;cursor:pointer;border-bottom:3px solid ';
+const NAME = 'display:grid;align-content:center;height:2.4em;overflow-wrap:anywhere;text-wrap:balance';
 // How wide an edge fades where the tabs go on beyond it.
 const FADE = 36;
 // Shows at which edges a row of tabs has more to the side.

@@ -802,6 +802,7 @@ The owner said "Do all" to this plan. The one rule behind it: a part's colour sh
 - **Leftover character icons:** every "×" button (remove a line, close a message or a box) is now the set's cross. Chevrons stay characters. The language button stays the other language's name, not an icon.
 - **Tasks** are orange-red (light #b3401a, dark #ffab8a) in place of brown, which was too close to the amber of a warning chip. Contrast: 5.7 to 1 on white and 5.0 on the grey surface; 7.3 and 6.0 on the two dark surfaces.
 - **On Documents a row with no picture shows one icon,** its type's, with the file's kind (PDF, IMG, TXT) in small letters beneath; where a paper is shown without a type's icon (Save a paper), the page icon stands in. The ticks of the gate and of "came" on an event's list stay characters, as they are marks a person sets, not icons.
+- **Every tab is the same size on every list** (owner: "Why the tabs are different sizes? Harmonize everything everywhere"): one width on a phone and a wider one on a computer, room for a two-line name on all of them so the counts line up, from the left. When a list has more tabs than fit, the row moves sideways and its edge fades.
 
 ### Dark mode is lighter (owner's choice, 8 Dec 2026)
 
