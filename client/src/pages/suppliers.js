@@ -4,6 +4,7 @@
 
 import { keepInAddress } from '../core/router.js';
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -153,7 +154,7 @@ export const suppliersPage = {
         searchLabel: t('suppliers.search'),
         empty: t('setup.empty'),
         emptySearch: t('list.no_match'),
-        tools: can('setup.books') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher')}</button>` : '',
+        tools: can('setup.books') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t(kind === 'vendor' ? 'suppliers.add_vendor' : 'suppliers.add_publisher'))}</button>` : '',
         onData: (reply) => {
           rows = reply.items;
           categories = reply.categories;

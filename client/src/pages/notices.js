@@ -3,6 +3,7 @@
 // and job descriptions and procedures (with who has acknowledged them).
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, emptyState, errorBox, staleNotice } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -144,7 +145,7 @@ export const manageNoticesPage = {
       searchLabel: t('notices.search'),
       empty: t('notices.none_written'),
       emptySearch: t('list.no_match'),
-      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t(kind === 'announcement' ? 'notices.new_announcement' : 'notices.new_procedure')}</button>`,
+      tools: html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t(kind === 'announcement' ? 'notices.new_announcement' : 'notices.new_procedure'))}</button>`,
       onData: (reply) => {
         staff = reply.staff;
         rows = reply.items;

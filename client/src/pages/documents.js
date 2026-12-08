@@ -21,13 +21,16 @@ import { openStoredFile } from '../ui/open-file.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { INTAKE_GROUPS, INTAKE_KINDS, filedAtOnce } from '../../../shared/intake/kinds.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
-import { kindLabel, paperFacts, picture } from './paper-common.js';
+import { GROUP_FAMILY, groupOf, kindLabel, paperFacts, picture } from './paper-common.js';
+import { tiny } from '../ui/icons.js';
 
-const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group;
-// The colour of each type of document.
-const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff', legal: 'indigo', other: 'other' };
 // A group's own icon, where its colour's is another's.
 const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
+// A type's short name on its tab, where its own is long (the whole of it
+// is the tab's title).
+const GROUP_TAB = { legal: 'docs.tab.legal' };
+// Only shareholders may open it: a padlock, then the words.
+const ownersChip = () => chip(html`${tiny('lock')} ${t('paper.owners_only')}`, 'muted');
 const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
 
 function editDetails(f, onDone) {
@@ -59,7 +62,7 @@ function editDetails(f, onDone) {
 
 // Pinned, when it runs out, and who may open it.
 function paperChips(f) {
-  return html`${f.pinned ? chip(t('paper.pinned'), 'warn') : ''}${f.expires_on ? chip(t('docs.expires', { date: dateDoc(f.expires_on) }), 'warn') : ''}${f.owners_only ? chip(t('paper.owners_only'), 'muted') : ''}`;
+  return html`${f.pinned ? chip(t('paper.pinned'), 'warn') : ''}${f.expires_on ? chip(t('docs.expires', { date: dateDoc(f.expires_on) }), 'warn') : ''}${f.owners_only ? ownersChip() : ''}`;
 }
 
 function reasonOrEmail(f, kind, onDone) {
@@ -104,7 +107,7 @@ function viewer(f, onChanged) {
         <div class="doc-stage"><img class="doc-image" src="${url}" alt="${f.name}"></div>`
     : data.mime === 'application/pdf' ? html`<iframe class="scan-pdf" src="${url}" title="${f.name}"></iframe>` : html`<p>${f.name}</p>`}
       <dl class="details">
-        <dt>${t('docs.kind')}</dt><dd>${f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)}${f.owners_only ? html` ${chip(t('paper.owners_only'), 'muted')}` : f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
+        <dt>${t('docs.kind')}</dt><dd>${f.to_sort ? t('paper.to_sort') : kindLabel(f.kind)}${f.owners_only ? html` ${ownersChip()}` : f.sensitive ? html` ${chip(t('docs.sensitive'), 'warn')}` : ''}</dd>
         ${f.doc_date ? html`<dt>${t('intake.file.date')}</dt><dd>${dateShort(f.doc_date)}</dd>` : ''}
         ${f.doc_no ? html`<dt>${t('intake.file.number')}</dt><dd>${f.doc_no}</dd>` : ''}
         ${f.amount ? html`<dt>${t('money.field.amount')}</dt><dd>${money(f.amount)}</dd>` : ''}
@@ -201,7 +204,7 @@ export const documentsPage = {
     let wanted = query.id;
     const list = mountList(el, {
       key: 'documents', action: 'files.list', area: 'intake', searchLabel: t('docs.search'), empty: t('docs.none'), emptySearch: t('list.no_match'),
-      types: Object.keys(INTAKE_GROUPS).map((id) => ({ id, label: t(INTAKE_GROUPS[id]), family: GROUP_FAMILY[id], icon: GROUP_ICON[id] })),
+      types: Object.keys(INTAKE_GROUPS).map((id) => ({ id, label: t(GROUP_TAB[id] || INTAKE_GROUPS[id]), title: GROUP_TAB[id] ? t(INTAKE_GROUPS[id]) : '', family: GROUP_FAMILY[id], icon: GROUP_ICON[id] })),
       typeOf: groupOf,
       sorts: LIST_SORTS.documents,
       filters: [

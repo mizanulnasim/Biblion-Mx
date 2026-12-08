@@ -2,6 +2,7 @@
 // Closing a dialog whose form has unsaved changes asks first.
 
 import { html, render } from './html.js';
+import { icon } from './icons.js';
 import { t } from '../core/i18n.js';
 import { isDirty, markDirty } from '../core/router.js';
 
@@ -74,7 +75,7 @@ export function formDialog(title, formContent) {
     <div class="dialog-body">
       <div class="dialog-head">
         <h2 class="dialog-title">${title}</h2>
-        <button type="button" class="icon-btn" data-role="close" aria-label="${t('common.close')}">×</button>
+        <button type="button" class="icon-btn" data-role="close" aria-label="${t('common.close')}">${icon('close')}</button>
       </div>
       ${formContent}
     </div>`);

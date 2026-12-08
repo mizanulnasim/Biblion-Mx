@@ -4,6 +4,7 @@
 
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, on, render } from '../ui/html.js';
+import { icon } from '../ui/icons.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, formView, savedBack, tapWrite } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
@@ -55,7 +56,7 @@ function lineRow(l, i, book) {
       ${prices.map((p) => html`<option value="${p}" ${String(p) === String(l.printed_price) ? 'selected' : ''}>${money(p)}</option>`)}</select></div>` : ''}
     <p class="help line-forecast" id="${id('forecast')}">${forecastText(l.book && book)}</p>
     <input type="hidden" name="lines.${i}.alias" value="${l.alias}">
-    <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
+    <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button>
   </div>`;
 }
 

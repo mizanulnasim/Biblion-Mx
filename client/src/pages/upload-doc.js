@@ -6,6 +6,7 @@
 // to file the document on the earlier entry instead.
 
 import { html, on, render } from '../ui/html.js';
+import { icon } from '../ui/icons.js';
 import { errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, fieldView, formView, tapWrite } from '../ui/form.js';
@@ -202,7 +203,7 @@ export const uploadDocPage = {
           <div class="field"><label for="f-lines.${i}.unit_cost">${t('intake.cost_each')}</label><input id="f-lines.${i}.unit_cost" name="lines.${i}.unit_cost" inputmode="decimal" value="${l.unit_cost}" placeholder="${t('intake.cost_default')}">
             <p class="help">${offText(l, values.publisher_id)}</p></div>
           <input type="hidden" name="lines.${i}.read" value="${l.read || ''}"><input type="hidden" name="lines.${i}.isbn" value="${l.isbn || ''}">
-          <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">×</button>
+          <button type="button" class="icon-btn" data-act="remove-line" data-i="${i}" aria-label="${t('books.remove_line')}">${icon('close')}</button>
           ${l.read && l.read !== l.book ? html`<p class="help line-read">${t('intake.read_as', { read: l.read })}${l.isbn ? ` · ISBN ${l.isbn}` : ''}</p>` : ''}
         </div>`)}</div>
         <input type="hidden" name="lines"><p class="field-error" id="f-lines-err"></p>

@@ -841,7 +841,6 @@ dd.slip-total { justify-content: flex-end; border-radius: 0 var(--radius) var(--
 
 /* The document library (pages/documents.js). */
 .doc-thumb { flex: none; width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); display: grid; place-items: center; }
-.doc-type { background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
 dialog.dialog-wide { width: min(960px, 96vw); }
 .doc-stage { overflow: auto; max-height: 50vh; display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius); }
 .doc-image { max-width: 100%; transition: transform 0.15s ease; transform-origin: center; }

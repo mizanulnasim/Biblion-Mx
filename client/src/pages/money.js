@@ -1,9 +1,11 @@
 // Money: every entry (or, for a manager, their own), newest first, with
-// the balance of each account for people who may see them. A button for
+// the balance of each account (its kind's icon before its name) for people
+// who may see them. A button for
 // each type of entry (the money screen's groups, and the day's sales) and
 // "Sort by": the server filters and orders (ui/types.js).
 
 import { html, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { t } from '../core/i18n.js';
 import { read } from '../core/api.js';
@@ -14,10 +16,15 @@ import { KINDS, KIND_GROUPS, KIND_TYPES, groupColour } from '../../../shared/mon
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { ACCOUNT_KINDS, amountCell, details, kindLabel, stateChip } from './money-common.js';
 import { openEntry } from './money-entry.js';
+import { MARKED, mark } from '../ui/types.js';
+
+// The icon of each kind of account: the drawer's cash, mobile money, a
+// bank, and money a shareholder holds.
+const ACCOUNT_ICON = { drawer: 'cash', bkash: 'mobile', bank: 'bank', owner: 'users' };
 
 function balancesView(accounts) {
   return html`<ul class="balances">${accounts.map((a) => html`<li class="balance">
-    <span class="balance-name">${a.name}</span>
+    <span class="balance-name" style="${MARKED}">${mark('money', ACCOUNT_ICON[a.kind])}<span>${a.name}</span></span>
     ${t(ACCOUNT_KINDS[a.kind]) === a.name ? '' : html`<span class="muted">${t(ACCOUNT_KINDS[a.kind])}</span>`}
     <strong class="balance-amount ${a.balance < 0 ? 'is-negative' : ''}">${money(a.balance)}</strong>
   </li>`)}</ul>`;
@@ -71,7 +78,7 @@ export const moneyPage = {
           ],
         },
       ],
-      tools: html`<a class="btn btn-primary" href="#/money/new">${t('money.new')}</a>`,
+      tools: html`<a class="btn btn-primary" href="#/money/new">${adds(t('money.new'))}</a>`,
       columns,
       onRow: (e) => openEntry(e.id, () => {
         list.reload();

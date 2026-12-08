@@ -2,6 +2,7 @@
 // details, editing, stock changes (with a reason) and its stock history.
 
 import { html, on, render } from '../ui/html.js';
+import { adds } from '../ui/icons.js';
 import { mountList } from '../ui/list.js';
 import { chip, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
@@ -238,7 +239,7 @@ export const booksPage = {
         ],
         // The other book pages are the subject's tabs; taking an order is not one.
         tools: html`${can('books.order') ? html`<a class="btn" href="#/books/order">${t('order.new_title')}</a>` : ''}
-          ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${t('books.add')}</button>` : ''}`,
+          ${can('books.catalog') ? html`<button type="button" class="btn btn-primary" data-act="tool" data-tool="add">${adds(t('books.add'))}</button>` : ''}`,
         columns: [
           { label: t('books.title'), cell: (b) => html`<strong>${b.title}</strong>${b.author ? html`<br><span class="muted">${b.author}</span>` : ''}` },
           { label: t('books.publisher'), cell: (b) => b.publisher },
