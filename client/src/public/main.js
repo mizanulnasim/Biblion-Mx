@@ -2,7 +2,7 @@
 // 2026): the list of what is coming (the next event large, the rest under
 // their months) and one event's page, where a customer registers and sees
 // how to pay (bKash, bank, or at the entrance where the event offers it). Its own small script, so customers don't
-// download the staff app; what fewer people need (the ticket, sharing, the
+// download the Biblion Mx app; what fewer people need (the ticket, sharing, the
 // calendar, unsubscribing) is a second file fetched when asked for
 // (more.js). Text comes from the build (pub.* messages, English and Bangla).
 

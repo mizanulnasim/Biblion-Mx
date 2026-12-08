@@ -687,7 +687,7 @@ The owner asked for 12-hour times across the app. Where a choice had to be made 
 - **Every logo is drawn** on tickets, posters and share pictures; the row is made smaller where it would not fit (owner's choice, 8 Dec 2026). The short line of names still says "and N more". On the printed ticket more than three logos go on two rows, so they stay readable (owner's choice, 8 Dec 2026).
 - **Setup → Event partners** is for those who manage events; an event's own words for its co-hosts are asked in English and Bangla; every event email carries its title as a picture (all confirmed by the owner, 8 Dec 2026).
 - **Search looks in the Setup lists too** (owner's choice, 8 Dec 2026): departments, designations, event partners, task categories and the rest, each only for those who may open that list.
-- **Smaller titles for customers** (owner's choice, 8 Dec 2026): headings on the customer pages and the titles drawn on covers, tickets, posters and share pictures are about a fifth smaller. The staff app's titles were already small and stay.
+- **Smaller titles for customers** (owner's choice, 8 Dec 2026): headings on the customer pages and the titles drawn on covers, tickets, posters and share pictures are about a fifth smaller. The Biblion Mx app's titles were already small and stay.
 - **The event page's three buttons** (Share, Add to calendar, Open in Maps) are three equal buttons on a phone, icon above the words.
 
 ## Search looks everywhere (owner's choice, 8 Dec 2026)
@@ -909,7 +909,7 @@ The owner's words: "Why the tabs are different sizes? Harmonize everything every
 
 ## Simple white buttons (owner's choice, 8 Dec 2026)
 
-The owner: "for only button designs, i like this kind of simple white buttons better. The green color shop accent buttons are not something I like." Shown the staff app with every button white, they chose "Staff app and customer pages".
+The owner: "for only button designs, i like this kind of simple white buttons better. The green color shop accent buttons are not something I like." Shown the Biblion Mx app with every button white, they chose both the app and the customer pages.
 
 - **Every button is white** with a thin grey edge and words in the colour of the writing: "New …", "Save", "Give a task", dialog buttons, the buttons in rows, and on the customer pages "Book a place", "Submit", "Download ticket", "Copy". This replaces "one filled green button a screen".
 - **The main one** keeps its place (first on a phone, full width) and has a slightly darker edge; nothing else marks it.
@@ -995,3 +995,5 @@ The owner asked for a payment gateway and the shop's own domain, planned for the
 - **Café › Waste** tab (phone strip keeps four tabs, so its label is the short "Waste"): batches expiring within the warning days, and a month's waste by item with its cost at the latest price.
 - **Members:** the discounts are shown on the customer page; the card asks for the purchase it is given for; under the minimum a manager is stopped at the field, a shareholder is asked and may give it anyway.
 - **Papers in forms:** a box in the money entry (new entries), delivery and expense claim forms; a photo or file is staged at once and filed on save; Documents offers "Attach to a record" for a paper on no record. Staged papers never saved are cleared by the hourly job after a day. Sensitive papers can't be moved; private ones only by those who may open them.
+- **The app's name** (owner, 8 Dec 2026): it is the **Biblion Mx app** (Mx = Management), not "the staff app"; the docs say so.
+- **Not on GitHub Pages for selling** (owner, 8 Dec 2026): GitHub's rules do not allow GitHub Pages to be used for an online business or e-commerce. The plan serves the customer pages (and the Biblion Mx app with them) from Cloudflare Pages, free, with business use allowed; the code stays on GitHub. To be confirmed with the owner before it is built.
