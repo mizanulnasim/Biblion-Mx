@@ -4,15 +4,25 @@
 // PDF. PDFs are at most 10 MB. Each one is sent at once and the app says
 // what it did with it: an entry to check and confirm, a paper saved in the
 // library, or one kept "to sort" because the rules could not tell.
+// Without a connection a paper waits on this phone and sends itself later
+// (the rules: offline/papers.js). A paper shared into the app is sent at
+// once when it came after the person signed in here; one that came before
+// (nobody was signed in, or someone else was) is shown and sent only when
+// the person says so, so it never goes under the wrong name without a word.
 // Also: the list of uploads.
 
 import { html, on, render } from '../ui/html.js';
 import { errorBox } from '../ui/feedback.js';
 import { errorText } from '../ui/form.js';
 import { mountList } from '../ui/list.js';
-import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, takeSharedFiles, thumbOf, toBase64 } from '../ui/files.js';
+import { confirmDialog } from '../ui/dialog.js';
+import { toast } from '../ui/toast.js';
+import { fileBytes, isImage, photosToPdf, shrinkPhoto, takeDropped, thumbOf, toBase64 } from '../ui/files.js';
 import { t } from '../core/i18n.js';
-import { read, write } from '../core/api.js';
+import { ApiError, read, write } from '../core/api.js';
+import { device, getState } from '../core/state.js';
+import { idbStore } from '../offline/idb.js';
+import { PAPER_CAPS, createPaperSender, expired, hasRoom, newPaper, sendsLater, sharedIn, waitingFor } from '../offline/papers.js';
 import { dateDoc, dateShortTime, money } from '../core/format.js';
 import { INTAKE_KINDS, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../../../shared/intake/kinds.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -55,6 +65,91 @@ async function prepare(files, join) {
 // said became of it). Kept while the app stays open.
 let recent = [];
 
+const store = idbStore('papers');
+const me = () => getState().meta.user.id;
+
+// Why the server did not take a file, in words; `id`: the earlier upload
+// of the very same file, when there is one to open.
+function refusal(name, error) {
+  const field = error.fields && error.fields.data;
+  return { text: `${name}: ${field ? t(field.code, field.params) : t(errorMessageId(error.code), error.params)}`, id: field && field.params.id };
+}
+
+// One paper to the server. `opId`: a waiting paper's own id, so it is
+// never saved twice.
+async function upload({ name, mime, bytes, thumb }, opId) {
+  return write('intake.upload', { name, mime, data: toBase64(bytes), thumb: thumb || null }, { opId });
+}
+
+const sender = createPaperSender({
+  store,
+  async send(paper) {
+    try {
+      return await upload({ ...paper, bytes: await fileBytes(paper.blob) }, paper.id);
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err;
+      return { status: 'failed', error: err };
+    }
+  },
+  lock: (fn) => (navigator.locks ? navigator.locks.request('bm.papers', { ifAvailable: true }, (lock) => (lock ? fn() : null)) : fn()),
+  now: Date.now,
+});
+
+// The open upload page: {show(), told(notes)}; null while another page is open.
+let open = null;
+// The waiting paper being sent now.
+let sendingId = '';
+let sendingNow = false;
+
+// Sends this person's waiting papers, oldest first: when the page opens,
+// when the app starts and when the connection is back (core/live.js).
+// What was sent joins "Just uploaded"; with the page closed, a message says so.
+async function sendWaiting() {
+  for (const old of expired(await store.all(), me(), Date.now())) await store.remove(old.id);
+  if (sendingNow || !navigator.onLine) return;
+  sendingNow = true;
+  let report = null;
+  try {
+    report = await sender.run(me(), (paper) => {
+      sendingId = paper.id;
+      if (open) open.show();
+    });
+  } finally {
+    sendingNow = false;
+    sendingId = '';
+  }
+  if (!report) return;
+  recent = [...report.sent.map((s) => ({ id: s.id, out: s.out })).reverse(), ...recent].slice(0, KEPT);
+  const notes = [...report.already, ...report.refused].map((r) => refusal(r.paper.name, r.error));
+  if (open) {
+    open.told(notes);
+    return;
+  }
+  if (report.sent.length) toast(t('paper.waiting_sent', { count: report.sent.length }));
+  for (const note of notes) toast(note.text, 'error');
+}
+
+// When a waiting or shared paper was chosen, as the lists say it.
+const chosenAt = (paper) => dateShortTime(new Date(paper.created_at).toISOString());
+
+// One paper waiting on this phone: its name, since when, and "Remove"
+// (not while it is being sent).
+function waitingRow(paper) {
+  const going = paper.id === sendingId;
+  return html`<li><div class="card-head paper">${picture(paper)}<div><strong>${paper.name}</strong>
+    <p class="muted">${going ? t('saved.sending') : t('paper.waiting_since', { time: chosenAt(paper) })}</p>
+    ${going ? '' : html`<div class="form-actions"><button type="button" class="btn btn-small" data-act="remove" data-id="${paper.id}">${t('saved.remove')}</button></div>`}</div></div></li>`;
+}
+
+// One paper shared into the app before this person signed in: sent only
+// when they say so.
+function sharedRow(paper) {
+  return html`<li><div class="card-head paper">${picture(paper)}<div><strong>${paper.name}</strong>
+    <p class="muted">${t('paper.shared_ask', { time: chosenAt(paper) })}</p>
+    <div class="form-actions"><button type="button" class="btn btn-small btn-primary" data-act="take" data-id="${paper.id}">${t('paper.shared_send')}</button>
+      <button type="button" class="btn btn-small" data-act="remove" data-id="${paper.id}">${t('saved.remove')}</button></div></div></div></li>`;
+}
+
 // One upload in the "Just uploaded" list: what it is now, what was read
 // from it, and what can be done next.
 function uploaded({ id, out }) {
@@ -94,72 +189,128 @@ export const uploadPage = {
   path: '/upload',
   title: 'nav.upload',
   perm: 'intake.upload',
+  sendWaiting,
   mount(el, { query }) {
     // Photos chosen together, waiting for "one paper or each its own".
-    let waiting = [];
+    let chosen = [];
+    // The shared papers the files in hand came from: deleted from the
+    // phone's store once those files are sent or kept as waiting papers.
+    let source = [];
     let busy = '';
     const messages = [];
+    // This person's papers waiting on this phone, and the shared papers
+    // that came before they signed in.
+    let queued = [];
+    let offered = [];
+    let gone = false;
 
     function draw() {
       render(el, html`
+        ${queued.length || !navigator.onLine ? html`<p class="notice notice-warn">${navigator.onLine ? '' : `${t('paper.no_internet')} `}${queued.length ? t('paper.waiting', { count: queued.length }) : t('paper.offline_keeps')}</p>` : ''}
         <section class="panel" data-role="zone"><h2 class="section-title">${t('nav.upload')}</h2>
           <p>${t('paper.intro')}</p>
-          ${busy ? html`<p aria-busy="true">${busy}</p>` : waiting.length ? html`<p>${t('paper.photos_chosen', { count: waiting.filter(isImage).length })}</p>
+          ${busy ? html`<p aria-busy="true">${busy}</p>` : chosen.length ? html`<p>${t('paper.photos_chosen', { count: chosen.filter(isImage).length })}</p>
           <div class="form-actions"><button type="button" class="btn btn-primary" data-act="join">${t('paper.join_one')}</button>
             <button type="button" class="btn" data-act="each">${t('paper.join_each')}</button></div>`
     : html`<div class="form-actions">
             <label class="btn btn-primary">${t('paper.take_photo')}<input type="file" accept="image/*" capture="environment" data-role="pick" class="sr-only"></label>
             <label class="btn">${t('paper.choose_files')}<input type="file" multiple accept="${ACCEPT}" data-role="pick" class="sr-only"></label></div>
-          <p class="muted">${t('paper.types')}</p>`}
+          <p class="muted">${t('paper.types')}</p>
+          ${/Android/.test(navigator.userAgent) ? html`<p class="muted">${t('paper.share_help')}</p>` : ''}`}
           ${messages.length ? html`<div class="alert" role="alert">${messages.map((m) => html`<p>${m.text} ${m.id ? html`<a href="#/upload/doc?id=${m.id}">${t('intake.open_earlier')}</a>` : ''}</p>`)}</div>` : ''}
         </section>
+        ${offered.length ? html`<section class="panel"><h2 class="section-title">${t('paper.shared_title')}</h2><ul class="home-lines">${offered.map(sharedRow)}</ul></section>` : ''}
+        ${queued.length ? html`<section class="panel"><h2 class="section-title">${t('paper.waiting_title')}</h2><ul class="home-lines">${queued.map(waitingRow)}</ul></section>` : ''}
         ${recent.length ? html`<section class="panel"><h2 class="section-title">${t('paper.just_uploaded')}</h2><ul class="home-lines">${recent.map(uploaded)}</ul></section>` : ''}`);
     }
 
+    // The lists of waiting and shared papers as the phone's store has
+    // them now, drawn.
+    async function show() {
+      const items = await store.all();
+      if (gone) return;
+      queued = waitingFor(items, me());
+      offered = sharedIn(items).filter((p) => p.created_at < (device.get('since') || 0));
+      draw();
+    }
+
+    // A paper that can't go now is kept on this phone to send itself
+    // later; one too big, or one more than the phone keeps, is named instead.
+    async function keep(f) {
+      const size = f.bytes.length;
+      const items = await store.all();
+      if (size > MAX_UPLOAD_BYTES || !hasRoom(items, me(), size)) {
+        messages.push({ text: `${f.name}: ${size > MAX_UPLOAD_BYTES ? t('intake.too_big', { mb: MAX_UPLOAD_BYTES / 1048576 }) : t('paper.full', { count: PAPER_CAPS.count, mb: PAPER_CAPS.bytes / 1048576 })}` });
+        return;
+      }
+      // One after another in time, so they are sent in the order chosen.
+      const last = Math.max(0, ...items.map((p) => p.created_at));
+      await store.put(newPaper({ id: crypto.randomUUID(), owner: me(), name: f.name, mime: f.mime, blob: new Blob([f.bytes], { type: f.mime }), thumb: f.thumb || '', now: Math.max(Date.now(), last + 1) }));
+    }
+
     // Sends the files one by one; each joins the list as its answer comes.
-    // notes: what to say about files left out.
+    // Without a connection (or when the server can't answer now) they are
+    // kept on this phone instead. notes: what to say about files left out.
     async function send(files, join, notes = []) {
-      waiting = [];
+      chosen = [];
+      const from = source;
+      source = [];
       messages.splice(0, messages.length, ...notes);
       const made = [];
       try {
         busy = t('intake.uploading');
         draw();
         const ready = await prepare(files, join);
+        let later = !navigator.onLine;
         for (const [i, f] of ready.entries()) {
-          busy = t('paper.saving', { n: i + 1, of: ready.length });
-          draw();
-          const reply = await write('intake.upload', { name: f.name, mime: f.mime, data: toBase64(f.bytes), thumb: f.thumb || null });
-          if (reply.status === 'saved') {
-            made.push({ id: reply.record_id, out: reply.data });
-            recent = [made[made.length - 1], ...recent].slice(0, KEPT);
-          } else {
-            const field = reply.error.fields && reply.error.fields.data;
-            messages.push({ text: `${f.name}: ${field ? t(field.code, field.params) : t(errorMessageId(reply.error.code), reply.error.params)}`, id: field && field.params.id });
+          if (!later) {
+            busy = t('paper.saving', { n: i + 1, of: ready.length });
+            draw();
+            try {
+              const reply = await upload(f);
+              if (reply.status === 'saved') {
+                made.push({ id: reply.record_id, out: reply.data });
+                recent = [made[made.length - 1], ...recent].slice(0, KEPT);
+              } else {
+                messages.push(refusal(f.name, reply.error));
+              }
+            } catch (err) {
+              if (!(err instanceof ApiError && sendsLater(err.code))) throw err;
+              later = true;
+            }
           }
+          if (later) await keep(f);
         }
+        for (const id of from) await store.remove(id);
       } catch (err) {
         messages.push({ text: errorText(err) });
       }
       busy = '';
       // From the money screen's bill photo: straight to its check screen.
       if (query.send && made.length === 1 && made[0].out.status === 'ready') location.hash = `#/upload/doc?id=${made[0].id}`;
-      else draw();
+      else await show();
     }
 
     // Files that can't be sent are named; several photos ask first whether
-    // they are one paper.
-    function add(list) {
+    // they are one paper. said: what there is to say already.
+    function add(list, said = []) {
       const files = [...list];
-      const notes = files.filter(problem).map((f) => ({ text: `${f.name}: ${problem(f)}` }));
+      const notes = [...said, ...files.filter(problem).map((f) => ({ text: `${f.name}: ${problem(f)}` }))];
       const good = files.filter((f) => !problem(f));
       if (good.length && good.filter(isImage).length < 2) {
         send(good, false, notes);
         return;
       }
-      waiting = good;
+      chosen = good;
       messages.splice(0, messages.length, ...notes);
       draw();
+    }
+
+    // Shared papers go the way of chosen files, as the signed-in person's.
+    function take(papers, said) {
+      if (busy || !papers.length) return;
+      source = papers.map((p) => p.id);
+      add(papers.map((p) => new File([p.blob], p.name, { type: p.mime })), said);
     }
 
     // The list's rows as they are now (a kind chosen, details changed or an
@@ -189,15 +340,49 @@ export const uploadPage = {
     el.addEventListener('dragover', onOver);
     el.addEventListener('drop', onDrop);
     const off = on(el, 'click', {
-      join: () => send(waiting, true),
-      each: () => send(waiting, false),
+      join: () => send(chosen, true),
+      each: () => send(chosen, false),
+      take: (e, button) => take(offered.filter((p) => p.id === button.dataset.id)),
+      // A waiting or shared paper is deleted from this phone, unsent.
+      async remove(e, button) {
+        const paper = [...queued, ...offered].find((p) => p.id === button.dataset.id);
+        if (!paper || !await confirmDialog({ title: t('paper.remove_title'), body: t('paper.remove_body', { name: paper.name }), ok: t('saved.remove'), tone: 'danger' })) return;
+        if (paper.id !== sendingId) await store.remove(paper.id);
+        await show();
+      },
     });
+    // Back online: the notice goes, and core/live.js sends what waits.
+    const onLine = () => show();
+    window.addEventListener('online', onLine);
+    window.addEventListener('offline', onLine);
+    const failed = (err) => render(el, errorBox(errorText(err), true));
 
+    open = {
+      show,
+      told(notes) {
+        messages.push(...notes);
+        show();
+      },
+    };
+    // Shared files the service worker could not take.
+    const left = query.left ? [{ text: t('paper.shared_left', { count: Number(query.left) || 1, mb: MAX_UPLOAD_BYTES / 1048576 }) }] : [];
+    messages.push(...left);
     draw();
-    if (recent.length) refresh().catch((err) => render(el, errorBox(errorText(err), true)));
+    if (recent.length) refresh().catch(failed);
     if (query.dropped) add(takeDropped());
-    if (query.shared) takeSharedFiles().then(add).catch((err) => render(el, errorBox(errorText(err), true)));
+    // Waiting papers are sent, and what was shared since this person
+    // signed in goes with the files in hand.
+    (async () => {
+      await show();
+      const fresh = sharedIn(await store.all()).filter((p) => p.created_at >= (device.get('since') || 0));
+      if (!query.dropped) take(fresh, left);
+      await sendWaiting();
+    })().catch(failed);
     return () => {
+      gone = true;
+      open = null;
+      window.removeEventListener('online', onLine);
+      window.removeEventListener('offline', onLine);
       off();
       el.removeEventListener('change', onPick);
       el.removeEventListener('dragover', onOver);

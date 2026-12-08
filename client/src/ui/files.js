@@ -129,20 +129,6 @@ export function dataUrl(mime, base64) {
   return URL.createObjectURL(new Blob([bytes], { type: mime }));
 }
 
-// Files shared into the app from another app (Android Share), kept by the
-// service worker until the upload page picks them up.
-export async function takeSharedFiles() {
-  if (!('caches' in window)) return [];
-  const cache = await caches.open('bm-shared');
-  const files = [];
-  for (const request of await cache.keys()) {
-    const res = await cache.match(request);
-    files.push(new File([await res.blob()], decodeURIComponent(res.headers.get('X-Name') || 'shared'), { type: res.headers.get('Content-Type') || '' }));
-    await cache.delete(request);
-  }
-  return files;
-}
-
 // Files dropped anywhere on the app wait here for the upload page.
 let dropped = [];
 

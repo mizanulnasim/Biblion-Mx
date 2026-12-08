@@ -67,7 +67,12 @@ function signedOutScreen() {
 }
 
 async function startSession({ token, meta }) {
-  if (token) device.set('token', token);
+  // When this person signed in here: a paper shared into the app before
+  // that is not sent without asking (pages/upload.js).
+  if (token) {
+    device.set('token', token);
+    device.set('since', Date.now());
+  }
   // A temporary password is replaced first; then the app starts afresh.
   if (meta.user.must_change) {
     showFirstPassword(root, { meta, onDone: async () => startSession({ meta: (await read('meta.get')).data }) });

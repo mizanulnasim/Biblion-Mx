@@ -15,6 +15,8 @@ import { bundle, bundleApp } from './bundle.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LANGS = ['en', 'bn'];
 import { SETTINGS } from '../shared/schema/settings.js';
+import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from '../shared/intake/kinds.js';
+import { PAPER_CAPS } from '../client/src/offline/papers.js';
 
 // Biblion's colour: everyone's starting accent, the browser bar and the splash.
 const BRAND_ACCENT = SETTINGS.accent.start;
@@ -61,11 +63,13 @@ function manifest() {
     orientation: 'any',
     background_color: ICON_BACKGROUND,
     theme_color: BRAND_ACCENT,
+    // Android Share: files of the types an upload takes, to an address
+    // under the app's own (the service worker answers it, client/sw.js).
     share_target: {
       action: './share-target',
       method: 'POST',
       enctype: 'multipart/form-data',
-      params: { title: 'title', text: 'text', files: [{ name: 'file', accept: ['image/*', 'application/pdf', 'text/csv', '.csv'] }] },
+      params: { files: [{ name: 'file', accept: [...UPLOAD_TYPES, '.csv'] }] },
     },
     icons: [
       { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -179,11 +183,12 @@ export function build({ apiUrl = '/api', pagesUrl = './', outDir = path.join(ROO
     // What the service worker keeps (client/sw.js): the page and what it
     // needs to start, at install; the pages and one language's messages
     // after; the customer pages' own files and the large install icons, never.
+    // It is also told which shared papers it may take (their types and limits).
     const shell = ['', 'index.html', 'config.js', 'manifest.webmanifest'];
     const START_ASSETS = ['assets/barlow-regular.woff2', 'assets/barlow-semibold.woff2', 'assets/roboto-mono-600.woff2', 'assets/biblion-logo.png', 'assets/icon-192.png'];
     const start = [...shell, js, css, ...Object.values(locales), ...START_ASSETS];
     const kept = [...hashed.filter((f) => !f.startsWith('public')), ...assets.filter((a) => !/icon-(maskable-)?512|apple-touch|leaves/.test(a))];
-    fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, start, kept })};\n${read('client/sw.js')}`);
+    fs.writeFileSync(path.join(web, 'sw.js'), `self.BUILD = ${JSON.stringify({ id, shell, start, kept, papers: { types: UPLOAD_TYPES, max_bytes: MAX_UPLOAD_BYTES, ...PAPER_CAPS } })};\n${read('client/sw.js')}`);
 
     // The messages, for the emails the server writes (server/kernel/i18n.js).
     const serverLocales = Object.fromEntries(LANGS.map((lang) => [lang, loadLocale(lang)]));

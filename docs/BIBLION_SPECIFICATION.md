@@ -932,7 +932,7 @@ Tabs: items, counts, expiry & waste, orders. The café overview shows what to or
 ### 14.1 Ways in
 - The upload arrow at the top of every screen, and "Upload a paper" under + (Home has no shortcuts of its own; owner's choice, 2 Dec 2026).
 - **Drag and drop:** on the upload area, or anywhere on the app window (a "Drop to upload" layer appears, and Upload opens with the files).
-- **Android Share** from the gallery, WhatsApp or another app (up to 10 files at a time).
+- **Android Share** from the gallery, WhatsApp or another app, with the app installed: JPEG, PNG and WebP pictures, PDF, CSV and plain text files, several at a time (owner's choice, 8 Dec 2026). The files wait in the phone's store of waiting papers (18.6c) until the upload page sends them; at most 20 shared papers or 50 MB are held, and a file that is not a picture may be 10 MB at most. Shared after the person signed in on the phone, a paper is sent at once. Shared before (nobody was signed in, or someone else was), it is shown after sign-in under "Shared to Biblion" and sent only when the person presses "Send it"; never under a name without a word. iPhones cannot share into the app.
 - All ways feed the same reading and the same checks. There is no email intake.
 
 **Files:**
@@ -1269,7 +1269,8 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 
 ### 18.1 What works offline
 - **Saved offline and sent later:** money entries; the daily shift; book sales; café counts and waste; customer orders; marking a task done and task comments; attendance punches (from phones and the punch device); own-detail changes.
-- **Never offline:** approvals and closings; imports and deliveries; photos; anything that changes permissions.
+- **Never offline:** approvals and closings; imports and deliveries; photos (a paper on "Save a paper" is the one exception, next line); anything that changes permissions.
+- **Papers wait for a signal** (owner's choice, 8 Dec 2026): a paper chosen on "Save a paper" without a connection is kept on the phone and sends itself later (18.6c). What the server does with it (reading it, preparing an entry) happens when it arrives.
 
 ### 18.2 The app on the phone
 - **Installable** (Android: Install app; iPhone: Add to Home Screen). It needs HTTPS.
@@ -1310,6 +1311,15 @@ Reports stay whole, not paged, for printing and download. Every report can be a 
 - **Leaving such a form** with something typed asks nothing: it leaves, and a message says "Kept on this phone. Open the form again to carry on." A reload, or the phone closing the page, keeps it too. Other forms (dialogs, Setup pages) still ask before leaving.
 - **A draft is removed** when the form is saved (or saved on this phone to send later), when Start again is tapped, when the person signs out (with the rest of what the phone kept for them), and after 7 days.
 - No form with a password or PIN, nothing from signing in and nothing from Setup keeps a draft. A photo is not part of a draft; none of these forms holds one (a bill photo goes straight to Documents).
+
+### 18.6c Papers waiting on the phone (owner's choice, 8 Dec 2026)
+- **Kept:** with no internet, or when the server cannot answer just now, a paper chosen on "Save a paper" is kept in the phone's own database (IndexedDB) as the file itself with its name, type, size and time; not in the queue of entries (18.4), not in the page cache. Photos are made smaller (and joined into one PDF when asked) before they are kept.
+- **Limits:** 20 papers or 50 MB waiting for one person on one phone; no paper over 10 MB. A full phone says so.
+- **Shown:** the page says "No internet. N papers are waiting on this phone and will send themselves." and lists each one with "Remove" (asked once; the file is deleted from the phone). The one being sent can't be removed.
+- **Sent:** at the moments of 18.5 (connection back, app back in view, every 60 seconds while online), when the app starts and when the page opens; oldest first, one at a time, one tab only, each with its own operation id. A sent paper joins "Just uploaded"; with another page open, a message says how many were sent.
+- **Answers:** saved: off the list. "This file was uploaded before": counts as sent, off the list, with a link to the earlier upload. Refused (too big, wrong type, no permission): off the list, shown with the reason. No connection: everything stays. The server busy or failing: the paper stays, is tried a little later each time (5 seconds, doubling, 30 minutes at most), and the later ones wait behind it.
+- **Whose:** a waiting paper is its chooser's. Another person signed in on the phone neither sees nor sends it. It goes when its own person signs in there again; another person's paper still unsent after 30 days is deleted. Signing out sends nothing and leaves the waiting papers on the phone.
+- **Shared papers** (14.1) wait in the same store as nobody's until the signed-in person's upload page takes them; one nobody takes is deleted after 30 days.
 
 ### 18.7 Shared files
 Files shared or dropped into the app wait on the phone until the upload page picks them up.
