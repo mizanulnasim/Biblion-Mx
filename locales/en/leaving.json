@@ -64,6 +64,7 @@
   "letters.issue": "Write: {kind}",
   "letters.issued": "Letter written. Print it or save it as PDF.",
   "letters.none": "No letters yet.",
+  "letters.issued_on": "Written on {date}",
   "letters.help": "The first line is the title; leave a blank line between paragraphs. These words are filled in from the person's record:",
   "letters.conduct": "Conduct sentence on the experience certificate",
   "letters.conduct_help": "Used where a template says conduct (in double braces).",
