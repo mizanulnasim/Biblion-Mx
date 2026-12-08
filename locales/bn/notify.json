@@ -90,5 +90,12 @@
   "ntf.refund_refused": "{name}-কে {amount} ফেরত দেওয়ার অনুমোদন হয়নি। টাকা রেখে দেওয়া হলো।",
   "ntf.hold_half": "{name}-এর {amount} পেমেন্ট এখনো যাচাই হয়নি। আর প্রায় {hours} ঘণ্টা পর সিট ছেড়ে দেওয়া হবে।",
   "ntf.hold_ended": "{name}-এর {amount} পেমেন্ট সময়মতো যাচাই হয়নি। সিট ছেড়ে দেওয়া হয়েছে, গ্রাহককে জানানো হয়েছে। সিট থাকলে এখনো যাচাই করা যাবে।",
-  "ntf.mail_failed": "{to} ঠিকানায় একটি ইমেইল পাঠানো যায়নি ({error})।"
+  "ntf.mail_failed": "{to} ঠিকানায় একটি ইমেইল পাঠানো যায়নি ({error})।",
+  "msg.day_owed": "সাপ্তাহিক ছুটির দিন {date}-এ আপনাকে রোস্টারে রাখা হয়েছে: {reason}। আপনার একটি ছুটির দিন পাওনা হলো।",
+  "msg.owed_given": "{date}-এ কাজের বদলে আপনার ছুটি {off}-এ।",
+  "msg.owed_settled": "{date}-এর পাওনা ছুটির দিন মেটানো হয়েছে: {note}",
+  "ntf.advance_waiting": "{name} {amount} অগ্রিম চান।",
+  "msg.advance_approved": "আপনার {amount} অগ্রিম অনুমোদন পেয়েছে।",
+  "msg.advance_declined": "আপনার {amount} অগ্রিম অনুমোদন পায়নি: {note}",
+  "msg.advance_paid": "আপনার {amount} অগ্রিম দেওয়া হয়েছে।"
 }

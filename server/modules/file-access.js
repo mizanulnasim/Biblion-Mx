@@ -12,6 +12,7 @@ import { bytesToBase64, fileBytes } from '../platform.js';
 import { maySeeTask } from './tasks.js';
 import { logOpen } from '../kernel/opened.js';
 import { INTAKE_KINDS } from '../../shared/intake/kinds.js';
+import { isReceipt, mayOpenReceipt } from './pay-receipt.js';
 
 const BY_PREFIX = {
   TRX: (ctx, row) => ctx.can('acc.view_all') || row.entered_by === ctx.user.id,
@@ -47,6 +48,7 @@ export const ownersOnly = (file) => Boolean((INTAKE_KINDS[file.kind] || {}).owne
 
 export function mayOpen(ctx, file) {
   if (ownersOnly(file)) return ctx.level >= 3;
+  if (isReceipt(file)) return mayOpenReceipt(ctx, file);
   if (file.uploaded_by === ctx.user.id) return true;
   // An upload not yet filed, by those who handle uploads (a sensitive paper
   // only by where it is filed).

@@ -34,7 +34,7 @@ import { against, day, stat } from './figure-common.js';
 const GROUP = {
   cafe_orders: 'home.group.cafe_orders', attendance: 'home.group.attendance', leave: 'home.group.leave', rota: 'home.group.rota',
   details: 'home.group.details', claims: 'home.group.claims', deliveries: 'home.group.deliveries', events: 'home.group.events',
-  salaries: 'home.group.salaries', hiring: 'home.group.hiring', emails: 'home.group.emails', stock: 'home.group.stock',
+  salaries: 'home.group.salaries', advances: 'home.group.advances', hiring: 'home.group.hiring', emails: 'home.group.emails', stock: 'home.group.stock',
   tasks: 'home.group.tasks', reviews: 'home.group.reviews',
 };
 // The day's jobs: what each is called and the page that does it.
@@ -230,11 +230,18 @@ function newsView(v) {
     </ul></section>`;
 }
 
+// Leave left in half days, rounded down ("2½ days of leave left", owner's
+// choice); the exact figure is on the leave page and in reports.
+function leaveLeft(days) {
+  const halves = Math.max(0, Math.floor(days * 2));
+  return t('home.leave_left', { halves, whole: Math.floor(halves / 2), half: halves % 2 ? '½' : '' });
+}
+
 function mineLine(me) {
   if (!me) return '';
   return html`<nav class="links">
     ${me.star ? html`<a href="#/stars" style="${MARKED}">${tiny('star')}<span>${me.star.total ? t('stars.you', { rank: me.star.rank, count: me.star.total }) : t('stars.you_none')}</span></a>` : ''}
-    <a href="#/leave">${t('leave.balance', { days: t('leave.days', { count: me.leave }) })}</a></nav>`;
+    <a href="#/leave">${leaveLeft(me.leave)}</a></nav>`;
 }
 
 function page(state, s) {

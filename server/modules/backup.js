@@ -74,7 +74,7 @@ export const RESET_PARTS = Object.freeze({
   staff: [
     'Punches', 'Attendance_Fixes', 'Rota', 'Rota_Requests', 'Leaves', 'Leave_Adjustments', 'Payslips', 'Salary_Changes', 'Pay_Openings',
     'Tasks', 'Stars_Months', 'Detail_Changes', 'Doc_Reads', 'Reviews', 'Staff_Records', 'Incidents', 'Trainings', 'Applicants',
-    'Onboarding', 'Separations', 'Letters',
+    'Onboarding', 'Separations', 'Letters', 'Days_Owed', 'Advance_Requests',
   ],
   other: ['Notifications', 'Mail_Outbox', 'Night_Checks', 'Intake_Docs', 'Checklist_Ticks', 'Year_Archives'],
 });

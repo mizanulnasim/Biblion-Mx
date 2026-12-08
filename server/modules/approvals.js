@@ -16,6 +16,7 @@ import { detailsWaiting } from './staff.js';
 import { openingWaiting } from './stocktake.js';
 import { tasksToCheck } from './tasks.js';
 import { claimsWaiting } from './claims.js';
+import { advancesWaiting } from './advances.js';
 import { deliveriesWaiting, deliveryPaymentsToRecord, movesWaiting } from './books.js';
 import { refundsWaiting, registrationsToVerify } from './registrations.js';
 import { promotionsWaiting } from './promotions.js';
@@ -54,6 +55,7 @@ const SOURCES = [
   })),
   (ctx, name) => detailsWaiting(ctx).map((c) => ({ key: `Detail_Changes:${c.id}`, at: c.created_at, area: 'hr', text: { t: 'ntf.details_waiting', p: { name: name.staff(c.staff_id) } }, link: '/staff/changes' })),
   (ctx, name) => claimsWaiting(ctx).map((c) => ({ key: `Expense_Claims:${c.id}`, at: c.created_at, area: 'accounts', text: { t: 'ntf.claim_waiting', p: { name: name.staff(c.staff_id), amount: { m: c.amount } } }, link: '/claims' })),
+  (ctx) => advancesWaiting(ctx).map((r) => ({ key: `Advance_Requests:${r.id}`, at: r.created_at, area: 'hr', text: { t: 'ntf.advance_waiting', p: { name: r.name, amount: { m: r.amount } } }, link: '/payroll' })),
   (ctx, name) => deliveriesWaiting(ctx).map((d) => ({ key: `Deliveries:${d.id}`, at: d.created_at, area: 'books', text: { t: 'ntf.delivery_waiting', p: { name: name.user(d.entered_by), date: { d: d.date } } }, link: '/books/deliveries' })),
   (ctx, name) => deliveryPaymentsToRecord(ctx).map((d) => ({
     key: `Deliveries:${d.id}:pay`, at: d.created_at, area: 'accounts', text: { t: 'ntf.delivery_payment', p: { name: name.user(d.entered_by), amount: { m: d.pay_todo }, date: { d: d.date } } }, link: '/books/deliveries',
@@ -92,7 +94,7 @@ const SOURCES = [
 // table; a money entry by its kind (a vendor's or publisher's is buying).
 const FAMILY = {
   Cafe_Orders: 'buying', Deliveries: 'buying', Punches: 'staff', Attendance_Fixes: 'staff', Leaves: 'staff', Rota_Requests: 'staff', Rota: 'staff',
-  Detail_Changes: 'staff', Salary_Changes: 'staff', Applicants: 'staff', Event_Registrations: 'events', Promotions: 'events',
+  Detail_Changes: 'staff', Salary_Changes: 'staff', Advance_Requests: 'staff', Applicants: 'staff', Event_Registrations: 'events', Promotions: 'events',
   Stock_Movements: 'stock', Stock_Takes: 'stock', Tasks: 'tasks',
 };
 

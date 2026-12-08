@@ -369,6 +369,8 @@ export const ACTIONS = Object.freeze({
       claim_id: { type: 'id' },
       // A refund of an event registration this expense pays (To pay).
       refund_id: { type: 'id' },
+      // An approved advance this pays.
+      advance_id: { type: 'id' },
       // "For event": the shop's event this cost (or other income) is for.
       event_id: { type: 'id' },
       // A vendor purchase's lines: a café item (or any item by name), quantity, unit, rate, expiry.
@@ -1208,8 +1210,18 @@ export const ACTIONS = Object.freeze({
   'rota.set': {
     write: true, perm: 'schedule.manage', area: 'hr',
     // value: 'usual', 'off', or a shift's id
-    schema: { staff_id: { type: 'id', required: true }, date: { type: 'date', required: true }, value: { type: 'text', required: true, max: 30 } },
+    schema: { staff_id: { type: 'id', required: true }, date: { type: 'date', required: true }, value: { type: 'text', required: true, max: 30 }, reason: { type: 'text', max: 200 } },
   },
+  // A week's values (from Sunday) filling the rota.
+  'rota.pattern': {
+    write: true, perm: 'schedule.manage', area: 'hr',
+    schema: {
+      staff_id: { type: 'id', required: true }, from: { type: 'date', required: true }, to: { type: 'date', required: true },
+      days: { type: 'list', required: true, max: 7, of: { value: { type: 'text', max: 30 } } }, overwrite: { type: 'bool' },
+    },
+  },
+  // A day off owed: given on a date, or settled.
+  'rota.owed': { write: true, perm: 'schedule.manage', area: 'hr', schema: { id: { type: 'id', required: true }, date: { type: 'date' }, note: { type: 'text', max: 200 } } },
   // What a day's setting would bring: short-rest warnings, notes for the
   // manager, what refuses it (staff: only their own).
   'rota.check': { schema: { staff_id: { type: 'id' }, date: { type: 'date', required: true }, value: { type: 'text', required: true, max: 30 } } },
@@ -1231,13 +1243,13 @@ export const ACTIONS = Object.freeze({
   'rota.unavailable': { schema: { staff_id: { type: 'id' } } },
   'rota.unavailable.save': {
     write: true, area: 'hr',
-    schema: { staff_id: { type: 'id' }, date: { type: 'date' }, weekday: { type: 'int', min: 0, max: 6 }, note: { type: 'text', max: 120 } },
+    schema: { staff_id: { type: 'id' }, date: { type: 'date' }, weekday: { type: 'int', min: 0, max: 6 }, note: { type: 'text', max: 120 }, start: { type: 'time' }, end: { type: 'time' } },
   },
   'rota.unavailable.remove': { write: true, area: 'hr', schema: { id: { type: 'id', required: true } } },
   'rota.request': {
     write: true, area: 'hr',
     schema: {
-      kind: { type: 'enum', required: true, values: ['shift', 'swap', 'dayoff'] },
+      kind: { type: 'enum', required: true, values: ['shift', 'swap', 'dayoff', 'owed'] },
       date: { type: 'date', required: true },
       other_date: { type: 'date' },
       partner_id: { type: 'id' },
@@ -1332,6 +1344,10 @@ export const ACTIONS = Object.freeze({
     },
   },
   'payroll.cancel': { write: true, perm: 'payroll.manage', area: 'hr', schema: { id: { type: 'id', required: true }, reason: { type: 'text', required: true, max: 200 } } },
+  // The month's drafts issued at once.
+  'payroll.issue_all': { write: true, perm: 'payroll.manage', area: 'hr', schema: { month: { type: 'month', required: true } } },
+  'advance.ask': { write: true, area: 'hr', schema: { amount: { type: 'money', required: true }, instalment: { type: 'money' }, reason: { type: 'text', required: true, max: 300 } } },
+  'advance.decide': { write: true, perm: 'acc.staffpay', area: 'hr', schema: DECISION },
   'payroll.payslip': { cache: true, schema: { id: { type: 'id', required: true } } },
   'payroll.mine': { cache: true, schema: { staff_id: { type: 'id' } } },
   'payroll.opening.save': {

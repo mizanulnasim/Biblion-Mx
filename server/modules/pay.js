@@ -9,6 +9,7 @@
 import { AppError } from '../../shared/contract/errors.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { claimsToPay } from './claims.js';
+import { advancesToPay } from './advances.js';
 import { refundsToPay } from './event-refunds.js';
 import { statements } from './month.js';
 import { staffPayLines } from './payroll.js';
@@ -45,6 +46,13 @@ const claimRows = (ctx) => claimsToPay(ctx).map((c) => ({
   date: c.date, amount: c.amount, due_by: '', overdue: false, whole: true, pay: { kind: 'expense', category_id: c.category_id, claim_id: c.id },
 }));
 
+// An approved advance is given whole, by an Advance given that names it,
+// with the instalment the person suggested.
+const advanceRows = (ctx) => advancesToPay(ctx).map((r) => ({
+  who: 'advance', id: `advance|${r.id}`, name: r.name, amount: r.amount, due_by: '', overdue: false, whole: true,
+  pay: { kind: 'staff_advance', party_id: r.staff_id, advance_id: r.id, ...(r.instalment ? { instalment: r.instalment } : {}) },
+}));
+
 function shareholderRows(db) {
   const active = new Set(db.all('Shareholders').filter((s) => s.status === 'active').map((s) => s.id));
   return statements(db).filter((s) => active.has(s.id)).flatMap((s) => s.items.filter((x) => SHARE_KINDS[x.kind] && x.state.left > 0).map((x) => ({
@@ -60,7 +68,7 @@ const order = (a, b) => (a.overdue !== b.overdue ? (a.overdue ? -1 : 1) : (a.due
 const GROUPS = [
   ['acc.vendor.pay', (ctx, today) => vendorRows(ctx.db, today)],
   ['acc.publisher.pay', (ctx, today) => publisherRows(ctx.db, today)],
-  ['acc.staffpay', (ctx) => staffRows(ctx.db)],
+  ['acc.staffpay', (ctx) => [...staffRows(ctx.db), ...advanceRows(ctx)]],
   ['acc.expense', (ctx) => [...claimRows(ctx), ...refundsToPay(ctx)]],
   ['acc.shareholders', (ctx) => shareholderRows(ctx.db)],
 ];

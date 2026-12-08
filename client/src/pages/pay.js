@@ -28,13 +28,14 @@ const WHO = Object.freeze({
   publisher: { label: 'paynow.who.publisher', perm: 'acc.publisher.pay' },
   salary: { label: 'paynow.who.salary', perm: 'acc.staffpay' },
   food: { label: 'paynow.who.food', perm: 'acc.staffpay' },
+  advance: { label: 'paynow.who.advance', perm: 'acc.staffpay' },
   claim: { label: 'paynow.who.claim', perm: 'acc.expense' },
   refund: { label: 'paynow.who.refund', perm: 'events.manage' },
   shareholder: { label: 'paynow.who.shareholder', perm: 'acc.shareholders' },
 });
 
 // What an entry is fixed to by where Pay was tapped; the rest is the form's.
-const FIXED = ['kind', 'party_id', 'period', 'category_id', 'claim_id', 'refund_id'];
+const FIXED = ['kind', 'party_id', 'period', 'category_id', 'claim_id', 'refund_id', 'advance_id'];
 const FIRST = ['amount', 'account_id', 'date'];
 
 // What a payment is for, in words.
@@ -133,6 +134,7 @@ const REFUND_FOR = { bkash: 'paynow.for.refund.bkash', bank: 'paynow.for.refund.
 function forText(r) {
   if (r.who === 'salary') return t('paynow.for.salary', { month: monthLabel(r.month) });
   if (r.who === 'food') return t('paynow.for.food');
+  if (r.who === 'advance') return t('paynow.for.advance');
   if (r.who === 'vendor') return r.bill ? t('paynow.for.bill', { ref: r.bill, date: dateShort(r.date) }) : t(r.opening ? 'paynow.for.before' : 'paynow.for.bill_of', { date: dateShort(r.date) });
   if (r.who === 'publisher') return t('paynow.for.publisher');
   if (r.who === 'claim') return t('paynow.for.claim', { category: r.category, date: dateShort(r.date) });

@@ -90,5 +90,12 @@
   "ntf.refund_refused": "The refund of {amount} to {name} was refused: the payment is kept.",
   "ntf.hold_half": "{name}'s payment of {amount} is still unchecked: about {hours, plural, one {# hour} other {# hours}} left before the seats are released.",
   "ntf.hold_ended": "{name}'s payment of {amount} was not checked in time: the seats are released and the customer is told. It can still be verified if seats remain.",
-  "ntf.mail_failed": "An email to {to} could not be sent ({error})."
+  "ntf.mail_failed": "An email to {to} could not be sent ({error}).",
+  "msg.day_owed": "You are on the rota on your weekly day off, {date}: {reason}. A day off is owed to you.",
+  "msg.owed_given": "For working on {date}, you have {off} off.",
+  "msg.owed_settled": "Your day off owed for {date} was settled: {note}",
+  "ntf.advance_waiting": "{name} asks for an advance of {amount}.",
+  "msg.advance_approved": "Your advance of {amount} is approved.",
+  "msg.advance_declined": "Your advance of {amount} wasn't approved: {note}",
+  "msg.advance_paid": "Your advance of {amount} is given."
 }

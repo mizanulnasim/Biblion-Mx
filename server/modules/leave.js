@@ -19,7 +19,7 @@ import { earnedLeave, leaveDays } from '../../shared/hr/leave.js';
 import { datesBetween } from '../../shared/hr/plan.js';
 import { setting } from '../kernel/settings.js';
 import { joinedOn, mayDecideFor, staffOfUser } from './staff.js';
-import { planner } from './rota.js';
+import { daysOwed, planner } from './rota.js';
 import { moveTasksForLeave } from './tasks.js';
 import { tell } from '../kernel/notify.js';
 import { assertMonthOpen } from '../kernel/locks.js';
@@ -85,7 +85,7 @@ function mine(ctx) {
   const items = db.all('Leaves').filter((l) => l.staff_id === me.id).sort((a, b) => (a.from < b.from ? 1 : -1));
   return {
     staff: { id: me.id, name: me.name }, balance: balanceOf(db, me), items: items.map((l) => leaveView(l, names(db))), rules: leaveRules(db),
-    types: leaveTypes(db),
+    types: leaveTypes(db), owed: daysOwed(db, me.id),
   };
 }
 
@@ -237,6 +237,8 @@ function record(ctx, { staff_id: staffId }) {
     staff: { id: staff.id, name: staff.name }, balance: balanceOf(db, staff), months: months.reverse(),
     leaves: leaves.reverse().map((l) => ({ ...leaveView(l, names(db)), decided_by: users.get(l.decided_by) || '', file_id: l.file_id || '', overrides: (l.overrides || []).map((o) => ({ ...o, by: users.get(o.by) || '' })) })),
     adjustments: adjustments.map((a) => ({ date: a.date, days: a.days, reason: a.reason })),
+    // Days off owed for working a weekly day off.
+    owed: daysOwed(db, staff.id),
     // The kinds of leave, so each application is shown by its kind's name.
     types: leaveTypes(db),
   };

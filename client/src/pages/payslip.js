@@ -11,36 +11,13 @@ import { read } from '../core/api.js';
 import { dateShort, money, monthLabel } from '../core/format.js';
 import { kindLabel } from './money-common.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
-
-export const monthName = monthLabel;
-
-// An accounting month by its dates.
-export const periodText = (s) => t('pay.period', { from: dateShort(`${s.period_from}T06:00:00Z`), to: dateShort(`${s.period_to}T06:00:00Z`) });
-
-// The figures of a payslip (draft or issued), as label and amount lines.
-export function slipLines(s) {
-  const cut = s.unpaid_leave_days + s.unpaid_absent_days;
-  const named = s.parts.filter((p) => p.name);
-  return html`<dl class="slip">
-    <dt>${t('pay.line.salary')}</dt><dd>${money(s.salary)}</dd>
-    ${named.map((p) => html`<dt class="muted">${p.name}</dt><dd class="muted">${money(p.amount)}</dd>`)}
-    <dt>${t('pay.line.days')}</dt><dd>${t('pay.days_of', { days: s.employed_days, of: s.month_days })}</dd>
-    <dt>${t('pay.line.base')}</dt><dd>${money(s.base)}</dd>
-    ${s.leave_days ? html`<dt>${t('pay.line.unpaid_leave')}</dt><dd>${t('pay.leave_cut', { leave: s.leave_days, cut: s.unpaid_leave_days })}</dd>` : ''}
-    ${s.absent_days ? html`<dt>${t('pay.line.absent')}</dt><dd>${t('pay.absent_cut', { absent: s.absent_days, cut: s.unpaid_absent_days || 0 })}</dd>` : ''}
-    ${cut ? html`<dt>${t('pay.line.cut', { days: cut, divisor: s.divisor })}</dt><dd>− ${money(s.unpaid_cut)}</dd>` : ''}
-    ${s.overtime_pay ? html`<dt>${t('pay.line.overtime', { hours: s.overtime_hours, rate: money(s.overtime_rate) })}</dt><dd>+ ${money(s.overtime_pay)}</dd>` : ''}
-    ${s.adjustments ? html`<dt>${t('pay.line.adjustments')}</dt><dd>${s.adjustments > 0 ? '+' : '−'} ${money(Math.abs(s.adjustments))}</dd>` : ''}
-    <dt class="slip-total">${t('pay.line.net')}</dt><dd class="slip-total">${money(s.net)}</dd>
-  </dl>
-  ${s.note ? html`<p class="muted">${t('hr.note', { note: s.note })}</p>` : ''}`;
-}
+import { periodText, slipLines } from './slip-common.js';
 
 function documentView(data) {
   const { staff, slip, entries } = data;
   return html`<article class="doc">
     ${letterhead()}
-    <h2 class="doc-title">${t('pay.payslip')}</h2><p class="muted">${monthName(slip.month)} · ${periodText(slip)}</p>
+    <h2 class="doc-title">${t('pay.payslip')}</h2><p class="muted">${monthLabel(slip.month)} · ${periodText(slip)}</p>
     <p><strong>${staff.name}</strong>${staff.number ? ` · ${staff.number}` : ''}${staff.position ? ` · ${staff.position}` : ''}<br>
       <span class="muted">${t('pay.joined', { date: dateShort(`${staff.joined_on}T06:00:00Z`) })}</span></p>
     ${slip.status === 'cancelled' ? html`<p class="notice notice-warn">${t('pay.slip_cancelled', { reason: slip.cancel_reason })}</p>` : ''}
@@ -57,7 +34,7 @@ function documentView(data) {
 function payslipBook({ staff, slip, entries }) {
   const b = (v) => ({ v, bold: true });
   const rows = [
-    [b(t('pay.payslip')), `${monthName(slip.month)} · ${periodText(slip)}`],
+    [b(t('pay.payslip')), `${monthLabel(slip.month)} · ${periodText(slip)}`],
     [staff.name, [staff.number, staff.position].filter(Boolean).join(' · ')],
     [],
     [t('pay.line.salary'), slip.salary],

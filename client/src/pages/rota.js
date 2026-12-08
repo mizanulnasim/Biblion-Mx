@@ -1,7 +1,8 @@
-// The rota: a week at a time. Managers see everyone and set any day; staff
-// see their own week and ask to choose a shift, swap a day with a
-// colleague, or move their day off. Requests waiting on this person (to
-// agree to, or to decide) are listed above the week. Managers keep the
+// The rota: a week at a time. Managers see everyone and set any day, or
+// fill weeks ahead from a weekly pattern; staff see their own week and ask
+// to choose a shift, swap a day with a colleague, move their day off or
+// take a day off owed. Requests waiting on this person (to agree to, or to
+// decide) and days off owed are listed above the week. Managers keep the
 // list of shifts here too.
 
 import { html, on, render } from '../ui/html.js';
@@ -14,7 +15,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, hours, today } from '../core/format.js';
+import { clock, dateShort, hours, today } from '../core/format.js';
 import { decideRequest } from './decide-common.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { planText } from './attendance-common.js';
@@ -25,6 +26,7 @@ const ASK = {
   shift: { title: 'rota.ask.shift', hint: 'rota.ask.shift_hint' },
   swap: { title: 'rota.ask.swap', hint: 'rota.ask.swap_hint' },
   dayoff: { title: 'rota.ask.dayoff', hint: 'rota.ask.dayoff_hint' },
+  owed: { title: 'rota.ask.owed', hint: 'rota.ask.owed_hint' },
 };
 const KIND_TONE = { work: '', off: 'muted', leave: 'muted', holiday: 'muted' };
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
@@ -34,9 +36,16 @@ const shiftLabel = (s) => `${s.name} ${hours(s.start, s.end)}`;
 // the manager deciding: [{code, params}].
 function restNotes(rest, notes = []) {
   return html`${rest.map((w) => html`<p class="notice notice-warn">${t(w.side === 'before' ? 'rota.rest_before' : 'rota.rest_after', { hours: w.hours, date: shortDate(w.date) })}</p>`)}
-    ${notes.map((n) => html`<p class="notice notice-warn">${t(NOTE[n.code], n.params)}</p>`)}`;
+    ${notes.map((n) => html`<p class="notice notice-warn">${n.code === 'rota.note.part_day' ? t('rota.note.part_day', { free: freeText(n.params.start, n.params.end), note: n.params.note })
+      : t(NOTE[n.code], n.params)}</p>`)}`;
 }
 const NOTE = { 'rota.note.unavailable': 'rota.note.unavailable', 'rota.note.not_in_list': 'rota.note.not_in_list' };
+
+// The part of a day someone is free: "only 3:00 – 11:00 pm", "not before 3:00 pm".
+function freeText(start, end) {
+  if (start && end) return t('rota.free_between', { hours: hours(start, end) });
+  return start ? t('rota.free_from', { time: clock(start) }) : t('rota.free_until', { time: clock(end) });
+}
 const BLOCK = { 'val.shift_full': 'val.shift_full', 'val.shift_position': 'val.shift_position' };
 
 // Shows what the form's current choice brings, as it changes: warnings,
@@ -53,6 +62,8 @@ function watchRest(dialog, payload) {
     try {
       const d = (await read('rota.check', p)).data;
       render(slot, html`${d.blocks ? html`<p class="notice notice-danger">${t(BLOCK[d.blocks.code], d.blocks.params)}</p>` : ''}${restNotes(d.rest, d.notes)}`);
+      // A shift on the weekly day off asks why: a day off is then owed.
+      if (form.elements.reason) form.elements.reason.closest('.field').hidden = !d.day_off;
     } catch {
       render(slot, '');
     }
@@ -64,6 +75,7 @@ function watchRest(dialog, payload) {
 function requestText(r) {
   if (r.kind === 'shift') return t('rota.req.shift', { name: r.staff_name, date: shortDate(r.date), shift: r.shift });
   if (r.kind === 'swap') return t('rota.req.swap', { name: r.staff_name, partner: r.partner_name, date: shortDate(r.date) });
+  if (r.kind === 'owed') return t('rota.req.owed', { name: r.staff_name, date: shortDate(r.date) });
   return t('rota.req.dayoff', { name: r.staff_name, from: shortDate(r.date), to: shortDate(r.other_date) });
 }
 
@@ -74,6 +86,35 @@ function outsideView(week) {
     <ul class="waiting-list">${week.outside.map((r) => html`<li class="check-item"><span class="pairs"><strong>${r.name}</strong><span>${dateShort(r.date)}</span><span>${hours(r.start, r.end)}</span></span>
       <span class="check-actions"><button type="button" class="btn btn-small btn-primary" data-act="outside" data-id="${r.id}" data-decision="approve">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="outside" data-id="${r.id}" data-decision="decline">${t('hr.reject')}</button></span></li>`)}</ul></section>`;
+}
+
+// Days off still owed: a manager gives each back on a day or settles it;
+// the person asks to take theirs.
+function owedView(week) {
+  if (!(week.owed || []).length) return '';
+  return html`<section class="panel">${headed(t('rota.owed_title', { count: week.owed.length }), t('rota.owed_help'))}
+    <dl class="details">${week.owed.map((o) => html`<dt style="align-self:center">${shortDate(o.date)}</dt><dd class="punch">
+      <span>${t(o.staff_id === week.me ? 'rota.owed_mine' : 'rota.owed_line', { name: o.name, reason: o.reason })}</span>
+      <span class="check-actions">${o.staff_id === week.me ? html`<button type="button" class="btn btn-small" data-act="take">${t('rota.ask.owed')}</button>` : html`
+        <button type="button" class="btn btn-small" data-act="owed" data-id="${o.id}" data-how="date">${t('rota.owed_give')}</button>
+        <button type="button" class="btn btn-small" data-act="owed" data-id="${o.id}" data-how="note">${t('rota.owed_settle')}</button>`}</span></dd>`)}</dl></section>`;
+}
+
+// Gives a day off owed back on a date, or settles it with a note.
+function resolveOwed(o, how, onDone) {
+  const field = how === 'date'
+    ? { name: 'date', label: t('rota.owed_day'), type: 'date', required: true, help: t('rota.owed_day_help') }
+    : { name: 'note', label: t('rota.owed_note'), type: 'textarea', required: true };
+  const dialog = formDialog(t(how === 'date' ? 'rota.owed_give' : 'rota.owed_settle'), html`<dl class="details"><dt>${shortDate(o.date)}</dt><dd>${t('rota.owed_line', { name: o.name, reason: o.reason })}</dd></dl>
+    ${formView({ submit: t('common.save'), values: { date: minDate(1) }, fields: [field] })}`);
+  saveWith(dialog, 'rota.owed', {
+    schema: ACTIONS['rota.owed'].schema,
+    mapValues: (v) => ({ id: o.id, [how]: v[how] }),
+    done: () => {
+      toast(t('setup.saved'));
+      onDone();
+    },
+  });
 }
 
 function requestsView(week) {
@@ -121,7 +162,7 @@ function unavailableView(data) {
       ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${adds(t('rota.add_unavailable'), true)}</button>` : ''}</div>
     ${help}
     ${data.items.length ? html`<ul class="punches">${data.items.map((u) => html`<li class="punch">
-      <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
+      <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.start || u.end ? html` <span>${freeText(u.start, u.end)}</span>` : ''}${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
       <button type="button" class="btn btn-small" data-act="unremove" data-id="${u.id}">${t('saved.remove')}</button></li>`)}</ul>` : emptyState(t('rota.no_unavailable'))}</section>`;
 }
 const WEEKDAY = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
@@ -133,12 +174,14 @@ function addUnavailable(onDone) {
     fields: [
       { name: 'date', label: t('money.field.date'), type: 'date', help: t('rota.unavailable_date_help') },
       { name: 'weekday', label: t('rota.weekday'), type: 'select', placeholder: t('rota.not_weekly'), options: WEEKDAY.map((id, day) => ({ value: String(day), label: t(id) })) },
+      { name: 'start', label: t('rota.free_start'), type: 'time', help: t('rota.free_help') },
+      { name: 'end', label: t('rota.free_end'), type: 'time' },
       { name: 'note', label: t('hr.fix_reason') },
     ],
   }));
   saveWith(dialog, 'rota.unavailable.save', {
     schema: ACTIONS['rota.unavailable.save'].schema,
-    mapValues: (v) => (v.weekday ? { weekday: v.weekday, note: v.note } : { date: v.date, note: v.note }),
+    mapValues: (v) => ({ ...(v.weekday ? { weekday: v.weekday } : { date: v.date }), start: v.start, end: v.end, note: v.note }),
     done: () => {
       toast(t('setup.saved'));
       onDone();
@@ -185,7 +228,8 @@ function setDay(week, staffId, date, onDone) {
         { value: 'off', label: t('hr.state.off') },
         ...week.shifts.map((s) => ({ value: s.id, label: shiftLabel(s) })),
       ],
-    }],
+    // Shown, and needed, only on the weekly day off (the server checks it).
+    }, { name: 'reason', label: t('rota.owed_reason'), type: 'textarea', required: true, help: t('rota.owed_reason_help') }],
   }));
   watchRest(dialog, (form) => ({ staff_id: staffId, date, value: form.elements.value.value }));
   saveWith(dialog, 'rota.set', {
@@ -193,6 +237,51 @@ function setDay(week, staffId, date, onDone) {
     mapValues: (v) => ({ ...v, staff_id: staffId, date }),
     done: () => {
       toast(t('setup.saved'));
+      onDone();
+    },
+  });
+}
+
+// A person's week set once, filling the rota up to 62 days: for each
+// weekday (from Saturday) a shift, a day off, their usual hours, or left
+// as it is. Days left alone are listed after, with why.
+const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
+const SKIPPED = { leave: 'rota.skip.leave', holiday: 'rota.skip.holiday', set: 'rota.skip.set', unavailable: 'rota.skip.unavailable', full: 'rota.skip.full' };
+function fillPattern(week, onDone) {
+  const first = week.rows[0].staff;
+  const usualWeek = (staff) => Object.fromEntries(WEEK_ORDER.map((d) => [`d${d}`, staff.days_off.includes(d) ? 'off' : 'usual']));
+  const choices = [
+    { value: '', label: t('rota.leave_as_is') }, { value: 'usual', label: t('rota.usual_short') }, { value: 'off', label: t('hr.state.off') },
+    ...week.shifts.map((s) => ({ value: s.id, label: shiftLabel(s) })),
+  ];
+  const dialog = formDialog(t('rota.pattern'), formView({
+    submit: t('common.save'),
+    values: { staff_id: first.id, from: minDate(1), to: minDate(28), ...usualWeek(first) },
+    fields: [
+      { name: 'staff_id', label: t('users.name'), type: 'select', required: true, options: week.rows.map((r) => ({ value: r.staff.id, label: r.staff.name })) },
+      { name: 'from', label: t('rota.pattern_from'), type: 'date', required: true },
+      { name: 'to', label: t('rota.pattern_to'), type: 'date', required: true, help: t('rota.pattern_to_help') },
+      ...WEEK_ORDER.map((d) => ({ name: `d${d}`, label: t(WEEKDAY[d]), type: 'select', required: true, options: choices })),
+      { name: 'overwrite', label: t('rota.pattern_overwrite'), type: 'checkbox', help: t('rota.pattern_overwrite_help') },
+    ],
+  }));
+  const form = dialog.querySelector('form.form');
+  // Another person: their own usual week to start from.
+  form.elements.staff_id.addEventListener('change', () => {
+    const staff = week.rows.find((r) => r.staff.id === form.elements.staff_id.value).staff;
+    for (const [name, value] of Object.entries(usualWeek(staff))) form.elements[name].value = value;
+  });
+  saveWith(dialog, 'rota.pattern', {
+    schema: ACTIONS['rota.pattern'].schema,
+    mapValues: (v) => ({ staff_id: v.staff_id, from: v.from, to: v.to, overwrite: Boolean(v.overwrite), days: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ value: v[`d${d}`] })) }),
+    done: (reply) => {
+      const r = reply.data;
+      toast(t('rota.pattern_done', { count: r.filled }));
+      if (r.skipped.length || r.short) {
+        formDialog(t('rota.pattern'), html`${r.short ? html`<p class="notice notice-warn">${t('rota.pattern_short', { count: r.short })}</p>` : ''}
+          ${r.skipped.length ? html`<h3 class="kind-group">${t('rota.pattern_skipped', { count: r.skipped.length })}</h3>
+          <dl class="details">${r.skipped.map((x) => html`<dt>${shortDate(x.date)}</dt><dd>${t(SKIPPED[x.why])}</dd>`)}</dl>` : ''}`);
+      }
       onDone();
     },
   });
@@ -206,6 +295,7 @@ function askChange(week, kind, date, onDone) {
   if (kind === 'shift') fields.push({ name: 'shift_id', label: t('rota.shift'), type: 'select', required: true, placeholder: t('money.choose'), options: week.shifts.map((s) => ({ value: s.id, label: shiftLabel(s) })), help: t('rota.shift_help', { days: week.rules.advance_days }) });
   if (kind === 'swap') fields.push({ name: 'partner_id', label: t('rota.partner'), type: 'select', required: true, placeholder: t('money.choose'), options: week.colleagues.map((c) => ({ value: c.id, label: c.name })), help: t('rota.swap_help') });
   if (kind === 'dayoff') fields.push({ name: 'other_date', label: t('rota.dayoff_to'), type: 'date', required: true, help: t('rota.dayoff_help', { days: week.rules.min_notice_days }) });
+  if (kind === 'owed') fields[0] = { ...fields[0], label: t('rota.owed_take'), help: t('rota.owed_take_help', { days: week.rules.min_notice_days }) };
   fields.push({ name: 'reason', label: t('hr.fix_reason'), type: 'textarea' });
   const dialog = formDialog(t(ASK[kind].title), formView({
     submit: t('hr.send_fix'), values: { date: date || minDate(1) }, fields,
@@ -225,6 +315,7 @@ function askChange(week, kind, date, onDone) {
 function pickChange(week, date, onDone) {
   const kinds = ['dayoff', 'swap'];
   if (week.rules.self_select && week.shifts.length) kinds.unshift('shift');
+  if ((week.owed || []).some((o) => o.staff_id === week.me)) kinds.push('owed');
   const dialog = formDialog(t('rota.ask_title'), html`<div class="kind-grid">${kinds.map((k) => html`
     <button type="button" class="btn kind-btn" data-kind="${k}"><strong>${t(ASK[k].title)}</strong><span class="muted">${t(ASK[k].hint)}</span></button>`)}</div>`);
   dialog.addEventListener('click', (e) => {
@@ -280,12 +371,13 @@ export const rotaPage = {
         ]);
         week = reply.data;
         render(el, html`${staleNotice(reply.cachedAt)}
-          ${outsideView(week)}${requestsView(week)}
+          ${outsideView(week)}${requestsView(week)}${owedView(week)}
           ${weekView(week, html`<div class="panel-head">
             <button type="button" class="btn btn-small" data-act="move" data-by="-7">${t('rota.previous')}</button>
             <button type="button" class="btn btn-small" data-act="move" data-by="0">${t('rota.this_week')}</button>
             <button type="button" class="btn btn-small" data-act="move" data-by="7">${t('rota.next')}</button>
             ${week.me ? html`<button type="button" class="btn btn-small btn-primary" data-act="ask">${t('rota.ask_title')}</button>` : ''}
+            ${can('schedule.manage') && week.rows.length ? html`<button type="button" class="btn btn-small" data-act="pattern">${t('rota.pattern')}</button>` : ''}
           </div>`)}
           ${away ? unavailableView(away) : ''}
           ${can('schedule.manage') ? shiftsView(week.shifts) : ''}`);
@@ -304,6 +396,9 @@ export const rotaPage = {
         else pickChange(week, btn.dataset.date, load);
       },
       ask: () => pickChange(week, null, load),
+      take: () => askChange(week, 'owed', null, load),
+      owed: (e, btn) => resolveOwed(week.owed.find((o) => o.id === btn.dataset.id), btn.dataset.how, load),
+      pattern: () => fillPattern(week, load),
       shift: (e, btn) => editShift(btn.dataset.id ? week.shifts.find((s) => s.id === btn.dataset.id) : null, load),
       answer: (e, btn) => tapWrite(btn, () => write('rota.answer', { id: btn.dataset.id, answer: btn.dataset.answer }), () => {
         toast(t(btn.dataset.answer === 'accept' ? 'rota.agreed' : 'rota.disagreed'));

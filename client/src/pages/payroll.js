@@ -3,20 +3,22 @@
 // what has been paid for the month, what is left and whether it is
 // overdue; each person's salary history (in parts, from dates); and each
 // pay account, with buttons that open the money screen ready to pay
-// (the advance instalment due suggested as a deduction).
+// (the advance instalment due suggested as a deduction). The month's
+// drafts can be looked over together and issued with one approval, and
+// advances staff ask for are decided and given here.
 
 import { html, on, render } from '../ui/html.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
-import { bindForm, errorText, formView } from '../ui/form.js';
+import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { can } from '../core/state.js';
+import { can, getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, money, today } from '../core/format.js';
+import { dateShort, money, monthLabel as monthName, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { monthName, periodText, slipLines } from './payslip.js';
+import { periodText, slipLines } from './slip-common.js';
 import { owedChip, payHere } from './money-common.js';
 import { decideRequest } from './decide-common.js';
 import { headed } from '../ui/tip.js';
@@ -176,6 +178,57 @@ function salaryDialog(row, onDone) {
   });
 }
 
+// The month's drafts together: each person's figures and what to look at
+// before issuing; a shareholder then issues them all with one tap. A
+// line opens that person's payslip, to issue it alone with other choices.
+function prepareAll(data, month, onDone) {
+  const drafts = data.rows.filter((r) => !r.issued);
+  const count = drafts.filter((r) => !r.own).length;
+  const dialog = formDialog(t('pay.all_title', { month: monthName(month) }), html`<div class="list-body"><table class="table">
+    <thead><tr><th scope="col">${t('users.name')}</th><th scope="col">${t('pay.net')}</th><th scope="col">${t('pay.all_look')}</th></tr></thead>
+    <tbody>${drafts.map((r) => html`<tr data-role="slip" data-id="${r.staff.id}" tabindex="0">
+      <td data-label="${t('users.name')}"><span><strong>${r.staff.name}</strong></span></td>
+      <td data-label="${t('pay.net')}" class="num"><span>${money(r.slip.net)}</span></td>
+      <td data-label="${t('pay.all_look')}"><span>${r.own ? t('pay.all_own') : r.warnings.length ? r.warnings.map((w, i) => html`${i ? html`<br>` : ''}${t(w.t, w.p)}`) : t('pay.all_fine')}</span></td>
+    </tr>`)}</tbody></table></div>
+    <div class="form-actions">${getState().meta.user.level >= 3
+      ? html`<button type="button" class="btn btn-primary" data-role="issue" ${count ? '' : 'disabled'}>${t('pay.all_issue', { count })}</button>`
+      : html`<p class="notice">${t('pay.all_owner')}</p>`}</div>`);
+  dialog.addEventListener('click', (e) => {
+    const line = e.target.closest('[data-role="slip"]');
+    if (line) {
+      dialog.close();
+      slipDialog(data.rows.find((r) => r.staff.id === line.dataset.id), month, onDone);
+    }
+    const issue = e.target.closest('[data-role="issue"]');
+    if (issue) {
+      tapWrite(issue, () => write('payroll.issue_all', { month }), (reply) => {
+        dialog.close();
+        toast(t('pay.all_issued', { count: reply.data.issued }));
+        onDone();
+      });
+    }
+  });
+}
+
+// Advances staff asked for: to decide (approving offers to give it at
+// once), then to give.
+function advancesView(list) {
+  if (!list.length) return '';
+  return html`<section class="panel">${headed(t('pay.advances_title', { count: list.length }), t('pay.advances_help'))}
+    <dl class="details">${list.map((a) => html`<dt style="align-self:center">${dateShort(a.created_at)}</dt><dd class="punch">
+      <span>${t(a.status === 'waiting' ? 'pay.advance_asked' : 'pay.advance_approved', { name: a.name, amount: money(a.amount), reason: a.reason })}${a.instalment ? ` ${t('pay.advance_instalment', { amount: money(a.instalment) })}` : ''}</span>
+      <span class="check-actions">${a.status === 'waiting' ? html`
+        <button type="button" class="btn btn-small btn-primary" data-act="advance" data-id="${a.id}" data-decision="accept">${t('hr.accept')}</button>
+        <button type="button" class="btn btn-small" data-act="advance" data-id="${a.id}" data-decision="reject">${t('hr.reject')}</button>`
+      : html`<button type="button" class="btn btn-small" data-act="give" data-id="${a.id}">${t('pay.give_advance')}</button>`}</span></dd>`)}</dl></section>`;
+}
+
+// Gives an approved advance: the money screen's Advance given, filled in.
+const giveAdvance = (a, onDone) => payHere({
+  name: a.name, pay: { kind: 'staff_advance', party_id: a.staff_id, advance_id: a.id, ...(a.instalment ? { instalment: a.instalment } : {}) }, amount: a.amount, owed: a.amount, whole: true,
+}, onDone);
+
 // A person's name: a link to the Pay tab of their page for those who may
 // open it. (Its own data-act: the row's payslip doesn't open with it.)
 const personName = (staff) => (can('staff.view') ? html`<a href="#/staff/one?id=${staff.id}&tab=pay" data-act="person"><strong>${staff.name}</strong></a>` : html`<strong>${staff.name}</strong>`);
@@ -226,8 +279,11 @@ export const payrollPage = {
         data = (await read('payroll.month', month ? { month } : {})).data;
         month = data.month;
         render(el, html`<div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" data-role="month" value="${month}" max="${data.current}"></label></div>
+          ${advancesView(data.advances || [])}
           <section class="panel"><h2 class="section-title">${t('pay.payslips', { month: monthName(month) })}</h2>
-            <p class="help pairs"><span>${periodText(data)}</span><span>${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })}</span><span>${t('pay.payslips_help')}</span></p>${monthTable(data)}</section>
+            <p class="help pairs"><span>${periodText(data)}</span><span>${t('pay.due_by', { date: dateShort(`${data.due_by}T06:00:00Z`) })}</span><span>${t('pay.payslips_help')}</span></p>
+            ${can('payroll.manage') && data.rows.some((r) => !r.issued) ? html`<div class="form-actions"><button type="button" class="btn btn-primary" data-act="all">${t('pay.all_open')}</button></div>` : ''}
+            ${monthTable(data)}</section>
           <section class="panel">${headed(t('pay.accounts'), t('pay.accounts_help'))}${data.rows.length ? accountsTable(data) : emptyState(t('pay.nobody'))}</section>`);
       } catch (err) {
         render(el, errorBox(errorText(err), true));
@@ -244,6 +300,15 @@ export const payrollPage = {
         payHere({ name: r.staff.name, pay: { kind, party_id: r.staff.id }, amount: kind === 'food_paid' ? food : kind === 'staff_deduction' ? r.account.instalment_due : 0, owed: kind === 'food_paid' ? food : 0 }, load);
       },
       opening: (e, btn) => openingDialog(byStaff(btn.dataset.id), load),
+      all: () => prepareAll(data, month, load),
+      advance: (e, btn) => {
+        const a = data.advances.find((x) => x.id === btn.dataset.id);
+        decideRequest('advance.decide', btn, () => {
+          load();
+          if (btn.dataset.decision === 'accept') giveAdvance(a, load);
+        });
+      },
+      give: (e, btn) => giveAdvance(data.advances.find((x) => x.id === btn.dataset.id), load),
       salary: (e, btn) => salaryDialog(byStaff(btn.dataset.id), load),
     });
     const onMonth = (e) => {

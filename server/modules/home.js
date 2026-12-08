@@ -56,7 +56,7 @@ const GROUPS = {
   Cafe_Orders: ['cafe_orders', '/cafe/orders'], Punches: ['attendance', '/attendance'], Attendance_Fixes: ['attendance', '/attendance'],
   Leaves: ['leave', '/leave'], Rota_Requests: ['rota', '/rota'], Rota: ['rota', '/rota'], Detail_Changes: ['details', '/staff/changes'],
   Expense_Claims: ['claims', '/claims'], Deliveries: ['deliveries', '/books/deliveries'], Event_Registrations: ['events', '/shop-events'],
-  Salary_Changes: ['salaries', '/payroll'], Applicants: ['hiring', '/recruitment'], Promotions: ['emails', '/promotions'],
+  Salary_Changes: ['salaries', '/payroll'], Advance_Requests: ['advances', '/payroll'], Applicants: ['hiring', '/recruitment'], Promotions: ['emails', '/promotions'],
   Stock_Movements: ['stock', '/books?stock=waiting'], Stock_Takes: ['stock', '/books/stocktake'], Tasks: ['tasks', '/tasks'],
 };
 

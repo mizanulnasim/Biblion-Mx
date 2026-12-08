@@ -103,10 +103,31 @@ function seed(server, state) {
   // Rota: two shifts, a public holiday next week, and one person's approved
   // leave.
   const morning = call(server, 'rota.shift.save', { name: 'Morning', name_bn: 'সকাল', start: '08:00', end: '14:00', status: 'active' }, token).data.record_id;
-  call(server, 'rota.shift.save', { name: 'Evening', name_bn: 'সন্ধ্যা', start: '14:00', end: '21:00', status: 'active' }, token);
-  call(server, 'rota.set', { staff_id: people[3], date: day(-2), value: morning }, token);
+  const evening = call(server, 'rota.shift.save', { name: 'Evening', name_bn: 'সন্ধ্যা', start: '14:00', end: '21:00', status: 'active' }, token).data.record_id;
+  call(server, 'rota.set', { staff_id: people[3], date: day(-2), value: morning, reason: 'Stock count' }, token);
   call(server, 'holidays.save', { date: day(-5), name: 'Sample holiday', name_bn: 'নমুনা ছুটি', status: 'active' }, token);
   call(server, 'leave.apply', { staff_id: people[3], kind: 'paid', from: day(-8), to: day(-9), reason: 'Preview sample' }, token);
+  // Kamal's next two weeks from a weekly pattern; Preview Staff free only
+  // from 3 pm on Mondays, and owed a day off for working next Friday.
+  const pattern = [morning, morning, morning, morning, morning, 'off', evening].map((value) => ({ value }));
+  call(server, 'rota.pattern', { staff_id: people[3], from: day(0), to: day(-13), days: pattern }, token);
+  call(server, 'rota.unavailable.save', { staff_id: people[2], weekday: 1, start: '15:00', note: 'Classes in the morning' }, token);
+  let friday = 1;
+  while (new Date(`${day(-friday)}T00:00:00Z`).getUTCDay() !== 5) friday++;
+  call(server, 'rota.set', { staff_id: people[2], date: day(-friday), value: evening, reason: 'Book fair' }, token);
+  // Pay: two months ago issued and paid (with its receipt); last month's
+  // payslips ready to issue together; an advance asked for and waiting.
+  const month = (back) => {
+    const d = new Date(`${day(0).slice(0, 7)}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - back);
+    return d.toISOString().slice(0, 7);
+  };
+  call(server, 'payroll.issue', { staff_id: people[2], month: month(2), unpaid_absent_days: 0 }, token);
+  const cash = call(server, 'setup.money', {}, token).data.accounts.find((a) => a.name === 'Cash drawer').id;
+  call(server, 'money.save', { kind: 'salary_paid', date: day(20), amount: 12000, account_id: cash, party_id: people[2], period: month(2) }, token);
+  const staffToken = call(server, 'auth.login', { username: 'staff', password: 'preview-staff' }).data.data.token;
+  call(server, 'advance.ask', { amount: 3000, instalment: 1000, reason: 'House rent this month' }, staffToken);
+  call(server, 'auth.logout', {}, staffToken);
   // Tasks: repeating ones for staff, a role and the manager, and a one-off.
   const task = (fields) => call(server, 'tasks.template.save', { start_date: day(0), status: 'active', ...fields }, token);
   task({ title: 'Wipe the café tables', staff_id: people[2], repeat: 'daily', due_time: '11:00' });
