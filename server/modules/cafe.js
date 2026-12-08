@@ -9,8 +9,8 @@ import { matchItem, sameName } from '../../shared/cafe/match.js';
 import { setting } from '../kernel/settings.js';
 import { dhakaDate } from './requisitions.js';
 import { assertMonthOpen } from '../kernel/locks.js';
-import { forecastSummary, liveBatches, refreshForecast } from './cafe-forecast.js';
-import { countTaken, lastCounts } from '../kernel/ledger.js';
+import { batchesInUse, byUse, forecastSummary, liveBatches, refreshForecast } from './cafe-forecast.js';
+import { lastCounts } from '../kernel/ledger.js';
 
 const DAY_MS = 86400000;
 const fieldError = (fields) => new AppError('VALIDATION', {}, fields);
@@ -127,8 +127,10 @@ function addStarter(ctx, { keys }) {
 
 // ---- Counts ----------------------------------------------------------------------
 
+// A closed year's used-up batches all came in by the item's last count of
+// that year, so they are read only for a day inside a closed year.
 function receivedBetween(db, itemId, after, upTo) {
-  return liveBatches(db).filter((b) => b.item_id === itemId && (!after || b.received_date > after) && b.received_date <= upTo)
+  return liveBatches(db, db.since('Cafe_Batches', upTo)).filter((b) => b.item_id === itemId && (!after || b.received_date > after) && b.received_date <= upTo)
     .reduce((s, b) => s + b.qty, 0);
 }
 
@@ -236,12 +238,10 @@ function expiry(ctx) {
   const today = dhakaDate(db.now);
   const warn = setting(db, 'cafe.expiry_warn_days');
   const out = [];
-  const allTaken = countTaken(db);
+  const inUse = batchesInUse(db);
   for (const item of db.all('Cafe_Items').filter((i) => i.status === 'active')) {
-    let taken = allTaken[item.id] || 0;
-    // The oldest expiry is used first (rulebook 11.2); none: last.
-    const order = (b) => `${b.expiry_date || '9999'} ${b.received_date}`;
-    const batches = liveBatches(db).filter((b) => b.item_id === item.id).sort((a, b) => (order(a) < order(b) ? -1 : 1));
+    let taken = inUse.taken[item.id] || 0;
+    const batches = inUse.batches.filter((b) => b.item_id === item.id).sort(byUse);
     for (const b of batches) {
       const fromThis = Math.min(b.qty, taken);
       taken -= fromThis;

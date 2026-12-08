@@ -27,6 +27,7 @@ import { t } from '../core/i18n.js';
 import { can, getState, subscribe } from '../core/state.js';
 import { dayFacts, openFix, planText, punchCard, startPunch } from './attendance-common.js';
 import { loadUnsent, taskActions, taskItem } from './tasks-common.js';
+import { taskUrgency } from '../../../shared/tasks/tasks.js';
 import { areaMark, messageText } from './notify-common.js';
 import { MARKED, chosen, familyTypes, mark, onTypes, typeBar } from '../ui/types.js';
 import { against, day, stat } from './figure-common.js';
@@ -206,14 +207,17 @@ function waitingView(v, always) {
   </section>`;
 }
 
-// The person's open tasks up to today, each with its one button, and the
+// The person's open tasks up to today, each with its one button: the most
+// urgent five, then how many more (owner's choice, 8 Dec 2026). And the
 // shop's tasks for those who see everyone's. Always there.
+const HOME_TASKS = 5;
 function tasksView(tasks, shop) {
   if (tasks && tasks.error) return errorBox(tasks.error);
-  const due = tasks ? tasks.items.filter((x) => x.status === 'open' && x.due_date <= tasks.today) : [];
+  const due = tasks ? tasks.items.filter((x) => x.status === 'open' && x.due_date <= tasks.today).sort((a, b) => taskUrgency(b) - taskUrgency(a)) : [];
   const counts = shop ? [['home.shop_tasks_open', shop.open, '?show=open'], ['home.shop_tasks_overdue', shop.overdue, '?show=overdue'], ['home.shop_tasks_check', shop.to_check, '']] : [];
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.tasks')}</h2><a href="#/tasks">${t('home.all_tasks')}</a></div>
-    ${due.length ? html`<ul class="home-list">${due.map((x) => taskItem(x, { mine: true, brief: true }))}</ul>` : html`<p class="muted">${t('home.no_tasks')}</p>`}
+    ${due.length ? html`<ul class="home-list">${due.slice(0, HOME_TASKS).map((x) => taskItem(x, { mine: true, brief: true }))}</ul>` : html`<p class="muted">${t('home.no_tasks')}</p>`}
+    ${due.length > HOME_TASKS ? html`<ul class="home-lines">${row(t('home.more', { count: due.length - HOME_TASKS }), '/tasks', 'tasks')}</ul>` : ''}
     ${counts.length ? html`<p class="links">${counts.map(([id, count, show]) => html`<a href="#/tasks${show}">${t(id, { count })}</a>`)}</p>` : ''}
   </section>`;
 }

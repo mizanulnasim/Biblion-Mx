@@ -18,7 +18,7 @@ import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
 import { clock, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
-import { PRIORITIES, TASK_LINKS, TASK_ROLES, taskFamily } from '../../../shared/tasks/tasks.js';
+import { TASK_LINKS, TASK_ROLES, taskFamily, taskUrgency } from '../../../shared/tasks/tasks.js';
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { familyTypes, onTypes, typedRows } from '../ui/types.js';
 import { ROLE_ANYONE, openTask, shortDate, whoText } from './task-view.js';
@@ -151,9 +151,9 @@ function moveTask(task, staff, onDone) {
 }
 
 // A task's facts for the type tabs and "Sort by" (ui/types.js): its
-// type is what it opens; overdue ones are the most urgent, then by priority.
+// type is what it opens.
 const taskFacts = (x) => ({
-  type: taskFamily(x.link), urgent: (x.overdue ? PRIORITIES.length : 0) + PRIORITIES.indexOf(x.priority),
+  type: taskFamily(x.link), urgent: taskUrgency(x),
   due: `${x.due_date} ${x.due_time || ''}`, person: x.staff_name || x.team || x.role,
 });
 

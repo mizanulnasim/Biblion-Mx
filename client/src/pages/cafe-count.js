@@ -26,12 +26,15 @@ function expiryView(list) {
   </section>`;
 }
 
+// A count of this many items gets a search of its own, as other lists do.
+const FIND_FROM = 8;
+
 // blindOnce: every item is counted blind, and the sheet says so once at the top.
 function lineRow(l, i, blindOnce) {
   const id = (f) => `f-lines.${i}.${f}`;
   const num = (f, label, value) => html`<div class="field"><label for="${id(f)}">${label}</label>
     <input id="${id(f)}" name="lines.${i}.${f}" inputmode="decimal" value="${value ?? ''}" aria-describedby="${id(f)}-err"><p class="field-error" id="${id(f)}-err"></p></div>`;
-  return html`<div class="count-row">
+  return html`<div class="count-row" data-name="${`${l.name} ${l.name_bn || ''}`.toLowerCase()}">
     <input type="hidden" name="lines.${i}.item_id" value="${l.item_id}">
     <div class="count-name"><h3 class="subhead">${itemName(l)}</h3>
       <span class="muted">${l.blind ? (blindOnce ? '' : t('cafe.blind')) : l.expected === null ? t('cafe.first_count') : facts(t('cafe.expected_line', { before: qtyUnit(l.before, l.unit), received: qtyUnit(l.received, l.unit), expected: qtyUnit(l.expected, l.unit) }))}</span>
@@ -87,6 +90,7 @@ export const cafeCountPage = {
         ${sheet.lines.length ? html`<form class="form panel" novalidate>
           ${day}
           <p class="help">${t('cafe.count_help')}${blindOnce ? html` ${t('cafe.blind')}` : ''}</p>
+          ${sheet.lines.length >= FIND_FROM ? html`<label class="field find-box"><input type="search" data-role="find" placeholder="${t('cafe.find')}" aria-label="${t('cafe.find')}"></label>` : ''}
           <div class="count-rows">${sheet.lines.map((l, i) => lineRow(l, i, blindOnce))}</div>
           <div class="form-error" role="alert"></div>
           <div class="form-actions"><button type="submit" class="btn btn-primary">${t('common.save')}</button></div>
@@ -97,6 +101,16 @@ export const cafeCountPage = {
       dayInput.addEventListener('change', (e) => {
         if (e.target.value) location.hash = `#/cafe/count?date=${e.target.value}`;
       });
+      // Finding an item is not part of the count either: it hides the items whose name lacks the words.
+      const find = el.querySelector('[data-role="find"]');
+      if (find) {
+        find.addEventListener('change', (e) => e.stopPropagation());
+        find.addEventListener('input', (e) => {
+          e.stopPropagation();
+          const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+          for (const row of el.querySelectorAll('.count-row')) row.hidden = !words.every((w) => row.dataset.name.includes(w));
+        });
+      }
       const form = el.querySelector('form');
       if (!form) return;
       bindForm(form, {

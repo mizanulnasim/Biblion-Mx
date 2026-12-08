@@ -83,8 +83,8 @@ function overviewView(o) {
         <button type="button" class="btn btn-small btn-primary" data-act="decide" data-id="${l.id}" data-decision="accept">${t('hr.accept')}</button>
         <button type="button" class="btn btn-small" data-act="decide" data-id="${l.id}" data-decision="reject">${t('hr.reject')}</button>` }))}</ul></section>` : ''}
     <section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.upcoming')}</h2>
-        <button type="button" class="btn btn-small" data-act="record">${adds(t('leave.record'), true)}</button>
         <button type="button" class="btn btn-small" data-act="calendar">${t('leave.calendar')}</button></div>
+      <div class="list-bar"><button type="button" class="btn btn-primary" data-act="record">${adds(t('leave.record'))}</button></div>
       ${o.upcoming.length ? html`<ul class="waiting-list">${o.upcoming.map((l) => leaveLine(l, { who: true, actions: html`
         <button type="button" class="btn btn-small" data-act="cancel" data-id="${l.id}">${t('leave.cancel')}</button>
         ${can('acc.approve') ? html`<button type="button" class="btn btn-small" data-act="override" data-id="${l.id}" data-decision="decline">${t('leave.override')}</button>` : ''}` }))}</ul>` : emptyState(t('leave.none_upcoming'))}

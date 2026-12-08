@@ -66,8 +66,9 @@ function seed(server, state) {
   supplier({ kind: 'vendor', name: 'Milk Vita', email: 'orders@milkvita.example' });
   const titles = [['Padma Nadir Majhi', 'Manik Bandopadhyay', 400], ['Aranyak', 'Bibhutibhushan', 350], ['Lalsalu', 'Syed Waliullah', 250]];
   for (const [title, author, price] of titles) call(server, 'books.save', { title, author, publisher_id: pathak, printed_price: price, status: 'active' }, token);
-  // Café: a few common items, milk from Milk Vita, and 15 days of counts.
-  const keys = ['milk', 'bread', 'eggs', 'coffee', 'sugar', 'cups'];
+  // Café: common items (enough for the count's search), milk from Milk
+  // Vita, and 15 days of counts.
+  const keys = ['milk', 'bread', 'eggs', 'butter', 'cheese', 'lemon', 'cake', 'cookies', 'coffee', 'sugar', 'cups'];
   call(server, 'cafe.starter.add', { keys: keys.map((key) => ({ key })) }, token);
   const items = call(server, 'cafe.items', {}, token).data.items;
   const vendor = call(server, 'suppliers.list', {}, token).data.items.find((x) => x.name === 'Milk Vita');
@@ -92,6 +93,13 @@ function seed(server, state) {
   call(server, 'settings.events.save', {
     ...events, 'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_name': 'Sample Bank', 'events.bank_name_bn': 'নমুনা ব্যাংক',
     'events.bank_account_name': 'Biblion (sample)', 'events.bank_account_name_bn': 'বিবলিওন (নমুনা)', 'events.bank_account_no': '0000123456789', 'events.bank_branch': 'Sample Road', 'events.bank_branch_bn': 'নমুনা রোড',
+  }, token);
+  // One published event next week in its own colour, paid by bKash, so the
+  // customer's page shows the payment steps on the event's tint.
+  const reading = call(server, 'event_types.save', { name: 'Reading circle', price: 150, capacity: 20, status: 'active', tasks: [] }, token).data.record_id;
+  call(server, 'shop_events.save', {
+    type_id: reading, title: 'Evening of short stories', date: day(-7), start: '18:00', end: '20:00', capacity: 20, price: 150,
+    publish: true, no_tasks: true, colour: '#c2410c', pay_methods: [{ method: 'bkash' }], bkash_number: '01700000000',
   }, token);
   // Staff: the three sign-ins plus one person without a sign-in (punches on
   // the shop device, PIN 1111, turned on here); the shop at the preview position; a week of
@@ -143,6 +151,8 @@ function seed(server, state) {
   task({ title: 'Lock the back door', role: 'staff', repeat: 'daily', due_time: '22:45' });
   task({ title: 'Pay the electricity bill', staff_id: people[1], repeat: 'monthly', day_of_month: Number(day(0).slice(8)), link: 'money:expense' });
   call(server, 'tasks.create', { title: 'Put up the new poetry display', details: 'Use the front table.', staff_id: people[2], due_date: day(0) }, token);
+  // A sixth for the same person today, urgent: Home shows the most urgent five, then "1 more".
+  call(server, 'tasks.create', { title: 'Water the plants by the window', staff_id: people[2], due_date: day(0), priority: 'high' }, token);
   // Notices and a review.
   const doc = (fields) => call(server, 'docs.save', { audience: 'everyone', status: 'active', staff_ids: [], ...fields }, token);
   doc({ kind: 'announcement', title: 'New café menu from Saturday', body: 'Cold coffee and lemon tea are added.\n\nPrices are on the board by the till.', needs_ack: true, show_until: day(-5) });

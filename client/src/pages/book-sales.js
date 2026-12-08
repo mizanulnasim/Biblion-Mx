@@ -5,6 +5,7 @@
 import { asText, doneEditing, savedItem } from '../core/saved-edit.js';
 import { html, on, render } from '../ui/html.js';
 import { icon } from '../ui/icons.js';
+import { tips } from '../ui/tip.js';
 import { chip, emptyState, errorBox } from '../ui/feedback.js';
 import { bindForm, errorText, fieldView, formView, savedBack, tapWrite } from '../ui/form.js';
 import { formDialog } from '../ui/dialog.js';
@@ -42,13 +43,15 @@ const emptyLine = () => ({ book: '', qty: '1', discount: '', amount: '', alias: 
 function lineRow(l, i, book) {
   const id = (f) => `f-lines.${i}.${f}`;
   const prices = several(book) ? [...new Set([...book.prices.map((p) => p.price), book.printed_price])] : [];
+  // How a discount is typed is behind an (i), so the three labels stay on one line.
+  const [about, help] = tips(t('books.discount_help'), id('discount-help'));
   return html`<div class="sale-row">
     <div class="field line-title"><label for="${id('book')}">${t('books.title')}</label>
       <input id="${id('book')}" name="lines.${i}.book" list="book-titles" value="${l.book}" autocomplete="off"></div>
     <div class="field"><label for="${id('qty')}">${t('books.copies')}</label>
       <input id="${id('qty')}" name="lines.${i}.qty" inputmode="numeric" value="${l.qty}" aria-describedby="${id('qty')}-err"><p class="field-error" id="${id('qty')}-err"></p></div>
-    <div class="field"><label for="${id('discount')}">${t('books.discount')}</label>
-      <input id="${id('discount')}" name="lines.${i}.discount" value="${l.discount}" aria-describedby="${id('discount')}-err"><p class="field-error" id="${id('discount')}-err"></p></div>
+    <div class="field"><div><label for="${id('discount')}">${t('books.discount')}</label>${about}</div>
+      <input id="${id('discount')}" name="lines.${i}.discount" value="${l.discount}" aria-describedby="${id('discount-help')} ${id('discount')}-err">${help}<p class="field-error" id="${id('discount')}-err"></p></div>
     <div class="field"><label for="${id('amount')}">${t('books.amount')}</label>
       <input id="${id('amount')}" name="lines.${i}.amount" inputmode="decimal" value="${l.amount}" aria-describedby="${id('amount')}-err"><p class="field-error" id="${id('amount')}-err"></p></div>
     ${prices.length > 1 ? html`<div class="field"><label for="${id('printed_price')}">${t('books.printed_price')}</label>

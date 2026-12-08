@@ -382,7 +382,7 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 .list-bar > .btn:not(.btn ~ .btn) { margin-left: auto; }
 .list-bar:not(:has(> :not([hidden]))) { display: none; }
 @media (min-width: 601px) {
-  .list-bar > .filter { max-width: 12rem; }
+  .list-bar > .filter { max-width: 10rem; }
   .list-bar > .field-inline { max-width: 14rem; }
 }
 @media (max-width: 600px) {

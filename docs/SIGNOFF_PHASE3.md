@@ -88,19 +88,19 @@ The "before" request counts were worked out from the code; the "after" counts we
 
 | What | Why it can wait |
 |---|---|
-| The activity log (Ops) and sign-ins are never pruned | The specification keeps the log for ever. At shop volume this is years away from Google's cell limit; the yearly archive could take the log later. **Owner to decide.** |
+| ~~The activity log (Ops) and sign-ins are never pruned~~ | Done. Ended sign-ins are cleared 30 days after they end (`cleanup.signins`, 3 Dec 2026), and a closed year's activity log and ended sign-ins move into its yearly archive (owner's choice, 8 Dec 2026). The record of every save (`Ops`) stays live: it stops an entry being saved twice when a phone sends it again |
 | Backups and the restore test read every table each time (F8) | Fine for the first years; grows with the data |
-| Task photos are sent whole, not as small previews (F11) | Costs data on a slow phone, not correctness |
+| Task photos are sent whole, not as small previews (F11) | A task photo is made about 1,600 px on its long side (JPEG at 0.8, kept upright) on the phone before sending (owner's choice, 8 Dec 2026). The task's page still shows that photo, not a smaller preview |
 | A few row-by-row loops in rarely used setup screens (F13) | Small tables |
-| Other empty lists still say only "None yet" (D16) | Lists emptied by a search or filter now offer Show everything |
-| The pale panel behind payment steps on a customer page stays green when an event has its own colour | Cosmetic |
+| ~~Other empty lists still say only "None yet" (D16)~~ | Done: an empty box reads "No <things> yet." or "Nothing here yet.", and a list that opens narrowed and has nothing says "Nothing here yet." with a small "Show everything" (owner's choice, 8 Dec 2026) |
+| ~~The pale panel behind payment steps on a customer page stays green when an event has its own colour~~ | Done: it is a pale tint of the event's own colour (owner's choice, 8 Dec 2026) |
 | The nightly data check reads every year once a night | It is the check that the running totals still add up |
 
 ## 8. Putting it on Google (by hand)
 
 Follow [TRY_ON_GOOGLE.md](TRY_ON_GOOGLE.md). In short:
 
-1. Run `./install.sh` and see "461 of 461 passed".
+1. Run `./install.sh` and see every test pass ("659 of 659 passed" on 8 Dec 2026; 461 at this sign-off).
 2. Part 1 of the guide: upload `dist/gas` to Apps Script with `clasp push`, deploy it as a web app, add the one-time `SETUP_CODE` (and, if wanted, `GEMINI_KEY`) as Script Properties, and run `initialize` once.
 3. Part 2: set the repository variable `BIBLION_API_URL` to the web app's `/exec` address; the Publish action builds, runs every check and publishes the app to GitHub Pages. Build once more with both addresses and push again.
 4. Part 3: open the app, type the setup code, make the first shareholder account and follow Getting started.

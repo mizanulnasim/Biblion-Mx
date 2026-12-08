@@ -173,10 +173,9 @@ export const dailyPage = {
     let watching = false;
 
     render(el, html`<div class="form">
-      <div class="panel" style="padding-bottom:0;overflow:hidden"><div class="panel-head"><h2 class="section-title">${t('nav.daily')}</h2>
-        <a class="btn btn-small" href="#/closing?date=${date}">${t('shift.go_closing')}</a>
+      <div class="panel"><div class="panel-head"><h2 class="section-title">${t('nav.daily')}</h2>
         <label class="field-inline"><span class="sr-only">${t('money.field.date')}</span><input type="date" value="${date}" data-role="date" max="${today()}"></label>
-      </div></div>
+      </div><p class="links"><a href="#/closing?date=${date}">${t('shift.go_closing')}</a></p></div>
       <div class="shift-body" aria-busy="true"></div></div>`);
     const body = el.querySelector('.shift-body');
     el.querySelector('[data-role="date"]').addEventListener('change', (e) => {

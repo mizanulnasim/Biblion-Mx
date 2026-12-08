@@ -4,7 +4,7 @@
 
 ## What was cleared before
 
-Almost nothing. The only things ever removed were: a closed year's rows of 11 busy tables, moved to that year's archive (not deleted); activity-log entries older than 2 years, moved to an archive; and old backup files beyond the numbers set in Setup. Every other row the app has ever written stays in the live sheets for good.
+Almost nothing. The only things ever removed were: a closed year's rows of 11 busy tables, moved to that year's archive (not deleted); activity-log entries older than 2 years, moved to an archive; and old backup files beyond the numbers set in Setup. *(Since 8 Dec 2026, owner's choice: a closed year's activity log, its ended sign-ins and its used-up café batches move into the year's archive too; see the last section.)* Every other row the app has ever written stays in the live sheets for good.
 
 ## Could be cleared once the day is closed
 
@@ -36,7 +36,7 @@ Almost nothing. The only things ever removed were: a closed year's rows of 11 bu
 | What | Why it must stay |
 |---|---|
 | **The record of every save** (`Ops`) | It stops the same entry being saved twice when a phone sends it again, even long after. The specification keeps it for good. Its stored reply could be emptied after a year without losing that protection; that is the one saving to consider here |
-| **The activity log** (`Audit_Log`) | Who changed what. Already moved to an archive after 2 years |
+| **The activity log** (`Audit_Log`) | Who changed what. Already moved to an archive after 2 years; a closed year's entries now move into that year's archive (owner's choice, 8 Dec 2026) |
 | **Money entries, stock changes, punches, payslips, closings** | The books. Already moved to year archives, never deleted |
 | **Uploaded bill and challan photos** | The evidence behind entries |
 | **Cancelled and replaced entries** | They explain the corrections |
@@ -44,7 +44,7 @@ Almost nothing. The only things ever removed were: a closed year's rows of 11 bu
 
 ## On the phone
 
-The phone keeps a copy of some screens for working offline, entries waiting to be sent, and (once built) drafts of unfinished forms. All of it is removed at sign-out; drafts after 7 days. Nothing there outlives its use.
+The phone keeps a copy of some screens for working offline, entries waiting to be sent, and drafts of unfinished forms (built, specification 18.6b; owner's choice, 2 Dec 2026). All of it is removed at sign-out; drafts after 7 days. Nothing there outlives its use.
 
 ## What was built (3 Dec 2026)
 
@@ -63,7 +63,9 @@ One nightly step in the hourly job (`server/modules/cleanup.js`; specification 2
 | Downloaded customer lists | Yes (`cleanup.exports`) | The files go to Drive's bin and leave the document library; the row (date, by) stays. No page lists past downloads, so there was none to change |
 | Month-end report files | Kept, as proposed | |
 | Who read which announcement | Yes (`cleanup.announcement_reads`) | Only once the announcement is withdrawn, or for reads of a version since replaced. For an announcement still shown, clearing would bring it back to everyone as unread and to be acknowledged again |
-| Used-up café batches | **Not built** | Whether a batch is used up is worked out inside the expiry list, from every batch and count the item ever had, not by a function a rule could call; and every café count adds up all batches received since the item's first count. Moving batches to the year archive would make each café screen read every closed year's file to get the same figures, for a table that is small. Left as it is; to do it safely the café's totals would first have to carry closed years forward the way the money accounts do |
+| Used-up café batches | Yes, no switch (owner's choice, 8 Dec 2026: "Move with yearly archive") | Not built on 3 Dec; built on 8 Dec. A batch moves with the yearly archive when it came in by the item's last count of that year, its purchase is settled, and the year's counts used it up, oldest expiry first (`server/modules/cafe-forecast.js` `usedUpBatches`). The café carries the rest forward the way the money accounts do: the archived batches' quantity is taken off what the counts used, so the remaining batches are used from where they were. A count or a day inside a closed year still reads the year's batches. A test checks that count sheets, the expiry list and the item list read the same before and after archiving (`tests/server/year-archive.test.mjs`) |
 | Closed applicants' details | Yes (`cleanup.applicants`) | Two years after the applicant was turned down or withdrew (not after the vacancy closed: a vacancy has no closing date). Someone who reached a staff record is never deleted, even if they withdrew during onboarding |
 
 Nothing in "Looks removable, but is needed" is touched; the stored replies in the record of every save are left as they are.
+
+**Also with the yearly archive (owner's choice, 8 Dec 2026: "Yearly archive").** A closed year's activity log goes into its archive spreadsheet and Excel and into an archive file of its own, opened from Activity log → Archived; sign-ins begun before the year ended that have since ended (signed out, revoked or run out) go into the archive spreadsheet without their secret parts and are never read back. The record of every save (`Ops`) stays live: it is what stops a phone's repeated send from saving an entry twice.

@@ -971,3 +971,14 @@ The owner asked "Is there anything left to build?" then "Ask me questions one by
 - Report email (reports.email): who may send is who may see the report; the addresses to pick come with reports.get; the files are kept in Drive under Reports/<year> on no record, so only the sender opens them; mail goes through queueMail (outbox when the daily limit is reached).
 - pay.staff and pay.vendors removed with their handlers and tests; the staff lines of the list to pay are built from the payroll month view.
 - Start-up script stands at 99,992 of 100,000 bytes (compressed) after the contract additions: the next action added to the contract needs a saving first.
+
+### Built: data-small
+- **Yearly archive takes the activity log and sign-ins.** The year's activity log goes into the year's spreadsheet and Excel and into an archive file of its own, listed under Activity log → Archived, so reading the year's figures back never opens it. Sign-ins that have ended go without their secret parts and are never read back. The record of every save (`Ops`) stays live because it stops a phone's repeated send from saving twice.
+- **Used-up café batches move with the year.** A batch moves when the year's counts used it up (oldest expiry first) and its purchase is settled. Its quantity is then taken off what the counts used, so counts, the expiry list and the forecast read the same. A test checks that.
+- **Task photos:** they were already made smaller before sending. Now every photo upload uses JPEG 0.8 and is kept upright. Left as they were: Setup's list pictures (320 × 200) and the event photo crop (1500 × 1000), which have their own sizes.
+- **Payment steps tint:** the chosen way to pay is tinted along with its steps, both from the event's colour.
+- **Home tasks:** "most urgent" is the Tasks page's own order: overdue first, then priority.
+- **Section bands one height:** the second button left the band. On Leave, "Record leave for someone" sits above the list. Daily shift's "Day closing" is a link in the box. On Stars the month and the search sit above the board. Stock count's progress moved next to its search.
+- **Searches:** the café count and the Stars board show one once they have 8 rows.
+- **Book sales:** the label reads "Discount" with an (i) that says "In Tk, or as a share of the price, such as 10%."
+- **"New title" on one line at 1280 px:** a list bar's filter box is 10rem wide everywhere, not 12rem.

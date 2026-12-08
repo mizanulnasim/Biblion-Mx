@@ -2,7 +2,7 @@
 // joined into one PDF, and the bytes turned into text for the request.
 
 const MAX_SIDE = 1600;
-const JPEG_QUALITY = 0.82;
+const JPEG_QUALITY = 0.8;
 
 export function isImage(file) {
   return /^image\//.test(file.type);
@@ -12,9 +12,13 @@ async function bytesOf(blob) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+// A photo the way up it was taken (a browser that doesn't know the
+// option reads it as it does anyway).
+const upright = (file) => createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+
 // A photo at most 1600 px on its longer side, as JPEG: {bytes, width, height}.
 export async function shrinkPhoto(file) {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await upright(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
@@ -28,7 +32,7 @@ export async function shrinkPhoto(file) {
 
 // A small JPEG picture of a photo (160 px), as a data URL, for the library.
 export async function thumbOf(file) {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await upright(file);
   const scale = Math.min(1, 160 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
