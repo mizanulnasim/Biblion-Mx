@@ -914,5 +914,7 @@ The owner: "for only button designs, i like this kind of simple white buttons be
 - **Every button is white** with a thin grey edge and words in the colour of the writing: "New …", "Save", "Give a task", dialog buttons, the buttons in rows, and on the customer pages "Book a place", "Submit", "Download ticket", "Copy". This replaces "one filled green button a screen".
 - **The main one** keeps its place (first on a phone, full width) and has a slightly darker edge; nothing else marks it.
 - **Removing:** red words; inside a confirmation the button has a red edge too, never a red fill.
+- **Flat, no shadow:** shown four depths (flat, a soft shadow, a thicker bottom edge, light shading with a shadow), the owner chose "A Keep flat".
+- **The customer page's Register button** has its words in the middle; a price, when there is one, follows after a dot.
 - **Not buttons, unchanged:** links, the open tab's underline, the bottom bar's open page, counts on the bell and the round initials keep the shop's colour; chips keep their status colours.
 
