@@ -4,6 +4,7 @@
 // (it is marked deleted, hidden everywhere and kept in the activity log).
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { openingFigure } from './opening.js';
 import { saved } from '../../shared/contract/reply.js';
 import { stem } from './lists.js';
@@ -17,7 +18,7 @@ const live = (rows) => rows.filter((r) => r.status !== 'deleted');
 function list(ctx) {
   const { db } = ctx;
   return {
-    accounts: live(db.all('Money_Accounts')).map(pick).sort(byName),
+    accounts: live(db.all('Money_Accounts')).map(pick).sort(accountOrder),
     categories: live(db.all('Expense_Categories')).map(pick).sort(byName),
     contacts: live(db.all('Due_Contacts')).map(pick).sort(byName),
     shareholders: live(db.all('Shareholders')).map(pick).sort(byName),

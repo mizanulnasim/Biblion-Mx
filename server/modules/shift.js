@@ -8,6 +8,7 @@
 
 import { CASH_NOTES, notesTotal } from '../../shared/money/cash.js';
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { drawerBefore } from '../kernel/ledger.js';
 import { approvalSettings } from '../kernel/settings.js';
 import { isDayClosed } from './closing.js';
@@ -44,7 +45,7 @@ function prepare(ctx, { date }) {
     drawer: drawer ? { id: drawer.id, name: drawer.name } : null,
     drawer_before: drawer ? drawerBefore(db, drawer, date, '') : 0,
     books_entered: bookSalesOn(db, date),
-    accounts: active('Money_Accounts').map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
+    accounts: active('Money_Accounts').sort(accountOrder).map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
     contacts: active('Due_Contacts').map((c) => ({ id: c.id, name: c.name })),
     approval: approvalSettings(db),
     actor: actorOf(ctx),

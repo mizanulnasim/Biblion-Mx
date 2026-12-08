@@ -106,21 +106,22 @@ const OTHER = Object.freeze([
   { path: '/me', title: 'nav.me', hint: 'nav.me_hint', icon: 'settings' },
 ]);
 
-// Listed on the Setup page.
+// Listed on the Setup page, in this order: getting started and who may
+// sign in, then money, café, events, tasks and staff, then the records.
 const SETUP = Object.freeze([
   { path: '/start', title: 'nav.start', hint: 'nav.start_hint', perm: 'acc.setup' },
-  { path: '/setup/cafe', title: 'nav.setup_cafe', hint: 'nav.setup_cafe_hint', perm: 'cafe.setup' },
-  { path: '/setup/recurring', title: 'lists.recurring', hint: 'nav.recurring_hint', perm: 'acc.setup' },
+  { path: '/users', title: 'nav.users', hint: 'nav.users_hint', perm: 'users.manage' },
   { path: '/setup/money', title: 'nav.setup_money', hint: 'nav.setup_money_hint', perm: 'acc.setup' },
-  { path: '/setup/hr', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', perm: 'setup.hr' },
-  { path: '/setup/tasks', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', perm: 'setup.tasks' },
+  { path: '/setup/recurring', title: 'lists.recurring', hint: 'nav.recurring_hint', perm: 'acc.setup' },
+  { path: '/setup/cafe', title: 'nav.setup_cafe', hint: 'nav.setup_cafe_hint', perm: 'cafe.setup' },
   { path: '/setup/partners', title: 'nav.setup_partners', hint: 'nav.setup_partners_hint', perm: 'events.manage' },
-  { path: '/settings/attendance', title: 'hr.devices', hint: 'nav.devices_hint', perm: 'attendance.manage' },
+  { path: '/setup/tasks', title: 'nav.setup_tasks', hint: 'nav.setup_tasks_hint', perm: 'setup.tasks' },
+  { path: '/setup/hr', title: 'nav.setup_hr', hint: 'nav.setup_hr_hint', perm: 'setup.hr' },
   { path: '/settings/leave', title: 'nav.leave_types', hint: 'nav.leave_types_hint', perm: 'setup.hr' },
+  { path: '/settings/attendance', title: 'hr.devices', hint: 'nav.devices_hint', perm: 'attendance.manage' },
   { path: '/settings/letters', title: 'nav.settings_letters', hint: 'nav.settings_letters_hint', perm: 'setup.hr' },
   { path: '/settings/reviews', title: 'nav.settings_reviews', hint: 'nav.settings_reviews_hint', perm: 'setup.hr' },
   { path: '/settings/onboarding', title: 'nav.settings_onboarding', hint: 'nav.settings_onboarding_hint', perm: 'setup.hr' },
-  { path: '/users', title: 'nav.users', hint: 'nav.users_hint', perm: 'users.manage' },
   { path: '/activity', title: 'nav.activity', hint: 'nav.activity_hint', perm: 'audit.view' },
   { path: '/backup', title: 'nav.backup', hint: 'nav.backup_hint', perm: 'backup.manage' },
 ]);
@@ -157,6 +158,16 @@ function placesFor(can) {
     ...OTHER.filter((item) => shown(item, can) && !taken.has(item.path)),
     ...SETUP.filter((item) => shown(item, can)).map((item) => ({ ...item, icon: 'settings' })),
   ];
+}
+
+// A subject's tabs on a phone: {first: the tabs on the strip, rest: those
+// under "More"}. Three show, those not marked `more` before the others; a
+// tab that would be alone under "More" shows on the strip instead.
+const PHONE_TABS = 3;
+export function phoneTabs(tabs) {
+  const ordered = [...tabs.filter((tab) => !tab.more), ...tabs.filter((tab) => tab.more)];
+  const shown = ordered.length === PHONE_TABS + 1 ? ordered.length : PHONE_TABS;
+  return { first: ordered.slice(0, shown), rest: ordered.slice(shown) };
 }
 
 // A page that is no tab belongs to the tab it opens from: the one named

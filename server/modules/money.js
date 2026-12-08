@@ -2,6 +2,7 @@
 // policy), correct, cancel, approve, list, and the balances.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { saved } from '../../shared/contract/reply.js';
 import { KINDS, KIND_TYPES, cashEffect, kindAccess, payEffect } from '../../shared/money/kinds.js';
 import { ledger } from '../kernel/ledger.js';
@@ -556,7 +557,7 @@ export function record(ctx, entry, input, { checkDuplicates = true } = {}) {
 function usableAccounts(ctx) {
   const { db } = ctx;
   const mine = (a) => a.kind !== 'owner' || (ctx.user.shareholder_id && a.shareholder_id === ctx.user.shareholder_id);
-  const all = db.all('Money_Accounts').filter((a) => a.status === 'active');
+  const all = db.all('Money_Accounts').filter((a) => a.status === 'active').sort(accountOrder);
   if (ctx.can('acc.view_all')) return all.filter((a) => a.kind !== 'owner' || mine(a) || !db.all('Users').some((u) => u.shareholder_id === a.shareholder_id));
   const set = ctx.user.accounts || [];
   const kinds = setting(db, 'acc.limited_account_kinds');

@@ -2,6 +2,7 @@
 // reason. A closed day's money can then be changed only by a shareholder.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { saved } from '../../shared/contract/reply.js';
 import { tasksDue } from './tasks.js';
 import { isMonthClosed } from '../kernel/locks.js';
@@ -60,7 +61,7 @@ const steps = (db, date) => checklist(db, 'day', date);
 // The bKash and bank accounts, with the app's balance at the end of the date.
 function outsideAccounts(db, date) {
   const sums = ledger(db, date);
-  return db.all('Money_Accounts').filter((a) => a.status === 'active' && (a.kind === 'bkash' || a.kind === 'bank'))
+  return db.all('Money_Accounts').filter((a) => a.status === 'active' && (a.kind === 'bkash' || a.kind === 'bank')).sort(accountOrder)
     .map((a) => ({ id: a.id, name: a.name, balance: Math.round((a.opening || 0) + (sums[`c|${a.id}`] || 0)) }));
 }
 

@@ -28,13 +28,14 @@ const groupOf = (f) => (INTAKE_KINDS[f.kind] || INTAKE_KINDS.other).group;
 const GROUP_FAMILY = { money: 'money', shop: 'stock', customers: 'events', staff: 'staff', legal: 'indigo', other: 'other' };
 // A group's own icon, where its colour's is another's.
 const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
-const kindOptions = () => Object.keys(INTAKE_KINDS).map((k) => ({ value: k, label: kindLabel(k) }));
+// The kinds under their groups' headings, as where a kind is chosen on upload.
+const kindGroups = () => Object.keys(INTAKE_GROUPS).map((g) => ({ label: t(INTAKE_GROUPS[g]), options: Object.keys(INTAKE_KINDS).filter((k) => INTAKE_KINDS[k].group === g).map((k) => ({ value: k, label: kindLabel(k) })) }));
 
 function editDetails(f, onDone) {
   const dialog = formDialog(t('docs.details'), formView({
     submit: t('common.save'), values: { ...f, amount: f.amount ? String(f.amount) : '' },
     fields: [
-      { name: 'kind', label: t('docs.kind'), type: 'select', options: kindOptions() },
+      { name: 'kind', label: t('docs.kind'), type: 'select', groups: kindGroups() },
       { name: 'title', label: t('intake.file.title') },
       { name: 'doc_date', label: t('intake.file.date'), type: 'date' },
       { name: 'doc_no', label: t('intake.file.number') },

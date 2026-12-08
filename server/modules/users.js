@@ -9,6 +9,7 @@
 //   someone's permissions, resetting a password or disabling an owner.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { saved } from '../../shared/contract/reply.js';
 import { PERMISSIONS, allRoles, roleById } from '../../shared/schema/permissions.js';
 import { page } from '../kernel/paging.js';
@@ -55,7 +56,7 @@ function options(ctx) {
       id: r.id, name: r.name, level: r.level, custom: Boolean(r.custom), status: r.status || 'active', permissions: r.permissions,
       version: r.custom ? (db.get('Roles', r.id) || {}).version : null,
     })),
-    accounts: db.all('Money_Accounts').filter((a) => a.status === 'active').map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
+    accounts: db.all('Money_Accounts').filter((a) => a.status === 'active').sort(accountOrder).map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
     shareholders: db.all('Shareholders').filter((s) => s.status === 'active').map((s) => ({ id: s.id, name: s.name })),
   };
 }

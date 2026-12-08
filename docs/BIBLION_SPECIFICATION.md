@@ -79,7 +79,7 @@ Every user has one role. Each role has a level:
 - Managers and staff are linked to their staff record.
 
 ### 2.2 Permissions
-- Each permission belongs to an **area** (HR, Tasks, Accounts, Books, Café, Closing, Administration) and a **kind** (view, create, edit, approve, manage). Users shows them grouped by area. The full list is in S2.
+- Each permission belongs to an **area** (HR, Tasks, Accounts, Books, Café, Closing, Administration) and a **kind** (view, create, edit, approve, manage). Users shows them grouped by area, in this order (owner's choice, 8 Dec 2026): Accounts, Closing, Books, Café, Customers and events, Staff, Tasks, Administration. The full list is in S2.
 - On top of the role, each person can be **given** extra permissions or have some **taken away** (per-person grants and denies).
 - The Owner role always has every permission and can never lose any. The last active owner can't be disabled.
 - Users, roles, passwords and permissions are managed by owners only.
@@ -220,7 +220,7 @@ Home is the first page after sign-in. It is the person's day, by role (owner's c
 **A shareholder** then sees, in this order:
 1. **The shop now:** today's sales (against the same weekday last week) · cash on hand · the month so far with its dates written out ("11 Nov to 10 Dec") · profit (or loss) so far this month · what we owe, salaries included, with its parts under it (vendors and publishers, salaries not yet paid, staff food allowance, approved expense claims, shareholders), each part a small line that opens To pay at that kind. What we owe is To pay's own total for the same person, from the same list, so the two always match (owner's choice, 3 Dec 2026). Each figure opens what is behind it; "All figures" opens the Dashboard. The figures are the Dashboard's and the monthly report's own: profit so far is the monthly report's profit for the open month.
 2. **How today is running:** who is in (with who is late, on a break, absent or not in yet) · last night: closed or not, the drawer right, short or over · today so far: shift entered, café counted, day closed · warnings (the nightly check's findings, overdue salaries, profit shares, publishers and vendors, suppliers over their credit limit, probations to decide, what to order today) · today's events and space bookings.
-3. **Your work today:** "Waiting for you", grouped by kind (money entries, attendance, leave, rota, detail changes, expense claims, deliveries, event payments, salary changes, hiring, emails to customers, stock changes, tasks to check), each group with its count and its first five. A money entry opens in place with its note and bill photo, and is approved, corrected or cancelled there; the other kinds open their page. Then, when there are any: salaries to pay, bills falling due in the next 7 days, and a month ready to close.
+3. **Your work today:** "Waiting for you", grouped by kind, the kinds of one part of the app together in the order of the type buttons (owner's choice, 8 Dec 2026): money entries, expense claims, café supply orders, deliveries, attendance, leave, rota, detail changes, salary changes, hiring, reviews, event payments, emails to customers, tasks to check, stock changes; each group with its count and its first five. A money entry opens in place with its note and bill photo, and is approved, corrected or cancelled there; the other kinds open their page. Then, when there are any: salaries to pay, bills falling due in the next 7 days, and a month ready to close.
 4. **Tasks.**
 
 **A manager:** the punch card → **How today is running** (what she may see: no cash, sales or profit figure, and the drawer only as right, short or over) → **Today's work:** Papers to check → Café count → Daily shift → Close the day, each line with its state and one button, without the lines she may not do → **Waiting for you** (her kinds), and "your entries waiting for a shareholder" → **Tasks**.
@@ -271,7 +271,7 @@ Shows who is working, late, on a break, on leave or absent, today's checklists, 
   - a delivery's payment they may make (when the person receiving couldn't);
   - a customer order (owner's choice, 2 Dec 2026) arrived (the person who took it).
 - **History**: 12 months, newest first, grouped by day. Search by any word, filter by part of the app (Accounts, Books, Café, HR, Tasks), show only unread. "Load more" brings older ones. "Mark all read" clears the bell. Each can also be dismissed.
-- **Personal preferences** (My settings): mute kinds of notification (`notify.muted`; approvals and urgent alerts always arrive); how many hours before a task's due time to remind (`tasks.remind_hours`, 24); email on or off and the address (`notify.email_enabled`, `notify.email`).
+- **Personal preferences** (My settings): mute kinds of notification (`notify.muted`: Accounts, Books, Café, Staff, Tasks, Events, in the order of the Notifications page's types (owner's choice, 8 Dec 2026); approvals and urgent alerts always arrive); how many hours before a task's due time to remind (`tasks.remind_hours`, 24); email on or off and the address (`notify.email_enabled`, `notify.email`).
 - **The owner alert address** receives urgent system alerts: a failed backup or restore test, an override (`notify.owner_email`).
 - **The shareholders' daily warnings email** goes to each shareholder with email on, the set minutes after the shop closes (60, `notify.after_close_min`), only on days with something to say, in their own language. It lists: money overdue (salaries, profit shares, supplier payments); what waits for their approval; the day's shift missing or the day not closed; the drawer short or over; and what managers made final that day.
 - **The weekly owner digest**, Saturday morning: last week's sales, profit so far, cash, what is owed, top books and café waste, by email and in notifications.
@@ -1236,7 +1236,7 @@ People always work with their own items without a permission, and never see anyo
 ## 17. Reports and downloads
 
 ### 17.1 Reports
-One Reports page, with tabs. Each person sees only the reports their permissions allow.
+One Reports page, with tabs. Each person sees only the reports their permissions allow. Where a report is chosen they are listed under Money, Vendors & publishers, Books, Events and Staff, in that order, the daily report first (owner's choice, 8 Dec 2026).
 
 - **Accounts:**
   - daily report; monthly accounts (with profit by area and break-even);
@@ -1352,7 +1352,7 @@ The menu names subjects. A subject's pages are its tabs. The menu is the same on
 | Staff | Everyone · Attendance · Rota \| Leave · Salaries & payslips · Reviews · Biblion Stars · Hiring · Leaving · Incidents, training & assets · Overview |
 | Documents | To check · All documents |
 | Reports | |
-| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, salaries & payslips (owner's choice, 2 Dec 2026), books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages. |
+| Setup | one page of all settings, grouped and searchable (business & policies, accounts setup, users & permissions, approvals, attendance, leave, salaries & payslips (owner's choice, 2 Dec 2026), books, café, reading documents, letters, the activity log, backup). Getting started is listed first among its pages, then (owner's choice, 8 Dec 2026) Users · Setup: money · Recurring expenses · Café setup · Setup: event partners · Setup: task categories · Setup: HR lists · Leave types and holidays · Punch devices · Settings: letters · Settings: reviews · Settings: onboarding · Activity log · Backup. |
 
 - **Who sees what:** a person sees a subject when one of its tabs is theirs. The subject opens the first tab they may open. Nobody is shown a link to a page they may not open.
 - **One place for one person:** Rota, Leave, Reviews, Expense claims and Biblion Stars are under My work for someone who only has their own, and under Staff (Money for claims) for someone who manages them. Never both. Announcements are with Tasks for everyone; My work shows only to someone with a staff record.
@@ -1369,7 +1369,7 @@ Actions live in the pages that use them: the Loyverse upload in Book sales, Dail
 - **A subject's tabs** show in a strip above the page, on every page of the subject, for a person with two or more of them. A person with one tab there sees no strip.
 - **Each tab is a link.** The tab of the page shown is marked, and stays marked on the pages opened from it (an entry, a form, one person's file).
 - **On a computer** every tab shows, on a second row if they must.
-- **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" carries its name.
+- **On a phone** the first three show, then "More", which opens the rest as a list over the page. "More" closes by choosing, by Escape and by a tap outside. When the page shown is one of the rest, "More" carries its name. For a person who lacks some of the first tabs the strip is filled up to three from the tabs after the bar, in their order; and a tab that would be alone under "More" shows on the strip instead (owner's choice, 8 Dec 2026).
 - **How tabs look** (owner's request): plain words in the square capitals on one line, the open tab underlined in the accent; no boxes or pills. *(owner's choice, 7 Dec 2026: titles and labels are now in Roboto Mono, the lettering nearest the word in the logo, in normal letters, with Anek Bangla semibold at normal width in Bangla; this replaces the square capitals and the condensed Bangla face everywhere, printed pieces included.)*
 - **Announcements are with Tasks** (owner's request): first on the Tasks strip, and shown at the top of Home. A person's job description and procedures are their own, under My work.
 - A page's own tabs (for example a task's history) stay inside the page.
@@ -1423,6 +1423,7 @@ One Search finds anything: a page, a setting, a bill, an event, a person. It rep
 | Leaving (owner's choice, 8 Dec 2026) | person, last day (while on the Leaving page) | that person's leaving |
 | Users (owner's choice, 8 Dec 2026) | name, username, state (for those who manage users) | the user, on Users |
 
+- **The kinds come in this order** (owner's choice, 8 Dec 2026): people first (Staff, Customers & cards); then Book list, Café items, Stock count; Money entries, Loans, Expense claims; Vendors & publishers, Customer orders, Orders to publishers, Deliveries, Café supply orders; Our events, Event registrations, Space bookings, Emails to customers; Tasks, Repeating tasks; Leave, Payslips, Reviews, Records, Letters, Hiring, Incidents, training & assets, Leaving; All documents; Announcements and procedures; Users, Setup lists.
 - **A person never sees** a result, a count or a group of a kind they may not list: staff get no money entries, staff records, customers, vendors, registrations, customer orders or documents; a manager finds only the money entries they entered and no vendors or publishers. Never looked through: sign-ins and passwords, PINs, devices, the activity log, settings' values, salaries and identity numbers.
 - **Each kind** shows its name, how many were found (up to 50, then "50+"), up to 5 rows (the name, and a second line: date, amount, details), and "See all N in …", which opens that kind's list with the search already typed. Order is the list's own: A to Z, or newest first.
 - **Money entries and tasks** are looked for in the open years: "Looking in the current year. For older entries use the list's own search." shows once a year has been closed. At most the 2,000 newest of a kind are looked through.

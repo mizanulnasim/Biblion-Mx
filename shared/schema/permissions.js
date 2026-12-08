@@ -166,7 +166,7 @@ export const PERMISSION_INFO = Object.freeze({
   'events.manage': ['customers', 'manage', 'perm.events_manage'],
 });
 export const PERMISSION_AREAS = Object.freeze({
-  admin: 'perm.area.admin', accounts: 'perm.area.accounts', customers: 'perm.area.customers', books: 'perm.area.books', cafe: 'perm.area.cafe', closing: 'perm.area.closing', hr: 'perm.area.hr', tasks: 'perm.area.tasks',
+  accounts: 'perm.area.accounts', closing: 'perm.area.closing', books: 'perm.area.books', cafe: 'perm.area.cafe', customers: 'perm.area.customers', hr: 'perm.area.hr', tasks: 'perm.area.tasks', admin: 'perm.area.admin',
 });
 export const PERMISSION_KINDS = Object.freeze({ view: 'perm.kind.view', create: 'perm.kind.create', edit: 'perm.kind.edit', approve: 'perm.kind.approve', manage: 'perm.kind.manage' });
 

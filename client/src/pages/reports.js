@@ -10,7 +10,7 @@ import { reportView, workbook } from '../ui/report.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
-import { REPORTS } from '../../../shared/reports/reports.js';
+import { REPORTS, REPORT_GROUPS } from '../../../shared/reports/reports.js';
 import { xlsx } from '../../../shared/lib/xlsx.js';
 
 const TITLES = {
@@ -22,6 +22,8 @@ const TITLES = {
   hr_attendance: 'rep.title.hr_attendance', hr_hours: 'rep.title.hr_hours', hr_leave: 'rep.title.hr_leave', hr_weekly: 'rep.title.hr_weekly', hr_schedule: 'rep.title.hr_schedule',
   hr_tasks: 'rep.title.hr_tasks', hr_performance: 'rep.title.hr_performance', hr_staff: 'rep.title.hr_staff', hr_employment: 'rep.title.hr_employment',
 };
+// The heading each group of reports is chosen under.
+const GROUPS = { money: 'sub.money', buying: 'nav.suppliers', books: 'sub.books', events: 'sub.events', staff: 'nav.staff' };
 const HR_KEYS = ['who', 'department_id', 'designation_id', 'staff_id'];
 const WHO = { current: 'rep.hr.current', former: 'rep.hr.former', all: 'rep.hr.all' };
 // What each kind of report is asked for, as query keys.
@@ -70,7 +72,8 @@ export const reportsPage = {
       try {
         data = (await read('reports.get', { report, ...asked })).data;
         render(el, html`<div class="list-bar no-print">
-            <label class="field-inline">${t('rep.choose')} <select data-role="report">${mine.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</select></label>
+            <label class="field-inline">${t('rep.choose')} <select data-role="report">${REPORT_GROUPS.map((g) => [g, mine.filter((id) => REPORTS[id].group === g)]).map(([g, ids]) => (ids.length ? html`<optgroup label="${t(GROUPS[g])}">
+              ${ids.map((id) => html`<option value="${id}" ${id === report ? 'selected' : ''}>${t(TITLES[id])}</option>`)}</optgroup>` : ''))}</select></label>
             ${inputsView(report, data.input, data.choices, data.hr)}
           </div>
           <div class="form-actions no-print">

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { decide } from '../../shared/rules/approval.js';
 import { findDuplicates } from '../../shared/rules/duplicates.js';
 import { cashEffect, kindAccess, loanEffect } from '../../shared/money/kinds.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 
 const settings = { limit: 2000, rules: { expense: 'final', income: 'final', transfer: 'final', other: 'final' } };
 const manager = { level: 2, permissions: ['acc.entry', 'acc.expense', 'acc.transfer', 'acc.dues'] };
@@ -72,4 +73,9 @@ test('duplicates I: a note that mentions bKash or a deposit suggests a transfer'
   assert.deepEqual(findDuplicates(e('new', { note: 'Cash out to bKash' }), []).map((w) => w.code), ['dup.transfer_words']);
   assert.deepEqual(findDuplicates(e('new', { note: 'ব্যাংকে জমা' }), []).map((w) => w.code), ['dup.transfer_words']);
   assert.deepEqual(findDuplicates(e('new', { note: 'Milk for the café' }), []), []);
+});
+
+test('accounts are listed drawer, mobile money, bank, then held by a person, by name within each', () => {
+  const rows = [{ kind: 'owner', name: 'Cash with Nasim' }, { kind: 'bank', name: 'City Bank' }, { kind: 'bkash', name: 'Nagad' }, { kind: 'bank', name: 'BRAC Bank' }, { kind: 'bkash', name: 'bKash' }, { kind: 'drawer', name: 'Cash drawer' }];
+  assert.deepEqual(rows.sort(accountOrder).map((a) => a.name), ['Cash drawer', 'bKash', 'Nagad', 'BRAC Bank', 'City Bank', 'Cash with Nasim']);
 });

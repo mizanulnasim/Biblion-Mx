@@ -17,7 +17,7 @@ import { can, device, getState, subscribe } from '../core/state.js';
 import { write } from '../core/api.js';
 import { toast } from './toast.js';
 import { roleById } from '../../../shared/schema/permissions.js';
-import { addFor, bottomFor, linksUnder, parentOf, signOf, subjectsFor } from '../pages/nav.js';
+import { addFor, bottomFor, linksUnder, parentOf, phoneTabs, signOf, subjectsFor } from '../pages/nav.js';
 
 function connection(state) {
   const label = state.online
@@ -86,15 +86,14 @@ function bottomView(path, level) {
 }
 
 // A subject's tabs, for someone with two or more of them. On a phone the
-// first three that aren't `more` show; the rest open under "More", which
-// carries the name of the tab shown when that is one of them.
-const PHONE_TABS = 3;
+// rest (pages/nav.js phoneTabs) open under "More", which carries the name
+// of the tab shown when that is one of them. Four tabs on the strip may
+// be wider than a phone: the strip then slides.
 function tabsView(subject, path) {
-  const first = subject.tabs.filter((tab) => !tab.more).slice(0, PHONE_TABS);
-  const rest = subject.tabs.filter((tab) => !first.includes(tab));
+  const { first, rest } = phoneTabs(subject.tabs);
   const here = rest.find((tab) => tab.path === path);
   const link = (tab) => html`<a href="#${tab.path}" class="tab-link ${tab.path === path ? 'is-current' : ''}" ${current(tab.path === path)}>${t(tab.tab || tab.title)}</a>`;
-  return html`<nav class="subject-tabs" aria-label="${t(subject.title)}">${first.map(link)}
+  return html`<nav class="subject-tabs" aria-label="${t(subject.title)}" style="${rest.length ? '' : 'overflow-x:auto;scrollbar-width:none'}">${first.map(link)}
     ${rest.length ? popView('tab-more', html`<button type="button" class="tab-link more-btn ${here ? 'is-current' : ''}" data-pop aria-expanded="false">${t(here ? here.tab || here.title : 'common.more')}</button>`, rest.map(link)) : ''}</nav>`;
 }
 
@@ -325,6 +324,9 @@ export function mountShell(root, { onSignOut }) {
     : parent ? html`<a class="back-link" href="#${parent.path}">‹ ${t('shell.back_to', { page: t(parent.title) })}</a>`
     : subject ? '' : html`<button type="button" class="back-link" data-act="back">‹ ${t('shell.back')}</button>`}`);
       if (top.children.length) outlet.prepend(top);
+      // The open tab, when past the right edge of its strip, is slid into view.
+      const tab = top.querySelector('.subject-tabs > .is-current');
+      if (tab) tab.parentElement.scrollLeft = tab.getBoundingClientRect().right - tab.parentElement.getBoundingClientRect().right;
       placeFind();
     },
     destroy() {

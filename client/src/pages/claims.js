@@ -63,7 +63,8 @@ export const claimsPage = {
   title: 'nav.claims',
   perm: 'self.staff|acc.expense',
   mount(el) {
-    render(el, html`<div data-slot="mine"></div><div data-slot="handle"></div>`);
+    // What waits for the person comes before their own claims.
+    render(el, html`<div data-slot="handle"></div><div data-slot="mine"></div>`);
     const loadMine = async () => {
       if (!can('self.staff')) return;
       const slot = el.querySelector('[data-slot="mine"]');

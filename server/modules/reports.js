@@ -12,6 +12,7 @@
 // come from.
 
 import { AppError } from '../../shared/contract/errors.js';
+import { accountOrder } from '../../shared/money/accounts.js';
 import { REPORTS } from '../../shared/reports/reports.js';
 import { dhakaDate } from '../../shared/hr/attendance.js';
 import { periodKey, periodOf } from '../../shared/hr/pay.js';
@@ -56,7 +57,7 @@ const rangeText = (from, to) => t('rep.range', { from: d(from), to: d(to) });
 // Each account's balance at the end of a date.
 export function balancesOn(db, date) {
   const sums = ledger(db, date);
-  return db.all('Money_Accounts').filter((a) => a.status === 'active').map((a) => ({ name: a.name, balance: r2((a.opening || 0) + (sums[`c|${a.id}`] || 0)) }));
+  return db.all('Money_Accounts').filter((a) => a.status === 'active').sort(accountOrder).map((a) => ({ name: a.name, balance: r2((a.opening || 0) + (sums[`c|${a.id}`] || 0)) }));
 }
 
 function balanceBlocks(db, date) {

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shop, warningsOf } from './shop.mjs';
 import { loadLocale } from '../../tools/build.mjs';
-import { REPORTS } from '../../shared/reports/reports.js';
+import { REPORTS, REPORT_GROUPS } from '../../shared/reports/reports.js';
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const en = loadLocale('en');
@@ -116,4 +116,15 @@ test('the payroll report: each person\'s payslip figures for the month, and it i
   assert.equal(table.rows[0][0], 'Sumi');
   assert.equal(table.columns.length, table.rows[0].length);
   assert.equal(s.call(s.staff, 'reports.get', { report: 'payroll', month: '2026-10' }).data?.error?.code ?? s.call(s.staff, 'reports.get', { report: 'payroll', month: '2026-10' }).error.code, 'FORBIDDEN');
+});
+
+test('reports are listed group by group, the daily report first', () => {
+  const ids = Object.keys(REPORTS);
+  assert.equal(ids[0], 'daily');
+  // Each report has a group, and a group's reports sit together in the groups' order.
+  const places = ids.map((id) => REPORT_GROUPS.indexOf(REPORTS[id].group));
+  assert.ok(places.every((p) => p >= 0));
+  assert.deepEqual(places, [...places].sort((a, b) => a - b));
+  assert.deepEqual(ids.filter((id) => REPORTS[id].group === 'money'), ['daily', 'monthly', 'shareholders', 'all_money', 'loans', 'dues', 'payables', 'utilities']);
+  assert.deepEqual(ids.filter((id) => REPORTS[id].group === 'staff').slice(0, 2), ['salary', 'payroll']);
 });
