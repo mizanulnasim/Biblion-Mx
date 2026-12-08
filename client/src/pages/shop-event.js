@@ -237,7 +237,7 @@ function aboutView(e) {
           <button type="button" class="btn" data-act="status" data-status="done">${t('sev.mark_done')}</button>`}
         <button type="button" class="btn btn-danger-quiet" data-act="cancel-event">${t('sev.cancel_event')}</button></div>` : ''}</section>
     <section class="panel"><h2 class="section-title">${t('sev.tasks')}</h2>
-      ${e.tasks.length ? html`<ul class="moves">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
+      ${e.tasks.length ? html`<ul class="home-lines">${e.tasks.map((x) => html`<li><span><a href="#/tasks">${x.title}</a></span>
         <span class="muted pairs"><span>${t('sev.task_line', { date: dateShort(x.due_date), who: ROLE[x.who] ? t(ROLE[x.who]) : x.who })}</span>${chip(t(x.status === 'done' ? 'sev.task_done' : 'sev.task_open'), x.status === 'done' ? 'ok' : 'muted')}</span></li>`)}</ul>` : emptyState(t('sev.no_tasks'))}</section>`;
 }
 

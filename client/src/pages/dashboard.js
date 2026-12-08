@@ -33,7 +33,7 @@ function checksView(c) {
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('chk.title')}</h2>
     <button type="button" class="btn btn-small" data-act="check">${t('chk.run')}</button></div>
     ${!c ? emptyState(t('chk.never')) : html`<p class="muted">${t('chk.ran', { time: dateShortTime(c.ran_at) })}</p>
-      ${c.items.length ? html`<ul class="notify-list">${c.items.map((i) => html`<li class="notify-item">${i.link ? html`<a href="#${i.link}">${messageText({ t: i.code, p: i.params })}</a>` : messageText({ t: i.code, p: i.params })}</li>`)}</ul>` : html`<p>${t('chk.clean')}</p>`}`}</section>`;
+      ${c.items.length ? html`<ul class="home-lines">${c.items.map((i) => html`<li>${i.link ? html`<a href="#${i.link}">${messageText({ t: i.code, p: i.params })}</a>` : messageText({ t: i.code, p: i.params })}</li>`)}</ul>` : html`<p>${t('chk.clean')}</p>`}`}</section>`;
 }
 
 function view(d, checks) {
@@ -42,7 +42,7 @@ function view(d, checks) {
   const monthHref = `/reports?report=monthly&month=${s.month.key}`;
   return html`
     <section class="panel"><h2 class="section-title">${t('dash.waiting', { count: d.waiting.length })}</h2>
-      ${d.waiting.length ? html`<ul class="notify-list">${d.waiting.map((w) => html`<li class="notify-item"><a href="#${w.link}">${messageText(w.text)}</a></li>`)}</ul>` : emptyState(t('dash.nothing_waiting'))}</section>
+      ${d.waiting.length ? html`<ul class="home-lines">${d.waiting.map((w) => html`<li><a href="#${w.link}">${messageText(w.text)}</a></li>`)}</ul>` : emptyState(t('dash.nothing_waiting'))}</section>
     ${checksView(checks)}
     <section class="panel"><h2 class="section-title">${t('dash.sales')}</h2><ul class="tiles">
       ${stat(t('dash.sales_today'), s.today.amount === null ? t('dash.no_shift') : money(s.today.amount), `/reports?report=daily&date=${d.today}`, against(s.today, s.last_week))}

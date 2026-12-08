@@ -45,7 +45,7 @@ function view(d) {
       <div class="list-bar"><label class="field-inline">${t('hr.month')} <input type="month" value="${d.month}" data-role="month"></label></div>
       ${d.board.length ? html`<ol class="star-board">${d.board.map(rowView)}</ol>` : emptyState(t('stars.empty'))}
       <p class="help">${t('stars.rules', w)}</p></section>
-    ${d.months.length ? html`<section class="panel"><h2 class="section-title">${t('stars.past')}</h2><ul class="moves">${d.months.map((m) => html`<li>
+    ${d.months.length ? html`<section class="panel"><h2 class="section-title">${t('stars.past')}</h2><ul class="home-lines">${d.months.map((m) => html`<li>
       <span class="pairs"><a href="#/stars?month=${m.month}">${monthLabel(m.month)}</a>${m.winner ? html`<strong>${t('stars.won_by', { name: m.winner })}</strong>` : html`<span>${t('stars.no_winner')}</span>`}</span>
       ${m.decision ? html`<span class="muted">${facts(`${t('stars.given', { what: t(DECISION[m.decision]) })}${m.amount ? ` · ${money(m.amount)}` : ''}${m.note ? ` · ${m.note}` : ''}`)}</span>` : ''}</li>`)}</ul></section>` : ''}`;
 }

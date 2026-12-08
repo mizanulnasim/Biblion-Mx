@@ -753,3 +753,7 @@ The owner said: "search should include all and everything". Search everything no
 - A box's heading sits on a lightly tinted band across the top of the box, bold and in the shop's colour, so it is not taken for an item. Chosen from four examples (today's, a line under, a band, a bar on the left).
 - The band applies to every heading of a box: the first heading, a heading further down the same box, the name of a fold-open box (open or shut) and the name of a group of fields in a form. A smaller part inside a box (for example "Not in yet (2)" or "Probation") is named in small bold label lettering in the shop's colour with a line under it. Printed documents and reports keep their own plain headings.
 - Item names on the café count ("Bread", "Eggs") are sub-headings too. Heading colour is the shop's colour pulled toward the text colour, so headings stay strong in dark mode (owner's choice, 8 Dec 2026).
+
+## Lists of links (owner's choice, 8 Dec 2026)
+
+- A list of links is shown as plain rows with a thin line between them, no underlines, and a small arrow on the right; a row that opens one thing opens it wherever it is tapped. Warnings keep their amber lettering. This replaces both the underlined links on Home and the outlined cards on the Dashboard. Chosen from twelve examples. Rows that carry buttons, or more than one link, have no arrow.
