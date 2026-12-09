@@ -998,3 +998,10 @@ The owner asked for a payment gateway and the shop's own domain, planned for the
 - **The app's name** (owner, 8 Dec 2026): it is the **Biblion Mx app** (Mx = Management), not "the staff app"; the docs say so.
 - **Not on GitHub Pages for selling** (owner, 8 Dec 2026): GitHub's rules do not allow GitHub Pages to be used for an online business or e-commerce. Checked (9 Dec 2026, owner asked to check first): GitHub's own terms say Pages may not be used for an online business, e-commerce or a site mainly for commercial transactions. Netlify's own pages say its free plan has no restriction on commercial use, within its monthly credit limit, and the free tier may be changed or paused. Vercel's free (Hobby) plan is for non-commercial use only. Cloudflare's own agreement could not be read from here; forum readings of it find no ban on business use on the free plan, only a rule against collecting card details on a free site (customers pay on the gateway's own page, so the shop's pages never take card details). The host is decided later (owner's choice, 9 Dec 2026): nothing moves until the gateway account is approved; the code stays on GitHub either way.
 - **Domain:** decided later (owner's choice, 9 Dec 2026), bought when the gateway account is being set up.
+
+### Built: final design pass (9 Dec 2026)
+- Facts lines start with a capital; "New day I can't work" needs its date; a letter's reply-by day shows in each reader's language.
+- Bangla digits everywhere they were missing (bell, steps, counts, percentages, lists, the public page's payment steps); shift and holiday names in Bangla where given.
+- The starting Bangla shift names are "সকালের শিফট", "দিনের শিফট", "সন্ধ্যার শিফট", so a time does not read "সকাল সকাল ৮:০০".
+- The event payment check names bKash or bank transfer properly; Documents names salary receipts and money records by their kind; the activity log hides table names.
+- "New …" buttons carry the plus; Bangla labels that wrapped shortened; Day closing, Reports on phones, rota, leave types and My pay rows put right.
