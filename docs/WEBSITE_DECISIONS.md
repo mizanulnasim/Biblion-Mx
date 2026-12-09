@@ -27,6 +27,11 @@ A working 3D book view (own WebGL code, no libraries) is being shaped as a priva
 - **Scene builder and scene presets** (owner, 9 Dec 2026): tables, surfaces, backdrops, lighting and props can be added and removed; any number of preset scenes can be saved. A library holds the assets.
 - **Scenes suit the book's cover** (owner, 9 Dec 2026): the website mixes scenes for variety, but only scenes that suit the cover's colours; a 60:30:10 balance is a guide, not a strict rule. A dark scene never goes with a dark cover.
 - **Props are extremely light** (owner, 9 Dec 2026), to store, keep and light cheaply. Props can be brought in (uploaded models, made smaller on the way in), made in the app, or captured from a real object with the phone (photogrammetry).
+- **60:30:10 covers the whole picture** (owner, 9 Dec 2026): the colour balance is judged on the finished 3D picture — scene, books and props together — not on the scene alone.
+- **Cloth props and toys** (owner, 9 Dec 2026): the library has cloth props (clothes and fabrics) and toys, the toys for children's books.
+- **Hands-free scanning with a voice** (owner, 9 Dec 2026): the camera helper's guidance and warnings are also spoken, so taking in a book is as easy as showing it to the camera. How it is done is still to be agreed.
+- **Completely realistic and very fast** (owner, 9 Dec 2026): scenes and books must look real, using everything that realism needs (for example the lens's character, textures, the air of the room, dithering and grain), while moving smoothly and very fast. How it is done is still to be agreed.
+- **Sliders where they suit** (owner, 9 Dec 2026): what this covers is still to be agreed.
 
 ## Example screens shown (9 Dec 2026)
 Four example screens were shown, not yet built: the list of saved scenes with each scene's colour bar (largest share first) and its tone; the scene builder (lighting from a 360° photo with a main-light strength and a turn, surface and backdrop, props with their weight and the scene's total, the scene's colours, Save and Save as a new scene); a book's scenes ranked by how well they suit the cover, with the reason, ticks for the website and the unsuitable ones set aside; and making a prop (bring in a model, make a simple shape, or capture a real object), with the weight limit shown.
