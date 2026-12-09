@@ -69,7 +69,7 @@ export function replyTask(db, file) {
     title: text(lang(db), 'paper.task.reply', { title: file.title }), details: text(lang(db), 'paper.task.reply_details', { date }),
     role: 'owner', due_date: file.reply_by, guide: [file.id],
   });
-  alertOwners(db, { key: `paper-reply:${file.id}:${file.reply_by}`, id: 'ntf.paper_reply', params: { title: file.title, date }, link: `/documents?id=${file.id}` });
+  alertOwners(db, { key: `paper-reply:${file.id}:${file.reply_by}`, id: 'ntf.paper_reply', params: { title: file.title, date: { d: file.reply_by } }, link: `/documents?id=${file.id}` });
 }
 
 const same = (a, b) => {

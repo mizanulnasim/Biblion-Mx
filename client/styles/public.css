@@ -173,6 +173,7 @@ html:not(.bn) .pub-lang { font-family: system-ui, sans-serif; }
 .bn .pub-opt b { font-size: 1.2rem; }
 .pub-steps { background: var(--ev-tint); border-top: 1.5px dotted var(--brand-dots); padding: 14px 16px 16px; font-size: 0.97rem; }
 .pub-steps ol { margin: 8px 0 0; padding-left: 1.3em; }
+.bn .pub-steps ol { list-style-type: bengali; }
 .pub-steps li { margin: 0 0 7px; }
 .pub-steps p { margin: 8px 0 0; }
 .pub-copyrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; background: var(--brand-paper); border-radius: var(--radius); padding: 3px 3px 3px 14px; font: 600 1.2rem var(--font); letter-spacing: 0.04em; }

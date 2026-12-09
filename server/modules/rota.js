@@ -159,7 +159,7 @@ function requestView(db, r, names, p) {
   const shift = r.shift_id ? db.get('Shifts', r.shift_id) : null;
   return {
     id: r.id, kind: r.kind, staff_id: r.staff_id, staff_name: names.get(r.staff_id) || '', date: r.date, other_date: r.other_date,
-    partner_id: r.partner_id, partner_name: names.get(r.partner_id) || '', shift: shift ? shift.name : '',
+    partner_id: r.partner_id, partner_name: names.get(r.partner_id) || '', shift: shift ? shift.name : '', shift_bn: (shift && shift.name_bn) || '',
     reason: r.reason, status: r.status, decide_note: r.decide_note, created_at: r.created_at,
     rest: shift && r.status === 'waiting' ? shortRest(db, db.get('Staff', r.staff_id), r.date, shift.start, shift.end, p) : [],
     notes: shift && r.status === 'waiting' ? shiftLimits(db, db.get('Staff', r.staff_id), r.date, shift, r.id).notes : [],
@@ -474,7 +474,7 @@ export function tomorrowChoice(db, staff) {
   const date = addDays(today(db), 1);
   if (!(staff.shift_ids || []).length || !stillToChoose(db, staff, date)) return null;
   const shifts = db.all('Shifts').filter((x) => x.status === 'active' && staff.shift_ids.includes(x.id));
-  return { date, shifts: shifts.map((x) => ({ id: x.id, name: x.name, start: x.start, end: x.end })) };
+  return { date, shifts: shifts.map((x) => ({ id: x.id, name: x.name, name_bn: x.name_bn || '', start: x.start, end: x.end })) };
 }
 
 // The hourly job: once a day, after selection.reminder_time, managers are

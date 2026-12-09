@@ -8,7 +8,7 @@
 import { roleById } from '../../shared/schema/permissions.js';
 import { queueMail } from './mail.js';
 import { setting } from './settings.js';
-import { text } from './i18n.js';
+import { messageText, text } from './i18n.js';
 
 const ALWAYS = ['high', 'urgent'];
 
@@ -51,5 +51,5 @@ export function alertOwners(db, { key, id, params = {}, link = '' }) {
   const lang = setting(db, 'lang');
   // The alert is already on every shareholder's screen; the email is extra:
   // with the day's email allowance spent it waits in the outbox.
-  if (to) queueMail(db, 'operational', { to, subject: text(lang, 'ntf.alert_subject'), body: text(lang, id, params) });
+  if (to) queueMail(db, 'operational', { to, subject: text(lang, 'ntf.alert_subject'), body: messageText(lang, { t: id, p: params }) });
 }

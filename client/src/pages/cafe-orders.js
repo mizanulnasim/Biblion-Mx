@@ -16,7 +16,7 @@ import { formDraft } from '../offline/drafts.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can, getState } from '../core/state.js';
-import { dateShort, money, today } from '../core/format.js';
+import { count, dateShort, money, today } from '../core/format.js';
 import { markDirty } from '../core/router.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { errorMessageId } from '../../../shared/contract/errors.js';
@@ -89,7 +89,7 @@ export const cafeOrdersPage = {
 
 // The order as text, for WhatsApp or a message.
 function asText(o) {
-  const lines = o.lines.filter((l) => l.qty > 0).map((l, i) => `${i + 1}. ${l.name}: ${l.qty} ${l.unit}`);
+  const lines = o.lines.filter((l) => l.qty > 0).map((l, i) => `${count(i + 1)}. ${l.name}: ${count(l.qty)} ${l.unit}`);
   return [t('cafe.text_head', { number: o.number, date: dateShort(o.date) }), ...lines, t('req.text_foot')].join('\n');
 }
 

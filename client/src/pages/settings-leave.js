@@ -3,26 +3,27 @@
 
 import { html, on, render } from '../ui/html.js';
 import { adds } from '../ui/icons.js';
-import { chip, emptyState, errorBox } from '../ui/feedback.js';
+import { chip, emptyState, errorBox, facts } from '../ui/feedback.js';
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
-import { dateShort, today } from '../core/format.js';
+import { count, dateShort, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { leaveTypeName } from './leave-common.js';
 import { tips } from '../ui/tip.js';
 
 // The kinds of leave: Paid and Unpaid are built in; shareholders add others.
 function typesView(types) {
-  const yes = (on, id) => (on ? html`<span class="muted">${t(id)}</span>` : '');
+  const marks = (x) => [['paid', 'leave.type.paid'], ['from_balance', 'leave.type.from_balance'], ['half_days', 'leave.type.half_days'], ['needs_paper', 'leave.type.needs_paper']]
+    .filter(([k]) => x[k]).map(([, id]) => t(id)).join(' · ');
   const [about, help] = tips(t('leave.types_help'));
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.types')}${about}</h2>
       <button type="button" class="btn btn-small" data-act="type">${adds(t('leave.add_type'), true)}</button></div>
     ${help}
     <ul class="punches">${types.map((x) => html`<li class="punch">
-      <span><strong>${leaveTypeName(x)}</strong> ${yes(x.paid, 'leave.type.paid')} ${yes(x.from_balance, 'leave.type.from_balance')} ${yes(x.half_days, 'leave.type.half_days')} ${yes(x.needs_paper, 'leave.type.needs_paper')}</span>
+      <span><strong>${leaveTypeName(x)}</strong>${marks(x) ? html`<span class="muted">${facts(marks(x))}</span>` : ''}</span>
       ${x.status === 'active' ? '' : chip(t('users.inactive'), 'muted')}
       ${x.built_in ? html`<span class="muted">${t('leave.type.built_in')}</span>` : html`<button type="button" class="btn btn-small" data-act="type" data-id="${x.id}">${t('common.edit')}</button>`}</li>`)}</ul></section>`;
 }
@@ -55,7 +56,7 @@ function editType(type, onDone) {
 }
 
 function holidaysView(data) {
-  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.holidays', { year: data.year })}</h2>
+  return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('leave.holidays', { year: count(data.year) })}</h2>
       <button type="button" class="btn btn-small" data-act="holiday">${adds(t('leave.add_holiday'), true)}</button>
     </div>
     <div class="check-actions">

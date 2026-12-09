@@ -14,7 +14,7 @@ import { t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { getState } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, money, today } from '../core/format.js';
+import { count, dateShort, money, today } from '../core/format.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
 import { tips } from '../ui/tip.js';
 
@@ -79,7 +79,7 @@ function documents(c) {
   return html`<article class="doc">${letterhead()}
     <h2 class="doc-title">${t('shc.record')}</h2>
     <p>${t('shc.record_text', { kind: t(KIND[c.kind]), name: c.name, date: day(c.date) })}</p>
-    <dl class="slip">${c.shares.map((x) => html`<dt>${x.name}</dt><dd>${x.percent}%</dd>`)}</dl>
+    <dl class="slip">${c.shares.map((x) => html`<dt>${x.name}</dt><dd>${count(x.percent)}%</dd>`)}</dl>
     <p class="muted">${t('shc.proposed_confirmed', { by: c.proposed_by, confirmed: c.confirmed_by })}</p>
     ${s ? html`<h2 class="doc-title">${t('shc.settlement')}</h2><p class="muted">${t('shc.as_of', { date: day(s.as_of) })}</p>
       <dl class="slip"><dt>${t('sh.owed_to_them')}</dt><dd>${money(s.owed_to_them)}</dd><dt>${t('sh.owes_business')}</dt><dd>${money(s.owes_business)}</dd>

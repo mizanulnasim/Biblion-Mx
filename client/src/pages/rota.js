@@ -11,7 +11,7 @@ import { chip, emptyState, errorBox, facts, staleNotice } from '../ui/feedback.j
 import { formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { t } from '../core/i18n.js';
+import { getLang, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
@@ -30,7 +30,9 @@ const ASK = {
 };
 const KIND_TONE = { work: '', off: 'muted', leave: 'muted', holiday: 'muted' };
 const shortDate = (date) => dateShort(`${date}T06:00:00Z`);
-const shiftLabel = (s) => `${s.name} ${hours(s.start, s.end)}`;
+// A shift's or holiday's name in the reader's language.
+const named = (x) => (getLang() === 'bn' && x.name_bn) || x.name;
+const shiftLabel = (s) => `${named(s)} ${hours(s.start, s.end)}`;
 
 // Short-rest warnings (never a block): [{side, date, hours}]; and notes for
 // the manager deciding: [{code, params}].
@@ -73,7 +75,7 @@ function watchRest(dialog, payload) {
 }
 
 function requestText(r) {
-  if (r.kind === 'shift') return t('rota.req.shift', { name: r.staff_name, date: shortDate(r.date), shift: r.shift });
+  if (r.kind === 'shift') return t('rota.req.shift', { name: r.staff_name, date: shortDate(r.date), shift: named({ name: r.shift, name_bn: r.shift_bn }) });
   if (r.kind === 'swap') return t('rota.req.swap', { name: r.staff_name, partner: r.partner_name, date: shortDate(r.date) });
   if (r.kind === 'owed') return t('rota.req.owed', { name: r.staff_name, date: shortDate(r.date) });
   return t('rota.req.dayoff', { name: r.staff_name, from: shortDate(r.date), to: shortDate(r.other_date) });
@@ -140,7 +142,7 @@ function requestsView(week) {
 
 // bar: the buttons that move the week, at the head of its box.
 function weekView(week, bar) {
-  const holiday = new Map(week.holidays.map((h) => [h.date, h.name]));
+  const holiday = new Map(week.holidays.map((h) => [h.date, named(h)]));
   const editable = (row) => can('schedule.manage') || row.staff.id === week.me;
   return html`<section class="panel">
     ${bar}
@@ -162,7 +164,7 @@ function unavailableView(data) {
       ${data.allowed ? html`<button type="button" class="btn btn-small" data-act="unadd">${adds(t('rota.add_unavailable'), true)}</button>` : ''}</div>
     ${help}
     ${data.items.length ? html`<ul class="punches">${data.items.map((u) => html`<li class="punch">
-      <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.start || u.end ? html` <span>${freeText(u.start, u.end)}</span>` : ''}${u.note ? html` <span class="muted">${u.note}</span>` : ''}</span>
+      <span><strong>${u.date ? shortDate(u.date) : t('rota.every', { day: t(WEEKDAY[u.weekday]) })}</strong>${u.start || u.end ? html` <span>${freeText(u.start, u.end)}</span>` : ''}${u.note ? html`<br><span class="muted">${u.note}</span>` : ''}</span>
       <button type="button" class="btn btn-small" data-act="unremove" data-id="${u.id}">${t('saved.remove')}</button></li>`)}</ul>` : emptyState(t('rota.no_unavailable'))}</section>`;
 }
 const WEEKDAY = ['date.wd.sun', 'date.wd.mon', 'date.wd.tue', 'date.wd.wed', 'date.wd.thu', 'date.wd.fri', 'date.wd.sat'];
@@ -172,7 +174,7 @@ function addUnavailable(onDone) {
     submit: t('common.save'),
     values: { date: minDate(1) },
     fields: [
-      { name: 'date', label: t('money.field.date'), type: 'date', help: t('rota.unavailable_date_help') },
+      { name: 'date', label: t('money.field.date'), type: 'date', required: true, help: t('rota.unavailable_date_help') },
       { name: 'weekday', label: t('rota.weekday'), type: 'select', placeholder: t('rota.not_weekly'), options: WEEKDAY.map((id, day) => ({ value: String(day), label: t(id) })) },
       { name: 'start', label: t('rota.free_start'), type: 'time', help: t('rota.free_help') },
       { name: 'end', label: t('rota.free_end'), type: 'time' },

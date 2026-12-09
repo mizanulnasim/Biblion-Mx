@@ -79,7 +79,9 @@ test('a letter with a reply day makes a task for the shareholders, due that day,
   const up = photo(s, s.owner, 'notice.jpg', NOTICE);
   assert.deepEqual(up.data.task, { title: 'Reply to: Notice from Office of the Tax Circle 9', due_date: '2026-12-22' });
   // They are told at once (a task shows only near its day).
-  assert.ok(s.call(s.owner, 'notify.list', {}).data.items.some((n) => n.text.t === 'ntf.paper_reply'));
+  // The day is stored as a day, so each reader sees it in their own language.
+  const told = s.call(s.owner, 'notify.list', {}).data.items.find((n) => n.text.t === 'ntf.paper_reply');
+  assert.deepEqual(told.text.p.date, { d: '2026-12-22' });
   at(s, '2026-12-22T09:00:00');
   const task = ownerTasks(s).find((t) => t.title.startsWith('Reply to'));
   assert.deepEqual([task.due_date, task.role, task.guide], ['2026-12-22', 'owner', [up.data.file.id]]);

@@ -118,5 +118,6 @@
   "notices.search": "শিরোনাম, লেখা বা তারিখ দিয়ে খুঁজুন",
   "notices.title": "শিরোনাম",
   "notices.to": "কাদের জন্য",
+  "notices.posted_on": "প্রকাশ: {date}",
   "notices.read_col": "পড়েছেন"
 }

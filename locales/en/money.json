@@ -218,7 +218,7 @@
   "sh.owed_to_them": "Business owes them",
   "sh.owes_business": "They owe the business",
   "sh.settle": "Net",
-  "sh.owed_parts": "Salary {salary} · profit {profit} · interest {interest} · paid {paid}",
+  "sh.owed_parts": "Salary {salary} · Profit {profit} · Interest {interest} · Paid {paid}",
   "sh.accounts": "Accounts",
   "sh.accounts_help": "From closed months: owner salary, profit share and interest owed to each, less what was paid or withdrawn, against advances and loans taken with their interest.",
   "sh.shares": "Shares",

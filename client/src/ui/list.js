@@ -12,7 +12,7 @@
 import { html, on, render } from './html.js';
 import { emptyState, errorBox, latestOnly, staleNotice } from './feedback.js';
 import { errorText } from './form.js';
-import { t } from '../core/i18n.js';
+import { localDigits, t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { device, tab } from '../core/state.js';
 import { onArea } from '../core/live.js';
@@ -49,7 +49,7 @@ function pagerView({ offset, limit, total }) {
       <button type="button" class="btn btn-small" data-act="page" data-to="${pages}" ${current === pages ? 'disabled' : ''}>${t('list.last')}</button>
     </span>
     <label class="pager-size">${t('list.per_page')}
-      <select data-role="size">${PAGE_SIZES.map((n) => html`<option value="${n}" ${n === limit ? 'selected' : ''}>${n}</option>`)}</select>
+      <select data-role="size">${PAGE_SIZES.map((n) => html`<option value="${n}" ${n === limit ? 'selected' : ''}>${localDigits(String(n))}</option>`)}</select>
     </label>
   </nav>`;
 }

@@ -124,7 +124,7 @@
   "suppliers.opening_due": "Owed when starting (Tk)",
   "suppliers.opening_due_help": "What the shop already owed when you started using the app.",
   "suppliers.terms": "Terms",
-  "suppliers.terms_line": "{commission}% commission · {discount}% to customers · paid for {pays}",
+  "suppliers.terms_line": "{commission}% commission · {discount}% to customers · Paid for {pays}",
   "suppliers.owed": "Owed",
   "suppliers.pay": "Pay",
   "suppliers.owed_now": "Owed now: {owed}",

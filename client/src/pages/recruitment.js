@@ -53,12 +53,12 @@ function recordsView(a) {
     ${a.interviews.length ? html`<dl class="details">${a.interviews.map((i) => html`<dt>${dateShort(i.at)}</dt>
       <dd>${i.interviewers ? t('jobs.interview_by', { mode: t(MODE[i.mode]), names: i.interviewers }) : t(MODE[i.mode])}<br><strong>${t('jobs.advice_was', { advice: t(ADVICE[i.recommendation]) })}</strong>
         <br><span class="muted">${facts(scores(i))}</span>${i.note ? html`<span class="muted">${i.note}</span>` : ''}</dd>`)}</dl>` : ''}
-    <button type="button" class="btn btn-small" data-act="interview">${t('jobs.add_interview')}</button>
+    <button type="button" class="btn btn-small" data-act="interview">${adds(t('jobs.add_interview'), true)}</button>
     <h3 class="section-title">${t('jobs.references')}</h3>
     ${a.references.length ? html`<dl class="details">${a.references.map((r) => html`<dt>${dateShort(r.at)}</dt>
       <dd><strong>${r.referee}</strong>${r.relation ? ` (${r.relation})` : ''}${r.phone ? html` <span class="muted">${t('jobs.ref_phone', { phone: r.phone })}</span>` : ''}
         <br>${t('jobs.ref_said', { outcome: t(OUTCOME[r.outcome]) })}${r.note ? html`<br><span class="muted">${r.note}</span>` : ''}</dd>`)}</dl>` : ''}
-    <button type="button" class="btn btn-small" data-act="reference">${t('jobs.add_reference')}</button>
+    <button type="button" class="btn btn-small" data-act="reference">${adds(t('jobs.add_reference'), true)}</button>
     <h3 class="section-title">${t('jobs.history')}</h3><dl class="details">${a.history.map((h) => html`<dt>${dateShortTime(h.at)}</dt>
       <dd>${stageChip(h.stage)} <span class="muted">${t('jobs.moved_by', { name: h.by })}</span>${h.note ? html`<br>“${h.note}”` : ''}</dd>`)}</dl>`;
 }

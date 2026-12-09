@@ -9,7 +9,7 @@ import { getLang, t } from '../core/i18n.js';
 import { read } from '../core/api.js';
 import { can } from '../core/state.js';
 import { onArea } from '../core/live.js';
-import { dateShort, duration, hours } from '../core/format.js';
+import { count, dateShort, duration, hours } from '../core/format.js';
 import { stateChip } from './attendance-common.js';
 
 // Where people are, in the order a manager looks.
@@ -36,7 +36,7 @@ function view(d) {
   const groups = GROUPS.map(([id, states]) => [id, d.people.filter((p) => states.includes(p.state)), states]).filter(([, people]) => people.length);
   return html`<section class="panel"><div class="panel-head"><h2 class="section-title">${t('team.people', { count: d.people.length })}</h2>
         <span class="muted">${dateShort(`${d.date}T06:00:00Z`)}</span></div>
-      ${groups.length ? groups.map(([id, people, states]) => html`<h3 class="subhead">${t(id)} (${people.length})</h3>
+      ${groups.length ? groups.map(([id, people, states]) => html`<h3 class="subhead">${t(id)} (${count(people.length)})</h3>
         <ul class="waiting-list">${people.map((p) => personView(p, states.length > 1))}</ul>`) : emptyState(t('team.none'))}</section>
     <section class="panel"><h2 class="section-title">${t('team.checklists')}</h2><ul class="waiting-list">
       ${d.closing ? html`<li class="check-item"><a href="#/closing">${t('team.closing', { done: d.closing.done, total: d.closing.total })}</a>

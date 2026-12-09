@@ -29,7 +29,7 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 8640
 
 // What a record a file is filed on is called, by its id's prefix.
 const LABEL = {
-  TRX: ['Transactions', (r) => [r.ref, r.note].filter(Boolean).join(' · ') || r.kind],
+  TRX: ['Transactions', (r) => [r.ref, r.note].filter(Boolean).join(' · ')],
   DLV: ['Deliveries', (r) => r.challan],
   STF: ['Staff', (r) => r.name],
   SUP: ['Suppliers', (r) => r.name],
@@ -50,7 +50,9 @@ function recordsOf(db, f) {
     const row = spec ? db.get(spec[0], id) : null;
     // A money entry's party is a supplier: named too.
     const party = row && row.party_id ? db.get('Suppliers', row.party_id) : null;
-    return { id, type: prefix.toLowerCase(), label: row ? [spec[1](row), party && party.name].filter(Boolean).join(' · ') : '' };
+    const label = row ? [spec[1](row), party && party.name].filter(Boolean).join(' · ') : '';
+    // A money entry with nothing else to name it is named by its kind, in the reader's language.
+    return { id, type: prefix.toLowerCase(), label, ...(!label && row && prefix === 'TRX' ? { kind: row.kind } : {}) };
   });
 }
 

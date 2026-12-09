@@ -10,7 +10,7 @@ import { chip, emptyState, errorBox, rowsFind } from '../ui/feedback.js';
 import { confirmDialog, formDialog } from '../ui/dialog.js';
 import { bindForm, errorText, formView, tapWrite } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
-import { getLang, t } from '../core/i18n.js';
+import { getLang, localDigits, t } from '../core/i18n.js';
 import { read, write } from '../core/api.js';
 import { dataUrl, toBase64 } from '../ui/files.js';
 import { ACTIONS } from '../../../shared/contract/actions.js';
@@ -80,6 +80,7 @@ function cell(f, value, data) {
   if (f.kind === 'picture') return pictureView(value);
   if (f.kind === 'choice') return value ? t(f.choices[value]) : '';
   if (f.kind === 'ref') return nameOf(data.refs[f.ref].find((r) => r.id === value) || { name: '' });
+  if (f.kind === 'int' || f.kind === 'number') return localDigits(String(value ?? ''));
   return value ?? '';
 }
 

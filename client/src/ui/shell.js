@@ -12,7 +12,7 @@ import { html, on, render } from './html.js';
 import { icon } from './icons.js';
 import { cue } from './types.js';
 import { holdDropped } from './files.js';
-import { getLang, t } from '../core/i18n.js';
+import { getLang, localDigits, t } from '../core/i18n.js';
 import { can, device, getState, subscribe } from '../core/state.js';
 import { write } from '../core/api.js';
 import { toast } from './toast.js';
@@ -215,7 +215,7 @@ export function mountShell(root, { onSignOut }) {
     paint(nav, navView(at, state));
     paint(bottom, bottomView(at, state.meta.user.level));
     render(conn, connection(state));
-    bell.textContent = state.unread ? String(state.unread) : '';
+    bell.textContent = state.unread ? localDigits(String(state.unread)) : '';
   };
   // On a phone the menu is a drawer: closed, it is out of reach of the
   // keyboard and screen readers too; Escape closes it.

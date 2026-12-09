@@ -8,7 +8,7 @@ import { bindForm, formView } from '../ui/form.js';
 import { t } from '../core/i18n.js';
 import { can } from '../core/state.js';
 import { read, write } from '../core/api.js';
-import { dateShort, money, num, today } from '../core/format.js';
+import { count, dateShort, money, num, today } from '../core/format.js';
 import { KINDS, KIND_GROUPS } from '../../../shared/money/kinds.js';
 import { UTILITIES } from '../../../shared/money/utility.js';
 import { decide } from '../../../shared/rules/approval.js';
@@ -105,7 +105,7 @@ export function fieldsFor(kind, boot, { links = false, values = {} } = {}) {
     const names = new Map(boot.shareholders.map((s) => [s.id, s.name]));
     fields.push({
       name: 'loan_id', label: t('money.field.loan'), type: 'select', placeholder: t('money.no_loan'), help: t('money.loan_help'),
-      options: boot.loans.map((l) => ({ value: l.id, label: `${l.number} · ${names.get(l.shareholder_id) || ''} · ${l.rate}%` })),
+      options: boot.loans.map((l) => ({ value: l.id, label: `${l.number} · ${names.get(l.shareholder_id) || ''} · ${count(l.rate)}%` })),
     });
   }
   if (k.instalment) {

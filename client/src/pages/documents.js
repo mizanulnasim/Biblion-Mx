@@ -24,7 +24,10 @@ import { INTAKE_GROUPS, INTAKE_KINDS, filedAtOnce } from '../../../shared/intake
 import { LIST_SORTS } from '../../../shared/lists/order.js';
 import { GROUP_FAMILY, groupOf, kindLabel, paperFacts, picture } from './paper-common.js';
 import { adds, tiny } from '../ui/icons.js';
+import { kindLabel as moneyKindLabel } from './money-common.js';
 
+// What a paper is filed on is called: a money entry with no other name, by its kind.
+const recordLabel = (r) => r.label || (r.kind ? moneyKindLabel(r.kind) : '');
 // A group's own icon, where its colour's is another's.
 const GROUP_ICON = { customers: 'users', legal: 'lock', other: 'log' };
 // A type's short name on its tab, where its own is long (the whole of it
@@ -120,7 +123,7 @@ function viewer(f, onChanged) {
         ${f.expires_on ? html`<dt>${t('intake.file.expires')}</dt><dd>${dateDoc(f.expires_on)}</dd>` : ''}
         ${f.reply_by ? html`<dt>${t('paper.field.reply_by')}</dt><dd>${dateDoc(f.reply_by)}</dd>` : ''}
         ${f.original_at ? html`<dt>${t('paper.field.original')}</dt><dd>${f.original_at}</dd>` : ''}
-        ${f.records.length || !filedAtOnce(f.kind) || attachable ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${r.label} `)
+        ${f.records.length || !filedAtOnce(f.kind) || attachable ? html`<dt>${t('docs.filed_on')}</dt><dd>${f.records.length ? f.records.map((r) => html`<code>${r.id}</code> ${recordLabel(r)} `)
           : html`${t('docs.not_linked')}${attachable ? html` · <a href="#/attach?id=${f.id}">${t('nav.attach')}</a>` : ''}`}</dd>` : ''}
         <dt>${t('docs.uploaded')}</dt><dd>${f.by_email ? t('paper.by_email_from', { from: f.mail_from || '—' }) : f.uploaded_by} · ${dateShort(f.created_at)}</dd>
         ${f.note ? html`<dt>${t('money.field.note')}</dt><dd>${f.note}</dd>` : ''}
@@ -227,7 +230,7 @@ export const documentsPage = {
       },
       columns: [
         { label: '', cell: (f) => picture(f, true) },
-        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${paperFacts(f, false).map((x) => html`<span>${x}</span>`)}${f.records.length ? html`<span>${t('docs.filed_on_line', { what: f.records.map((r) => r.label || r.id).join(', ') })}</span>`
+        { label: t('docs.what'), cell: (f) => html`<strong>${f.title || f.name}</strong><span class="pairs muted">${paperFacts(f, false).map((x) => html`<span>${x}</span>`)}${f.records.length ? html`<span>${t('docs.filed_on_line', { what: f.records.map((r) => recordLabel(r) || r.id).join(', ') })}</span>`
             : f.to_sort || filedAtOnce(f.kind) ? '' : html`<span>${chip(t('docs.not_linked'), 'muted')}</span>`}</span>
           <span class="pairs">${paperChips(f)}</span>
           ${f.to_sort ? html`<span class="form-actions">${canAi ? html`<button type="button" class="btn btn-small" data-act="tool" data-tool="gemini:${f.doc_id}">${t('paper.read_ai')}</button>` : ''}
