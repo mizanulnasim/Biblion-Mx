@@ -16,8 +16,8 @@ These were first recorded in `DECISIONS.md`; they are repeated here so the websi
 
 A working 3D book view (own WebGL code, no libraries) is being shaped as a private prototype page before it joins the app. Decided so far:
 
-- **Reading in 3D** (owner's choice, 9 Dec 2026): two fingers or Ctrl + scroll bring the camera nearer the point under them; one finger then slides the view; dragging a page's outer edge still turns it; a double tap zooms in on that spot and out again. The separate flat close-up page was removed. Pages in view are painted again at the detail the screen needs (up to 12 pixels per mm), so text stays sharp.
-- **Double tap on the last page closes the book** (owner, 9 Dec 2026); elsewhere on the open book it zooms.
+- **Reading in 3D** (owner's choice, 9 Dec 2026): two fingers or Ctrl + scroll bring the camera nearer the point under them; one finger then slides the view; dragging a page's outer edge still turns it. The separate flat close-up page was removed. Pages in view are painted again at the detail the screen needs (up to 12 pixels per mm), so text stays sharp.
+- **Double tap always closes the open book** (owner's choice, 9 Dec 2026), from any page and any zoom; on the closed book it opens it. Zooming in is by two fingers, Ctrl + scroll or the "Zoom in to read" button.
 - **The open book is seen from 72°**, nearly from above (owner's choice, 9 Dec 2026, from pictures at 50°, 62°, 72° and 80°).
 - **Less shine on covers** (owner, 9 Dec 2026): a glossy cover mirrors far less of the room. The drawn window and its light are gone (owner's choice, 9 Dec 2026); the room's light now comes from a 360° photo (below).
 - **The cream room** may have the floral print and the flowers in a vase, as in the owner's photo (owner's choice, 9 Dec 2026); the rule against botanical art stands everywhere else. It uses only Biblion's own made-up books, never a real branded set.
