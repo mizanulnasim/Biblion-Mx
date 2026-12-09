@@ -100,8 +100,9 @@ export const customersPage = {
       empty: t('cust.empty'),
       emptySearch: t('list.no_match'),
       filters: [{ name: 'state', label: t('cust.all_states'), options: Object.keys(STATES).map((k) => ({ value: k, label: t(STATES[k][0]) })) }],
-      tools: html`${can('customers.manage') ? html`<button type="button" class="btn" data-act="tool" data-tool="add">${adds(t('cust.add'))}</button>
-        <button type="button" class="btn btn-primary" data-act="tool" data-tool="member">${adds(t('cust.add_member'))}</button>` : ''}`,
+      // The two "New" buttons side by side, equal (owner's choice, 9 Dec 2026).
+      tools: html`${can('customers.manage') ? html`<div class="form-actions" style="margin:0 0 0 auto"><button type="button" class="btn" data-act="tool" data-tool="add">${adds(t('cust.add'))}</button>
+        <button type="button" class="btn" data-act="tool" data-tool="member">${adds(t('cust.add_member'))}</button></div>` : ''}`,
       columns: [
         { label: t('users.name'), cell: (c) => html`<strong>${c.name}</strong>${c.mobile ? html`<br><span class="muted">${c.mobile}</span>` : ''}` },
         { label: t('cust.member'), cell: (c) => (c.member ? cardText(c.member) : '') },

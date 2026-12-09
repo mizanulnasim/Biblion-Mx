@@ -1005,3 +1005,9 @@ The owner asked for a payment gateway and the shop's own domain, planned for the
 - The starting Bangla shift names are "সকালের শিফট", "দিনের শিফট", "সন্ধ্যার শিফট", so a time does not read "সকাল সকাল ৮:০০".
 - The event payment check names bKash or bank transfer properly; Documents names salary receipts and money records by their kind; the activity log hides table names.
 - "New …" buttons carry the plus; Bangla labels that wrapped shortened; Day closing, Reports on phones, rota, leave types and My pay rows put right.
+
+## Left from the final design pass (owner's choice, 9 Dec 2026)
+- **Date, month and file pickers** stay as the phone or browser shows them; the dates written on screens and papers are always in the app's language.
+- **Links are plain green words** with no outline, so only buttons look like buttons (this replaces "the links under a heading are small chips").
+- **Customers:** "New customer" and "New member" are two equal buttons side by side.
+- **Several expenses on a phone:** each line's remove ✕ sits in the line's top-right corner, beside its first field.

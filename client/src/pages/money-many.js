@@ -55,7 +55,7 @@ export const moneyManyPage = {
       ${cell(l, 'amount', input('amount', l, html`inputmode="decimal"`))}
       ${cell(l, 'account_id', select('account_id', l, boot.accounts))}
       ${cell(l, 'note', input('note', l, ''))}
-      <td><button type="button" class="icon-btn" data-act="remove" aria-label="${t('many.remove')}" title="${t('many.remove')}">${icon('close')}</button>
+      <td class="row-x"><button type="button" class="icon-btn" data-act="remove" aria-label="${t('many.remove')}" title="${t('many.remove')}">${icon('close')}</button>
         ${l.error.text && !LABELS[l.error.k] ? html`<p class="field-error">${l.error.text}</p>` : ''}</td></tr>`;
     const total = () => money(lines.reduce((sum, l) => sum + num(l.amount), 0));
 

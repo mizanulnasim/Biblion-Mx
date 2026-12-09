@@ -367,10 +367,11 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
 
 
 /* ---- Lists and tables ---- */
-.links { display: flex; flex-wrap: wrap; gap: var(--space-2); font-weight: 600; }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-weight: 600; }
 /* A link to a page beside this one looks like the small buttons, so it never floats as loose words. */
-.links a { position: relative; display: inline-flex; align-items: center; min-height: var(--control-compact); padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--accent-text); font-size: var(--fs-sm); text-decoration: none; }
-.links a:hover { background: var(--surface-2); }
+/* Plain green links, not outlined: only buttons look like buttons (owner's choice, 9 Dec 2026). */
+.links a { position: relative; display: inline-flex; align-items: center; min-height: var(--control-compact); color: var(--accent-text); font-size: var(--fs-sm); text-decoration: none; }
+.links a:hover { text-decoration: underline; }
 .list-bar .links { margin: 0; }
 /* A list's bar: the search grows, then the filters, then the buttons at
    the right. On a phone the search spans the width, filters and buttons
@@ -433,6 +434,10 @@ td a:not(.btn), .panel-head > a:not(.btn) { font-weight: 600; }
   /* A cell with no heading (a row's actions) takes the card's width. */
   .table td:not([data-label]) { display: block; }
   .table td:not([data-label]):empty, .table td:has(> span:empty) { display: none; }
+  /* A line's remove ✕ in the card's top-right corner, beside its first field (owner's choice, 9 Dec 2026). */
+  .table .row-x { padding: 0 var(--space-3); }
+  .row-x > .icon-btn { position: absolute; top: var(--space-1); right: var(--space-1); }
+  tr:has(> .row-x) > td:first-child { padding-right: calc(var(--control) + var(--space-2)); }
   /* To pay and an event's registrations on a phone: who, the amount beside the name, a small line under the amount, then the rest across. */
   :is(.pay-rows, .reg-rows) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-3); }
   :is(.pay-rows, .reg-rows) td:not(.reg-came), .pay-rows td:not([data-label]) { display: block; width: auto; padding: 0; }
