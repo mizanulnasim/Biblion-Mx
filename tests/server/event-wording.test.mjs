@@ -38,7 +38,7 @@ test('a bank transfer end to end, in the bank\'s words and the shop\'s Bangla', 
   assert.doesNotMatch(received.body, /TrxID|bKash/);
   // It is checked against the bank statement, into a bank account: the
   // form offers the accounts by kind (a manager sees the kinds Setup lets managers use).
-  const bankAccount = s.call(s.owner, 'setup.account.save', { name: 'City Bank', kind: 'bank', opening: 0, status: 'active' }).data.record_id;
+  const bankAccount = s.call(s.owner, 'setup.account.save', { name: 'Kadam Bank', kind: 'bank', opening: 0, status: 'active' }).data.record_id;
   assert.ok(s.call(s.owner, 'money.boot').data.accounts.filter((a) => a.kind === 'bank').some((a) => a.id === bankAccount));
   assert.deepEqual(s.call(s.manager, 'money.boot').data.accounts.filter((a) => a.kind === 'bank'), []);
   assert.equal(s.call(s.owner, 'registrations.paid', { id: r.record_id, account_id: bankAccount }).data.status, 'saved');

@@ -9,43 +9,43 @@ function bookshop() {
   const id = (r) => r.data.record_id;
   const sup = (fields) => id(s.call(s.owner, 'setup.supplier.save', { status: 'active', ...fields }));
   // Paid as copies sell: 25% commission to the shop, 10% shop discount to customers.
-  s.ids.pathak = sup({ kind: 'publisher', name: 'Pathak Shamabesh', commission: 25, sell_discount: 10, pays_on: 'sale' });
+  s.ids.kathgolap = sup({ kind: 'publisher', name: 'Kathgolap Prokash', commission: 25, sell_discount: 10, pays_on: 'sale' });
   // Paid on delivery.
-  s.ids.prothoma = sup({ kind: 'publisher', name: 'Prothoma', commission: 20, pays_on: 'delivery' });
-  s.ids.dairy = sup({ kind: 'vendor', name: 'Milk Vita' });
-  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Padma Nadir Majhi', author: 'Manik', publisher_id: s.ids.pathak, printed_price: 400, status: 'active' }));
+  s.ids.kashful = sup({ kind: 'publisher', name: 'Kashful Press', commission: 20, pays_on: 'delivery' });
+  s.ids.dairy = sup({ kind: 'vendor', name: 'Shishir Milk' });
+  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Pashan Nodir Ghat', author: 'Moinul', publisher_id: s.ids.kathgolap, printed_price: 400, status: 'active' }));
   return s;
 }
 
 const deliver = (s, token, more = {}) => s.call(token, 'books.delivery.save', {
-  date: '2026-11-10', publisher_id: s.ids.pathak, challan: 'CH-1',
+  date: '2026-11-10', publisher_id: s.ids.kathgolap, challan: 'CH-1',
   lines: [{ book_id: s.ids.book, printed_price: 400, qty: 10, damaged: 1 }], ...more,
 }).data;
 
 test('a title sells at its printed price less the shop discount, and costs printed less commission', () => {
   const s = bookshop();
   deliver(s, s.manager);
-  const book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  const book = s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0];
   assert.equal(book.price, 360);
   assert.equal(book.cost, 300);
   assert.equal(book.on_hand, 9);
-  assert.equal(s.call(s.manager, 'books.list', { q: 'padma' }).data.items[0].cost, null);
+  assert.equal(s.call(s.manager, 'books.list', { q: 'pashan' }).data.items[0].cost, null);
 });
 
 test('a delivery stocks accepted copies, adds new titles, and records a payment made on delivery', () => {
   const s = bookshop();
   const lines = [
     { book_id: s.ids.book, printed_price: 400, qty: 5 },
-    { title: 'Shesher Kobita', author: 'Rabindranath', printed_price: 200, qty: 4, damaged: 1, unit_cost: 140 },
+    { title: 'Shondhyar Shohor', author: 'Rabeya Nur', printed_price: 200, qty: 4, damaged: 1, unit_cost: 140 },
   ];
   // 30% off where the publisher usually gives 25%: checked and accepted first.
   assert.equal(deliver(s, s.owner, { lines, paid: 500, paid_account_id: s.ids.cash }).error.fields.accept_prices.code, 'val.prices_differ');
   const r = deliver(s, s.owner, { lines, paid: 500, paid_account_id: s.ids.cash, accept_prices: true });
   assert.equal(r.status, 'saved');
   assert.equal(r.data.total_cost, 5 * 300 + 3 * 140);
-  const newTitle = s.call(s.owner, 'books.list', { q: 'shesher' }).data.items[0];
+  const newTitle = s.call(s.owner, 'books.list', { q: 'shondhyar' }).data.items[0];
   assert.equal(newTitle.on_hand, 3);
-  assert.equal(newTitle.publisher_id, s.ids.pathak);
+  assert.equal(newTitle.publisher_id, s.ids.kathgolap);
   const payment = s.call(s.owner, 'money.get', { id: r.data.payment_id }).data.entry;
   assert.equal(payment.kind, 'publisher_payment');
   assert.equal(payment.amount, 500);
@@ -63,15 +63,15 @@ test('what a publisher is owed: as copies sell, or on delivery less returns', ()
   const s = bookshop();
   deliver(s, s.owner);
   const owedOf = (id) => s.call(s.owner, 'suppliers.list').data.items.find((x) => x.id === id).owed;
-  assert.equal(owedOf(s.ids.pathak), 0);
+  assert.equal(owedOf(s.ids.kathgolap), 0);
   s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 3, amount: 1080 }] });
-  assert.equal(owedOf(s.ids.pathak), 900);
+  assert.equal(owedOf(s.ids.kathgolap), 900);
 
-  const pro = s.call(s.owner, 'books.save', { title: 'Lalsalu', publisher_id: s.ids.prothoma, printed_price: 250, status: 'active' }).data.record_id;
-  s.call(s.owner, 'books.delivery.save', { date: '2026-11-10', publisher_id: s.ids.prothoma, lines: [{ book_id: pro, printed_price: 250, qty: 8 }] });
-  assert.equal(owedOf(s.ids.prothoma), 1600);
+  const pro = s.call(s.owner, 'books.save', { title: 'Lalpata', publisher_id: s.ids.kashful, printed_price: 250, status: 'active' }).data.record_id;
+  s.call(s.owner, 'books.delivery.save', { date: '2026-11-10', publisher_id: s.ids.kashful, lines: [{ book_id: pro, printed_price: 250, qty: 8 }] });
+  assert.equal(owedOf(s.ids.kashful), 1600);
   s.call(s.manager, 'books.adjust', { book_id: pro, date: '2026-11-11', kind: 'returned', qty: 2, reason: 'Unsold, sent back' });
-  assert.equal(owedOf(s.ids.prothoma), 1200);
+  assert.equal(owedOf(s.ids.kashful), 1200);
 });
 
 test('"covers sales up to" is the latest sales day a payment fully settles', () => {
@@ -79,11 +79,11 @@ test('"covers sales up to" is the latest sales day a payment fully settles', () 
   deliver(s, s.owner);
   s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
   s.call(s.manager, 'books.sales.save', { date: '2026-11-14', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }] });
-  const suggest = (amount) => s.call(s.owner, 'publisher.suggest', { id: s.ids.pathak, amount }).data;
+  const suggest = (amount) => s.call(s.owner, 'publisher.suggest', { id: s.ids.kathgolap, amount }).data;
   assert.equal(suggest(500).suggest, '');
   assert.equal(suggest(600).suggest, '2026-11-12');
   assert.equal(suggest(900).suggest, '2026-11-14');
-  s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: '2026-11-15', amount: 600, account_id: s.ids.cash, party_id: s.ids.pathak, covers_up_to: '2026-11-12' });
+  s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: '2026-11-15', amount: 600, account_id: s.ids.cash, party_id: s.ids.kathgolap, covers_up_to: '2026-11-12' });
   const after = suggest(300);
   assert.equal(after.owed, 300);
   assert.equal(after.settled_to, '2026-11-12');
@@ -114,12 +114,12 @@ test('D: the same vendor bill number twice is blocked (ignoring case, spaces and
 
 test('B and C: an expense that names a vendor or publisher offers to switch', () => {
   const s = bookshop();
-  const r = s.call(s.manager, 'money.save', { kind: 'expense', date: '2026-11-10', amount: 450, account_id: s.ids.cash, category_id: s.ids.milk, note: 'Paid Milk Vita for the week' }).data;
+  const r = s.call(s.manager, 'money.save', { kind: 'expense', date: '2026-11-10', amount: 450, account_id: s.ids.cash, category_id: s.ids.milk, note: 'Paid Shishir Milk for the week' }).data;
   assert.equal(r.status, 'needs_input');
   const w = r.prompt.warnings.find((x) => x.code === 'dup.names_vendor');
   assert.equal(w.fix.kind, 'vendor_purchase_paid');
   assert.equal(w.fix.party_id, s.ids.dairy);
-  const p = s.call(s.manager, 'money.save', { kind: 'expense', date: '2026-11-10', amount: 451, account_id: s.ids.cash, category_id: s.ids.milk, note: 'pathak shamabesh dues' }).data;
+  const p = s.call(s.manager, 'money.save', { kind: 'expense', date: '2026-11-10', amount: 451, account_id: s.ids.cash, category_id: s.ids.milk, note: 'kathgolap prokash dues' }).data;
   assert.equal(p.prompt.warnings[0].fix.kind, 'publisher_payment');
 });
 
@@ -128,28 +128,28 @@ test('stock changes need a reason; cancelling one restores the stock', () => {
   deliver(s, s.owner);
   assert.equal(s.call(s.manager, 'books.adjust', { book_id: s.ids.book, date: '2026-11-11', kind: 'damaged', qty: 1, reason: '' }).data.error.fields.reason.code, 'val.required');
   const m = s.call(s.manager, 'books.adjust', { book_id: s.ids.book, date: '2026-11-11', kind: 'damaged', qty: 2, reason: 'Water damage' }).data.record_id;
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 7);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 7);
   s.call(s.manager, 'books.move.cancel', { id: m, reason: 'Wrong title' });
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 9);
 });
 
 test('suppliers are set up by shareholders; the catalogue reads A to Z', () => {
   const s = bookshop();
   assert.equal(s.call(s.manager, 'setup.supplier.save', { kind: 'vendor', name: 'X', status: 'active' }).error.code, 'FORBIDDEN');
-  s.call(s.manager, 'books.save', { title: 'Aranyak', publisher_id: s.ids.pathak, printed_price: 300, status: 'active' });
-  assert.deepEqual(s.call(s.manager, 'books.list').data.items.map((b) => b.title), ['Aranyak', 'Padma Nadir Majhi']);
+  s.call(s.manager, 'books.save', { title: 'Ajanpur', publisher_id: s.ids.kathgolap, printed_price: 300, status: 'active' });
+  assert.deepEqual(s.call(s.manager, 'books.list').data.items.map((b) => b.title), ['Ajanpur', 'Pashan Nodir Ghat']);
   assert.equal(s.call(s.manager, 'books.list', { stock: 'in' }).data.total, 0);
 });
 
 test('bought with cash: the copies and the whole payment together, so nothing is owed', () => {
   const s = bookshop();
   const owedOf = (id) => s.call(s.owner, 'suppliers.list').data.items.find((x) => x.id === id).owed;
-  const payload = { date: '2026-11-10', publisher_id: s.ids.prothoma, lines: [{ title: 'Stall find', printed_price: 250, qty: 8 }], paid_in_full: true };
+  const payload = { date: '2026-11-10', publisher_id: s.ids.kashful, lines: [{ title: 'Stall find', printed_price: 250, qty: 8 }], paid_in_full: true };
   assert.equal(s.call(s.owner, 'books.delivery.save', payload).data.error.fields.paid_account_id.code, 'val.required');
   const d = s.call(s.owner, 'books.delivery.save', { ...payload, paid_account_id: s.ids.cash }).data;
   assert.equal(d.data.total_cost, 1600);
-  assert.equal(owedOf(s.ids.prothoma), 0);
-  const payment = s.call(s.owner, 'money.list', { kind: 'publisher_payment' }).data.items.find((e) => e.party_id === s.ids.prothoma);
+  assert.equal(owedOf(s.ids.kashful), 0);
+  const payment = s.call(s.owner, 'money.list', { kind: 'publisher_payment' }).data.items.find((e) => e.party_id === s.ids.kashful);
   assert.equal(payment.amount, 1600);
 });
 
@@ -183,7 +183,7 @@ test('supplier details and terms: fixed payment months set the due date; over th
 
 test('vendor bills: a payment pays the bill it names, else the oldest; overdue bills show on Home and in the vendor tracker', () => {
   const s = bookshop();
-  const id = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
+  const id = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk Ltd', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
   const save = (fields) => s.call(s.owner, 'money.save', { party_id: id, account_id: s.ids.cash, ...fields }).data;
   save({ kind: 'vendor_purchase_credit', date: '2026-11-01', amount: 1000, ref: 'MV-7' });
   save({ kind: 'vendor_purchase_credit', date: '2026-11-05', amount: 500, ref: 'MV-8' });
@@ -191,16 +191,16 @@ test('vendor bills: a payment pays the bill it names, else the oldest; overdue b
   const bills = s.call(s.owner, 'supplier.statement', { id }).data.bills;
   assert.deepEqual(bills.map((b) => [b.ref, b.status, b.left]), [['MV-7', 'open', 1000], ['MV-8', 'paid', 0]]);
   // MV-7 was due by 8 Nov: overdue now.
-  const late = warningsOf(s, s.owner, 'home.publisher_overdue').find((w) => w.text.p.name === 'Milk Vita Ltd');
+  const late = warningsOf(s, s.owner, 'home.publisher_overdue').find((w) => w.text.p.name === 'Shishir Milk Ltd');
   assert.deepEqual([late.link, late.text.p.since, late.text.p.amount], ['/reports?report=vendor_tracker', { d: '2026-11-09' }, { m: 1000 }]);
-  const row = s.call(s.owner, 'reports.get', { report: 'vendor_tracker' }).data.model.blocks[0].rows.find((r) => r[0] === 'Milk Vita Ltd');
+  const row = s.call(s.owner, 'reports.get', { report: 'vendor_tracker' }).data.model.blocks[0].rows.find((r) => r[0] === 'Shishir Milk Ltd');
   assert.deepEqual([row[2], row[5]], [1000, 1000]);
 });
 
 test('a sale entered for a day already settled by a payment is flagged late', () => {
   const s = bookshop();
   deliver(s, s.manager);
-  s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: '2026-11-15', amount: 100, account_id: s.ids.cash, party_id: s.ids.pathak, covers_up_to: '2026-11-14' });
+  s.call(s.owner, 'money.save', { kind: 'publisher_payment', date: '2026-11-15', amount: 100, account_id: s.ids.cash, party_id: s.ids.kathgolap, covers_up_to: '2026-11-14' });
   const r = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
   assert.equal(r.data.late, 1);
   assert.equal(s.call(s.manager, 'books.sales.day', { date: '2026-11-12' }).data.items[0].late, 'settled');
@@ -226,11 +226,11 @@ test('a sale line keeps the customer\'s discount; selling more than in stock is 
   const s = bookshop();
   deliver(s, s.manager);
   const r = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 10, amount: 3500, discount: 100 }] }).data;
-  assert.deepEqual(r.data.no_stock, [{ book_id: s.ids.book, title: 'Padma Nadir Majhi', short: 1 }]);
+  assert.deepEqual(r.data.no_stock, [{ book_id: s.ids.book, title: 'Pashan Nodir Ghat', short: 1 }]);
   assert.equal(s.call(s.manager, 'books.sales.day', { date: '2026-11-12' }).data.items[0].discount, 100);
   assert.equal(s.call(s.staff, 'books.sales.opening', { book_id: s.ids.book, qty: 1, date: '2026-11-12' }).error.code, 'FORBIDDEN');
   assert.equal(s.call(s.owner, 'books.sales.opening', { book_id: s.ids.book, qty: 1, date: '2026-11-12' }).data.status, 'saved');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 0);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 0);
 });
 
 test('a customer return: copies back, the refund an expense under Customer refunds', () => {
@@ -239,7 +239,7 @@ test('a customer return: copies back, the refund an expense under Customer refun
   s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
   const r = s.call(s.manager, 'books.return', { date: '2026-11-13', book_id: s.ids.book, qty: 1, amount: 360, refund: 'cash', account_id: s.ids.cash }).data;
   assert.equal(r.status, 'saved');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 8);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 8);
   const refund = s.call(s.owner, 'money.list', { kind: 'expense' }).data.items.find((e) => e.amount === 360);
   assert.equal(refund.category, 'Customer refunds');
   const cashless = s.call(s.manager, 'books.return', { date: '2026-11-13', book_id: s.ids.book, qty: 1, amount: 360, refund: 'cash' }).data;
@@ -251,12 +251,12 @@ test('a manager\'s delivery waits for a shareholder when the switch says so, and
   setSettings(s, 'books', { 'approve.book_delivery': 'shareholder' });
   const r = deliver(s, s.manager, { paid: 500, paid_account_id: s.ids.cash });
   assert.equal(r.data.status, 'waiting');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 0);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 0);
   const code = (reply) => (reply.error || reply.data.error).code;
   assert.equal(code(s.call(s.manager, 'books.delivery.approve', { id: r.record_id })), 'OWN_ENTRY');
   const ok = s.call(s.owner, 'books.delivery.approve', { id: r.record_id }).data;
   assert.equal(ok.status, 'saved');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 9);
   const d = s.call(s.owner, 'books.delivery.get', { id: r.record_id }).data;
   assert.equal(d.status, 'approved');
   assert.equal(d.total_cost, 2700);
@@ -265,7 +265,7 @@ test('a manager\'s delivery waits for a shareholder when the switch says so, and
   assert.equal(code(s.call(s.owner, 'books.delivery.approve', { id: r.record_id })), 'ALREADY_DECIDED');
   const second = deliver(s, s.manager, { challan: 'CH-2' });
   assert.equal(s.call(s.owner, 'books.delivery.reject', { id: second.record_id, reason: 'Wrong shop' }).data.status, 'saved');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand, 9);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand, 9);
 });
 
 test('a manager\'s stock change and typed sales wait for a shareholder by their switches', () => {
@@ -276,7 +276,7 @@ test('a manager\'s stock change and typed sales wait for a shareholder by their 
   assert.equal(change.data.status, 'waiting');
   const sales = s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360 }, { book_id: s.ids.book, qty: 1, amount: 360 }] }).data;
   assert.equal(sales.data.status, 'waiting');
-  const onHand = () => s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].on_hand;
+  const onHand = () => s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].on_hand;
   assert.equal(onHand(), 9);
   assert.equal(s.call(s.owner, 'books.list', { stock: 'waiting' }).data.items.length, 1);
   const moves = s.call(s.owner, 'books.moves', { book_id: s.ids.book }).data.items;
@@ -339,23 +339,23 @@ test('selling strength: copies, per 30 days, over at least 30 days', () => {
 
 test('web look-ups fill an empty ISBN, marked from the web until edited by hand', () => {
   const s = bookshop();
-  s.state.fetch['https://openlibrary.org/search.json?title=Padma'] = { docs: [{ author_name: ['Someone Else'], isbn: ['0123456789', '9789840000001'] }] };
+  s.state.fetch['https://openlibrary.org/search.json?title=Pashan'] = { docs: [{ author_name: ['Someone Else'], isbn: ['0123456789', '9789840000001'] }] };
   assert.equal(s.server.job().web_lookup, 1);
-  let book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
-  assert.deepEqual([book.author, book.isbn, book.web], ['Manik', '9789840000001', ['isbn']]);
+  let book = s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0];
+  assert.deepEqual([book.author, book.isbn, book.web], ['Moinul', '9789840000001', ['isbn']]);
   // Looked up once.
   assert.equal(s.server.job().web_lookup, 0);
   s.call(s.owner, 'books.save', { ...book, isbn: '9789840000002', aliases: '', notes: '', loyverse_name: '', loyverse_sku: '', loyverse_price: null, low_stock: null, sell_price: null });
-  book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  book = s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0];
   assert.deepEqual(book.web, []);
 });
 
 test('a typed name matched to a title by hand is learnt as another name for it', () => {
   const s = bookshop();
   deliver(s, s.manager);
-  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'Podma Nodir Majhi' }] });
-  s.call(s.manager, 'books.sales.save', { date: '2026-11-13', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'podma nodir majhi ' }] });
-  assert.equal(s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0].aliases, 'Podma Nodir Majhi');
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'Pashaan Nodir Ghat' }] });
+  s.call(s.manager, 'books.sales.save', { date: '2026-11-13', lines: [{ book_id: s.ids.book, qty: 1, amount: 360, alias: 'pashaan nodir ghat ' }] });
+  assert.equal(s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0].aliases, 'Pashaan Nodir Ghat');
 });
 
 test('stock is kept by title and printed price: older copies go out first, the stock-take counts each price', () => {
@@ -365,7 +365,7 @@ test('stock is kept by title and printed price: older copies go out first, the s
   deliver(s, s.manager, { challan: 'CH-2', lines: [{ book_id: s.ids.book, printed_price: 450, qty: 5 }] });
   s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 2, amount: 720 }] });
   s.call(s.manager, 'books.sales.save', { date: '2026-11-12', lines: [{ book_id: s.ids.book, qty: 1, amount: 405, printed_price: 450 }] });
-  const book = s.call(s.owner, 'books.list', { q: 'padma' }).data.items[0];
+  const book = s.call(s.owner, 'books.list', { q: 'pashan' }).data.items[0];
   assert.deepEqual([book.printed_price, book.on_hand, book.prices], [450, 11, [{ price: 400, qty: 7 }, { price: 450, qty: 4 }]]);
   const id = s.call(s.manager, 'books.stocktake.start', {}).data.record_id;
   const lines = s.call(s.manager, 'books.stocktake').data.take.lines;

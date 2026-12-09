@@ -54,25 +54,25 @@ function seed(server, state) {
   // that account as their own.
   const me = call(server, 'users.list', {}, token).data.items.find((u) => u.username === owner.username);
   call(server, 'users.save', { ...me, grants: [], denies: [], accounts: [], shareholder_id: holders[0] }, token);
-  const accounts = [['Cash drawer', 'drawer', 5000], ['bKash', 'bkash', 2000], ['City Bank', 'bank', 50000]];
+  const accounts = [['Cash drawer', 'drawer', 5000], ['bKash', 'bkash', 2000], ['Kadam Bank', 'bank', 50000]];
   for (const [name, kind, opening] of accounts) call(server, 'setup.account.save', { name, kind, opening, status: 'active' }, token);
   call(server, 'setup.account.save', { name: 'Held by Preview Owner', kind: 'owner', opening: 0, shareholder_id: holders[0], status: 'active' }, token);
   const categories = [['Milk', 'cafe', false], ['Snacks', 'cafe', false], ['Utilities', 'shared', false], ['Rent', 'shared', true], ['Book shipping', 'books', false]];
   for (const [name, area, needs] of categories) call(server, 'setup.category.save', { name, area, needs_shareholder: needs, status: 'active' }, token);
   call(server, 'setup.contact.save', { name: 'Rahim (regular)', phone: '01711000000', opening_due: 350, status: 'active' }, token);
   const supplier = (fields) => call(server, 'setup.supplier.save', { status: 'active', ...fields }, token).data.record_id;
-  const pathak = supplier({ kind: 'publisher', name: 'Pathak Shamabesh', commission: 25, sell_discount: 10, pays_on: 'sale' });
-  supplier({ kind: 'publisher', name: 'Prothoma', commission: 20, sell_discount: 10, pays_on: 'delivery' });
-  supplier({ kind: 'vendor', name: 'Milk Vita', email: 'orders@milkvita.example' });
+  const kathgolap = supplier({ kind: 'publisher', name: 'Kathgolap Prokash', commission: 25, sell_discount: 10, pays_on: 'sale' });
+  supplier({ kind: 'publisher', name: 'Kashful Press', commission: 20, sell_discount: 10, pays_on: 'delivery' });
+  supplier({ kind: 'vendor', name: 'Shishir Milk', email: 'orders@shishirmilk.example' });
   // Made-up ISBNs (valid check digits), for trying the barcode scan.
-  const titles = [['Padma Nadir Majhi', 'Manik Bandopadhyay', 400, '9789840000012'], ['Aranyak', 'Bibhutibhushan', 350, '9789840000029'], ['Lalsalu', 'Syed Waliullah', 250, '9789840000036']];
-  for (const [title, author, price, isbn] of titles) call(server, 'books.save', { title, author, isbn, publisher_id: pathak, printed_price: price, status: 'active' }, token);
-  // Café: common items (enough for the count's search), milk from Milk
-  // Vita, and 15 days of counts.
+  const titles = [['Pashan Nodir Ghat', 'Moinul Shikder', 400, '9789840000012'], ['Ajanpur', 'Tahmina Sarkar', 350, '9789840000029'], ['Lalpata', 'Ashraf Dewan', 250, '9789840000036']];
+  for (const [title, author, price, isbn] of titles) call(server, 'books.save', { title, author, isbn, publisher_id: kathgolap, printed_price: price, status: 'active' }, token);
+  // Café: common items (enough for the count's search), milk from
+  // Shishir Milk, and 15 days of counts.
   const keys = ['milk', 'bread', 'eggs', 'butter', 'cheese', 'lemon', 'cake', 'cookies', 'coffee', 'sugar', 'cups'];
   call(server, 'cafe.starter.add', { keys: keys.map((key) => ({ key })) }, token);
   const items = call(server, 'cafe.items', {}, token).data.items;
-  const vendor = call(server, 'suppliers.list', {}, token).data.items.find((x) => x.name === 'Milk Vita');
+  const vendor = call(server, 'suppliers.list', {}, token).data.items.find((x) => x.name === 'Shishir Milk');
   const milk = items.find((i) => i.name === 'Milk');
   call(server, 'cafe.item.save', { ...milk, vendor_id: vendor.id }, token);
   const day = (n) => new Date(Date.now() + 6 * 3600000 - n * 86400000).toISOString().slice(0, 10);
@@ -82,14 +82,14 @@ function seed(server, state) {
     const lines = ['Milk', 'Bread', 'Eggs'].map((name, k) => ({ item_id: items.find((i) => i.name === name).id, counted: 200 - (15 - n) * (4 + k * 3), ...(waste[n] || {})[name] }));
     call(server, 'cafe.count.save', { date: day(n), lines }, token);
   }
-  // A bill from Milk Vita today: milk and bread, some soon out of date.
+  // A bill from Shishir Milk today: milk and bread, some soon out of date.
   const byName = (name) => items.find((i) => i.name === name).id;
   const order = call(server, 'cafe.order.new', { cover: '7' }, token).data.record_id;
   const bought = [[byName('Milk'), 80, 90, day(-1)], [byName('Bread'), 120, 60, day(-2)]];
   call(server, 'cafe.order.save', { id: order, version: call(server, 'cafe.order.get', { id: order }, token).data.version, lines: bought.map(([item_id, qty]) => ({ item_id, qty, reason: 'Preview sample' })) }, token);
   call(server, 'cafe.order.submit', { id: order }, token);
-  const bank = call(server, 'setup.money', {}, token).data.accounts.find((a) => a.name === 'City Bank').id;
-  call(server, 'cafe.order.receive', { id: order, date: day(0), vendor_id: vendor.id, paid: 'now', account_id: bank, bill_no: 'MV-101', lines: bought.map(([item_id, qty, cost, expiry]) => ({ item_id, qty, cost, expiry })) }, token);
+  const bank = call(server, 'setup.money', {}, token).data.accounts.find((a) => a.name === 'Kadam Bank').id;
+  call(server, 'cafe.order.receive', { id: order, date: day(0), vendor_id: vendor.id, paid: 'now', account_id: bank, bill_no: 'SD-101', lines: bought.map(([item_id, qty, cost, expiry]) => ({ item_id, qty, cost, expiry })) }, token);
   // A member, to see the discounts shown on their page.
   const member = call(server, 'customers.save', { name: 'Nadia Rahman', mobile: '01811000001' }, token).data.record_id;
   call(server, 'members.add', { customer_id: member, number: 101, purchase: 2500 }, token);

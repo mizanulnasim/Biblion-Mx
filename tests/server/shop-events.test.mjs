@@ -14,7 +14,7 @@ function screening(s, more = {}) {
     name: 'Movie screening', price: 200, capacity: 30, status: 'active',
     tasks: [{ title: 'Test projector and sound', days_before: 1, role: 'staff' }, { title: 'Set up seating', days_before: 0, role: 'staff' }],
   }).data.record_id;
-  return s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pather Panchali', date: shift(today, 7), start: '18:00', end: '20:30', capacity: 3, price: 200, publish: true, ...BKASH, ...more }).data;
+  return s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pukur Paarer Golpokotha', date: shift(today, 7), start: '18:00', end: '20:30', capacity: 3, price: 200, publish: true, ...BKASH, ...more }).data;
 }
 
 test('a new event starts with its type\'s preparation tasks; a repeat makes each occasion with fresh tasks', () => {
@@ -33,7 +33,7 @@ test('a new event starts with its type\'s preparation tasks; a repeat makes each
   const third = s.call(s.manager, 'shop_events.get', { id: weekly.data.ids[2] }).data;
   assert.deepEqual([third.date, third.tasks[0].title, third.tasks[0].due_date], [shift(today, 17), 'Pick the film', shift(today, 15)]);
   // Each occasion can have its own details.
-  assert.equal(s.call(s.manager, 'shop_events.save', { id: third.id, version: third.version, type_id: type, title: 'Meghe Dhaka Tara', date: third.date, start: '17:00', end: '19:00', capacity: 40 }).data.status, 'saved');
+  assert.equal(s.call(s.manager, 'shop_events.save', { id: third.id, version: third.version, type_id: type, title: 'Dhushor Rail', date: third.date, start: '17:00', end: '19:00', capacity: 40 }).data.status, 'saved');
 });
 
 test('public registration: only when on; bKash waits to be verified, which records the money; places run out; one per mobile', () => {
@@ -44,7 +44,7 @@ test('public registration: only when on; bKash waits to be verified, which recor
   assert.equal(code(reg({})).fields.event_id.code, 'val.event_closed');
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000' });
   const list = s.call(null, 'public.events', {}).data;
-  assert.deepEqual([list.open, list.items[0].title, list.items[0].left], [true, 'Pather Panchali', 3]);
+  assert.deepEqual([list.open, list.items[0].title, list.items[0].left], [true, 'Pukur Paarer Golpokotha', 3]);
   assert.equal(s.call(null, 'public.event', { id: ev }).data.pay.bkash_number, '01700000000');
   const r = reg({ seats: 2, lang: 'en' });
   assert.deepEqual([r.data.status, r.data.amount], ['pending', 400]);
@@ -73,7 +73,7 @@ test('public registration: only when on; bKash waits to be verified, which recor
   // Checked: the email is the ticket, with everything about the purchase.
   const mail = s.state.mails[1];
   assert.equal(mail.to, 'nadia@example.com');
-  assert.match(mail.subject, /^Your ticket: Pather Panchali, /);
+  assert.match(mail.subject, /^Your ticket: Pukur Paarer Golpokotha, /);
   // Each fact once, and one status line (owner's choice, 4 Dec 2026).
   assert.match(mail.body, /Seats: 2 seats\nEntry: Paid · Tk 400\n/);
   assert.match(mail.body, new RegExp(`Show this at the entrance: ${r.data.code.slice(0, 4)} ${r.data.code.slice(4)}`));

@@ -11,7 +11,7 @@ import { xlsx } from '../../shared/lib/xlsx.js';
 const brief = (r) => r.lines.map((l) => [l.date, l.amount, l.unsure]);
 
 test('a bank CSV with money out and in, a quoted detail and a closing balance line', () => {
-  const csv = 'City Bank statement\nDate,Description,Ref,Withdrawal,Deposit,Balance\n02/11/2026,"Rent, November",CHQ101,"25,000.00",,10000\n03/11/2026,Cash deposit,,,"5,000",15000\n,Closing balance,,,,15000\n';
+  const csv = 'Kadam Bank statement\nDate,Description,Ref,Withdrawal,Deposit,Balance\n02/11/2026,"Rent, November",CHQ101,"25,000.00",,10000\n03/11/2026,Cash deposit,,,"5,000",15000\n,Closing balance,,,,15000\n';
   assert.deepEqual(readStatement(csv).lines, [
     { date: '2026-11-02', amount: -25000, note: 'Rent, November', ref: 'CHQ101', unsure: false },
     { date: '2026-11-03', amount: 5000, note: 'Cash deposit', ref: '', unsure: false },

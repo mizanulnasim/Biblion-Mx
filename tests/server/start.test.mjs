@@ -11,7 +11,7 @@ const step = (s, id) => s.call(s.owner, 'start.view').data.steps.find((x) => x.i
 function withBooks() {
   const s = shop();
   const id = (r) => r.data.record_id;
-  s.ids.pub = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Sheba Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }));
+  s.ids.pub = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Dolna Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }));
   s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Nodir Gaan', publisher_id: s.ids.pub, printed_price: 400, status: 'active' }));
   s.call(s.owner, 'users.save', { display_name: 'Second owner', username: 'owner2', role_id: 'ROL-OWNER', status: 'active', password: 'owner2-pass' });
   s.owner2 = s.call(null, 'auth.login', { username: 'owner2', password: 'owner2-pass' }).data.data.token;

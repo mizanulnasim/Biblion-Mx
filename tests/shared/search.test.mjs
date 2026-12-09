@@ -58,7 +58,7 @@ test('a small spelling mistake in a name is forgiven: one from 4 letters, two fr
   assert.equal(closeMatcher('rahmna')('Abdur Rahman'), true);
   assert.equal(closeMatcher('rahmn')('Rahman'), true);
   assert.equal(closeMatcher('rxhmxn')('Rahman'), false);
-  assert.equal(closeMatcher('bibhutibhusn bandopadhay')('Bibhutibhushan Bandyopadhyay'), true);
+  assert.equal(closeMatcher('ferdusi chowdhri')('Ferdousi Chowdhury'), true);
   assert.equal(closeMatcher('রহমন')('আব্দুর রহমান'), true);
   // Every word must still be found; a number only as typed.
   assert.equal(closeMatcher('rahmna 2026')('Rahman'), false);

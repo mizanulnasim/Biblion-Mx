@@ -26,10 +26,10 @@ function owing() {
   s.ids.rafi = add({ name: 'Rafi', user_id: userId('manager'), joined_on: plus(today(), -200), salary: 20000 });
   setSettings(s, 'payroll', { 'payroll.unpaid_divisor': 'period_days', 'food.unpaid_rule': 'every_day', 'food.rates': [{ from: '2000-01-01', amount: 0 }], 'accounting.month_start_day': 1 });
   s.call(s.owner, 'start.date.save', { start_date: plus(today(), -20) });
-  s.ids.dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
+  s.ids.dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: plus(today(), -10), amount: 900, party_id: s.ids.dairy, ref: 'B-1' });
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 400, party_id: s.ids.dairy, ref: 'B-2' });
-  s.ids.press = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Prothoma', status: 'active', opening_due: 2500 }).data.record_id;
+  s.ids.press = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Kashful Press', status: 'active', opening_due: 2500 }).data.record_id;
   s.ids.claim = s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk' }).data.record_id;
   s.call(s.manager, 'claims.decide', { id: s.ids.claim, decision: 'accept' });
   return s;
@@ -154,7 +154,7 @@ test('each person sees the kinds they may pay; nobody without one opens the list
   const hers = list(s, s.manager);
   assert.deepEqual(hers.rows.map((r) => [r.who, r.name, r.amount, r.pay.kind]), [['claim', 'Sumi', 340, 'expense']]);
   assert.deepEqual([hers.total, hers.overdue], [340, 0]);
-  assert.doesNotMatch(JSON.stringify(hers), /Milk Vita|Prothoma|Rafi|salary|food|vendor|publisher|shareholder/);
+  assert.doesNotMatch(JSON.stringify(hers), /Shishir Milk|Kashful Press|Rafi|salary|food|vendor|publisher|shareholder/);
   // A line of someone else's kind is refused her on the server too.
   const salary = all.rows.find((r) => r.who === 'salary' && !r.unissued);
   assert.equal(s.call(s.manager, 'money.save', { ...salary.pay, date: today(), amount: salary.amount, account_id: s.ids.cash }).data.error.code, 'FORBIDDEN');

@@ -36,24 +36,24 @@ function busyShop() {
   s.call(s.manager, 'members.add', { purchase: 2500, customer_id: s.ids.arif, number: 4106, issued_on: plus(today, -30) });
   for (let i = 1; i <= 7; i++) s.call(s.manager, 'customers.save', { name: `Regular ${i}`, mobile: `0181200000${i}`, status: 'active' });
 
-  s.ids.sheba = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Sheba Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }));
-  s.ids.dairy = id(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', phone: '01911222333', status: 'active' }));
-  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Nodir Gaan', author: 'Humayun', isbn: '9789840000001', publisher_id: s.ids.sheba, printed_price: 400, status: 'active' }));
+  s.ids.dolna = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Dolna Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }));
+  s.ids.dairy = id(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', phone: '01911222333', status: 'active' }));
+  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Nodir Gaan', author: 'Tarafdar', isbn: '9789840000001', publisher_id: s.ids.dolna, printed_price: 400, status: 'active' }));
 
   const expense = (who, amount, more) => id(s.call(who, 'money.save', { kind: 'expense', date: today, amount, account_id: s.ids.cash, category_id: s.ids.milk, ...more }));
   s.ids.bill = expense(s.owner, 3250, { ref: 'BILL-7781', note: 'Weekly milk' });
   s.ids.small = expense(s.manager, 480, { note: 'Tea leaves' });
 
   const type = id(s.call(s.manager, 'event_types.save', { name: 'Film night', price: 0, capacity: 30, status: 'active', tasks: [] }));
-  s.ids.event = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pather Panchali', date: plus(today, 7), start: '18:00', end: '20:30', capacity: 30, price: 0, publish: true }));
+  s.ids.event = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Pukur Paarer Golpokotha', date: plus(today, 7), start: '18:00', end: '20:30', capacity: 30, price: 0, publish: true }));
   s.ids.reg = id(s.call(s.manager, 'registrations.add', { event_id: s.ids.event, name: 'Bina Roy', phone: '01811000002' }));
   s.ids.booking = id(s.call(s.manager, 'bookings.save', { date: plus(today, 10), start: '16:00', end: '18:00', title: 'Poetry evening', kind: 'Reading', organiser: 'Kamal Uddin', phone: '01911000009', people: 20, fee: 0, deposit: 0 }));
-  s.ids.order = id(s.call(s.staff, 'books.order.save', { customer_name: 'Dipu', phone: '01811000003', title: 'Aranyak', publisher_id: s.ids.sheba, qty: 1 }));
+  s.ids.order = id(s.call(s.staff, 'books.order.save', { customer_name: 'Dipu', phone: '01811000003', title: 'Ajanpur', publisher_id: s.ids.dolna, qty: 1 }));
 
   s.ids.task = id(s.call(s.manager, 'tasks.create', { title: 'Shelve new arrivals', staff_id: s.ids.sumi, due_date: today }));
   s.ids.float = id(s.call(s.owner, 'tasks.create', { title: 'Count the float', staff_id: s.ids.rafi, due_date: today }));
 
-  s.state.ocr['bill.jpg'] = 'Milk Vita Dairy\nMemo No: 5521\nGrand Total 1140';
+  s.state.ocr['bill.jpg'] = 'Shishir Milk\nMemo No: 5521\nGrand Total 1140';
   const upload = id(s.call(s.manager, 'intake.upload', { name: 'bill.jpg', mime: 'image/jpeg', data: b64('jpeg bytes of bill.jpg') }));
   s.ids.file = s.call(s.manager, 'intake.get', { id: upload }).data.file.id;
 
@@ -82,8 +82,8 @@ function widerShop() {
   ids.template = id(s.call(s.manager, 'tasks.template.save', { title: 'Water the ferns', staff_id: ids.sumi, repeat: 'daily', start_date: today, status: 'active' }));
   ids.team = id(s.call(s.owner, 'tasks.team.save', { name: 'Evening crew', members: [{ id: ids.sumi }], status: 'active' }));
   ids.promo = id(s.call(s.manager, 'promotions.save', { subject: 'Boishakh offer', body: 'A week of offers.', audience: 'all', lang: 'en' }));
-  ids.delivery = id(s.call(s.owner, 'books.delivery.save', { date: today, publisher_id: ids.sheba, challan: 'CH-9042', lines: [{ book_id: ids.book, printed_price: 400, qty: 3 }] }));
-  ids.req = id(s.call(s.manager, 'books.req.build', { publisher_id: ids.sheba }));
+  ids.delivery = id(s.call(s.owner, 'books.delivery.save', { date: today, publisher_id: ids.dolna, challan: 'CH-9042', lines: [{ book_id: ids.book, printed_price: 400, qty: 3 }] }));
+  ids.req = id(s.call(s.manager, 'books.req.build', { publisher_id: ids.dolna }));
   ids.take = id(s.call(s.manager, 'books.stocktake.start', {}));
   ids.item = id(s.call(s.owner, 'cafe.item.save', { name: 'Oat biscuit', name_bn: 'ওট বিস্কুট', kind: 'stock', unit: 'pc', status: 'active', category: 'Snacks' }));
   ids.supply = id(s.call(s.manager, 'cafe.order.new', { vendor_id: ids.dairy, cover: '7' }));
@@ -129,7 +129,7 @@ test('each kind is found by a typical query, and a result says where it opens', 
   // A customer by name, mobile or the member card's number.
   for (const q of ['arif', '811000001', '4106']) assert.deepEqual(one(s, s.owner, q, 'customers'), [[ids.arif, `/customer?id=${ids.arif}`]], q);
   // A book by title, author, ISBN or publisher.
-  for (const q of ['nodir', 'humayun', '9789840000001', 'sheba']) assert.deepEqual(one(s, s.owner, q, 'books'), [[ids.book, `/books?q=Nodir%20Gaan&open=${ids.book}`]], q);
+  for (const q of ['nodir', 'tarafdar', '9789840000001', 'dolna']) assert.deepEqual(one(s, s.owner, q, 'books'), [[ids.book, `/books?q=Nodir%20Gaan&open=${ids.book}`]], q);
   // A money entry by its amount (with a comma, in Bangla digits), its bill
   // number, its note, and its date typed as shown.
   for (const q of ['3,250', '৩,২৫০', '3250', 'BILL-7781', 'weekly milk', `${shown(s.today)} 3250`]) {
@@ -138,18 +138,18 @@ test('each kind is found by a typical query, and a result says where it opens', 
   const [entry] = hits(s, s.owner, '7781', 'money');
   assert.deepEqual([entry.title, entry.sub, entry.date, entry.amount], ['Milk', 'BILL-7781 · Weekly milk', s.today, 3250]);
   // A vendor by name or phone, a publisher by name.
-  assert.deepEqual(one(s, s.owner, 'milk vita', 'suppliers'), [[ids.dairy, `/suppliers?kind=vendor&q=Milk%20Vita&open=${ids.dairy}`]]);
+  assert.deepEqual(one(s, s.owner, 'shishir milk', 'suppliers'), [[ids.dairy, `/suppliers?kind=vendor&q=Shishir%20Milk&open=${ids.dairy}`]]);
   assert.deepEqual(one(s, s.owner, '1911222', 'suppliers').map((r) => r[0]), [ids.dairy]);
-  assert.deepEqual(one(s, s.owner, 'sheba', 'suppliers'), [[ids.sheba, `/suppliers?kind=publisher&q=Sheba%20Prokash&open=${ids.sheba}`]]);
+  assert.deepEqual(one(s, s.owner, 'dolna', 'suppliers'), [[ids.dolna, `/suppliers?kind=publisher&q=Dolna%20Prokash&open=${ids.dolna}`]]);
   // Our event by title, type or date; a space booking by title, kind or who booked it.
-  for (const q of ['pather', 'film night', shown(plus(s.today, 7))]) assert.deepEqual(one(s, s.owner, q, 'events'), [[ids.event, `/shop-event?id=${ids.event}`]], q);
+  for (const q of ['pukur', 'film night', shown(plus(s.today, 7))]) assert.deepEqual(one(s, s.owner, q, 'events'), [[ids.event, `/shop-event?id=${ids.event}`]], q);
   for (const q of ['poetry', 'reading', 'kamal', shown(plus(s.today, 10))]) assert.equal(one(s, s.owner, q, 'bookings')[0][0], ids.booking, q);
   assert.match(one(s, s.owner, 'poetry', 'bookings')[0][1], new RegExp(`^/events\\?when=upcoming&q=[^&]+&open=${ids.booking}$`));
   // A registration by name, mobile or its reference code.
   const code = s.call(s.manager, 'shop_events.get', { id: ids.event }).data.registrations[0].code;
   for (const q of ['bina', '01811000002', code]) assert.deepEqual(one(s, s.manager, q, 'registrations'), [[ids.reg, `/shop-event?id=${ids.event}&reg=${ids.reg}`]], q);
   // A customer order by the customer or the title.
-  for (const q of ['dipu', 'aranyak']) assert.equal(one(s, s.owner, q, 'orders')[0][0], ids.order, q);
+  for (const q of ['dipu', 'ajanpur']) assert.equal(one(s, s.owner, q, 'orders')[0][0], ids.order, q);
   // A task: open ones on their day, finished ones in the earlier tasks.
   assert.deepEqual(one(s, s.owner, 'shelve', 'tasks'), [[ids.task, `/tasks?date=${s.today}&task=${ids.task}`]]);
   s.call(s.staff, 'tasks.complete', { id: ids.task });
@@ -172,15 +172,15 @@ test('five rows a kind with its count; beyond fifty the count says so', () => {
   const [walkers] = groupsOf(s, s.owner, 'walker');
   assert.deepEqual([walkers.items.length, walkers.total, walkers.more], [5, 50, true]);
   // Vendors and publishers are two lists: "See all" opens the one with most.
-  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Sheba Dairy', status: 'active' });
-  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Sheba Bakery', status: 'active' });
-  const both = groupsOf(s, s.owner, 'sheba').find((g) => g.kind === 'suppliers');
+  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Dolna Dairy', status: 'active' });
+  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Dolna Bakery', status: 'active' });
+  const both = groupsOf(s, s.owner, 'dolna').find((g) => g.kind === 'suppliers');
   assert.deepEqual([both.total, both.all], [3, { link: '/suppliers?kind=vendor', total: 2 }]);
 });
 
 test('a person gets only the kinds they may list, and in them only what they may see', () => {
   const s = busyShop();
-  const everything = ['sumi', 'arif', 'nodir', '3250', '480', 'milk', 'sheba', 'pather', 'poetry', 'kamal', 'bina', 'dipu', 'shelve', 'float', '5521', 'café', 'regular'];
+  const everything = ['sumi', 'arif', 'nodir', '3250', '480', 'milk', 'dolna', 'pukur', 'poetry', 'kamal', 'bina', 'dipu', 'shelve', 'float', '5521', 'café', 'regular'];
   const kinds = (who) => [...new Set(everything.flatMap((q) => kindsOf(s, who, q)))].sort();
   // (A repeating task of the starting lists is among what "café" finds for those who keep them.)
   assert.deepEqual(kinds(s.owner), ['bookings', 'books', 'customers', 'documents', 'events', 'money', 'notices', 'orders', 'registrations', 'repeating', 'setup', 'staff', 'suppliers', 'tasks']);
@@ -243,15 +243,15 @@ test('a small spelling mistake in a name is forgiven, only when nothing matches 
   assert.equal(group(s.owner, 'rahmna', 'customers').close, false);
   // Each kind by itself: staff, books (title and author), vendors and publishers, our events.
   assert.deepEqual(group(s.owner, 'akther', 'staff').items.map((r) => r.id), [s.ids.sumi]);
-  assert.deepEqual(group(s.owner, 'humyaun', 'books').items.map((r) => r.id), [s.ids.book]);
+  assert.deepEqual(group(s.owner, 'tarafadr', 'books').items.map((r) => r.id), [s.ids.book]);
   assert.deepEqual(group(s.owner, 'nodri', 'books').items.map((r) => r.id), [s.ids.book]);
-  assert.deepEqual(group(s.owner, 'shebaa', 'suppliers').items.map((r) => r.id), [s.ids.sheba]);
-  assert.deepEqual(group(s.owner, 'pathre', 'events').items.map((r) => r.id), [s.ids.event]);
+  assert.deepEqual(group(s.owner, 'dolnaa', 'suppliers').items.map((r) => r.id), [s.ids.dolna]);
+  assert.deepEqual(group(s.owner, 'pukru', 'events').items.map((r) => r.id), [s.ids.event]);
   // Eight letters or more: two mistakes, not three; under eight, one.
-  assert.deepEqual(group(s.owner, 'pancalie', 'events').items.map((r) => r.id), [s.ids.event]);
-  assert.deepEqual(kindsOf(s, s.owner, 'pancalee'), []);
-  assert.deepEqual(kindsOf(s, s.owner, 'ptaher'), ['events']);
-  assert.deepEqual(kindsOf(s, s.owner, 'ptahre'), []);
+  assert.deepEqual(group(s.owner, 'golpkotah', 'events').items.map((r) => r.id), [s.ids.event]);
+  assert.deepEqual(kindsOf(s, s.owner, 'golpkoteh'), []);
+  assert.deepEqual(kindsOf(s, s.owner, 'pkuur'), ['events']);
+  assert.deepEqual(kindsOf(s, s.owner, 'pkuru'), []);
   // Bangla names too.
   const bn = id(s.call(s.manager, 'customers.save', { name: 'আব্দুর রহমান', mobile: '01814000003', status: 'active' }));
   assert.deepEqual(group(s.owner, 'রহমন', 'customers').items.map((r) => r.id), [bn]);
@@ -264,9 +264,9 @@ test('a small spelling mistake in a name is forgiven, only when nothing matches 
   // The same kinds as ever for each person.
   assert.deepEqual(kindsOf(s, s.staff, 'rahmna'), []);
   assert.deepEqual(kindsOf(s, s.staff, 'akther'), []);
-  assert.deepEqual(kindsOf(s, s.staff, 'shebaa'), []);
-  assert.deepEqual(kindsOf(s, s.staff, 'humyaun'), ['books']);
-  assert.deepEqual(kindsOf(s, s.manager, 'shebaa'), []);
+  assert.deepEqual(kindsOf(s, s.staff, 'dolnaa'), []);
+  assert.deepEqual(kindsOf(s, s.staff, 'tarafadr'), ['books']);
+  assert.deepEqual(kindsOf(s, s.manager, 'dolnaa'), []);
 });
 
 // What one request costs: spreadsheets opened, ranges read, cache lookups
@@ -296,10 +296,10 @@ test('a search that is too short asks nothing of the tables; a search reads each
   const warm = cost(s, () => search(s, s.owner, 'milk'));
   assert.ok(warm.reply.data.groups.length >= 3);
   assert.deepEqual([warm.opens, warm.reads, warm.files], [idle.opens, idle.reads, idle.files]);
-  const other = cost(s, () => search(s, s.owner, 'pather panchali'));
+  const other = cost(s, () => search(s, s.owner, 'pukur paarer golpokotha'));
   assert.deepEqual([other.opens, other.reads, other.files], [warm.opens, warm.reads, warm.files]);
   // A misspelt name costs no more: the same rows are gone through again.
-  const close = cost(s, () => search(s, s.owner, 'panchalee'));
+  const close = cost(s, () => search(s, s.owner, 'golpokotah'));
   assert.deepEqual([close.reply.data.groups.map((g) => g.close), close.opens, close.reads, close.cache, close.files], [[true], warm.opens, warm.reads, warm.cache, warm.files]);
   // Cold (nothing in the cache): each table once, whatever is typed.
   s.state.cache = {};
@@ -351,11 +351,11 @@ test('every other kind a page lists is found too, and opens on its page', () => 
   const expected = [
     [s.manager, ['ferns'], 'repeating', ids.template, '/tasks/repeating'],
     [s.manager, ['boishakh'], 'promotions', ids.promo, `/promotion?id=${ids.promo}`],
-    [s.staff, ['CH-9042', 'sheba', shown(s.today)], 'deliveries', ids.delivery, `/books/deliveries?q=${ids.delivery}&open=${ids.delivery}`],
-    [s.staff, [req, 'sheba'], 'requisitions', ids.req, `/books/req?id=${ids.req}`],
+    [s.staff, ['CH-9042', 'dolna', shown(s.today)], 'deliveries', ids.delivery, `/books/deliveries?q=${ids.delivery}&open=${ids.delivery}`],
+    [s.staff, [req, 'dolna'], 'requisitions', ids.req, `/books/req?id=${ids.req}`],
     [s.manager, [take], 'stocktakes', ids.take, '/books/stocktake'],
     [s.manager, ['oat', 'ওট', 'snacks'], 'cafe_items', ids.item, '/cafe/items'],
-    [s.manager, ['milk vita'], 'cafe_orders', ids.supply, `/cafe/order?id=${ids.supply}`],
+    [s.manager, ['shishir milk'], 'cafe_orders', ids.supply, `/cafe/order?id=${ids.supply}`],
     [s.owner, ['fridge', 'karim'], 'loans', ids.loan, '/shareholders'],
     [s.staff, ['paper cups', '340'], 'claims', ids.claim, '/claims'],
     [s.manager, ['wedding', `sumi ${shown(leaveDay)}`], 'leave', ids.leave, `/leave?q=Sumi%20Akter%20${leaveDay}&open=${ids.leave}`],
@@ -386,7 +386,7 @@ test('every other kind a page lists is found too, and opens on its page', () => 
   assert.equal(one(s, s.manager, 'film night', 'setup')[0][1], '/shop-events?tab=types');
   // A list with a search of its own finds the same row by the same words.
   for (const [action, q] of [
-    ['books.deliveries', 'CH-9042'], ['books.reqs', req], ['cafe.orders', 'milk vita'], ['promotions.list', 'boishakh'], ['leave.list', 'wedding'],
+    ['books.deliveries', 'CH-9042'], ['books.reqs', req], ['cafe.orders', 'shishir milk'], ['promotions.list', 'boishakh'], ['leave.list', 'wedding'],
     ['applicants.list', 'cashier'], ['incidents.list', 'walk-in'], ['trainings.list', 'latif'], ['users.list', 'tuli'],
   ]) assert.equal(s.call(s.owner, action, { q }).data.total, 1, action);
   // A payslip, a review, a loan and a letter say whose and when: no figure.
@@ -401,7 +401,7 @@ test('the other kinds, too, are only theirs who may open the list, and one\'s ow
   const s = widerShop();
   const { ids } = s;
   const take = s.call(s.manager, 'books.stocktake').data.take.number;
-  const asked = ['ferns', 'boishakh', 'CH-9042', 'sheba', take, 'oat', 'milk vita', 'fridge', 'karim', 'paper cups', '340', 'wedding', s.month, 'sumi', 'arrive', 'till', 'offer',
+  const asked = ['ferns', 'boishakh', 'CH-9042', 'dolna', take, 'oat', 'shishir milk', 'fridge', 'karim', 'paper cups', '340', 'wedding', s.month, 'sumi', 'arrive', 'till', 'offer',
     'tania', 'coffee', 'grinder', 'tuli', 'staff', 'manager', 'owner'];
   const kinds = (who) => [...new Set(asked.flatMap((q) => kindsOf(s, who, q)))].filter((k) => WIDER.includes(k)).sort();
   assert.deepEqual(kinds(s.owner), WIDER);

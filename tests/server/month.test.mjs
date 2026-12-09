@@ -113,13 +113,13 @@ test('profit by area: each area\'s own sales and costs, the rest shared, adding 
   const s = books();
   const month = lastMonth();
   const day = `${month}-05`;
-  const cafeVendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', area: 'cafe', status: 'active' }).data.record_id;
+  const cafeVendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', area: 'cafe', status: 'active' }).data.record_id;
   save(s, { kind: 'expense', date: day, amount: 700, category_id: s.ids.milk });
   save(s, { kind: 'expense', date: day, amount: 6000, category_id: s.ids.cat });
   save(s, { kind: 'vendor_purchase_paid', date: day, amount: 1200, party_id: cafeVendor });
   save(s, { kind: 'income', date: day, amount: 2000, note: 'Hall hire' });
   const f = s.call(s.owner, 'month.view', { month }).data.figures;
-  // Café: Milk 700 and Milk Vita 1,200 of its own; Hall hire costs are shared.
+  // Café: Milk 700 and Shishir Milk 1,200 of its own; Hall hire costs are shared.
   // No sales: shared costs less shared income (9,000) split half each for break-even.
   assert.deepEqual(f.areas.cafe, { sales: 0, costs: 1900, profit: -1900, break_even: 1900 + 4500 });
   assert.equal(f.areas.books.break_even, f.areas.books.costs + 4500);
@@ -170,7 +170,7 @@ test('closing keeps the month\'s reports as PDF and Excel, listed on the closing
 test('an advance to a publisher written off is book cost in the month', () => {
   const s = books();
   const month = lastMonth();
-  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'sale', status: 'active' }).data.record_id;
+  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Kathgolap', commission: 25, pays_on: 'sale', status: 'active' }).data.record_id;
   const before = s.call(s.owner, 'month.view', { month }).data.figures;
   assert.equal(save(s, { kind: 'publisher_writeoff', date: `${month}-06`, amount: 400, party_id: pub, note: 'Advance not coming back' }).status, 'saved');
   const after = s.call(s.owner, 'month.view', { month }).data.figures;

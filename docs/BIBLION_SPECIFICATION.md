@@ -1055,7 +1055,7 @@ These must keep working. Test copies of the documents are redacted or made up: n
 - **Same file twice:** it isn't stored again. The person is told where it already is.
 - **Removing a file** needs a reason. It keeps the index row, and sends the Drive copy to the bin (30-day recovery).
 - **Who sees a document** = who may see its record. Staff identity and customer files are sensitive, served only to people with the permission, and every opening is logged.
-- **Drive layout** (private, never shared): folders by module / record kind / year / year-month; file names `date_MODULE_TYPE_number_party_TkAmount.ext` (for example `2026-11-05_ACC_BILL_101_MilkVita_Tk3000.jpg`).
+- **Drive layout** (private, never shared): folders by module / record kind / year / year-month; file names `date_MODULE_TYPE_number_party_TkAmount.ext` (for example `2026-11-05_ACC_BILL_101_ShishirMilk_Tk3000.jpg`).
 - **Expiry.** Files can have an expiry date, with reminders before it (30 days, `docs.expiry_warn_days`); a business paper's reminders are tasks for the shareholders 30 and 7 days before (14.4; owner's choice, 8 Dec 2026).
 - **Business papers** (owner's choice, 8 Dec 2026) have their own tab, "Business papers" beside a padlock, shown to shareholders only.
 - **Earlier copies** (owner's choice, 8 Dec 2026): a renewed paper keeps the one it replaced under "Earlier copies", which can still be opened; "Not the same paper" makes it its own paper again. Removing the newer paper brings the earlier one back. The same file cannot be saved twice, earlier copies included.

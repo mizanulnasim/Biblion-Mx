@@ -277,7 +277,7 @@ test('every hour, a task now on a day the person doesn\'t work moves earlier, an
 
 test('tasks can open the utility bill and delivery forms', () => {
   const s = team();
-  const id = s.call(s.owner, 'tasks.create', { title: 'Receive the Pathak delivery', staff_id: s.ids.rafi, due_date: today(), link: 'page:delivery' }).data.record_id;
+  const id = s.call(s.owner, 'tasks.create', { title: 'Receive the Kathgolap delivery', staff_id: s.ids.rafi, due_date: today(), link: 'page:delivery' }).data.record_id;
   assert.equal(mine(s, s.manager).find((x) => x.id === id).link, 'page:delivery');
   assert.equal(s.call(s.owner, 'tasks.create', { title: 'Pay electricity', staff_id: s.ids.rafi, due_date: today(), link: 'money:utility' }).data.status, 'saved');
 });

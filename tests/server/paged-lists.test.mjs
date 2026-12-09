@@ -58,7 +58,7 @@ test('earlier tasks: done, given by me, and teams\'', () => {
 
 test('every stock change, sales included, paged, searched and by kind', () => {
   const s = shop();
-  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Sheba Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }).data.record_id;
+  const pub = s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Dolna Prokash', commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' }).data.record_id;
   const book = s.call(s.owner, 'books.save', { title: 'Nodir Gaan', publisher_id: pub, printed_price: 400, status: 'active' }).data.record_id;
   assert.equal(s.call(s.owner, 'books.adjust', { book_id: book, date: today(), kind: 'found', qty: 3, reason: 'Behind the shelf' }).data.status, 'saved');
   const all = s.call(s.staff, 'books.moves.all', P).data;
@@ -69,10 +69,10 @@ test('every stock change, sales included, paged, searched and by kind', () => {
 
 test('vendors and publishers by kind, A–Z, paged and searched; announcements paged', () => {
   const s = shop();
-  for (const name of ['Sheba Prokash', 'Anyaprokash']) s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name, commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' });
+  for (const name of ['Dolna Prokash', 'Abirpur Press']) s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name, commission: 25, sell_discount: 0, pays_on: 'delivery', status: 'active' });
   const pubs = s.call(s.owner, 'suppliers.list', { ...P, kind: 'publisher' }).data;
-  assert.deepEqual(pubs.items.map((x) => x.name), ['Anyaprokash', 'Sheba Prokash']);
-  assert.equal(s.call(s.owner, 'suppliers.list', { ...P, kind: 'publisher', q: 'sheba' }).data.total, 1);
+  assert.deepEqual(pubs.items.map((x) => x.name), ['Abirpur Press', 'Dolna Prokash']);
+  assert.equal(s.call(s.owner, 'suppliers.list', { ...P, kind: 'publisher', q: 'dolna' }).data.total, 1);
   assert.ok(s.call(s.owner, 'suppliers.list', { ...P, kind: 'vendor' }).data.items.every((x) => x.kind === 'vendor'));
   s.call(s.manager, 'docs.save', { kind: 'announcement', title: 'New café menu', body: 'From Saturday', audience: 'everyone', staff_ids: [], needs_ack: false, status: 'active' });
   const docs = s.call(s.manager, 'docs.manage', { ...P, kind: 'announcement', q: 'saturday' }).data;

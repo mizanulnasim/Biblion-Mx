@@ -154,7 +154,7 @@ test('M3, M4, M5: a leaver has no absences after the last day, leave earned to i
 test('M2: a copy a customer brings back is no longer a cost or owed to its publisher', () => {
   const s = base();
   const id = (r) => r.data.record_id;
-  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, sell_discount: 10, pays_on: 'sale' }));
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Kathgolap', commission: 25, sell_discount: 10, pays_on: 'sale' }));
   const book = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
   const month = lastMonth();
   s.call(s.owner, 'books.delivery.save', { date: `${month}-02`, publisher_id: pub, challan: 'C1', lines: [{ book_id: book, printed_price: 400, qty: 10 }] });
@@ -171,7 +171,7 @@ test('M2: a copy a customer brings back is no longer a cost or owed to its publi
 test('M9: count corrections net at cost, and the month and the books report agree', () => {
   const s = base();
   const id = (r) => r.data.record_id;
-  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'delivery' }));
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Kathgolap', commission: 25, pays_on: 'delivery' }));
   const a = id(s.call(s.owner, 'books.save', { title: 'A', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
   const b = id(s.call(s.owner, 'books.save', { title: 'B', author: 'M', publisher_id: pub, printed_price: 400, status: 'active' }));
   const month = lastMonth();
@@ -228,7 +228,7 @@ test('Whole Taka: an amount is rounded when entered; shares add up to the profit
   assert.equal(total(f), f.shareable);
   // 30 copies at Tk 100 with Less 1,000: the bill is Tk 2,000.
   const id = (r) => r.data.record_id;
-  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'delivery' }));
+  const pub = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Kathgolap', commission: 25, pays_on: 'delivery' }));
   const book = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: pub, printed_price: 100, status: 'active' }));
   const delivery = s.call(s.owner, 'books.delivery.save', { date: `${month}-02`, publisher_id: pub, challan: 'C1', less: 1000, accept_prices: true, lines: [{ book_id: book, printed_price: 100, qty: 30 }] }).data;
   assert.equal(delivery.status, 'saved');
@@ -266,7 +266,7 @@ test('Speed job: every figure is the same before and after a year is archived, w
   s.call(s.owner, 'start.date.save', { start_date: '2025-01-01' });
   setSettings(s, 'payroll', { 'accounting.month_start_day': 1 });
   s.call(s.owner, 'shareholders.shares.save', { from: '2000-01-01', shares: [{ shareholder_id: s.ids.karim, percent: 100 }] });
-  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Milk Vita' }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Shishir Milk' }).data.record_id;
   const contact = s.call(s.owner, 'setup.contact.save', { name: 'Rana', status: 'active' }).data.record_id;
   const save = (f) => s.call(s.owner, 'money.save', { account_id: s.ids.cash, ...f }).data.status;
   for (let m = 1; m <= 12; m++) {
@@ -279,8 +279,8 @@ test('Speed job: every figure is the same before and after a year is archived, w
   save({ kind: 'vendor_payment', date: '2025-12-20', amount: 1500, party_id: vendor });
   // Books across the closed year: one publisher paid as copies sell, one on delivery.
   const id = (r) => r.data.record_id;
-  const onSale = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Pathak', commission: 25, sell_discount: 10, pays_on: 'sale' }));
-  const onDelivery = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Prothoma', commission: 30, pays_on: 'delivery' }));
+  const onSale = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Kathgolap', commission: 25, sell_discount: 10, pays_on: 'sale' }));
+  const onDelivery = id(s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'publisher', name: 'Kashful Press', commission: 30, pays_on: 'delivery' }));
   const padma = id(s.call(s.owner, 'books.save', { title: 'Padma', author: 'M', publisher_id: onSale, printed_price: 400, status: 'active' }));
   const meghna = id(s.call(s.owner, 'books.save', { title: 'Meghna', author: 'H', publisher_id: onDelivery, printed_price: 250, status: 'active' }));
   s.call(s.owner, 'books.delivery.save', { date: '2025-02-02', publisher_id: onSale, challan: 'C1', lines: [{ book_id: padma, printed_price: 400, qty: 20 }] });

@@ -29,7 +29,7 @@ const closeYear = (s) => {
 
 test('café batches used up in a closed year move with it; counts and the expiry list read the same', () => {
   const s = closedYear();
-  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Milk Vita' }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { status: 'active', kind: 'vendor', name: 'Shishir Milk' }).data.record_id;
   const milk = s.call(s.owner, 'cafe.item.save', { name: 'Milk', kind: 'stock', unit: 'L', status: 'active' }).data.record_id;
   const buy = (date, qty, expiry, item = milk) => s.call(s.owner, 'money.save', { kind: 'vendor_purchase_paid', date, amount: qty * 100, account_id: s.ids.cash, party_id: vendor, items: [{ item_id: item, qty, rate: 100, expiry }] }).data;
   const count = (date, counted, item = milk) => assert.equal(s.call(s.owner, 'cafe.count.save', { date, lines: [{ item_id: item, counted }] }).data.status, 'saved');

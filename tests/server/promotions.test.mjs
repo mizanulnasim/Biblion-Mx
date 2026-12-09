@@ -104,14 +104,14 @@ test('an event\'s participants, and an email promoting an event links to its pub
   const s = shop();
   customers(s);
   const type = s.call(s.manager, 'event_types.save', { name: 'Reading circle', price: 0, capacity: 20, status: 'active', tasks: [] }).data.record_id;
-  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Tagore evening', date: shift(today, 5), start: '18:00', end: '20:00', capacity: 20, listed: true, publish: true, no_tasks: true }).data.record_id;
+  const ev = s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Monsoon songs evening', date: shift(today, 5), start: '18:00', end: '20:00', capacity: 20, listed: true, publish: true, no_tasks: true }).data.record_id;
   s.call(s.manager, 'registrations.add', { event_id: ev, name: 'Rina', phone: '01711000001' });
   assert.equal(count(s, 'event', { event_id: ev }), 1);
   assert.equal(count(s, 'event_type', { type_id: type }), 1);
   const id = s.call(s.owner, 'promotions.save', { subject: 'Next reading', body: 'Come again.', audience: 'all', link_event_id: ev, lang: 'bn' }).data.record_id;
   s.call(s.owner, 'promotions.submit', { id, site: SITE });
   const body = s.state.mails.find((m) => m.subject === 'Next reading').body;
-  assert.match(body, /Tagore evening/);
+  assert.match(body, /Monsoon songs evening/);
   assert.match(body, /events\.html#\/e\//);
   assert.match(body, /আর পেতে না চাইলে এখানে ক্লিক করুন: .*events\.html#\/unsubscribe\/[0-9a-f]{64}/);
 });

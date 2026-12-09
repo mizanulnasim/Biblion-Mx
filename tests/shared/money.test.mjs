@@ -76,6 +76,6 @@ test('duplicates I: a note that mentions bKash or a deposit suggests a transfer'
 });
 
 test('accounts are listed drawer, mobile money, bank, then held by a person, by name within each', () => {
-  const rows = [{ kind: 'owner', name: 'Cash with Nasim' }, { kind: 'bank', name: 'City Bank' }, { kind: 'bkash', name: 'Nagad' }, { kind: 'bank', name: 'BRAC Bank' }, { kind: 'bkash', name: 'bKash' }, { kind: 'drawer', name: 'Cash drawer' }];
-  assert.deepEqual(rows.sort(accountOrder).map((a) => a.name), ['Cash drawer', 'bKash', 'Nagad', 'BRAC Bank', 'City Bank', 'Cash with Nasim']);
+  const rows = [{ kind: 'owner', name: 'Cash with Nasim' }, { kind: 'bank', name: 'Kadam Bank' }, { kind: 'bkash', name: 'Nagad' }, { kind: 'bank', name: 'Bokul Bank' }, { kind: 'bkash', name: 'bKash' }, { kind: 'drawer', name: 'Cash drawer' }];
+  assert.deepEqual(rows.sort(accountOrder).map((a) => a.name), ['Cash drawer', 'bKash', 'Nagad', 'Bokul Bank', 'Kadam Bank', 'Cash with Nasim']);
 });

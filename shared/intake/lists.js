@@ -14,7 +14,7 @@ const MOBILE = /(?:\+?88)?0?1[3-9]\d{2}[-\s]?\d{6}/;
 const clean = (line) => latinDigits(line).replace(/^\s*(?:\d{1,3}[.)\-:]\s+|[-•*·]\s*)/, '').trim();
 
 // [{name, qty, unit}] from a list a line each ("Milk 10 L", "২. চিনি ২ কেজি",
-// "1 Padma Nadir Majhi … 5 978…"): ISBNs and phone numbers aren't quantities;
+// "1 Pashan Nodir Ghat … 5 978…"): ISBNs and phone numbers aren't quantities;
 // the last number on the line is how many (1 when there is none).
 export function readListLines(text) {
   const out = [];

@@ -82,7 +82,7 @@ test('the shop now: sales and cash as on the Dashboard, profit as on the monthly
   s.call(s.owner, 'money.save', { kind: 'expense', date: today(), amount: 700, account_id: s.ids.cash, category_id: s.ids.milk });
   // Owed: a vendor's bill, an issued payslip not yet paid, food allowance, an
   // approved claim, and a shareholder's salary for a closed month.
-  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active' }).data.record_id;
+  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk Ltd', status: 'active' }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today(), amount: 1500, party_id: dairy, ref: 'MV-1', category_id: s.ids.milk });
   const claim = s.call(s.staff, 'claims.send', { date: today(), category_id: s.ids.milk, amount: 340, note: 'Milk' }).data.record_id;
   s.call(s.manager, 'claims.decide', { id: claim, decision: 'accept' });
@@ -122,7 +122,7 @@ test('the shop now: sales and cash as on the Dashboard, profit as on the monthly
 test('bills falling due in a week and a month still to close are on a shareholder\'s Home', () => {
   const s = team();
   s.call(s.owner, 'start.date.save', { start_date: plus(-70) });
-  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita Ltd', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
+  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk Ltd', status: 'active', schedule: 'within', pay_days: 7 }).data.record_id;
   s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: plus(-3), amount: 800, party_id: dairy, ref: 'MV-9', category_id: s.ids.milk });
   const { pay } = homeOf(s, s.owner);
   assert.deepEqual(pay.bills, { count: 1, total: 800 });

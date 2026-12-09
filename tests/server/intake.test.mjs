@@ -9,9 +9,9 @@ const b64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 function withSuppliers() {
   const s = shop();
   const id = (r) => r.data.record_id;
-  s.ids.dairy = id(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }));
-  s.ids.pathak = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Pathak', commission: 25, pays_on: 'sale', status: 'active' }));
-  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Padma Nadir Majhi', publisher_id: s.ids.pathak, printed_price: 400, status: 'active' }));
+  s.ids.dairy = id(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }));
+  s.ids.kathgolap = id(s.call(s.owner, 'setup.supplier.save', { kind: 'publisher', name: 'Kathgolap', commission: 25, pays_on: 'sale', status: 'active' }));
+  s.ids.book = id(s.call(s.owner, 'books.save', { title: 'Pashan Nodir Ghat', publisher_id: s.ids.kathgolap, printed_price: 400, status: 'active' }));
   return s;
 }
 
@@ -21,7 +21,7 @@ function photo(s, name, text) {
   return s.call(s.manager, 'intake.upload', { name, mime: 'image/jpeg', data: b64(`jpeg bytes of ${name}`) }).data;
 }
 
-const BILL = 'Milk Vita Dairy\nMemo No: 5521\nDate 21/11/2026\nMilk 10 x 90 = 900\nCurd 2 x 120 = 240\nGrand Total 1140\nCOD';
+const BILL = 'Shishir Milk\nMemo No: 5521\nDate 21/11/2026\nMilk 10 x 90 = 900\nCurd 2 x 120 = 240\nGrand Total 1140\nCOD';
 
 test('a photo is kept, read, and prepared as the entry it is; the same file twice is refused', () => {
   const s = withSuppliers();
@@ -71,18 +71,18 @@ test('a duplicate asks for a reason, and then waits for a shareholder; or the do
 
 test('a challan becomes a delivery, titles matched; the same challan twice is refused', () => {
   const s = withSuppliers();
-  const text = 'Pathak\nChallan No: 77\n21/11/2026\nPadma Nadir Majhi 2 400 800\nShesher Kobita 3 200 600\nTotal 1050';
+  const text = 'Kathgolap\nChallan No: 77\n21/11/2026\nPashan Nodir Ghat 2 400 800\nShondhyar Shohor 3 200 600\nTotal 1050';
   const id = photo(s, 'challan.jpg', text).record_id;
   s.call(s.manager, 'intake.kind', { id, kind: 'book_delivery' });
   const { delivery, unsure } = s.call(s.manager, 'intake.get', { id }).data.proposal;
-  assert.deepEqual(delivery.lines.map((l) => [l.title, l.qty, l.printed_price, l.matched]), [['Padma Nadir Majhi', 2, 400, true], ['Shesher Kobita', 3, 200, false]]);
-  assert.equal(delivery.publisher_id, s.ids.pathak);
+  assert.deepEqual(delivery.lines.map((l) => [l.title, l.qty, l.printed_price, l.matched]), [['Pashan Nodir Ghat', 2, 400, true], ['Shondhyar Shohor', 3, 200, false]]);
+  assert.equal(delivery.publisher_id, s.ids.kathgolap);
   assert.equal(delivery.discount, 350);
   assert.deepEqual(unsure, ['new_titles']);
   const lines = delivery.lines.map((l) => ({ book_id: l.book_id || null, title: l.book_id ? null : l.title, printed_price: l.printed_price, qty: l.qty }));
   const r = s.call(s.manager, 'intake.confirm', { id, date: delivery.date, publisher_id: delivery.publisher_id, challan: delivery.challan, lines }).data;
   assert.equal(r.status, 'saved');
-  assert.equal(s.call(s.owner, 'books.list', { q: 'shesher' }).data.items[0].on_hand, 3);
+  assert.equal(s.call(s.owner, 'books.list', { q: 'shondhyar' }).data.items[0].on_hand, 3);
 
   const id2 = photo(s, 'challan2.jpg', `${text}\n(copy)`).record_id;
   s.call(s.manager, 'intake.kind', { id: id2, kind: 'book_delivery' });
@@ -92,13 +92,13 @@ test('a challan becomes a delivery, titles matched; the same challan twice is re
 
 test('a challan line read as another title or ISBN is checked before Confirm, and shown to whoever approves', () => {
   const s = withSuppliers();
-  s.call(s.owner, 'books.save', { id: s.ids.book, version: 1, title: 'Padma Nadir Majhi', isbn: '9789840000001', publisher_id: s.ids.pathak, printed_price: 400, status: 'active' });
-  const text = 'Pathak\nChallan No: 78\n21/11/2026\nPadma Nadir Majhi (new edition) 2 400 800\nISBN 978-984-00-0009-9\nTotal 600';
+  s.call(s.owner, 'books.save', { id: s.ids.book, version: 1, title: 'Pashan Nodir Ghat', isbn: '9789840000001', publisher_id: s.ids.kathgolap, printed_price: 400, status: 'active' });
+  const text = 'Kathgolap\nChallan No: 78\n21/11/2026\nPashan Nodir Ghat (new edition) 2 400 800\nISBN 978-984-00-0009-9\nTotal 600';
   const id = photo(s, 'challan-check.jpg', text).record_id;
   s.call(s.manager, 'intake.kind', { id, kind: 'book_delivery' });
   const { delivery } = s.call(s.manager, 'intake.get', { id }).data.proposal;
   const line = delivery.lines[0];
-  assert.deepEqual([line.book_id, line.read, line.isbn], [s.ids.book, 'Padma Nadir Majhi (new edition)', '9789840000099']);
+  assert.deepEqual([line.book_id, line.read, line.isbn], [s.ids.book, 'Pashan Nodir Ghat (new edition)', '9789840000099']);
   const confirm = (more) => s.call(s.manager, 'intake.confirm', {
     id, date: delivery.date, publisher_id: delivery.publisher_id, challan: delivery.challan,
     lines: [{ book_id: line.book_id, printed_price: 400, qty: 2, read: line.read, isbn: line.isbn }], ...more,
@@ -107,7 +107,7 @@ test('a challan line read as another title or ISBN is checked before Confirm, an
   const r = confirm({ accept_checks: true });
   assert.equal(r.status, 'saved');
   const saved = s.call(s.owner, 'books.delivery.get', { id: r.data.records[0].id }).data;
-  assert.deepEqual(saved.checks.map((c) => [c.line, c.read, c.isbn, c.book_isbn]), [[1, 'Padma Nadir Majhi (new edition)', '9789840000099', '9789840000001']]);
+  assert.deepEqual(saved.checks.map((c) => [c.line, c.read, c.isbn, c.book_isbn]), [[1, 'Pashan Nodir Ghat (new edition)', '9789840000099', '9789840000001']]);
 });
 
 test('a discarded upload lets the same file come again; the same bKash TrxID is refused', () => {
@@ -134,7 +134,7 @@ test('the optional Gemini reading fills what the text didn\'t; the key is never 
   assert.ok(!JSON.stringify(shown).includes('secret-key-123'));
   // The chosen model doesn't answer (no reply set up for it): the lighter one is asked.
   s.state.fetch['https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:'] = {
-    candidates: [{ content: { parts: [{ text: JSON.stringify({ date: '2026-11-19', total: 777, bill_no: 'X9', seller: 'Milk Vita Ltd' }) }] } }],
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ date: '2026-11-19', total: 777, bill_no: 'X9', seller: 'Shishir Milk Ltd' }) }] } }],
   };
   const id = photo(s, 'faded.jpg', 'faded text').record_id;
   s.call(s.manager, 'intake.kind', { id, kind: 'vendor_bill' });
@@ -186,13 +186,13 @@ test('a shift report fills the daily shift; saving the shift files the report on
 
 test('a publisher row with its own commission costs what it says', () => {
   const s = withSuppliers();
-  const { proposal } = propose(s, 'challan.jpg', 'Pathak\nসকল বই ৪০%\n৩ রহিম উদ্দিন নদীর গল্প উপন্যাস ৪০০ ৪০ ২ ৪৮০\nতারিখ: ১০.১১.২০২৬', 'book_delivery');
+  const { proposal } = propose(s, 'challan.jpg', 'Kathgolap\nসকল বই ৪০%\n৩ রহিম উদ্দিন নদীর গল্প উপন্যাস ৪০০ ৪০ ২ ৪৮০\nতারিখ: ১০.১১.২০২৬', 'book_delivery');
   assert.deepEqual(proposal.delivery.lines.map((l) => [l.printed_price, l.qty, l.unit_cost]), [[400, 2, 240]]);
 });
 
 test('guard H: typing an entry a paper was uploaded and read for, but not entered, offers to open the upload', () => {
   const s = withSuppliers();
-  const id = photo(s, 'bill.jpg', 'Milk Vita\nBill No: 5521\nDate: 21/11/2026\nTotal 1,140\nPaid').record_id;
+  const id = photo(s, 'bill.jpg', 'Shishir Milk\nBill No: 5521\nDate: 21/11/2026\nTotal 1,140\nPaid').record_id;
   s.call(s.manager, 'intake.kind', { id, kind: 'vendor_bill' });
   const ask = s.call(s.manager, 'money.save', { kind: 'vendor_purchase_paid', date: '2026-11-21', amount: 1140, account_id: s.ids.cash, party_id: s.ids.dairy }).data;
   assert.equal(ask.status, 'needs_input');
@@ -258,7 +258,7 @@ test('statements and agreements say what to do next; a quotation can be a task f
   const s = withStaff();
   const stmt = fileAs(s, 'account_statement', { account_id: s.ids.bkash }).reply;
   assert.equal(stmt.data.next.to, `/statements?account=${s.ids.bkash}&doc=${stmt.record_id}`);
-  assert.equal(fileAs(s, 'supplier_statement', { party_id: s.ids.pathak }).reply.data.next.to, `/reports?report=publisher_statement&party_id=${s.ids.pathak}`);
+  assert.equal(fileAs(s, 'supplier_statement', { party_id: s.ids.kathgolap }).reply.data.next.to, `/reports?report=publisher_statement&party_id=${s.ids.kathgolap}`);
   assert.equal(fileAs(s, 'resignation', { staff_id: s.ids.rina }).reply.data.next.to, '/leaving');
   const quote = fileAs(s, 'quotation', { title: 'New coffee machine', amount: 85000, make_task: true }).reply;
   const task = quote.data.records.find((r) => r.type === 'tsk');
@@ -294,15 +294,15 @@ const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10
 
 test('our order list becomes a sent requisition, titles not in the catalogue by name', () => {
   const s = withSuppliers();
-  const { id } = { id: photo(s, 'order.jpg', 'Pathak\nRequisition\nSL Title Author Qty\n1 Padma Nadir Majhi Manik 5\n2 Lalsalu 3').record_id };
+  const { id } = { id: photo(s, 'order.jpg', 'Kathgolap\nRequisition\nSL Title Author Qty\n1 Pashan Nodir Ghat Moinul 5\n2 Lalpata 3').record_id };
   s.call(s.manager, 'intake.kind', { id, kind: 'order_list' });
   const p = s.call(s.manager, 'intake.get', { id }).data.proposal;
-  assert.equal(p.publisher_id, s.ids.pathak);
-  assert.deepEqual(p.lines.map((l) => [l.name, l.qty, Boolean(l.book_id)]), [['Padma Nadir Majhi Manik', 5, true], ['Lalsalu', 3, false]]);
-  const reply = s.call(s.manager, 'intake.confirm', { id, date: today(), publisher_id: s.ids.pathak, titles: p.lines.map((l) => ({ book_id: l.book_id || null, title: l.name, qty: l.qty })) }).data;
+  assert.equal(p.publisher_id, s.ids.kathgolap);
+  assert.deepEqual(p.lines.map((l) => [l.name, l.qty, Boolean(l.book_id)]), [['Pashan Nodir Ghat Moinul', 5, true], ['Lalpata', 3, false]]);
+  const reply = s.call(s.manager, 'intake.confirm', { id, date: today(), publisher_id: s.ids.kathgolap, titles: p.lines.map((l) => ({ book_id: l.book_id || null, title: l.name, qty: l.qty })) }).data;
   const rqn = reply.data.records[0].id;
   const req = s.call(s.manager, 'books.req.get', { id: rqn }).data;
-  assert.deepEqual([req.status, req.lines.map((l) => [l.title, l.qty])], ['sent', [['Padma Nadir Majhi', 5], ['Lalsalu', 3]]]);
+  assert.deepEqual([req.status, req.lines.map((l) => [l.title, l.qty])], ['sent', [['Pashan Nodir Ghat', 5], ['Lalpata', 3]]]);
 });
 
 test('a shopping list becomes a café order for any shop; names not in the list become supply items when approved', () => {
@@ -320,13 +320,13 @@ test('a shopping list becomes a café order for any shop; names not in the list 
 
 test('our bill to a customer: book sales with the customer\'s discount', () => {
   const s = withSuppliers();
-  const id = photo(s, 'bill.jpg', `Biblion\nBill To: Sunrise School\nDate ${today().split('-').reverse().join('/')}\nPadma Nadir Majhi 10 x 400 = 4000\nDiscount 800\nTotal 3200`).record_id;
+  const id = photo(s, 'bill.jpg', `Biblion\nBill To: Sunrise School\nDate ${today().split('-').reverse().join('/')}\nPashan Nodir Ghat 10 x 400 = 4000\nDiscount 800\nTotal 3200`).record_id;
   s.call(s.manager, 'intake.kind', { id, kind: 'customer_bill' });
   const p = s.call(s.manager, 'intake.get', { id }).data.proposal;
   assert.deepEqual([p.bill_to, p.discount_pct, p.lines[0].qty, p.lines[0].amount], ['Sunrise School', 20, 10, 3200]);
   s.call(s.manager, 'intake.confirm', { id, date: p.date, bill_to: p.bill_to, sales: [{ date: p.date, book_id: p.lines[0].book_id, qty: 10, amount: 3200, discount: 800 }] });
   const day = s.call(s.manager, 'books.sales.day', { date: p.date }).data;
-  assert.deepEqual(day.items.map((m) => [m.title, m.qty, m.amount, m.discount]), [['Padma Nadir Majhi', 10, 3200, 800]]);
+  assert.deepEqual(day.items.map((m) => [m.title, m.qty, m.amount, m.discount]), [['Pashan Nodir Ghat', 10, 3200, 800]]);
 });
 
 test('cards: a membership card makes the member (customer by mobile), a full loyalty card a free drink; the ledger line by line', () => {
@@ -369,7 +369,7 @@ test('the library lists what each person may open, finds any word on the scan, a
   assert.equal(owner.length, 3);
   const milk = owner.find((f) => f.kind === 'vendor_bill');
   // Its name, number, party and amount from the entry it is filed on.
-  assert.deepEqual([milk.name, milk.doc_no, milk.amount, milk.records[0].label.includes('Milk Vita')], ['2026-11-21_ACC_BILL_5521_MilkVita_Tk1140.jpg', '5521', 1140, true]);
+  assert.deepEqual([milk.name, milk.doc_no, milk.amount, milk.records[0].label.includes('Shishir Milk')], ['2026-11-21_ACC_BILL_5521_ShishirMilk_Tk1140.jpg', '5521', 1140, true]);
   // Any word read from the scan finds it.
   assert.deepEqual(s.call(s.owner, 'files.list', { q: 'curd' }).data.items.map((f) => f.id), [milk.id]);
   // The staff member sees none of these; the NID only for those who see identity papers.

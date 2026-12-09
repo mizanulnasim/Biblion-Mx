@@ -19,7 +19,7 @@ function filmNight() {
   s.state.now = Date.parse(`${today}T12:00:00+06:00`);
   setSettings(s, 'events', { 'events.public': true, 'events.bkash_number': '01700000000', 'events.bank_account_no': '1234567890' });
   const type = id(s.call(s.manager, 'event_types.save', { name: 'Movie screening', price: 200, capacity: 30, status: 'active', tasks: [] }));
-  const ev = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Hirak Rajar Deshe', date: tomorrow, start: '18:00', end: '20:00', capacity: 20, price: 200, publish: true, no_tasks: true, ...BKASH_BANK }));
+  const ev = id(s.call(s.manager, 'shop_events.save', { type_id: type, title: 'Shaliker Ghor', date: tomorrow, start: '18:00', end: '20:00', capacity: 20, price: 200, publish: true, no_tasks: true, ...BKASH_BANK }));
   const add = (name, phone, fields) => id(s.call(s.manager, 'registrations.add', { event_id: ev, name, phone, ...fields }));
   const regs = {
     arif: add('Arif', '01811000001', { method: 'shop', seats: 2, account_id: s.ids.cash }),
@@ -51,11 +51,11 @@ test('an event\'s money: collected by way of paying, waiting, refunded, its cost
   // entries are counted once, as collected.
   assert.deepEqual(m.collected, { shop: 600, bkash: 200, bank: 200 });
   assert.deepEqual([m.collected_total, m.waiting, m.refunded, m.free], [1000, { count: 1, amount: 200 }, 150, 0]);
-  assert.deepEqual(m.costs.map((x) => [x.note, x.amount, x.entered_by_name, x.event]), [['Snacks', 300, 'Manager', 'Hirak Rajar Deshe'], ['Projector hire', 500, 'Owner', 'Hirak Rajar Deshe']]);
+  assert.deepEqual(m.costs.map((x) => [x.note, x.amount, x.entered_by_name, x.event]), [['Snacks', 300, 'Manager', 'Shaliker Ghor'], ['Projector hire', 500, 'Owner', 'Shaliker Ghor']]);
   assert.deepEqual([m.spent, m.other_total, m.all, m.result], [800, 1000, true, 1050]);
   // A registration's income entry and its refund name the event too.
-  const entries = s.call(s.owner, 'money.list', { q: 'Hirak Rajar Deshe' }).data.items;
-  assert.equal(entries.filter((x) => x.event === 'Hirak Rajar Deshe').length, 8);
+  const entries = s.call(s.owner, 'money.list', { q: 'Shaliker Ghor' }).data.items;
+  assert.equal(entries.filter((x) => x.event === 'Shaliker Ghor').length, 8);
   // A correction keeps the event: the new amount counts, the old entry not.
   assert.equal(cost(s.owner, 350, { note: 'Snacks', replaces: snacks, reason: 'Wrong amount' }).data.status, 'saved');
   assert.deepEqual([money(s.owner).data.spent, money(s.owner).data.costs.length], [850, 2]);
@@ -97,7 +97,7 @@ test('"For event" on a money entry: the event must exist; other kinds don\'t tak
   assert.deepEqual([got.event_id, got.event], ['', '']);
   assert.deepEqual([money(s.owner).data.costs.length, money(s.owner).data.spent], [0, 0]);
   // The money form offers recent and upcoming events.
-  assert.deepEqual(s.call(s.manager, 'money.boot').data.events, [{ id: ev, title: 'Hirak Rajar Deshe', date: tomorrow }]);
+  assert.deepEqual(s.call(s.manager, 'money.boot').data.events, [{ id: ev, title: 'Shaliker Ghor', date: tomorrow }]);
   // A vendor's bill can be a cost of the event too.
   const vendor = id(s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Sound House', status: 'active' }));
   id(s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date: today, amount: 900, party_id: vendor, ref: 'SH-17', event_id: ev }));
@@ -165,7 +165,7 @@ test('the report "Events: income, cost and result": a row for each event in the 
   assert.deepEqual(table.columns.map((c) => c.label.t), ['rep.col.date', 'rep.col.event', 'rep.col.event_type', 'rep.col.registered', 'rep.col.confirmed', 'rep.col.came',
     'rep.col.collected', 'rep.col.other_in', 'rep.col.refunded', 'rep.col.spent', 'rep.col.result']);
   assert.deepEqual(table.rows, [
-    [{ d: tomorrow }, { s: 'Hirak Rajar Deshe' }, { s: 'Movie screening' }, { n: 5 }, { n: 4 }, { n: 0 }, 1000, 1000, 150, 300, 1550],
+    [{ d: tomorrow }, { s: 'Shaliker Ghor' }, { s: 'Movie screening' }, { n: 5 }, { n: 4 }, { n: 0 }, 1000, 1000, 150, 300, 1550],
     [{ d: shift(today, 2) }, { s: 'Poetry reading' }, { s: 'Movie screening' }, { n: 3 }, { n: 3 }, { n: 0 }, 0, 0, 0, 250, -250],
   ]);
   assert.deepEqual(table.total, [{ t: 'rep.col.total', p: {} }, '', '', { n: 8 }, { n: 7 }, { n: 0 }, 1000, 1000, 150, 550, 1300]);

@@ -36,14 +36,14 @@ const BLUE = png(30, 30, [27, 100, 230]);
 // A title band as the browser would send it: any real picture will do here.
 const BAND = png(56, 25, [74, 112, 95]);
 
-const PARTNERS = [['Shapla Press', 'শাপলা প্রেস', RED], ['Dhaka Film Circle', 'ঢাকা ফিল্ম সার্কেল', BLUE], ['Kathal Studio', 'কাঁঠাল স্টুডিও', RED], ['Nodi Radio', 'নদী রেডিও', null], ['Tara Books', 'তারা বুকস', BLUE], ['Meghna Arts', 'মেঘনা আর্টস', RED]];
+const PARTNERS = [['Shapla Press', 'শাপলা প্রেস', RED], ['Dhaka Film Circle', 'ঢাকা ফিল্ম সার্কেল', BLUE], ['Kathal Studio', 'কাঁঠাল স্টুডিও', RED], ['Nodi Radio', 'নদী রেডিও', null], ['Jonaki Books', 'জোনাকি বুকস', BLUE], ['Meghna Arts', 'মেঘনা আর্টস', RED]];
 
 // A shop with the customers' pages on, a free talk next week, and the
 // made-up partners saved the way the event's form saves a new one.
 function hosted(count = 2) {
   const s = shop();
   s.state.now = Date.parse(`${today}T12:00:00+06:00`);
-  setSettings(s, 'shop', { 'shop.name': 'Boi Ghor', 'shop.name_bn': 'বই ঘর' });
+  setSettings(s, 'shop', { 'shop.name': 'Pata Bahar', 'shop.name_bn': 'পাতাবাহার' });
   setSettings(s, 'events', { 'events.public': true });
   const type = s.call(s.manager, 'event_types.save', { name: 'Film night', name_bn: 'সিনেমার রাত', capacity: 30, status: 'active', tasks: [] }).data.record_id;
   const partner = ([name, name_bn, logo]) => s.call(s.manager, 'list.event_partners.save', { name, name_bn, logo, status: 'active' }).data;
@@ -115,9 +115,9 @@ test('how co-hosts are introduced, in English and in Bangla', () => {
   assert.deepEqual([line('en'), line('bn')], ['In association with Shapla Press and Dhaka Film Circle', 'সহযোগিতায় শাপলা প্রেস ও ঢাকা ফিল্ম সার্কেল']);
   // "Hosted by" names the shop first, by its own name from Setup.
   edit({ ...two, cohost_intro: 'hosted' });
-  assert.deepEqual([line('en'), line('bn')], ['Hosted by Boi Ghor, Shapla Press and Dhaka Film Circle', 'আয়োজনে বই ঘর, শাপলা প্রেস ও ঢাকা ফিল্ম সার্কেল']);
+  assert.deepEqual([line('en'), line('bn')], ['Hosted by Pata Bahar, Shapla Press and Dhaka Film Circle', 'আয়োজনে পাতাবাহার, শাপলা প্রেস ও ঢাকা ফিল্ম সার্কেল']);
   edit({ ...one, cohost_intro: 'hosted' });
-  assert.deepEqual([line('en'), line('bn')], ['Hosted by Boi Ghor and Shapla Press', 'আয়োজনে বই ঘর ও শাপলা প্রেস']);
+  assert.deepEqual([line('en'), line('bn')], ['Hosted by Pata Bahar and Shapla Press', 'আয়োজনে পাতাবাহার ও শাপলা প্রেস']);
   edit({ ...one, cohost_intro: 'with' });
   assert.deepEqual([line('en'), line('bn')], ['With Shapla Press', 'সঙ্গে শাপলা প্রেস']);
   // The event's own words, in both languages, with the names after them.
@@ -127,14 +127,14 @@ test('how co-hosts are introduced, in English and in Bangla', () => {
   // No limit on how many: everyone is named on the page; where room is short, the first two and how many more.
   const all = { cohosts: partners.map((p) => ({ id: p.id })), cohost_intro: 'with' };
   edit(all);
-  assert.equal(line('en'), 'With Shapla Press, Dhaka Film Circle, Kathal Studio, Nodi Radio, Tara Books and Meghna Arts');
+  assert.equal(line('en'), 'With Shapla Press, Dhaka Film Circle, Kathal Studio, Nodi Radio, Jonaki Books and Meghna Arts');
   const print = s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data;
   assert.deepEqual([print.en.with_short, print.bn.with_short], ['With Shapla Press, Dhaka Film Circle and 4 more', 'সঙ্গে শাপলা প্রেস, ঢাকা ফিল্ম সার্কেল ও আরও ৪টি']);
   assert.equal(print.en.with, line('en'));
   // A poster or a ticket is sent every logo (the fourth here has none).
   assert.deepEqual(print.logos.map((x) => x && x.data), [RED, BLUE, RED, null, BLUE, RED]);
   edit({ ...all, cohost_intro: 'hosted' });
-  assert.equal(s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data.en.with_short, 'Hosted by Boi Ghor, Shapla Press, Dhaka Film Circle and 4 more');
+  assert.equal(s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data.en.with_short, 'Hosted by Pata Bahar, Shapla Press, Dhaka Film Circle and 4 more');
   // Three are still all named.
   edit({ cohosts: partners.slice(0, 3).map((p) => ({ id: p.id })), cohost_intro: 'with' });
   assert.equal(s.call(s.manager, 'shop_events.print', { id: ev, lang: 'en' }).data.en.with_short, 'With Shapla Press, Dhaka Film Circle and Kathal Studio');

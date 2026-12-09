@@ -241,7 +241,7 @@ test('an amount far from the usual for its category is warned, and saved with a 
 
 test('the accounts come in one order on the money screen and in Setup: drawer, mobile money, bank, held by a person', () => {
   const { call, owner } = shop();
-  call(owner, 'setup.account.save', { name: 'Agrani Bank', kind: 'bank', opening: 0, status: 'active' });
+  call(owner, 'setup.account.save', { name: 'Champa Bank', kind: 'bank', opening: 0, status: 'active' });
   const kinds = (action) => call(owner, action).data.accounts.map((a) => a.kind);
   const order = ['drawer', 'bkash', 'bank', 'owner'];
   for (const action of ['money.boot', 'setup.money']) {

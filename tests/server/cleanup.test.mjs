@@ -150,7 +150,7 @@ test('uploaded papers: prepared entries go once the day is closed; an unconfirme
 
 test('a discarded upload whose text was cleared is read again when brought back', () => {
   const s = start();
-  s.state.ocr['bill.jpg'] = 'Milk Vita\nGrand Total 1140';
+  s.state.ocr['bill.jpg'] = 'Shishir Milk\nGrand Total 1140';
   at(s, '2026-01-10T12:00:00');
   const id = s.call(s.owner, 'intake.upload', { name: 'bill.jpg', mime: 'image/jpeg', data: Buffer.from('jpeg bytes').toString('base64') }).data.record_id;
   s.call(s.owner, 'intake.kind', { id, kind: 'vendor_bill' });

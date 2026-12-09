@@ -8,7 +8,7 @@ const day = (offset) => new Date(Date.now() + 6 * 3600000 + offset * 86400000).t
 
 function cafe() {
   const s = shop();
-  s.ids.dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  s.ids.dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
   s.call(s.owner, 'cafe.starter.add', { keys: [{ key: 'milk' }, { key: 'sugar' }] });
   const items = s.call(s.manager, 'cafe.items').data.items;
   s.ids.milk_item = items.find((i) => i.name === 'Milk').id;
@@ -89,7 +89,7 @@ test('bills: a vendor purchase, batches with expiry, part then fully bought; exp
   assert.equal(first.status, 'saved');
   assert.equal(first.data.amount, 720);
   const entry = s.call(s.owner, 'money.get', { id: first.data.entry_id }).data.entry;
-  assert.deepEqual([entry.kind, entry.amount, entry.party], ['vendor_purchase_paid', 720, 'Milk Vita']);
+  assert.deepEqual([entry.kind, entry.amount, entry.party], ['vendor_purchase_paid', 720, 'Shishir Milk']);
   assert.equal(s.call(s.manager, 'cafe.order.get', { id }).data.status, 'part');
   // The same bill number again is refused, like any vendor bill.
   assert.equal(bill(12, { bill_no: 'mv 1' }).error.fields.ref.code, 'dup.vendor_bill');
@@ -138,7 +138,7 @@ test('day closing asks for the café count', () => {
 
 test('a vendor purchase with item lines: they add up to the amount, and café items come in as batches', () => {
   const s = shop();
-  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
   const milk = s.call(s.owner, 'cafe.item.save', { name: 'Fresh milk', kind: 'stock', unit: 'litre', status: 'active', shelf_life_days: 3 }).data.record_id;
   const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
   const buy = (amount) => s.call(s.owner, 'money.save', {
@@ -158,35 +158,35 @@ test('a vendor purchase with item lines: they add up to the amount, and café it
 
 test('a delivery service\'s charge is its own linked bill; cancelling the purchase cancels it; the arrangement is remembered', () => {
   const s = shop();
-  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
-  const pathao = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Pathao', status: 'active', delivery_service: true }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
+  const ghuri = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Ghuri Delivery', status: 'active', delivery_service: true }).data.record_id;
   const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
   const buy = (fields) => s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date, amount: 800, party_id: vendor, ref: 'MV-2', ...fields }).data;
   assert.equal(buy({ delivery_mode: 'service', delivery_service_id: vendor, delivery_amount: 60 }).error.fields.delivery_service_id.code, 'val.not_found');
-  const id = buy({ delivery_mode: 'service', delivery_service_id: pathao, delivery_amount: 60, delivery_paid: 'later' }).record_id;
+  const id = buy({ delivery_mode: 'service', delivery_service_id: ghuri, delivery_amount: 60, delivery_paid: 'later' }).record_id;
   const purchase = s.call(s.owner, 'money.get', { id }).data.entry;
   const linked = s.call(s.owner, 'money.get', { id: purchase.details.delivery.entry_id }).data.entry;
-  assert.deepEqual([linked.kind, linked.party_id, linked.amount, linked.details.delivery_of], ['vendor_purchase_credit', pathao, 60, id]);
-  assert.deepEqual(s.call(s.owner, 'money.boot').data.delivery_usual[vendor], { mode: 'service', service_id: pathao, paid: 'later' });
+  assert.deepEqual([linked.kind, linked.party_id, linked.amount, linked.details.delivery_of], ['vendor_purchase_credit', ghuri, 60, id]);
+  assert.deepEqual(s.call(s.owner, 'money.boot').data.delivery_usual[vendor], { mode: 'service', service_id: ghuri, paid: 'later' });
   s.call(s.owner, 'money.cancel', { id, reason: 'Wrong bill' });
   assert.equal(s.call(s.owner, 'money.get', { id: linked.id }).data.entry.status, 'cancelled');
 });
 
 test('the vendor purchases report: by vendor with delivery and full cost, by item with rates and their change, and delivery services', () => {
   const s = shop();
-  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
-  const pathao = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Pathao', status: 'active', delivery_service: true }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
+  const ghuri = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Ghuri Delivery', status: 'active', delivery_service: true }).data.record_id;
   const buy = (date, rate, ref) => s.call(s.owner, 'money.save', {
     kind: 'vendor_purchase_credit', date, amount: 10 * rate, party_id: vendor, ref, items: [{ name: 'Milk', unit: 'litre', qty: 10, rate }],
-    delivery_mode: 'service', delivery_service_id: pathao, delivery_amount: 50, delivery_paid: 'later',
+    delivery_mode: 'service', delivery_service_id: ghuri, delivery_amount: 50, delivery_paid: 'later',
   }).data;
   buy('2026-11-03', 80, 'A1');
   buy('2026-11-10', 100, 'A2');
   const blocks = s.call(s.owner, 'reports.get', { report: 'vendor_purchases', from: '2026-11-01', to: '2026-11-30' }).data.model.blocks;
   const [vendorTable, itemTable, serviceTable] = blocks.filter((b) => b.kind === 'table');
-  assert.deepEqual(vendorTable.rows, [[{ s: 'Milk Vita' }, { n: 2 }, 1800, 100, 1900]]);
-  assert.deepEqual(itemTable.rows, [[{ s: 'Milk Vita' }, { s: 'Milk' }, { n: 20 }, { s: 'litre' }, 90, 80, 100, 25]]);
-  assert.deepEqual(serviceTable.rows, [[{ s: 'Pathao' }, { n: 2 }, 100]]);
+  assert.deepEqual(vendorTable.rows, [[{ s: 'Shishir Milk' }, { n: 2 }, 1800, 100, 1900]]);
+  assert.deepEqual(itemTable.rows, [[{ s: 'Shishir Milk' }, { s: 'Milk' }, { n: 20 }, { s: 'litre' }, 90, 80, 100, 25]]);
+  assert.deepEqual(serviceTable.rows, [[{ s: 'Ghuri Delivery' }, { n: 2 }, 100]]);
 });
 
 test('item details: not counted daily leaves the count sheet; an order tops up to the usual level with no use yet', () => {
@@ -202,7 +202,7 @@ test('item details: not counted daily leaves the count sheet; an order tops up t
 
 test('item names: any of an item\'s names finds it, a close one picked is learnt, and bought names not in the list are made or linked', () => {
   const s = shop();
-  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const vendor = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
   const milk = s.call(s.owner, 'cafe.item.save', { name: 'Fresh milk', name_bn: 'দুধ', kind: 'stock', unit: 'litre', status: 'active' }).data.record_id;
   const date = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
   const buy = (items, ref) => s.call(s.owner, 'money.save', { kind: 'vendor_purchase_credit', date, amount: items.reduce((t, l) => t + l.qty * l.rate, 0), party_id: vendor, ref, items }).data;

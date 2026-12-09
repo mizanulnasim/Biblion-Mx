@@ -12,7 +12,7 @@ const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
 
 test('the money form gets each person\'s own last entry of a kind and the account and vendor they use most', () => {
   const s = shop();
-  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', status: 'active' }).data.record_id;
+  const dairy = s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', status: 'active' }).data.record_id;
   const save = (token, fields) => s.call(token, 'money.save', { date: day(20), ...fields }).data;
   save(s.manager, { kind: 'expense', amount: 900, account_id: s.ids.bkash, category_id: s.ids.milk, note: 'Milk for the week' });
   save(s.manager, { kind: 'expense', amount: 950, account_id: s.ids.bkash, category_id: s.ids.milk, reason: 'Again' });
@@ -74,15 +74,15 @@ test('a statement\'s PDF or photo is read into lines and nothing is kept; Gemini
 
 test('a report is emailed as PDF (and Excel) to an address typed or picked, by those who may see it, and logged', () => {
   const s = shop();
-  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Milk Vita', email: 'orders@milkvita.example', status: 'active' });
+  s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'Shishir Milk', email: 'orders@shishirmilk.example', status: 'active' });
   s.call(s.owner, 'setup.supplier.save', { kind: 'vendor', name: 'No Mail Ltd', status: 'active' });
   const got = s.call(s.owner, 'reports.get', { report: 'all_money', from: day(1), to: day(30) }).data;
-  assert.deepEqual(got.addresses.map((a) => a.name), ['Milk Vita']);
-  const send = (token, fields) => s.call(token, 'reports.email', { report: 'all_money', from: day(1), to: day(30), address: 'orders@milkvita.example', ...fields });
+  assert.deepEqual(got.addresses.map((a) => a.name), ['Shishir Milk']);
+  const send = (token, fields) => s.call(token, 'reports.email', { report: 'all_money', from: day(1), to: day(30), address: 'orders@shishirmilk.example', ...fields });
   const sent = send(s.owner, { excel: true, message: 'For your records.' }).data;
   assert.deepEqual([sent.status, sent.data.mail], ['saved', 'sent']);
   const mail = s.state.mails.at(-1);
-  assert.equal(mail.to, 'orders@milkvita.example');
+  assert.equal(mail.to, 'orders@shishirmilk.example');
   assert.deepEqual(Array.from(mail.attachments, (n) => n.slice(-4)), ['.pdf', 'xlsx']);
   assert.ok(mail.body.startsWith('For your records.'));
   assert.equal(send(s.owner, {}).data.status, 'saved');
@@ -91,7 +91,7 @@ test('a report is emailed as PDF (and Excel) to an address typed or picked, by t
   assert.equal(send(s.staff, {}).data.error.code, 'FORBIDDEN');
   assert.equal(s.call(s.owner, 'reports.email', { report: 'all_money', address: 'not an address' }).data.error.fields.address.code, 'val.email');
   const log = s.call(s.owner, 'audit.list', { offset: 0, limit: 100 }).data.items;
-  assert.ok(log.some((a) => a.action === 'reports.email' && a.reason.endsWith('→ orders@milkvita.example')));
+  assert.ok(log.some((a) => a.action === 'reports.email' && a.reason.endsWith('→ orders@shishirmilk.example')));
   // No allowance left today: it waits in the outbox.
   s.state.quota = 0;
   assert.equal(send(s.owner, {}).data.data.mail, 'waiting');

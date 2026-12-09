@@ -51,7 +51,7 @@ To try first-owner setup instead, start an empty preview with `npm run preview:f
 There is no text recognition on this computer, so the preview reads uploaded files only if you tell it what they say. For example:
 
 ```bash
-curl -X POST localhost:8080/preview-ocr -d '{"name":"bill.jpg","text":"Milk Vita\nMemo No: 5521\nTotal 900\nCOD"}'
+curl -X POST localhost:8080/preview-ocr -d '{"name":"bill.jpg","text":"Shishir Milk\nMemo No: 5521\nTotal 900\nCOD"}'
 ```
 
 Photos are uploaded as `.jpg`.
