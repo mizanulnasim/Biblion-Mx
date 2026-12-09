@@ -1011,3 +1011,19 @@ The owner asked for a payment gateway and the shop's own domain, planned for the
 - **Links are plain green words** with no outline, so only buttons look like buttons (this replaces "the links under a heading are small chips").
 - **Customers:** "New customer" and "New member" are two equal buttons side by side.
 - **Several expenses on a phone:** each line's remove ✕ sits in the line's top-right corner, beside its first field.
+
+## The 3D book view and scenes (owner's requests, 9 Dec 2026)
+
+A working 3D book view (own WebGL code, no libraries) is being shaped as a private prototype page before it joins the app. Decided so far:
+
+- **Reading in 3D** (owner's choice, 9 Dec 2026): two fingers or Ctrl + scroll bring the camera nearer the point under them; one finger then slides the view; dragging a page's outer edge still turns it; a double tap zooms in on that spot and out again. The separate flat close-up page was removed. Pages in view are painted again at the detail the screen needs (up to 12 pixels per mm), so text stays sharp.
+- **Double tap on the last page closes the book** (owner, 9 Dec 2026); elsewhere on the open book it zooms.
+- **The open book is seen from 72°**, nearly from above (owner's choice, 9 Dec 2026, from pictures at 50°, 62°, 72° and 80°).
+- **Less shine on covers** (owner, 9 Dec 2026): a glossy cover mirrors far less of the room; the window's glint is gone. The window's light on the table is faint and soft.
+- **The cream room** may have the floral print and the flowers in a vase, as in the owner's photo (owner's choice, 9 Dec 2026); the rule against botanical art stands everywhere else. It uses only Biblion's own made-up books, never a real branded set.
+- **A book's own photos** (owner's choice, 9 Dec 2026): at intake, 3–4 ray-traced stills (front, open, standing, spine) are made and saved to Drive with the book, for the book list, the website and posters.
+- **Scanning a real book** with the phone camera at intake: photos are straightened to the measured size, colour-corrected on the mat, freed of shake (the sharpest of a burst, taken when the phone is still), glare (two shots combined) and page curl (text lines straightened); blurred parts are refused and retaken; read facts are cross-checked (ISBN check digit, barcode, prices on back cover and imprint page).
+- **Lighting from a spherical (360°) photo** (owner, 9 Dec 2026): one can be uploaded, and also taken in the app (a guided turn-around capture, a photo of a shiny ball, or a 360° camera). It gives the room's light, the main light's direction and softness, and what shiny surfaces mirror.
+- **Scene builder and scene presets** (owner, 9 Dec 2026): tables, surfaces, backdrops, lighting and props can be added and removed; any number of preset scenes can be saved. A library holds the assets.
+- **Scenes suit the book's cover** (owner, 9 Dec 2026): the website mixes scenes for variety, but only scenes that suit the cover's colours; a 60:30:10 balance is a guide, not a strict rule. A dark scene never goes with a dark cover.
+- **Props are extremely light** (owner, 9 Dec 2026), to store, keep and light cheaply. Props can be brought in (uploaded models, made smaller on the way in), made in the app, or captured from a real object with the phone (photogrammetry).
