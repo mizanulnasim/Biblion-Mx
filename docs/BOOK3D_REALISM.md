@@ -12,6 +12,8 @@ this 3D book does about each, checked against the owner's cream photo. 9 Dec 202
 | Colours clipping | The old tone curve cut bright colours off | Paper and pale covers at 255 | Khronos PBR Neutral tone mapper: eases towards white, never cuts |
 | S-curve too strong | Medium S-curve on top of the levels | | Subtle S-curve (a quarter tone of 64 goes to about 60) |
 | Shadows grainy, view never settling | Soft shadows are averaged over 32 frames once the view is still | On a phone this takes about a second; in the test browser (software drawing, 2 frames a second) half a minute. It works; it was never stuck | None needed |
+| Grain in shadows | Film grain was added on top of the finished picture, strongest in mid tones, so averaging could never remove it | Noise on flat wall 0.8–1.3 levels; 0.4–0.7 without it | Film grain and colour fringes removed |
+| Dark band round a thin book lying flat | The flat book's footprint was taken as its open width, so the contact shadow covered a band beside it | | Footprint is the shut width shut, the open width open |
 | Cookie shadows too strong | Window and leaf shadows were deep and fairly sharp | | Blurred more; the shade keeps 55% of the light |
 | Light not like the photo | Our key came from the left; the photo's from the front right | Photo: the vase is darker on its left; the shelf left of the box is about 165, right of it about 223 | Key from the front right, fill from the left, rim behind left |
 | Book did not sit on the shelf | The foot of the book hardly darkened the shelf | Photo, at the box's foot: 10% of the light at the line, 39% 3 mm out, 71% at 9 mm, full by 13 mm | The same profile, narrowing for a lower book (2 mm for an open book) |
@@ -43,10 +45,11 @@ most of the book's shadow falls behind it, out of sight, as in the photo.
 | Paper grain, page-edge lines | Built | Fade out before they could shimmer |
 | Paper that never lies flat | Built | Pages bow from the spine |
 | Laminate and paint unevenness | Built | Seen only in reflections |
-| Glow round bright spots, film grain | Built | Faint |
+| Glow round bright spots | Built | Faint |
+| Film grain | Removed | It showed as grain in the shadows' mid tones (owner: "Some shadows have visible grains"); the photo has none. A dither finer than one step of colour stays, so smooth shades do not band |
 | Haze in the air | Built | Faint, towards the wall |
-| Lens falloff at the corners (vignette) | Not used | The photo's corners are only 2–3% darker than its middle: none to copy |
-| Colour fringes at edges | Not used | A clean product photo shows none |
+| Lens falloff at the corners (vignette) | Built | The natural falloff of this long lens, 1–2% at the corners, as the photo's 2–3% |
+| Colour fringes at edges | Removed | It was built in; a clean product photo shows none |
 | Wear: scuffs, dust, fingerprints | Not used | Books for sale are new; wear would make them look second-hand |
 | Full path tracing of every pixel | Not feasible | Too slow for a phone. The bounce tracer and frame averaging give most of it |
 
