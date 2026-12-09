@@ -31,7 +31,7 @@ A working 3D book view (own WebGL code, no libraries) is being shaped as a priva
 - **Cloth props and toys** (owner, 9 Dec 2026): the library has cloth props (clothes and fabrics) and toys, the toys for children's books.
 - **Hands-free scanning with a voice** (owner, 9 Dec 2026): the camera helper's guidance and warnings are also spoken, so taking in a book is as easy as showing it to the camera. How it is done is still to be agreed.
 - **Completely realistic and very fast** (owner, 9 Dec 2026): scenes and books must look real, using everything that realism needs (for example the lens's character, textures, the air of the room, dithering and grain), while moving smoothly and very fast. How it is done is still to be agreed.
-- **Sliders where they suit** (owner, 9 Dec 2026): what this covers is still to be agreed.
+- **Sliders on settings** (owner's choice, 9 Dec 2026): where the feel matters more than an exact figure (main light strength, turning the room, shine), a setting is a slider with its number beside it, which can still be typed. Measured sizes, such as a prop's height, stay typed numbers.
 
 ## Example screens shown (9 Dec 2026)
 Four example screens were shown, not yet built: the list of saved scenes with each scene's colour bar (largest share first) and its tone; the scene builder (lighting from a 360° photo with a main-light strength and a turn, surface and backdrop, props with their weight and the scene's total, the scene's colours, Save and Save as a new scene); a book's scenes ranked by how well they suit the cover, with the reason, ticks for the website and the unsuitable ones set aside; and making a prop (bring in a model, make a simple shape, or capture a real object), with the weight limit shown.
