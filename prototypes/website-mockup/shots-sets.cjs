@@ -47,23 +47,48 @@ const out = process.argv[2], base = 'http://127.0.0.1:8765' + path.join(__dirnam
   p = await open(390, 844, '#/book/moon-rickshaw'); ok('book page: no repeated Look inside', !(await p.locator('.look').count()) && !(await p.locator('text=Look inside').count()));
   const src0 = await p.locator('#galimg').getAttribute('src'); await p.click('.gal-go.next'); ok('book page: arrow turns to the next picture', (await p.locator('#galimg').getAttribute('src')) !== src0 && (await p.locator('.gal-t.on').count()) === 1 && !(await p.locator('.gal-go.prev').isDisabled()));
   await p.screenshot({ path: out + '/book-phone.png' }); await p.close();
-  // One page to a photo everywhere; every picture zooms inside its own box to the same comfortable place.
-  const state = (q) => q.evaluate(() => { const b = document.querySelector('.zin'), i = b.firstElementChild, z = b.dataset.z.split(',').map(Number), r = i.getBoundingClientRect(), o = b.getBoundingClientRect(); return { left: (o.left - r.left) / r.width, right: (o.right - r.left) / r.width, top: (o.top - r.top) / r.height, z, sharp: i.naturalWidth / r.width, scrolls: b.scrollHeight > b.clientHeight + 4, end: b.scrollTop + b.clientHeight >= b.scrollHeight - 2, k: b.dataset.k }; });
-  const lands = (s) => Math.abs(s.left - s.z[0]) < 0.01 && Math.abs(s.right - s.z[2]) < 0.01 && (Math.abs(s.top - s.z[1]) < 0.02 || s.end);
+  // One page to a photo everywhere. Turning as in a story (tap right or left, swipe); zooming as in a photo album
+  // (double tap to the reading place, two fingers freely, drag to move).
+  const state = (q) => q.evaluate(() => { const b = document.querySelector('.zin'), i = b.firstElementChild, z = b.dataset.z.split(',').map(Number), r = i.getBoundingClientRect(), o = b.getBoundingClientRect(); return { left: (o.left - r.left) / r.width, right: (o.right - r.left) / r.width, top: (o.top - r.top) / r.height, bottom: (o.bottom - r.top) / r.height, z, k: b.dataset.k, seg: [...document.querySelectorAll('.zseg i')].findIndex((x) => x.classList.contains('on')), n: document.querySelectorAll('.zseg i').length }; });
+  const lands = (s) => Math.abs(s.left - s.z[0]) < 0.01 && Math.abs(s.right - s.z[2]) < 0.01 && (Math.abs(s.top - s.z[1]) < 0.02 || Math.abs(s.bottom - 1) < 0.01);
+  const whole = (s) => Math.abs(s.left) < 0.01 && Math.abs(s.right - 1) < 0.01 && Math.abs(s.top) < 0.01;
+  const at = async (q, fx, fy) => { const r = await q.locator('.zin').boundingBox(); return [r.x + r.width * fx, r.y + r.height * fy]; };
+  const tap = async (q, fx, fy, twice) => { const [x, y] = await at(q, fx, fy); await q.mouse.click(x, y); if (twice) await q.mouse.click(x, y); await q.waitForTimeout(twice ? 350 : 450); };
   for (const [w, h, tag] of [[390, 844, 'phone'], [1280, 860, 'desk']]) {
-    p = await open(w, h, '#/book/tea-stall');
+    p = await open(w, h, '#/book/tea-stall'); await p.locator('.zin').scrollIntoViewIfNeeded();
     ok(`${tag}: no two-page photo`, await p.evaluate(() => [...document.querySelectorAll('.gal-t')].every((x) => /^(front|back|p\d\d)$/.test(x.dataset.k))) && (await p.locator('.gal-t').count()) === 6);
     await p.screenshot({ path: `${out}/zoom-${tag}-0.png` });
-    await p.click('.zin'); await p.waitForTimeout(200); let s = await state(p); ok(`${tag}: a tap zooms the cover to fill the box`, lands(s) && s.k === 'front'); await p.screenshot({ path: `${out}/zoom-${tag}-1-cover.png` });
-    await p.click('.gal-go.next'); await p.click('.gal-go.next'); await p.click('.gal-go.next'); await p.waitForTimeout(300); s = await state(p);
-    ok(`${tag}: the next pages come up zoomed, print across the box, from its top`, lands(s) && s.k === 'p10' && s.scrolls); await p.screenshot({ path: `${out}/zoom-${tag}-2-page.png` });
-    await p.locator('.zin').evaluate((b) => b.scrollBy(0, 150)); await p.click('.gal-go.next'); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: each page starts at its own top`, lands(s) && s.k === 'p11');
-    await p.click('.zbtn'); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: the corner button zooms out to the whole picture`, Math.abs(s.left) < 0.01 && Math.abs(s.right - 1) < 0.01 && !s.scrolls);
+    await tap(p, 0.8, 0.5); let s = await state(p); ok(`${tag}: a tap on the right goes to the next picture; the bars follow`, s.k === 'p00' && s.seg === 1 && s.n === 6 && whole(s));
+    await tap(p, 0.15, 0.5); s = await state(p); ok(`${tag}: a tap on the left goes back`, s.k === 'front' && s.seg === 0);
+    await tap(p, 0.15, 0.5); s = await state(p); ok(`${tag}: nothing before the first`, s.k === 'front');
+    let [x, y] = await at(p, 0.8, 0.5); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 120, y + 5, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: a swipe to the left goes to the next picture`, s.k === 'p00');
+    [x, y] = await at(p, 0.3, 0.5); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 120, y, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: a swipe to the right goes back`, s.k === 'front');
+    await tap(p, 0.5, 0.5, true); s = await state(p); ok(`${tag}: a double tap zooms the cover to fill the box, and turns nothing`, lands(s) && s.k === 'front'); await p.screenshot({ path: `${out}/zoom-${tag}-1-cover.png` });
+    const before = await state(p); [x, y] = await at(p, 0.5, 0.6); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 30, y - 90, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(100); s = await state(p);
+    ok(`${tag}: zoomed, a drag moves the picture (and never past its edge), and turns nothing`, s.k === 'front' && s.top > before.top + 0.02 && s.left >= -0.001 && s.right <= 1.001 && s.bottom <= 1.001);
+    await tap(p, 0.8, 0.5); await tap(p, 0.8, 0.5); await tap(p, 0.8, 0.5); s = await state(p); ok(`${tag}: zoomed, taps still turn, and each page comes up at its reading place`, lands(s) && s.k === 'p10'); await p.screenshot({ path: `${out}/zoom-${tag}-2-page.png` });
+    [x, y] = await at(p, 0.5, 0.5); await p.mouse.move(x, y); await p.keyboard.down('Control'); await p.mouse.wheel(0, -200); await p.keyboard.up('Control'); await p.waitForTimeout(100); const big = await state(p);
+    ok(`${tag}: Ctrl and the wheel zoom further round the pointer`, big.right - big.left < s.right - s.left - 0.05);
+    await p.click('.zbtn'); await p.waitForTimeout(300); s = await state(p); ok(`${tag}: the corner button zooms out to the whole picture`, whole(s));
     await p.close();
   }
-  p = await open(390, 844, '#/x/set?b=small-rivers'); await p.click('.sheet .turn-go.next'); await p.waitForTimeout(200);
-  ok('set panel: one page to a photo', (await p.locator('.sheet .turn-t').count()) === 4 && (await p.locator('.sheet .turn-cap').textContent()).includes('A page inside (1)'));
-  await p.click('.sheet .zin'); await p.waitForTimeout(200); ok('set panel: a tap zooms there too', lands(await state(p))); await p.screenshot({ path: out + '/zoom-panel.png' });
-  await p.click('.sheet .turn-go.next'); await p.waitForTimeout(200); ok('set panel: stays zoomed on the next page', lands(await state(p))); await p.close();
+  // Two fingers, as a phone sends them.
+  p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(base + '#/book/tea-stall'); await p.waitForTimeout(500); await p.locator('.zin').scrollIntoViewIfNeeded();
+  ok('touch: no arrows on a touch screen', !(await p.locator('.gal-go').first().isVisible()));
+  const [cx, cy] = await at(p, 0.5, 0.5), cdp = await p.context().newCDPSession(p), pts = (d) => [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(40) });
+  for (const d of [60, 80, 100, 120]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(d) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(400);
+  let t = await state(p); ok('touch: two fingers moving apart zoom in about the place between them', Math.abs((t.right - t.left) - 1 / 3) < 0.03 && Math.abs((t.left + t.right) / 2 - 0.5) < 0.03 && t.k === 'front'); await p.screenshot({ path: out + '/zoom-touch-pinch.png' });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(120) });
+  for (const d of [90, 60, 40, 30, 20]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(d) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(400);
+  t = await state(p); ok('touch: moving together zooms out, never smaller than the box', whole(t));
+  await p.touchscreen.tap(cx + 100, cy); await p.waitForTimeout(450); t = await state(p); ok('touch: a tap on the right turns to the next picture', t.k === 'p00');
+  await p.close();
+  p = await open(390, 844, '#/x/set?b=small-rivers'); await tap(p, 0.8, 0.5);
+  ok('set panel: one page to a photo; a tap on the right turns', (await p.locator('.sheet .turn-t').count()) === 4 && (await p.locator('.sheet .turn-cap').textContent()).includes('A page inside (1)'));
+  await tap(p, 0.5, 0.5, true); ok('set panel: a double tap zooms there too', lands(await state(p))); await p.screenshot({ path: out + '/zoom-panel.png' });
+  await tap(p, 0.8, 0.5); t = await state(p); ok('set panel: stays zoomed on the next page', lands(t) && t.k === 'p01'); await p.close();
   console.log(errs.length ? 'ERRORS ' + errs.join('; ') : 'no script errors'); await b.close();
 })();

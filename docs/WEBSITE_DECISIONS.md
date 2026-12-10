@@ -115,3 +115,15 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   cover, or the page's print, fills the box from side to side, from its top; the picture then scrolls up and down.
   Zoomed stays zoomed while the arrows turn to the next picture, so pages can be read in a row. A tap again zooms out.
   Order of a book's pictures: cover, inner pages, back.
+- **Gestures people already know** (owner's choice, 10 Dec 2026, refining the zoom above: "People are used to 'my day'
+  like navigation. Also, use Google photo's zooming and panning the photo gestures"):
+  - *Turning, as in a "My Day" story:* a tap on the right of a picture goes to the next, on the left to the one before;
+    short bars along the top show where you are; a sideways swipe does the same. On a touch screen there are no arrow
+    buttons; with a mouse the arrows stay.
+  - *Zooming, as in a photo album:* two fingers zoom and move the picture freely (never smaller than its box, never past
+    its edge), a drag moves it, and a double tap or the corner button goes straight to the reading place (the cover, or
+    the page's print, across the box) and back out. A single tap no longer zooms. Zoomed stays zoomed from picture to
+    picture. On a computer, Ctrl with the wheel (or a trackpad pinch) zooms round the pointer.
+  - *Back:* the phone's own back gesture needs nothing from us beyond honest history. With a book open from a set it
+    closes the book and returns to the set, at the place the customer was (owner, 10 Dec 2026).
+

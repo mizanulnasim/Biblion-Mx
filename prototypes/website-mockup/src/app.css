@@ -190,15 +190,17 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 .plate.big.gal { display: block; place-items: normal; padding: 0; background: none; }
 .gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
 .gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
-/* Zoom inside the picture's own box: the picture grows until its page or cover fills the box, and scrolls up and down. */
-.zin { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: zoom-in; }
-.zin img { display: block; width: 100%; height: auto; max-width: none; }
-.zin.on { overflow-y: auto; overscroll-behavior: contain; cursor: zoom-out; scrollbar-width: thin; }
-.zbtn { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+/* A photo in its box: turned by taps and swipes, zoomed and moved by fingers (the picture is moved, the box stays). */
+.zin { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zin img { display: block; width: 100%; height: 100%; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.zin.on { touch-action: none; cursor: grab; }
+.zbtn { position: absolute; top: 18px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
 .zbtn svg { width: 20px; height: 20px; } .zbtn[aria-pressed="true"] { background: var(--green-deep); color: #fff; } .zbtn[aria-pressed="true"] .zplus { display: none; }
-/* While zoomed the arrows and the zoom button sit at the foot of the box, and the picture can scroll clear of them. */
-.zoomed .gal-go, .zoomed .turn-go { top: auto; bottom: 10px; transform: none; }
-.zoomed .zbtn { top: auto; bottom: 12px; right: 50%; transform: translateX(50%); } .zin.on img { margin-bottom: 68px; }
+/* Where you are among the pictures: short bars along the top, as in a story. */
+.zseg { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
+.zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
+/* Arrows are for a mouse; fingers tap or swipe the picture itself. */
+@media (hover: none) { .gal-go, .turn-go { display: none; } }
 .zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
