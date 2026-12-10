@@ -1,0 +1,286 @@
+{
+ "perPhone": [
+  {
+   "phone": 0,
+   "covers": null,
+   "spines": null,
+   "worstSide": null,
+   "sizeMaxMm": 56.2,
+   "retakes": 20,
+   "failed": 10,
+   "s": 1130
+  }
+ ],
+ "summary": {
+  "faces": 0,
+  "coversDE": null,
+  "spinesDE": null,
+  "worstFaceMean": null,
+  "p95OfPatches": null,
+  "worstPatch": null,
+  "meanDL": null,
+  "byFinish": {},
+  "sizeMm": {
+   "W": {
+    "meanAbs": 5.49,
+    "worst": 14.6
+   },
+   "H": {
+    "meanAbs": 12.91,
+    "worst": 32.58
+   },
+   "D": {
+    "meanAbs": 25.07,
+    "worst": 56.2
+   }
+  },
+  "worst": [],
+  "retakes": 20,
+  "slidAlong": [],
+  "glareRemovedByComputation": [
+   "rooftop phone 0: back 0.07%"
+  ],
+  "stillFailing": [
+   "cat-stars phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "collected phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; back: the phone has moved since set-up: set up again; spine: the phone has moved since set-up: set up again; the back and the front measure differently; the spine and the covers measure differently",
+   "delta phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
+   "letters phone 0: spine: a bulb shines back from it; slide the book 9 mm to the left; the spine and the covers measure differently",
+   "lighthouse phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; spine: the phone has moved since set-up: set up again; the spine and the covers measure differently",
+   "monsoon-ledger phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "night-train phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "paper-boat phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "rooftop phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
+   "tea-stall phone 0: the back and the front measure differently; the spine and the covers measure differently"
+  ]
+ },
+ "all": [
+  {
+   "phone": 0,
+   "id": "cat-stars",
+   "finish": "soft",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": 5.44,
+    "H": 5.71,
+    "D": 0.64,
+    "Hs": 8.94
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "collected",
+   "finish": "cloth",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "back: a bulb shines back from it; slide the book 51 mm to the left",
+    "back: the phone has moved since set-up: set up again",
+    "spine: the phone has moved since set-up: set up again",
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -0.28,
+    "H": 6.44,
+    "D": 3.24,
+    "Hs": 14.4
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "delta",
+   "finish": "matte",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "back: a bulb shines back from it; slide the book 51 mm to the left",
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": 1.1,
+    "H": 32.58,
+    "D": 0.63,
+    "Hs": 2.82
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "letters",
+   "finish": "gloss",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "spine: a bulb shines back from it; slide the book 9 mm to the left",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -14.6,
+    "H": -21.98,
+    "D": 55.65,
+    "Hs": 18.34
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "lighthouse",
+   "finish": "matte",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "back: a bulb shines back from it; slide the book 51 mm to the left",
+    "spine: the phone has moved since set-up: set up again",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -3.38,
+    "H": 3.53,
+    "D": 12.36,
+    "Hs": 16.22
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "monsoon-ledger",
+   "finish": "uncoated",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -4.85,
+    "H": -11.32,
+    "D": 32.92,
+    "Hs": 16.44
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "night-train",
+   "finish": "gloss",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -10.63,
+    "H": -18.32,
+    "D": 48.18,
+    "Hs": 20.24
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "paper-boat",
+   "finish": "gloss",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": 6.43,
+    "H": 0.84,
+    "D": 3.9,
+    "Hs": 7.49
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "rooftop",
+   "finish": "gloss",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "spine: something else is on the floor",
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [
+    "back 0.07%"
+   ],
+   "size": {
+    "W": -5.97,
+    "H": -22.07,
+    "D": 56.2,
+    "Hs": 17.23
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  },
+  {
+   "phone": 0,
+   "id": "tea-stall",
+   "finish": "matte",
+   "tries": 3,
+   "ok": false,
+   "why": [
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
+   ],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": -2.2,
+    "H": -6.34,
+    "D": 36.97,
+    "Hs": 14.84
+   },
+   "front": null,
+   "back": null,
+   "spine": null
+  }
+ ]
+}

@@ -757,7 +757,9 @@ function findBook(F, E, zone, floorLum) {
   for (let i = 0; i < 3 * n; i++) Q.d[i] = q.d[i] / k[i % 3];
   const out = { F, Q, k, none: !ps.length };
   if (ps.length) {
-    const mask = filled(ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
+    // A hard shadow's edge is sharply edged too, and runs out from the book as a thin line: anything thinner than
+    // about 3 mm is taken off the outline (a book's thinnest side is wider).
+    const thin = Math.max(2, Math.round(0.005 * Math.max(w, h))), mask = grow(shrink(filled(ps[0].px, w, h), w, h, thin), w, h, thin), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
     for (let i = 0; i < n; i++) if (zone[i] && !away[i]) {
       const t = Math.floor(i / w / S) * 65536 + Math.floor((i % w) / S);
       if (!tiles.has(t)) tiles.set(t, []);

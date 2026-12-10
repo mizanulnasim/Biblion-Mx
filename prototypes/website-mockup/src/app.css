@@ -187,24 +187,19 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 .plate { display: grid; place-items: center; background: #efece4; border-radius: 8px; }
 .plate.big { padding: 34px 0; margin: 4px 0 0; }
 /* A book's photos: the one shown large, the others small beneath it to choose from. */
-.plate.big.gal { display: block; padding: 0; background: none; }
-.gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; } .gal-main img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.plate.big.gal { display: block; place-items: normal; padding: 0; background: none; }
+.gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
 .gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
-.gal-main img { cursor: zoom-in; } .readbtn { width: 100%; justify-content: center; margin-top: 12px; }
-/* The reader: a page's print as wide as the screen; bigger print scrolls sideways too. */
-body.reading { overflow: hidden; }
-.reader { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #e9e6df; }
-.reader-top { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
-.reader-top div { display: grid; min-width: 0; flex: 1; } .reader-top b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .reader-top span { color: var(--muted); font-size: 0.9rem; }
-.reader-size, .reader-x, .reader-go { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 600 1.05rem/1 var(--body); cursor: pointer; }
-.reader-x { font-size: 1.8rem; font-weight: 400; } .reader-size[aria-pressed="true"] { background: var(--mist); color: var(--green-deep); }
-.reader-page { overflow: auto; overscroll-behavior: contain; outline: none; -webkit-overflow-scrolling: touch; }
-.reader-page img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; background: #faf8f3; }
-.reader-page.big img { width: 160%; max-width: 1220px; }
-.reader-bar { display: flex; align-items: center; gap: 6px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: var(--paper); box-shadow: 0 -1px 0 var(--line); }
-.reader-go { background: var(--paper); box-shadow: var(--lift); font-size: 1.9rem; font-weight: 400; padding-bottom: 4px; } .reader-go:disabled { opacity: .3; box-shadow: none; cursor: default; }
-.reader-bar .price { margin-left: auto; font-size: 1.3rem; white-space: nowrap; } .reader-bar .btn { flex: none; }
-body.reading .toast { z-index: 80; }
+/* Zoom inside the picture's own box: the picture grows until its page or cover fills the box, and scrolls up and down. */
+.zin { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: zoom-in; }
+.zin img { display: block; width: 100%; height: auto; max-width: none; }
+.zin.on { overflow-y: auto; overscroll-behavior: contain; cursor: zoom-out; scrollbar-width: thin; }
+.zbtn { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.zbtn svg { width: 20px; height: 20px; } .zbtn[aria-pressed="true"] { background: var(--green-deep); color: #fff; } .zbtn[aria-pressed="true"] .zplus { display: none; }
+/* While zoomed the arrows and the zoom button sit at the foot of the box, and the picture can scroll clear of them. */
+.zoomed .gal-go, .zoomed .turn-go { top: auto; bottom: 10px; transform: none; }
+.zoomed .zbtn { top: auto; bottom: 12px; right: 50%; transform: translateX(50%); } .zin.on img { margin-bottom: 68px; }
+.zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .gal-t { flex: none; width: 52px; height: 65px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .72; transition: opacity .15s; }

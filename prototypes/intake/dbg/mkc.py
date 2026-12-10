@@ -5,5 +5,8 @@ s=s.replace(a, a+"  globalThis.DBG && (globalThis.DBG.look = { obj, Lq, Ls, qb, 
 b="  const pale = new Uint8Array(n);"
 assert s.count(b)==1
 s=s.replace(b,"  globalThis.DBG && (globalThis.DBG.last = { A, B, ka, kb, A0, B0, pick });\n"+b)
+c="    obj[i] = l > tl || l < -1.05 || [0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) || (!z && g > 0.15) ? 1 : 0;"
+assert s.count(c)==1
+s=s.replace(c, c+"\n    (globalThis.__why ||= new Uint8Array(n))[i] = (l > tl ? 1 : 0) | (l < -1.05 ? 2 : 0) | ([0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) ? 4 : 0) | (!z && g > 0.15 ? 8 : 0); globalThis.__t = { tl, tc };")
 s+="export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf, patchesIn, meanOf, medianIn, unhaze, findBook };\n"
 open('dbg/c.mjs','w').write(s)

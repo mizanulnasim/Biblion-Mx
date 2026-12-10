@@ -751,6 +751,7 @@ function findBook(F, E, zone, floorLum) {
     const l = Ls[i], z = zone[i], slack = 0.1 * Math.max(0, -l) + (z ? 0.04 : 0);
     const g = Math.max(Math.abs(Lq[i + 1] - Lq[i - 1]), Math.abs(Lq[i + w] - Lq[i - w]));
     obj[i] = l > tl || l < -1.05 || [0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) || (!z && g > 0.15) ? 1 : 0;
+    (globalThis.__why ||= new Uint8Array(n))[i] = (l > tl ? 1 : 0) | (l < -1.05 ? 2 : 0) | ([0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) ? 4 : 0) | (!z && g > 0.15 ? 8 : 0); globalThis.__t = { tl, tc };
   }
   bridge(obj, zone, w, h, Math.round(0.08 * Math.max(w, h)));
   const ps = pieces(shrink(grow(obj, w, h, 2), w, h, 2), w, h).filter((p) => p.px.length >= 300).sort((a, b) => b.px.length - a.px.length);
@@ -759,7 +760,9 @@ function findBook(F, E, zone, floorLum) {
   for (let i = 0; i < 3 * n; i++) Q.d[i] = q.d[i] / k[i % 3];
   const out = { F, Q, k, none: !ps.length };
   if (ps.length) {
-    const mask = filled(ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
+    // A hard shadow's edge is sharply edged too, and runs out from the book as a thin line: anything thinner than
+    // about 3 mm is taken off the outline (a book's thinnest side is wider).
+    const thin = Math.max(2, Math.round(0.005 * Math.max(w, h))), mask = grow(shrink(filled(ps[0].px, w, h), w, h, thin), w, h, thin), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
     for (let i = 0; i < n; i++) if (zone[i] && !away[i]) {
       const t = Math.floor(i / w / S) * 65536 + Math.floor((i % w) / S);
       if (!tiles.has(t)) tiles.set(t, []);

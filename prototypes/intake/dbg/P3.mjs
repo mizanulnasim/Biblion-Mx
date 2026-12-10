@@ -2,7 +2,7 @@
 // (blue), sharply edged (white).
 import fs from 'node:fs';
 import v8 from 'node:v8';
-import * as C from './c3.mjs';
+import * as C from './c.mjs';
 import { writePNG } from '../png.mjs';
 const { set, firsts } = v8.deserialize(fs.readFileSync(new URL('./out/B-cache.bin', import.meta.url)));
 const caps = [set.empty, ...set.raised, ...firsts.flatMap((b) => [b.back, b.front, b.spine])];

@@ -47,21 +47,23 @@ const out = process.argv[2], base = 'http://127.0.0.1:8765' + path.join(__dirnam
   p = await open(390, 844, '#/book/moon-rickshaw'); ok('book page: no repeated Look inside', !(await p.locator('.look').count()) && !(await p.locator('text=Look inside').count()));
   const src0 = await p.locator('#galimg').getAttribute('src'); await p.click('.gal-go.next'); ok('book page: arrow turns to the next picture', (await p.locator('#galimg').getAttribute('src')) !== src0 && (await p.locator('.gal-t.on').count()) === 1 && !(await p.locator('.gal-go.prev').isDisabled()));
   await p.screenshot({ path: out + '/book-phone.png' }); await p.close();
-  // Reading: one page to a photo everywhere; a page opens flat and sharp with its print as wide as the screen.
-  p = await open(390, 844, '#/book/tea-stall');
-  ok('book page: no two-page photo', await p.evaluate(() => [...document.querySelectorAll('.gal-t')].every((x) => /^(front|back|p\d\d)$/.test(x.dataset.k))) && (await p.locator('.gal-t').count()) === 6);
-  await p.screenshot({ path: out + '/read-0-book.png' });
-  await p.click('.readbtn'); await p.waitForTimeout(300); ok('Read a few pages opens the reader', (await p.locator('.reader').count()) === 1 && (await p.locator('.reader-top span').textContent()).includes('Page 1 of 4'));
-  await p.click('.reader-go >> nth=1'); await p.click('.reader-go >> nth=1'); await p.waitForTimeout(300); await p.screenshot({ path: out + '/read-1-page.png' });
-  ok('reader: the page is as wide as the screen and sharp enough', await p.evaluate(() => { const i = document.querySelector('.reader-page img'); return Math.abs(i.clientWidth - innerWidth) < 2 && i.naturalWidth >= 2 * i.clientWidth; }));
-  await p.click('.reader-size'); await p.waitForTimeout(200); ok('reader: bigger print', await p.evaluate(() => document.querySelector('.reader-page img').clientWidth > 1.5 * innerWidth)); await p.screenshot({ path: out + '/read-2-bigger.png' });
-  await p.click('.reader [data-act="add"]'); await p.waitForTimeout(300); ok('reader: add to cart keeps the reader open', (await p.locator('.reader').count()) === 1 && (await p.locator('.toast.on').count()) === 1);
-  await p.goBack(); await p.waitForTimeout(300); ok('Back closes the reader, still on the book', !(await p.locator('.reader').count()) && (await p.evaluate(() => location.hash)) === '#/book/tea-stall' && !(await p.evaluate(() => document.body.classList.contains('reading'))));
-  await p.goto(base + '#/x/set?b=small-rivers'); await p.waitForTimeout(400); await p.click('.sheet .turn-go.next'); await p.waitForTimeout(200); await p.screenshot({ path: out + '/read-3-panel.png' });
+  // One page to a photo everywhere; every picture zooms inside its own box to the same comfortable place.
+  const state = (q) => q.evaluate(() => { const b = document.querySelector('.zin'), i = b.firstElementChild, z = b.dataset.z.split(',').map(Number), r = i.getBoundingClientRect(), o = b.getBoundingClientRect(); return { left: (o.left - r.left) / r.width, right: (o.right - r.left) / r.width, top: (o.top - r.top) / r.height, z, sharp: i.naturalWidth / r.width, scrolls: b.scrollHeight > b.clientHeight + 4, end: b.scrollTop + b.clientHeight >= b.scrollHeight - 2, k: b.dataset.k }; });
+  const lands = (s) => Math.abs(s.left - s.z[0]) < 0.01 && Math.abs(s.right - s.z[2]) < 0.01 && (Math.abs(s.top - s.z[1]) < 0.02 || s.end);
+  for (const [w, h, tag] of [[390, 844, 'phone'], [1280, 860, 'desk']]) {
+    p = await open(w, h, '#/book/tea-stall');
+    ok(`${tag}: no two-page photo`, await p.evaluate(() => [...document.querySelectorAll('.gal-t')].every((x) => /^(front|back|p\d\d)$/.test(x.dataset.k))) && (await p.locator('.gal-t').count()) === 6);
+    await p.screenshot({ path: `${out}/zoom-${tag}-0.png` });
+    await p.click('.zin'); await p.waitForTimeout(200); let s = await state(p); ok(`${tag}: a tap zooms the cover to fill the box`, lands(s) && s.k === 'front'); await p.screenshot({ path: `${out}/zoom-${tag}-1-cover.png` });
+    await p.click('.gal-go.next'); await p.click('.gal-go.next'); await p.click('.gal-go.next'); await p.waitForTimeout(300); s = await state(p);
+    ok(`${tag}: the next pages come up zoomed, print across the box, from its top`, lands(s) && s.k === 'p10' && s.scrolls); await p.screenshot({ path: `${out}/zoom-${tag}-2-page.png` });
+    await p.locator('.zin').evaluate((b) => b.scrollBy(0, 150)); await p.click('.gal-go.next'); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: each page starts at its own top`, lands(s) && s.k === 'p11');
+    await p.click('.zbtn'); await p.waitForTimeout(200); s = await state(p); ok(`${tag}: the corner button zooms out to the whole picture`, Math.abs(s.left) < 0.01 && Math.abs(s.right - 1) < 0.01 && !s.scrolls);
+    await p.close();
+  }
+  p = await open(390, 844, '#/x/set?b=small-rivers'); await p.click('.sheet .turn-go.next'); await p.waitForTimeout(200);
   ok('set panel: one page to a photo', (await p.locator('.sheet .turn-t').count()) === 4 && (await p.locator('.sheet .turn-cap').textContent()).includes('A page inside (1)'));
-  await p.click('.sheet .turn-main img'); await p.waitForTimeout(300); ok('set panel: tapping a page opens the reader', (await p.locator('.reader').count()) === 1);
-  await p.keyboard.press('Escape'); await p.waitForTimeout(300); ok('Escape closes the reader, the panel stays', !(await p.locator('.reader').count()) && (await p.locator('.sheet').count()) === 1);
-  await p.close();
-  p = await open(1280, 860, '#/book/tea-stall'); await p.click('#galimg'); await p.waitForTimeout(300); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200); await p.screenshot({ path: out + '/read-4-desk.png' }); ok('computer: arrow keys turn the pages', (await p.locator('.reader-top span').textContent()).includes('Page 3 of 4')); await p.close();
+  await p.click('.sheet .zin'); await p.waitForTimeout(200); ok('set panel: a tap zooms there too', lands(await state(p))); await p.screenshot({ path: out + '/zoom-panel.png' });
+  await p.click('.sheet .turn-go.next'); await p.waitForTimeout(200); ok('set panel: stays zoomed on the next page', lands(await state(p))); await p.close();
   console.log(errs.length ? 'ERRORS ' + errs.join('; ') : 'no script errors'); await b.close();
 })();

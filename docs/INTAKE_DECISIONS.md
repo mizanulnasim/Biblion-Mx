@@ -37,3 +37,22 @@ rules hold: our own code, no libraries, free services, made-up samples, English 
   thickness about 7 cm out). The cause is not yet found; the learned lens figures are off. Nothing is to be claimed as
   working until this is fixed and re-run.
 - Not started: the four-ruler frame, lens distortion, the 2 cm grid piece, traps as boxes, a test on real photos.
+
+## Books too thin to stand (proposal, 10 Dec 2026; waiting for the owner's yes)
+
+The owner: "Some books are so thin it cannot stand at all. (4 pages!). They actually have no spine."
+
+Proposed:
+
+- **No standing photo for them.** At the spine step the person says "no spine" (or taps it), and the app goes on. The
+  app also offers it by itself when the page count typed or read is small (about 48 pages or fewer), or when nothing
+  is found standing.
+- **Thickness without the spine photo:** from the page count and the paper (about 0.1 mm a leaf, plus the cover), shown
+  for the person to correct; a 4-page leaflet comes to under 1 mm. Width and height come from the lying photos as for
+  any book.
+- **Kind of binding recorded:** folded sheet, stapled (saddle-stitched) or thin glued. The site's pictures then show no
+  spine: front, back and pages only, and a set picture never stands such a book on its edge.
+- **The lens check skips them.** The focal length is learned from books that can stand (lying height against standing
+  height); thin ones add nothing to it and are left out.
+- **Lying flat:** a leaflet curls. A clear sheet over it (the same one used for open pages) keeps it flat for the photos.
+

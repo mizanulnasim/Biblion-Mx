@@ -107,8 +107,11 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
 - **One page to a photo, always** (owner, 10 Dec 2026: "I always want one page photo"; first said the same day: inner
   pages "like an open book with curved pages… but cropped for only one page"). No picture on the site shows two pages
   side by side: not in a book's page, not in a set's panel. The two-page pictures are out of the mock-up.
-- **A customer can read a few pages comfortably before buying** (owner, 10 Dec 2026). Tapping a page's photo, or
-  "Read a few pages", opens a reader over the page: one page at a time, flat and sharp (the page as intake straightens
-  it), cut to its print so the text is as wide as the screen; next and previous page, a bigger-print button, and the
-  price with "Add to cart" always at the bottom. Back or Escape closes it where the customer was. The photos stay as
-  they are (the open book, curved page); the reader is for reading. Order of a book's pictures: cover, inner pages, back.
+- **A customer can read a few pages comfortably before buying** (owner, 10 Dec 2026).
+- **Zoom inside the picture box; no separate reader** (owner's choice, 10 Dec 2026, replacing the full-screen reader tried
+  the same day: "The most intuitive for me is to zoom inside the picture box to read… This should be standard for every
+  image… No requirements of a separate reader"). Every book photo, covers as well as pages, zooms in its own box by a
+  tap, a pinch or the corner button. Zoom always lands on the same comfortable place, not wherever the finger is: the
+  cover, or the page's print, fills the box from side to side, from its top; the picture then scrolls up and down.
+  Zoomed stays zoomed while the arrows turn to the next picture, so pages can be read in a row. A tap again zooms out.
+  Order of a book's pictures: cover, inner pages, back.
