@@ -6,7 +6,7 @@ const E = path.resolve(here, '../examples');
 let html = fs.readFileSync(path.join(here, 'biblion-website-mockup.html'), 'utf8');
 const pics = {};
 for (const f of fs.readdirSync(E)) if (f.endsWith('.webp')) pics[f.slice(0, -5)] = 'data:image/webp;base64,' + fs.readFileSync(path.join(E, f)).toString('base64');
-const js = fs.readFileSync(path.join(here, 'src', 'examples.js'), 'utf8').replace('__EXAMPLES__', JSON.stringify(pics));
+const js = fs.readFileSync(path.join(here, 'src', 'examples.js'), 'utf8').replace('__EXAMPLES__', JSON.stringify(pics)).replace('__PLACES__', fs.readFileSync(path.join(E, 'places.json'), 'utf8'));
 const css = fs.readFileSync(path.join(here, 'src', 'examples.css'), 'utf8');
 // The examples go in just before the mock-up draws its first page.
 const at = html.lastIndexOf('\nrender();\n');
