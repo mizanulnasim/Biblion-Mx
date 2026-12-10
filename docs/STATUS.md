@@ -29,9 +29,8 @@ customers and events, uploads, HR and payroll, tasks, reports, backups, permissi
 audit with its fixes, the design pass, and the guide for trying it on real Google.
 
 **Open:**
-- One test of 678 fails today (run 10 Dec 2026): `tests/server/pay-list.test.mjs`, "one list, overdue first". An
-  unissued salary of last month, amount 0, is listed ahead of the overdue vendor bill. It depends on the day of the
-  month the tests are run. To be looked into: whether the list or the test is wrong.
+- All 678 tests pass (run 10 Dec 2026). The "To pay" test that failed early in a month was wrong, not the list:
+  it now holds on any day (checked on four dates).
 - The trial on real Google (`TRY_ON_GOOGLE.md`) is the owner's step; real phones, a printer and the Gmail permission
   can only be checked there.
 
@@ -69,8 +68,7 @@ piece and a test on real photos are not started.
 2. Build the chosen set page and "Look inside" A into the mock-up; test; record.
 3. Intake: find why sizes are wrong (one cause at a time, with a test that shows it), then the four-ruler frame, the
    grid piece, lens distortion.
-4. The failing pay-list test.
-5. Render the remaining inner pages; trace set pictures as one scene.
+4. Render the remaining inner pages; trace set pictures as one scene.
 
 ## Risks
 

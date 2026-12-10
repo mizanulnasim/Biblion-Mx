@@ -45,8 +45,12 @@ test('one list, overdue first, with a total that is the sum of its lines', () =>
   assert.deepEqual([...new Set(data.rows.map((r) => r.who))].sort(), ['claim', 'publisher', 'salary', 'vendor']);
   assert.equal(data.total, sum(data.rows));
   assert.equal(data.overdue, sum(data.rows.filter((r) => r.overdue)));
-  // The bill of ten days ago, due in seven, is overdue and leads.
-  assert.deepEqual([data.rows[0].who, data.rows[0].bill, data.rows[0].amount, data.rows[0].overdue], ['vendor', 'B-1', 900, true]);
+  // What is overdue leads. The bill of ten days ago, due in seven, is the one overdue amount; when the test runs
+  // early in a month, last month's salaries are overdue too, but wait for their payslips and carry no amount.
+  const late = data.rows.filter((r) => r.overdue);
+  assert.deepEqual(data.rows.slice(0, late.length), late);
+  assert.deepEqual(late.filter((r) => r.who !== 'salary').map((r) => [r.who, r.bill, r.amount]), [['vendor', 'B-1', 900]]);
+  assert.ok(late.filter((r) => r.who === 'salary').every((r) => r.unissued && r.amount === 0));
   assert.equal(data.overdue, 900);
   const days = data.rows.filter((r) => !r.overdue).map((r) => r.due_by || '9');
   assert.deepEqual(days, [...days].sort());
