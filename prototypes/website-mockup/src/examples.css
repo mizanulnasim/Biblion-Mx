@@ -1,0 +1,77 @@
+/* Examples for the owner to choose from (sets of books, ways to look inside). */
+.x-note { display: block; width: fit-content; margin: 10px 0 6px; padding: 5px 12px; border-radius: 999px; background: var(--mist); color: var(--green-deep); font-size: 0.9rem; font-weight: 600; }
+.x-tabs { margin-top: 14px; }
+.kicker { font: 1rem/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--green-deep); }
+.lede { margin-top: 10px; font-size: 1.08rem; color: var(--muted); max-width: 36em; }
+.was { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: var(--muted); font-size: 0.95rem; }
+.was s { text-decoration-thickness: 1.5px; }
+.save { margin-left: 2px; padding: 2px 9px; border-radius: 999px; background: var(--mist); color: var(--green-deep); font-weight: 600; font-size: 0.9rem; }
+.fine.below { margin: -6px 0 16px; }
+
+.set-hero { margin: 6px 0 0; border-radius: 8px; overflow: hidden; }
+.set-hero img { display: block; width: 100%; height: auto; }
+.set-main { display: grid; gap: 18px; margin-top: 22px; }
+.set-head h1 { font-size: 2.6rem; line-height: 1; margin-top: 6px; }
+.set-list { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: b; border-top: 2px dotted var(--dots); }
+.set-list li { counter-increment: b; display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.set-list li::before { content: counter(b); font: 1rem/1 var(--display); color: var(--green-deep); width: 1.2em; }
+.set-list a { flex: 1; color: var(--ink); font-weight: 500; text-underline-offset: 4px; }
+.set-list span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.set-main .buy { grid-area: auto; margin-top: 0; align-self: start; }
+.set-main .buy .bigprice { margin-top: 0; }
+.set-main .buy-row { margin-top: 16px; }
+.set-main .getit { margin-top: 16px; padding-top: 14px; border-top: 2px dotted var(--dots); }
+
+.sets { display: grid; gap: 18px; margin-top: 8px; }
+.setcard { background: var(--paper); border-radius: 10px; box-shadow: var(--lift); overflow: hidden; display: grid; }
+.setcard-pic { display: block; margin: 7px 7px 0; border-radius: 6px; overflow: hidden; aspect-ratio: 8 / 5; }
+.setcard-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.setcard-tx { padding: 14px 16px 18px; display: flex; flex-direction: column; align-items: flex-start; }
+.setcard-tx h2 { font-size: 1.9rem; line-height: 1.05; margin-top: 4px; }
+.setcard-tx .titles { margin-top: 8px; color: var(--muted); font-size: 0.95rem; }
+.setcard-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 14px; }
+.setcard-row .was { margin-top: 0; }
+.setcard .btn { margin-top: auto; }
+
+.arr { display: grid; gap: 22px; margin-top: 8px; }
+.arr figure { margin: 0; }
+.arr-pic { border-radius: 8px; overflow: hidden; } .arr-pic img { display: block; width: 100%; height: auto; }
+.arr figcaption { margin-top: 10px; color: var(--muted); font-size: 0.98rem; max-width: 34em; }
+.arr figcaption b { display: block; font: 1.35rem/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); margin-bottom: 4px; }
+
+.turn-main { position: relative; border-radius: 8px; overflow: hidden; background: #e9e2d3; }
+.turn-main img { display: block; width: 100%; height: auto; }
+.turn-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
+.turn-go.prev { left: 14px; } .turn-go.next { right: 14px; } .turn-go:disabled { opacity: 0; pointer-events: none; }
+.turn-cap { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.turn-row { display: flex; gap: 8px; margin-top: 10px; }
+.turn-t { flex: 0 1 120px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .7; }
+.turn-t img { display: block; width: 100%; height: auto; } .turn-t.on { opacity: 1; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--green-deep); }
+.whole { margin: 0; border-radius: 8px; overflow: hidden; } .whole img { display: block; width: 100%; height: auto; }
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pgrid figure { margin: 0; } .pgrid button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pgrid img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.x-big { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; border: 0; background: rgb(38 38 38 / 82%); cursor: zoom-out; }
+.x-big img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+.pgrid figcaption { margin-top: 6px; color: var(--muted); font-size: 0.92rem; }
+
+@media (min-width: 600px) {
+  .grid.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .setcard.big { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+  .grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+  .grid.five .item-t h3 { font-size: 0.98rem; } .grid.five .price { font-size: 1.3rem; } .grid.five .item-tx { padding: 10px; } .grid.five .add { width: 40px; height: 40px; }
+  .set-main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; margin-top: 30px; }
+  .set-head h1 { font-size: 3.6rem; }
+  .setcard.big { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .setcard.big .setcard-pic { margin: 7px 0 7px 7px; }
+  .setcard.big .setcard-tx { padding: 26px 26px 26px; justify-content: center; }
+  .setcard.big .btn { margin-top: 0; }
+  .setcard.big h2 { font-size: 2.6rem; }
+  .arr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 32px; }
+  .arr figure.tall { grid-column: 1 / -1; display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: center; }
+  .pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .turn-row { gap: 12px; }
+}

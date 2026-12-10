@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000"><defs><filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.22 0"/></filter><filter id="b"><feGaussianBlur stdDeviation="18"/></filter><filter id="b2"><feGaussianBlur stdDeviation="5"/></filter>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c64f"/><stop offset="1" stop-color="#f08a3c"/></linearGradient></defs>
+<rect width="1500" height="1000" fill="url(#g)"/>
+<circle cx="330" cy="330" r="210" fill="#fff4cf" opacity=".9"/>
+<rect x="0" y="720" width="1500" height="280" fill="#b3412b"/>
+<g><rect x="610" y="470" width="250" height="250" fill="#1f6f78"/><rect x="860" y="560" width="160" height="160" fill="#f3ead6"/><polygon points="1020,720 1250,720 1135,500" fill="#2f4a8a"/><circle cx="1330" cy="640" r="80" fill="#f3ead6"/><rect x="430" y="610" width="180" height="110" fill="#7a3f6b"/></g>
+<g fill="none" stroke="#fff4cf" stroke-width="6" opacity=".8"><path d="M0 120 Q 750 300 1500 100"/></g>
+<g><polygon points="180,152 260,170 215,250" fill="#b3412b"/><polygon points="430,200 510,212 462,292" fill="#1f6f78"/><polygon points="690,228 770,228 730,310" fill="#f3ead6"/><polygon points="950,216 1030,204 998,290" fill="#2f4a8a"/><polygon points="1210,172 1290,152 1262,240" fill="#7a3f6b"/></g>
+<rect width="1500" height="1000" filter="url(#n)" opacity=".8"/></svg>
