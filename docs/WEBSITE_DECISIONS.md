@@ -67,5 +67,23 @@ A working 3D book view (own WebGL code, no libraries) is being shaped as a priva
 - **Turning a lying book over** (owner's choice, 10 Dec 2026: "Drag down to flip"): a thin book lying on the table shows its back cover when dragged down past the lowest tilt (F on a keyboard); the same again turns it back.
 - **Top-view stills of every book** (proposal from the owner's requests, 10 Dec 2026; tried in the website mockup, not yet part of the app): each book's front, back, and each page and spread shown, ray-traced from above on a pastel backdrop chosen from the cover, for the book list and the book's page. Soft light ("Avoid harsh light. Use soft lights to reduce light reflection"); the camera only a little to the spine's side ("Can you reduce that very slightly?"); the cover always in the middle with square edges ("The book cover should always be at the center. Edges should always be square"), drawn as by a far-off long lens so no edge bends. Real colour ("Real color must be reproduced"): a chart of the covers' inks, rendered and measured, is within 1.2 on average (CIEDE2000) for every finish. Shown: foil, spot varnish, emboss, flat backs, jackets, staples (too small to see at this size), soft-touch and uncoated covers, sprayed and gilt edges, deckle edges, ribbons and headbands. Spiral binding is not drawn.
 
+## Sets of books and "Look inside" (10 Dec 2026)
+
+Examples were shown as pictures and a click-through file; nothing is built into the mock-up or the app yet.
+
+- **A set in one picture:** several books photographed from straight above in one ray-traced picture, every cover whole,
+  none hidden, each at its true size. Row, grid, loose and fan arrangements are all acceptable (owner, 10 Dec 2026:
+  "These arrangements are fine").
+- **Just enough empty backdrop** (owner, 10 Dec 2026): "the books are hero here and dead spaces can help to highlight
+  them. Just not too much dead space. Just enough dead space."
+- **Tap a book in the set picture** (owner's choice, 10 Dec 2026): a panel opens over the page (from the right on a
+  computer, a sheet from below on a phone) with that book's pictures, price, stock and details and its own "Add"; the
+  set stays behind it, and closing the panel returns to the set where the customer was.
+- **Buying always within reach** (owner, 10 Dec 2026: "There must also be buying options always lurking"). How (a slim
+  bar, always or only when the price box is out of view) is still to be chosen from examples.
+- **Look inside** (owner's choice, 10 Dec 2026): format A, turn the pages: one big picture at a time, arrows (swipe on
+  a phone) and small pictures of every page below. It holds the covers and up to 10 inner pages.
+- Still made up for the examples, to be confirmed: set names, set prices and savings, and the gift-note line.
+
 ## Example screens shown (9 Dec 2026)
 Four example screens were shown, not yet built: the list of saved scenes with each scene's colour bar (largest share first) and its tone; the scene builder (lighting from a 360° photo with a main-light strength and a turn, surface and backdrop, props with their weight and the scene's total, the scene's colours, Save and Save as a new scene); a book's scenes ranked by how well they suit the cover, with the reason, ticks for the website and the unsuitable ones set aside; and making a prop (bring in a model, make a simple shape, or capture a real object), with the weight limit shown.
