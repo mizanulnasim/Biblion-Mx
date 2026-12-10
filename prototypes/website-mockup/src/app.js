@@ -215,9 +215,24 @@ const zdraw = (smooth) => {
 };
 // The comfortable place: the part of the picture marked for it, from side to side of the box, from its top.
 const zland = () => { const b = zbox(), [x0, y0, x1] = b.dataset.z.split(',').map(Number); Z.s = 1 / (x1 - x0); Z.x = -x0 * b.clientWidth * Z.s; Z.y = -y0 * b.clientHeight * Z.s; };
-const zoomSync = () => { if (!zbox()) return; if (zoomed) zland(); else Object.assign(Z, { s: 1, x: 0, y: 0 }); zdraw(false); };
-const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); };
-const zturn = (d) => { const go = zbox().parentElement.querySelector(d < 0 ? '.prev' : '.next'); if (go && !go.disabled) go.click(); };
+const zoomSync = () => { if (!zbox()) return; if (zoomed) zland(); else Object.assign(Z, { s: 1, x: 0, y: 0 }); zdraw(false); coachDraw(); };
+const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); coachDid(on ? 'in' : 'out'); };
+const zturn = (d) => { const go = zbox().parentElement.querySelector(d < 0 ? '.prev' : '.next'); if (go && !go.disabled) { go.click(); coachDid(d < 0 ? 'prev' : 'next'); } };
+// The first time someone meets a picture box on a touch screen (where there are no buttons, as in a story), a hand
+// shows each move in turn and waits for them to do it: next, back, zoom in, zoom out. Once done or skipped it is
+// remembered on the phone and never shown again.
+const COACH = [['next', 'Tap this side for the next page', 'পরের পাতার জন্য এই পাশে চাপ দিন'], ['prev', 'Tap this side to go back', 'আগের পাতায় ফিরতে এই পাশে চাপ দিন'], ['in', 'Double-tap to zoom in and read', 'বড় করে পড়তে দুবার চাপ দিন'], ['out', 'Pinch for closer, drag to move. Double-tap to zoom out.', 'আরও বড় করতে দুই আঙুলে টানুন, সরাতে টেনে নিন। ছোট করতে আবার দুবার চাপ দিন।']];
+const touchy = matchMedia('(hover: none), (pointer: coarse)').matches;
+let coach = 0;
+try { if (!touchy || localStorage.getItem('biblion-taught')) coach = -1; } catch (e) { /* not remembered: shown once each visit */ }
+const coachEnd = () => { coach = -1; try { localStorage.setItem('biblion-taught', '1'); } catch (e) { /* fine */ } coachDraw(); };
+const coachDraw = () => {
+  document.querySelector('.coach')?.remove(); const b = zbox(); if (coach < 0 || !b) return;
+  const [k, en, bn] = COACH[coach];
+  b.parentElement.insertAdjacentHTML('beforeend', `<div class="coach c-${k}"><span class="coach-hand"><i></i><svg viewBox="0 0 48 48" fill="#fff" stroke="#262626" stroke-width="2" stroke-linejoin="round"><path d="M19 22V9a3 3 0 0 1 6 0v10l9 2a5 5 0 0 1 4 5l-1 8a8 8 0 0 1-8 7h-5a8 8 0 0 1-6-3l-7-9a3 3 0 0 1 4-4l4 3z"/></svg></span>
+<p>${t(en, bn)}</p><button type="button" data-act="coachskip">${t('Skip', 'বাদ দিন')}</button></div>`);
+};
+const coachDid = (what) => { if (coach < 0 || COACH[coach][0] !== what) return; coach += 1; if (coach === COACH.length) coachEnd(); else coachDraw(); };
 const fingers = new Map(); let move = null, tapTimer = 0, tapAt = 0;
 const twoOf = (b) => { const [p, q] = [...fingers.values()], r = b.getBoundingClientRect(); return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), mx: (p[0] + q[0]) / 2 - r.left, my: (p[1] + q[1]) / 2 - r.top }; };
 document.addEventListener('pointerdown', (e) => {
@@ -544,6 +559,7 @@ document.addEventListener('click', (ev0) => {
     document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
   else if (a === 'zoom') { zoomTo(!zoomed); }
+  else if (a === 'coachskip') { coachEnd(); }
   else if (a === 'copy') { toast(t('Copied.', 'কপি হয়েছে।')); }
   else if (a === 'add') { const b = book(id); const want = el.dataset.q ? Math.min(S.q[id] || 1, maxQty(b)) : 1; const have = S.cart[id] || 0; const now = Math.min(have + want, maxQty(b)); S.cart[id] = now; render(true);
     toast(now === have ? t(`Only ${b.left} left, and they are already in your cart.`, `আর মাত্র ${bnNum(b.left)}টি আছে, সেগুলো আগেই কার্টে নিয়েছেন।`) + ` <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>` : `${t('Added to your cart.', 'কার্টে যোগ হয়েছে।')} <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>`); }

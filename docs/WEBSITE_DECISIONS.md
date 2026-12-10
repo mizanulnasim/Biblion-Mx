@@ -126,4 +126,12 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
     picture. On a computer, Ctrl with the wheel (or a trackpad pinch) zooms round the pointer.
   - *Back:* the phone's own back gesture needs nothing from us beyond honest history. With a book open from a set it
     closes the book and returns to the set, at the place the customer was (owner, 10 Dec 2026).
+- **No buttons on the picture on a touch screen; a first-time hand shows the moves** (owner's choice, 10 Dec 2026: "A
+  visual animated hint and walk through at the beginning is sufficient… the training should be first time for a user.
+  After that it never repeats"). As in a story, a phone shows no arrow or zoom buttons over the picture (a mouse keeps
+  them). The first time a customer meets a picture box, a hand shows each move and waits for the customer to do it:
+  tap the right side (next), tap the left (back), double-tap (zoom in), then pinch, drag and double-tap out. "Skip" ends
+  it. Done or skipped, it is remembered on that phone and never shown again. What was found about stories apps: taps
+  on the right and left turn, holding pauses, and new viewers are shown the finger moves briefly once (one secondary
+  source for that last point; the apps' own onboarding screens were not seen).
 

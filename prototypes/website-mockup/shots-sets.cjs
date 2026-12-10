@@ -74,7 +74,19 @@ const out = process.argv[2], base = 'http://127.0.0.1:8765' + path.join(__dirnam
   }
   // Two fingers, as a phone sends them.
   p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(base + '#/book/tea-stall'); await p.waitForTimeout(500); await p.locator('.zin').scrollIntoViewIfNeeded();
-  ok('touch: no arrows on a touch screen', !(await p.locator('.gal-go').first().isVisible()));
+  ok('touch: no buttons on the picture, as in a story', !(await p.locator('.gal-go').first().isVisible()) && !(await p.locator('.zbtn').isVisible()));
+  // The first-time hand walks through next, back, zoom in, zoom out, each waiting for the move itself; then never again.
+  const says = async () => ((await p.locator('.coach').count()) ? await p.locator('.coach p').textContent() : '');
+  const tt = async (fx, n) => { const [x, y] = await at(p, fx, 0.5); for (let i = 0; i < n; i++) await p.touchscreen.tap(x, y); await p.waitForTimeout(450); };
+  ok('first time: the hand asks for a tap on the right', (await says()).includes('next page')); await p.screenshot({ path: out + '/coach-1.png' });
+  await tt(0.2, 1); ok('first time: another move does not count; it waits', (await says()).includes('next page'));
+  await tt(0.8, 1); ok('first time: the tap turns the page and the hand moves on to going back', (await state(p)).k === 'p00' && (await says()).includes('go back')); await p.screenshot({ path: out + '/coach-2.png' });
+  await tt(0.2, 1); ok('first time: then double tap to zoom', (await state(p)).k === 'front' && (await says()).includes('Double-tap to zoom in')); await p.screenshot({ path: out + '/coach-3.png' });
+  await tt(0.5, 2); ok('first time: then how to move about and zoom out', lands(await state(p)) && (await says()).includes('Pinch')); await p.screenshot({ path: out + '/coach-4.png' });
+  await tt(0.5, 2); ok('first time: done; the hand is gone', whole(await state(p)) && !(await p.locator('.coach').count()));
+  await p.reload(); await p.waitForTimeout(500); ok('the hand never comes back', !(await p.locator('.coach').count()) && (await p.locator('.zin').count()) === 1);
+  await p.evaluate(() => localStorage.removeItem('biblion-taught')); await p.reload(); await p.waitForTimeout(500); await p.locator('.coach button').tap(); await p.waitForTimeout(200); await p.reload(); await p.waitForTimeout(500); ok('Skip ends it for good too', !(await p.locator('.coach').count()));
+  await p.locator('.zin').scrollIntoViewIfNeeded();
   const [cx, cy] = await at(p, 0.5, 0.5), cdp = await p.context().newCDPSession(p), pts = (d) => [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(40) });
   for (const d of [60, 80, 100, 120]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(d) });

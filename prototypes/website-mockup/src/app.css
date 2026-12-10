@@ -199,8 +199,21 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 /* Where you are among the pictures: short bars along the top, as in a story. */
 .zseg { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
 .zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
-/* Arrows are for a mouse; fingers tap or swipe the picture itself. */
-@media (hover: none) { .gal-go, .turn-go { display: none; } }
+/* Buttons are for a mouse; fingers tap, swipe and pinch the picture itself, as in a story. */
+@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .zbtn, .zhint { display: none; } }
+/* The first-time hand: shows where to tap, and lets the tap through to the picture. */
+.coach { position: absolute; inset: 0; pointer-events: none; background: rgb(38 38 38 / 34%); display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; }
+.coach p { max-width: 15em; margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 600; text-align: center; box-shadow: var(--lift); }
+.coach button { pointer-events: auto; position: absolute; top: 18px; right: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 0.95rem/1 var(--body); box-shadow: var(--lift); }
+.coach-hand { position: relative; width: 64px; height: 64px; } .coach-hand svg { position: absolute; left: 14px; top: 16px; width: 48px; height: 48px; animation: coach-tap 1.3s ease-in-out infinite; }
+.coach-hand i { position: absolute; left: 10px; top: 0; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; animation: coach-ring 1.3s ease-out infinite; }
+.c-next { justify-items: end; } .c-next p { text-align: right; } .c-prev { justify-items: start; } .c-prev p { text-align: left; }
+.c-in .coach-hand svg, .c-out .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i, .c-out .coach-hand i { animation-name: coach-ring2; }
+@keyframes coach-tap { 0%, 100% { transform: translateY(8px); } 35% { transform: translateY(0); } }
+@keyframes coach-ring { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes coach-two { 0%, 100% { transform: translateY(8px); } 20% { transform: translateY(0); } 35% { transform: translateY(6px); } 50% { transform: translateY(0); } }
+@keyframes coach-ring2 { 0%, 15% { transform: scale(.4); opacity: 0; } 22% { opacity: 1; } 40% { transform: scale(1); opacity: 0; } 45% { transform: scale(.4); opacity: 0; } 52% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: 1; } }
 .zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }

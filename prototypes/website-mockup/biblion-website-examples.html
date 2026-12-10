@@ -550,8 +550,21 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 /* Where you are among the pictures: short bars along the top, as in a story. */
 .zseg { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
 .zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
-/* Arrows are for a mouse; fingers tap or swipe the picture itself. */
-@media (hover: none) { .gal-go, .turn-go { display: none; } }
+/* Buttons are for a mouse; fingers tap, swipe and pinch the picture itself, as in a story. */
+@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .zbtn, .zhint { display: none; } }
+/* The first-time hand: shows where to tap, and lets the tap through to the picture. */
+.coach { position: absolute; inset: 0; pointer-events: none; background: rgb(38 38 38 / 34%); display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; }
+.coach p { max-width: 15em; margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 600; text-align: center; box-shadow: var(--lift); }
+.coach button { pointer-events: auto; position: absolute; top: 18px; right: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 0.95rem/1 var(--body); box-shadow: var(--lift); }
+.coach-hand { position: relative; width: 64px; height: 64px; } .coach-hand svg { position: absolute; left: 14px; top: 16px; width: 48px; height: 48px; animation: coach-tap 1.3s ease-in-out infinite; }
+.coach-hand i { position: absolute; left: 10px; top: 0; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; animation: coach-ring 1.3s ease-out infinite; }
+.c-next { justify-items: end; } .c-next p { text-align: right; } .c-prev { justify-items: start; } .c-prev p { text-align: left; }
+.c-in .coach-hand svg, .c-out .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i, .c-out .coach-hand i { animation-name: coach-ring2; }
+@keyframes coach-tap { 0%, 100% { transform: translateY(8px); } 35% { transform: translateY(0); } }
+@keyframes coach-ring { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes coach-two { 0%, 100% { transform: translateY(8px); } 20% { transform: translateY(0); } 35% { transform: translateY(6px); } 50% { transform: translateY(0); } }
+@keyframes coach-ring2 { 0%, 15% { transform: scale(.4); opacity: 0; } 22% { opacity: 1; } 40% { transform: scale(1); opacity: 0; } 45% { transform: scale(.4); opacity: 0; } 52% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: 1; } }
 .zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -1331,9 +1344,24 @@ const zdraw = (smooth) => {
 };
 // The comfortable place: the part of the picture marked for it, from side to side of the box, from its top.
 const zland = () => { const b = zbox(), [x0, y0, x1] = b.dataset.z.split(',').map(Number); Z.s = 1 / (x1 - x0); Z.x = -x0 * b.clientWidth * Z.s; Z.y = -y0 * b.clientHeight * Z.s; };
-const zoomSync = () => { if (!zbox()) return; if (zoomed) zland(); else Object.assign(Z, { s: 1, x: 0, y: 0 }); zdraw(false); };
-const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); };
-const zturn = (d) => { const go = zbox().parentElement.querySelector(d < 0 ? '.prev' : '.next'); if (go && !go.disabled) go.click(); };
+const zoomSync = () => { if (!zbox()) return; if (zoomed) zland(); else Object.assign(Z, { s: 1, x: 0, y: 0 }); zdraw(false); coachDraw(); };
+const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); coachDid(on ? 'in' : 'out'); };
+const zturn = (d) => { const go = zbox().parentElement.querySelector(d < 0 ? '.prev' : '.next'); if (go && !go.disabled) { go.click(); coachDid(d < 0 ? 'prev' : 'next'); } };
+// The first time someone meets a picture box on a touch screen (where there are no buttons, as in a story), a hand
+// shows each move in turn and waits for them to do it: next, back, zoom in, zoom out. Once done or skipped it is
+// remembered on the phone and never shown again.
+const COACH = [['next', 'Tap this side for the next page', 'পরের পাতার জন্য এই পাশে চাপ দিন'], ['prev', 'Tap this side to go back', 'আগের পাতায় ফিরতে এই পাশে চাপ দিন'], ['in', 'Double-tap to zoom in and read', 'বড় করে পড়তে দুবার চাপ দিন'], ['out', 'Pinch for closer, drag to move. Double-tap to zoom out.', 'আরও বড় করতে দুই আঙুলে টানুন, সরাতে টেনে নিন। ছোট করতে আবার দুবার চাপ দিন।']];
+const touchy = matchMedia('(hover: none), (pointer: coarse)').matches;
+let coach = 0;
+try { if (!touchy || localStorage.getItem('biblion-taught')) coach = -1; } catch (e) { /* not remembered: shown once each visit */ }
+const coachEnd = () => { coach = -1; try { localStorage.setItem('biblion-taught', '1'); } catch (e) { /* fine */ } coachDraw(); };
+const coachDraw = () => {
+  document.querySelector('.coach')?.remove(); const b = zbox(); if (coach < 0 || !b) return;
+  const [k, en, bn] = COACH[coach];
+  b.parentElement.insertAdjacentHTML('beforeend', `<div class="coach c-${k}"><span class="coach-hand"><i></i><svg viewBox="0 0 48 48" fill="#fff" stroke="#262626" stroke-width="2" stroke-linejoin="round"><path d="M19 22V9a3 3 0 0 1 6 0v10l9 2a5 5 0 0 1 4 5l-1 8a8 8 0 0 1-8 7h-5a8 8 0 0 1-6-3l-7-9a3 3 0 0 1 4-4l4 3z"/></svg></span>
+<p>${t(en, bn)}</p><button type="button" data-act="coachskip">${t('Skip', 'বাদ দিন')}</button></div>`);
+};
+const coachDid = (what) => { if (coach < 0 || COACH[coach][0] !== what) return; coach += 1; if (coach === COACH.length) coachEnd(); else coachDraw(); };
 const fingers = new Map(); let move = null, tapTimer = 0, tapAt = 0;
 const twoOf = (b) => { const [p, q] = [...fingers.values()], r = b.getBoundingClientRect(); return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), mx: (p[0] + q[0]) / 2 - r.left, my: (p[1] + q[1]) / 2 - r.top }; };
 document.addEventListener('pointerdown', (e) => {
@@ -1660,6 +1688,7 @@ document.addEventListener('click', (ev0) => {
     document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
   else if (a === 'zoom') { zoomTo(!zoomed); }
+  else if (a === 'coachskip') { coachEnd(); }
   else if (a === 'copy') { toast(t('Copied.', 'কপি হয়েছে।')); }
   else if (a === 'add') { const b = book(id); const want = el.dataset.q ? Math.min(S.q[id] || 1, maxQty(b)) : 1; const have = S.cart[id] || 0; const now = Math.min(have + want, maxQty(b)); S.cart[id] = now; render(true);
     toast(now === have ? t(`Only ${b.left} left, and they are already in your cart.`, `আর মাত্র ${bnNum(b.left)}টি আছে, সেগুলো আগেই কার্টে নিয়েছেন।`) + ` <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>` : `${t('Added to your cart.', 'কার্টে যোগ হয়েছে।')} <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>`); }
