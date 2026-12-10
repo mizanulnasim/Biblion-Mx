@@ -78,6 +78,46 @@ most of the book's shadow falls behind it, out of sight, as in the photo.
 | Wear: scuffs, dust, fingerprints | Not used | Books for sale are new; wear would make them look second-hand |
 | Full path tracing of every pixel | Not feasible | Too slow for a phone. The bounce tracer and frame averaging give most of it |
 
+## The ray-traced stills: light and true colour (10 Dec 2026)
+
+The stills are top views made by a path tracer from the intake's flat scans. Only the cover's colour comes from the
+scan; the light, exposure, backdrop and shadows are made the same way for every book, so every still has the same light.
+
+- **Soft light** (owner's choice, 10 Dec 2026: "Avoid harsh light. Use soft lights to reduce light reflection"): a very
+  large window beyond the book's head, a broad dim scrim overhead, large white cards on both sides and a bright room.
+- **Camera a little less to the side** (owner's choice, 10 Dec 2026): set off towards the spine by 0.9 of the book's
+  width (was 1.15), still enough for the spine to show the book's thickness.
+- **The cover in the centre, square corners** (owner's choice, 10 Dec 2026: "The book cover should always be at the
+  center. Edges should always be square"): every still is framed on the cover itself (on a page view, on that page;
+  on a spread, on the fold), whatever the ribbon or the book's thickness, and corners are cut square, as a trimmed book
+  is. A ribbon's tail is cut to stay inside the picture. The camera is now as if far off with a long lens: near and
+  far parts of the book are drawn at one scale, so the spine-side corners, which a nearby camera drew bent round the
+  rounded spine, stay square, and every edge is straight. It still looks down a little from the spine's side, so the
+  spine shows the book's thickness.
+- **Faster, same picture**: before tracing, the tracer maps the book's highest point in every 2 mm square, then walks
+  each ray square by square and looks closely only where the ray dips below that square's top; a shadow ray stops at
+  the first thing it meets without refining where. A page view now takes 1–2 minutes instead of about 10; the picture
+  differs from the slow one by 0.05 of a step (of 255) on average, in a handful of pixels along page edges by more.
+- **Cross-polarised, as artwork is photographed**: the camera does not see the room reflected in print, laminate,
+  paper or cloth, so dark inks keep their depth; foil, gilt edges, spot varnish, the ribbon and headbands keep their
+  shine (as when a polarised and a plain exposure are laid together).
+- **True colour, measured**: a made-up chart of the 48 cover inks used by the mockup's books, laid where a cover lies and
+  rendered, then compared with the file (CIEDE2000; under 2 is not seen by most people):
+
+| Finish | Before | After | Worst patch |
+| --- | --- | --- | --- |
+| Matte | 7.4 | 1.1 | 2.2 |
+| Gloss | 6.6 | 1.2 | 3.2 (near-black navy) |
+| Soft-touch | 9.1 | 0.8 | 1.8 |
+| Uncoated | 9.8 | 0.6 | 1.8 |
+
+  What was wrong: the light meter counted the room's glow behind the lamps too, so every still was about 30% dark (worse
+  once the lamps were made larger); the room reflected in gloss lifted dark inks by up to 16 L*; the film curve bent
+  mid-tones and whites; soft-touch and uncoated covers were darkened or greyed on top of a scan that already shows them;
+  the laminate's own 4% loss was counted twice. Now: the meter sees the sky as the tracer does, the film leaves every
+  printable colour as it is and only eases highlights brighter than white, and a fixed camera profile measured once on
+  the chart (1.004, 1.022, 1.027) takes out the last 2%.
+
 ## Sources
 
 - Blender, colour management and views: https://docs.blender.org/manual/en/dev/render/color_management/displays_views.html
