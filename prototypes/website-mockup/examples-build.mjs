@@ -1,5 +1,5 @@
 // node examples-build.mjs  ->  biblion-website-examples.html: the mock-up plus example pages for the owner to choose
-// from (#/x/sets, #/x/set, #/x/arr, #/x/look?f=a|b|c|d). The pictures come from ../examples (made by ../stills/comp.py).
+// from (#/x/sets, #/x/set?s=…). The pictures come from ../examples (made by ../stills/comp.py).
 import fs from 'node:fs'; import path from 'node:path';
 const here = path.dirname(new URL(import.meta.url).pathname);
 const E = path.resolve(here, '../examples');

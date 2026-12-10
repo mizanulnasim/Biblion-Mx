@@ -188,13 +188,14 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 .plate.big { padding: 34px 0; margin: 4px 0 0; }
 /* A book's photos: the one shown large, the others small beneath it to choose from. */
 .plate.big.gal { display: block; padding: 0; background: none; }
-.gal-main { aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; } .gal-main img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; } .gal-main img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
+.gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .gal-t { width: 52px; height: 65px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .72; transition: opacity .15s; }
 .gal-t img { display: block; width: 100%; height: 100%; object-fit: cover; } .gal-t:hover { opacity: .9; }
 .gal-t.on { opacity: 1; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--green-deep); }
-.look { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-.look figure { margin: 0; aspect-ratio: 3 / 2; border-radius: 8px; overflow: hidden; } .look img { display: block; width: 100%; height: 100%; object-fit: cover; } .plate.big .bk { width: 58%; max-width: 300px; } .plate.big .gd { width: 80%; max-width: 380px; }
+.plate.big .bk { width: 58%; max-width: 300px; } .plate.big .gd { width: 80%; max-width: 380px; }
 .book-head { padding: 20px 0 6px; }
 .book-head h1 { font-size: 2.5rem; text-wrap: balance; }
 html.bn .book-head h1 { font-size: 2.1rem; }

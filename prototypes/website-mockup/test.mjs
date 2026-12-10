@@ -61,7 +61,7 @@ for (const L of ['en', 'bn']) for (const w of [360, 390, 430, 1280, 1440]) {
   await nav('books?cat=poetry');
   ok(await p.locator('#bgrid .item').count() === 3, `${tag} poetry filter shows 3`);
   await p.click('#bgrid .item >> nth=0 >> [data-act=add]');
-  await nav('books'); ok(await p.locator('#bgrid .item').count() === 24, `${tag} all books 24`);
+  await nav('books'); ok(await p.locator('#bgrid .item').count() === 25, `${tag} all books 25`);
   await p.fill('#bq', L === 'bn' ? 'নৌকা' : 'boat'); ok(await p.locator('#bgrid .item').count() === 1, `${tag} books search`);
   await p.fill('#bq', ''); await p.selectOption('#bsort', 'low');
   const prices = await p.$$eval('#bgrid .price', (els) => els.map((e) => e.textContent)); ok(/40|১২০|120/.test(prices[0]), `${tag} sort low first is ${prices[0]}`);

@@ -1,432 +1,7 @@
 {
- "set-row": {
-  "size": [
-   1060,
-   420
-  ],
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "ferry-ghat",
-    "front",
-    152,
-    240,
-    0
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    329.5,
-    243.5,
-    0
-   ],
-   [
-    "paper-boat",
-    "front",
-    527,
-    210,
-    0
-   ],
-   [
-    "lighthouse",
-    "front",
-    727,
-    240,
-    0
-   ],
-   [
-    "small-rivers",
-    "front",
-    907,
-    240,
-    0
-   ]
-  ]
- },
- "set-grid": {
-  "size": [
-   820,
-   660
-  ],
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "ferry-ghat",
-    "front",
-    195,
-    200,
-    0
-   ],
-   [
-    "paper-boat",
-    "front",
-    410,
-    200,
-    0
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    622,
-    200,
-    0
-   ],
-   [
-    "lighthouse",
-    "front",
-    312.5,
-    490,
-    0
-   ],
-   [
-    "small-rivers",
-    "front",
-    507.5,
-    490,
-    0
-   ]
-  ]
- },
- "set-grid-phone": {
-  "size": [
-   540,
-   900
-  ],
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "ferry-ghat",
-    "front",
-    177.5,
-    165,
-    0
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    365,
-    165,
-    0
-   ],
-   [
-    "lighthouse",
-    "front",
-    177.5,
-    425,
-    0
-   ],
-   [
-    "small-rivers",
-    "front",
-    367.5,
-    425,
-    0
-   ],
-   [
-    "paper-boat",
-    "front",
-    270,
-    715,
-    0
-   ]
-  ]
- },
- "set-scatter": {
-  "size": [
-   1000,
-   620
-  ],
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "paper-boat",
-    "front",
-    505,
-    305,
-    -4
-   ],
-   [
-    "ferry-ghat",
-    "front",
-    272,
-    208,
-    5
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    300,
-    452,
-    -3
-   ],
-   [
-    "lighthouse",
-    "front",
-    738,
-    196,
-    3
-   ],
-   [
-    "small-rivers",
-    "front",
-    722,
-    447,
-    -5
-   ]
-  ]
- },
- "set-hero": {
-  "size": [
-   1000,
-   560
-  ],
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "paper-boat",
-    "front",
-    500,
-    280,
-    0
-   ],
-   [
-    "ferry-ghat",
-    "front",
-    300,
-    160,
-    0
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    300,
-    400,
-    0
-   ],
-   [
-    "lighthouse",
-    "front",
-    700,
-    160,
-    0
-   ],
-   [
-    "small-rivers",
-    "front",
-    700,
-    400,
-    0
-   ]
-  ]
- },
- "pages-strip": {
-  "size": [
-   1460,
-   430
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "front",
-    150,
-    215,
-    0
-   ],
-   [
-    "cat-stars",
-    "s0",
-    504,
-    215,
-    0
-   ],
-   [
-    "cat-stars",
-    "s1",
-    957,
-    215,
-    0
-   ],
-   [
-    "cat-stars",
-    "back",
-    1311,
-    215,
-    0
-   ]
-  ]
- },
- "pages-stack-phone": {
-  "size": [
-   520,
-   1080
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "front",
-    140,
-    175,
-    0
-   ],
-   [
-    "cat-stars",
-    "back",
-    380,
-    175,
-    0
-   ],
-   [
-    "cat-stars",
-    "s0",
-    260,
-    525,
-    0
-   ],
-   [
-    "cat-stars",
-    "s1",
-    260,
-    880,
-    0
-   ]
-  ]
- },
- "set-city": {
-  "size": [
-   795,
-   520
-  ],
-  "bg": "#f2e2d9",
-  "items": [
-   [
-    "night-train",
-    "front",
-    150,
-    235,
-    -3
-   ],
-   [
-    "last-bus",
-    "front",
-    315,
-    290,
-    2
-   ],
-   [
-    "nine-windows",
-    "front",
-    480,
-    235,
-    -2
-   ],
-   [
-    "dhaka-wait",
-    "front",
-    645,
-    290,
-    3
-   ]
-  ]
- },
- "set-bedtime": {
-  "size": [
-   780,
-   510
-  ],
-  "bg": "#e8e3ee",
-  "items": [
-   [
-    "moon-rickshaw",
-    "front",
-    170,
-    262,
-    -4
-   ],
-   [
-    "cat-stars",
-    "front",
-    390,
-    255,
-    0
-   ],
-   [
-    "paper-boat",
-    "front",
-    610,
-    262,
-    4
-   ]
-  ]
- },
- "look-front": {
-  "size": [
-   540,
-   360
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "front",
-    270,
-    180,
-    0
-   ]
-  ]
- },
- "look-s0": {
-  "size": [
-   540,
-   360
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "s0",
-    270,
-    180,
-    0
-   ]
-  ]
- },
- "look-s1": {
-  "size": [
-   540,
-   360
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "s1",
-    270,
-    180,
-    0
-   ]
-  ]
- },
- "look-back": {
-  "size": [
-   540,
-   360
-  ],
-  "bg": "#e9e2d3",
-  "items": [
-   [
-    "cat-stars",
-    "back",
-    270,
-    180,
-    0
-   ]
-  ]
- },
  "rain-loose": {
-  "margin": 26,
-  "bg": "#efe4d6",
+  "margin": 46,
+  "bg": "#e4c8ba",
   "items": [
    [
     "paper-boat",
@@ -438,118 +13,77 @@
    [
     "ferry-ghat",
     "front",
-    -183,
-    -112,
+    -190,
+    -116,
     5
    ],
    [
     "monsoon-ledger",
     "front",
-    -172,
-    118,
+    -180,
+    122,
     -3
    ],
    [
     "lighthouse",
     "front",
-    183,
-    -118,
+    190,
+    -122,
     3
    ],
    [
     "small-rivers",
     "front",
-    174,
-    112,
+    182,
+    116,
     -5
-   ]
-  ]
- },
- "rain-fan": {
-  "margin": 26,
-  "bg": "#efe4d6",
-  "items": [
-   [
-    "paper-boat",
-    "front",
-    -262,
-    22,
-    -24
-   ],
-   [
-    "ferry-ghat",
-    "front",
-    -128,
-    -18,
-    -11
-   ],
-   [
-    "monsoon-ledger",
-    "front",
-    0,
-    -30,
-    0
-   ],
-   [
-    "lighthouse",
-    "front",
-    128,
-    -18,
-    11
-   ],
-   [
-    "small-rivers",
-    "front",
-    250,
-    18,
-    23
    ]
   ]
  },
  "rain-tall": {
-  "margin": 26,
-  "bg": "#efe4d6",
+  "margin": 38,
+  "bg": "#e4c8ba",
   "items": [
    [
     "ferry-ghat",
     "front",
-    -80,
-    -250,
+    -84,
+    -256,
     -3
    ],
    [
     "monsoon-ledger",
     "front",
-    82,
-    -246,
+    86,
+    -252,
     3
    ],
    [
     "lighthouse",
     "front",
-    -80,
-    -18,
+    -84,
+    -16,
     2
    ],
    [
     "small-rivers",
     "front",
-    82,
-    -14,
+    86,
+    -12,
     -3
    ],
    [
     "paper-boat",
     "front",
     0,
-    250,
+    256,
     2
    ]
   ]
  },
  "city-row": {
-  "margin": 26,
-  "bg": "#f2e2d9",
+  "margin": 44,
+  "bg": "#cfdbe4",
   "items": [
    [
     "night-train",
@@ -561,50 +95,241 @@
    [
     "last-bus",
     "front",
-    158,
+    164,
     14,
     2
    ],
    [
     "nine-windows",
     "front",
-    316,
+    328,
     -14,
     -2
    ],
    [
     "dhaka-wait",
     "front",
-    474,
+    492,
     14,
     3
    ]
   ]
  },
- "bed-row": {
-  "margin": 26,
-  "bg": "#e8e3ee",
+ "city-quad": {
+  "margin": 38,
+  "bg": "#cfdbe4",
+  "items": [
+   [
+    "night-train",
+    "front",
+    -84,
+    -122,
+    -3
+   ],
+   [
+    "last-bus",
+    "front",
+    84,
+    -108,
+    2
+   ],
+   [
+    "nine-windows",
+    "front",
+    -84,
+    122,
+    2
+   ],
+   [
+    "dhaka-wait",
+    "front",
+    84,
+    136,
+    -3
+   ]
+  ]
+ },
+ "bed-arc": {
+  "margin": 46,
+  "bg": "#d9d1ea",
   "items": [
    [
     "moon-rickshaw",
     "front",
-    -208,
-    6,
-    -4
+    -216,
+    22,
+    -7
    ],
    [
     "cat-stars",
     "front",
     0,
-    0,
+    -12,
     0
    ],
    [
     "paper-boat",
     "front",
-    208,
-    6,
+    216,
+    22,
+    7
+   ]
+  ]
+ },
+ "bed-tall": {
+  "margin": 38,
+  "bg": "#d9d1ea",
+  "items": [
+   [
+    "moon-rickshaw",
+    "front",
+    -104,
+    -166,
+    -4
+   ],
+   [
+    "paper-boat",
+    "front",
+    104,
+    -158,
     4
+   ],
+   [
+    "cat-stars",
+    "front",
+    0,
+    158,
+    -1
+   ]
+  ]
+ },
+ "tea-pair": {
+  "margin": 46,
+  "bg": "#c5d3bf",
+  "items": [
+   [
+    "tea-stall",
+    "front",
+    -62,
+    -78,
+    -6
+   ],
+   [
+    "letters",
+    "front",
+    76,
+    84,
+    5
+   ]
+  ]
+ },
+ "shelf-seven": {
+  "margin": 48,
+  "bg": "#c4d6d4",
+  "items": [
+   [
+    "delta",
+    "front",
+    -262,
+    -134,
+    -3
+   ],
+   [
+    "courtyard",
+    "front",
+    -88,
+    -128,
+    2
+   ],
+   [
+    "collected",
+    "front",
+    84,
+    -134,
+    -1
+   ],
+   [
+    "rickshaw-bell",
+    "front",
+    256,
+    -126,
+    3
+   ],
+   [
+    "borrowed-coat",
+    "front",
+    -180,
+    128,
+    2
+   ],
+   [
+    "rooftop",
+    "front",
+    -12,
+    134,
+    -3
+   ],
+   [
+    "seventeen",
+    "front",
+    146,
+    128,
+    2
+   ]
+  ]
+ },
+ "shelf-tall": {
+  "margin": 38,
+  "bg": "#c4d6d4",
+  "items": [
+   [
+    "delta",
+    "front",
+    -92,
+    -262,
+    -3
+   ],
+   [
+    "collected",
+    "front",
+    92,
+    -258,
+    2
+   ],
+   [
+    "courtyard",
+    "front",
+    -162,
+    0,
+    2
+   ],
+   [
+    "rickshaw-bell",
+    "front",
+    0,
+    6,
+    -2
+   ],
+   [
+    "borrowed-coat",
+    "front",
+    162,
+    0,
+    3
+   ],
+   [
+    "rooftop",
+    "front",
+    -76,
+    244,
+    -3
+   ],
+   [
+    "seventeen",
+    "front",
+    76,
+    248,
+    3
    ]
   ]
  }

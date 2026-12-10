@@ -192,17 +192,14 @@ const pBooks = (r) => {
 // ---------- One book ----------
 const stepper = (act, id, val, max) => `<div class="count"><button type="button" data-act="${act}" data-id="${id}" data-d="-1" aria-label="${t('One fewer', 'একটি কম')}" ${val <= 1 ? 'disabled' : ''}>−</button><output>${n(val)}</output><button type="button" data-act="${act}" data-id="${id}" data-d="1" aria-label="${t('One more', 'আরও একটি')}" ${val >= max ? 'disabled' : ''}>+</button></div>`;
 // A book's photos: the cover first, then its back and pages, each in the same frame, so turning through them is like
-// turning the book over and opening it where it lies; whole spreads under "Look inside".
+// turning the book over and opening it where it lies. Arrows or the small pictures turn the pages.
 const viewName = (v, i) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`A page inside (${i - 1})`, `ভেতরের পাতা (${bnNum(i - 1)})`));
 const gallery = (b) => {
   const st = STILL[b.id]; if (!st) return `<div class="plate big">${coverOf(b, L)}</div>`;
   const keys = Object.keys(st.v).filter((v) => v[0] !== 's'), title = esc(s(b.title));
-  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}"><img id="galimg" data-t="${title}" src="${st.v.front}" alt="${title}: ${viewName('front', 0)}" width="720" height="900"></div>
+  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}"><img id="galimg" data-t="${title}" src="${st.v.front}" alt="${title}: ${viewName('front', 0)}" width="720" height="900">
+<button type="button" class="gal-go prev" data-act="gal" data-id="${b.id}" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}" disabled>‹</button><button type="button" class="gal-go next" data-act="gal" data-id="${b.id}" data-d="1" aria-label="${t('Next', 'পরের ছবি')}" ${keys.length > 1 ? '' : 'disabled'}>›</button></div>
 <div class="gal-row" role="group" aria-label="${t('Photos of this book', 'বইটির ছবি')}">${keys.map((v, i) => `<button type="button" class="gal-t${i ? '' : ' on'}" style="background:${st.bg}" data-act="gal" data-id="${b.id}" data-k="${v}" aria-pressed="${!i}" aria-label="${viewName(v, i)}"><img src="${st.v[v]}" alt=""></button>`).join('')}</div></div>`;
-};
-const inside = (b) => {
-  const st = STILL[b.id], sp = st ? Object.keys(st.v).filter((v) => v[0] === 's') : [];
-  return sp.length ? `<section class="blk">${sec(t('Look inside', 'ভেতরে দেখুন'))}<div class="look">${sp.map((v) => `<figure style="background:${st.bg}"><img src="${st.v[v]}" alt="${esc(s(b.title))}: ${t('the book open', 'বইটি খোলা')}" width="1200" height="800" loading="lazy" decoding="async"></figure>`).join('')}</div></section>` : '';
 };
 const pBook = (r) => {
   const b = book(r.id); if (!b) return pMissing();
@@ -223,7 +220,7 @@ const pBook = (r) => {
 <p>${I.shop}<span><b>${t('Collect at Biblion', 'বিবলিওন থেকে নিলে')}</b> ${t('Free', 'ফ্রি')}</span></p><p>${I.bike}<span><b>${t('Delivery in Dhaka', 'ঢাকার ভেতরে ডেলিভারি')}</b> ${tk(SHOP.delivery)}</span></p></div>
 <p class="fine">${t('We confirm every order by phone or email before you pay.', 'পেমেন্টের আগে আমরা ফোন বা ইমেইলে অর্ডার কনফার্ম করি।')}</p></div>
 <div class="about-book"><div class="desc"><p>${s(b.desc)}</p></div>${facts ? `<dl class="specs">${facts}</dl>` : ''}</div></div>
-${inside(b)}<section class="blk">${sec(t('You may also like', 'এগুলোও দেখতে পারেন'))}<div class="grid">${like.map(item).join('')}</div></section>
+<section class="blk">${sec(t('You may also like', 'এগুলোও দেখতে পারেন'))}<div class="grid">${like.map(item).join('')}</div></section>
 </div>`;
 };
 
@@ -475,8 +472,10 @@ document.addEventListener('click', (ev0) => {
   else if (a === 'skip') { document.getElementById('main').focus(); }
   else if (a === 'ext') { toast(t(...EXT[el.dataset.what])); }
   else if (a === 'gal') {
-    const img = document.getElementById('galimg'); img.src = STILL[id].v[el.dataset.k]; img.alt = `${img.dataset.t}: ${el.getAttribute('aria-label')}`;
-    document.querySelectorAll('.gal-t').forEach((x) => { x.classList.toggle('on', x === el); x.setAttribute('aria-pressed', String(x === el)); });
+    const all = [...document.querySelectorAll('.gal-t')], at = el.dataset.d ? all.findIndex((x) => x.classList.contains('on')) + +el.dataset.d : all.indexOf(el), now = all[at]; if (!now) return;
+    const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.alt = `${img.dataset.t}: ${now.getAttribute('aria-label')}`;
+    all.forEach((x) => { x.classList.toggle('on', x === now); x.setAttribute('aria-pressed', String(x === now)); });
+    document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
   else if (a === 'copy') { toast(t('Copied.', 'কপি হয়েছে।')); }
   else if (a === 'add') { const b = book(id); const want = el.dataset.q ? Math.min(S.q[id] || 1, maxQty(b)) : 1; const have = S.cart[id] || 0; const now = Math.min(have + want, maxQty(b)); S.cart[id] = now; render(true);

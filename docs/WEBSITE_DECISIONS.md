@@ -87,3 +87,19 @@ Examples were shown as pictures and a click-through file; nothing is built into 
 
 ## Example screens shown (9 Dec 2026)
 Four example screens were shown, not yet built: the list of saved scenes with each scene's colour bar (largest share first) and its tone; the scene builder (lighting from a 360° photo with a main-light strength and a turn, surface and backdrop, props with their weight and the scene's total, the scene's colours, Save and Save as a new scene); a book's scenes ranked by how well they suit the cover, with the reason, ticks for the website and the unsuitable ones set aside; and making a prop (bring in a model, make a simple shape, or capture a real object), with the weight limit shown.
+
+### Set pictures and the book page: owner's corrections (10 Dec 2026)
+
+- **Room round the books.** The first tighter pictures were cut too close ("Crops too tight!"). Each set picture now keeps
+  about 4 to 5 cm of backdrop round the books: enough to set them off, not a field of empty space (owner's choice, 10 Dec 2026).
+- **Every set has its own backdrop colour**, chosen so that every cover stands out from it; a cream cover never lies on
+  cream (owner's choice, 10 Dec 2026). The colours in the examples are made up.
+- **Set pictures may be any shape and size** (wide, square, tall), whatever suits the number of books (owner's choice,
+  10 Dec 2026). A set may also have a second, taller picture for phones.
+- **A set picture is never cut by the page.** The list of sets shows each picture whole, at its own shape; every book in
+  the set is in the picture, whole and uncovered (owner's choice, 10 Dec 2026).
+- **No second "Look inside" block on a book's page.** The pictures at the top already show the inside pages, so the
+  block lower down is gone. The top pictures turn with arrows or the small pictures (format A) (owner's choice, 10 Dec 2026).
+- The examples now have five made-up sets (2, 3, 4, 5 and 7 books). The "ways to lay out" and "Look inside A to D"
+  example pages are removed, since both were decided.
+

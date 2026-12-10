@@ -45,8 +45,9 @@ Nothing here is part of the app until the owner decides. The prototype files are
 | Ray-traced top-view stills (front, back, pages, spreads) | All 20 made-up books rendered; used in the mock-up's tiles and book page |
 | Sets of books in one picture | Examples shown; arrangements accepted; to be redone with less empty backdrop |
 | Set page: tap a book, panel over the page | Chosen; not built |
-| "Look inside": turn the pages (format A) | Chosen; shown as an example; not in the main mock-up |
-| Buying always within reach on a set page | Asked for; the owner wants examples before choosing |
+| "Look inside": turn the pages (format A) | Chosen and built into the mock-up's book page (arrows on the top pictures); the second block lower down removed at the owner's word (10 Dec 2026) |
+| Buying always within reach on a set page | Three examples shown (bar when the price box is out of sight, bar always, no bar); the owner's choice is still to come |
+| Set pictures: room round the books, own backdrop colour per set, any shape, never cut | Corrected on the owner's word (10 Dec 2026); five example sets of 2 to 7 books shown |
 | Up to 10 inner pages per book | Only 2 openings per book are rendered so far |
 | Final set pictures traced as one scene | Not started (examples are put together from single-book stills) |
 
@@ -58,14 +59,14 @@ piece and a test on real photos are not started.
 
 ## Waiting for the owner
 
-1. Buying within reach on a set page: examples to be shown, then the choice.
+1. Buying within reach on a set page: examples shown; the choice is still to come.
 2. Set names, set prices and the gift-note line in the examples are made up: keep, change or drop.
 3. The trial on real Google.
 
 ## Next pieces of work, in order
 
-1. Examples of the buy bar and of the tap-a-book panel, with tighter set pictures; ask; record.
-2. Build the chosen set page and "Look inside" A into the mock-up; test; record.
+1. Ask the buy-bar question; record. Intake: the wrong sizes come from measuring the standing spine (sizes are wrong even with the true focal length), not from learning the focal length; root cause still being traced (`prototypes/intake/dbg/P1.mjs`, `P2.mjs`).
+2. Build the chosen set page into the main mock-up; test; record.
 3. Intake: find why sizes are wrong (one cause at a time, with a test that shows it), then the four-ruler frame, the
    grid piece, lens distortion.
 4. Render the remaining inner pages; trace set pictures as one scene.
