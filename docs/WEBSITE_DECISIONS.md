@@ -104,3 +104,11 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   example pages are removed, since both were decided.
 - **Buy bar on a set's page: always there** (owner's choice, 10 Dec 2026). The owner said it "requires improvement" and will
   come back to it later; what to improve is not yet said, so the bar stays as in the example until then.
+- **One page to a photo, always** (owner, 10 Dec 2026: "I always want one page photo"; first said the same day: inner
+  pages "like an open book with curved pages… but cropped for only one page"). No picture on the site shows two pages
+  side by side: not in a book's page, not in a set's panel. The two-page pictures are out of the mock-up.
+- **A customer can read a few pages comfortably before buying** (owner, 10 Dec 2026). Tapping a page's photo, or
+  "Read a few pages", opens a reader over the page: one page at a time, flat and sharp (the page as intake straightens
+  it), cut to its print so the text is as wide as the screen; next and previous page, a bigger-print button, and the
+  price with "Add to cart" always at the bottom. Back or Escape closes it where the customer was. The photos stay as
+  they are (the open book, curved page); the reader is for reading. Order of a book's pictures: cover, inner pages, back.

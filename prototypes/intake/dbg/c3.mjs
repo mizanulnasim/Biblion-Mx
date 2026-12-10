@@ -23,8 +23,8 @@
 // brightest 0.1% passes 0.8 in the darkest frame. The frames give the phone's tone curve, so every frame can be turned
 // back into true amounts of light.
 // Learnt once, from the set-up and the first books: the tone curve (from all their frames together), the lens's
-// distance, and the board's colour against white paper (from the white box round each barcode). After that a barcode
-// is only a check, and a book without one comes out as true.
+// distance, and the board's colour against the white patch. Every picture has its haze taken off first, as the light
+// trap shows it. Colours come out against the white patch (1 is the patch's white).
 // Glare (a bulb shining back from the book) is taken away by computation (owner, 10 Dec 2026: "If some glares are
 // present, you should be able to remove that through your computation"): a small glint from the one photo; a larger
 // one by asking for the book to be slid along, saying which way and how far (owner's choice, 10 Dec 2026: "If glare is
@@ -329,8 +329,9 @@ function rulersIn(F) {
     let best = { v: 0 };
     for (let i = 0; i < N; i++) for (let g = 20; g <= 250 && i + g < N; g++) { const v = s3(Hp, i) + s3(Hm, i + g); if (v > best.v) best = { v, lo: r0 + i, hi: r0 + i + g }; }
     if (!best.lo) return null;
-    // Each long edge to a fraction of a pixel (half-way between the board and the ruler either side of it), then a
-    // straight line through it: offset = al + be · t. (Looked for near
+    // Each long edge to a fraction of a pixel (half-way between the board and the ruler either side of it, where the
+    // ruler is at least 1.6 times as bright as the board beside it, however the light falls), then a straight line
+    // through it: offset = al + be · t. (Looked for near
     // the line found so far, three times over, as the found direction is only to the nearest degree.)
     const edge = (r, into) => {
       let line = { al: r, be: 0 }, use = [];
@@ -338,10 +339,10 @@ function rulersIn(F) {
         const pts = [];
         for (let t = tmin; t <= tmax; t += 3) {
           const prof = [], r0 = line.al + line.be * t;
-          for (let q = r0 - 6; q <= r0 + 6; q += 0.25) prof.push(bil(Yc, w, h, t * uv[0] + q * nv[0], t * uv[1] + q * nv[1]));
+          for (let q = r0 - 6; q <= r0 + 6; q += 0.25) prof.push(bil(Yr, w, h, t * uv[0] + q * nv[0], t * uv[1] + q * nv[1]));
           if (prof.some(isNaN)) continue;
           const outer = into > 0 ? prof[0] : prof.at(-1), inner = into > 0 ? prof.at(-1) : prof[0];
-          if (!(outer < 1.4 && inner - outer > 0.4)) continue;
+          if (!(outer > 0 && inner > 1.6 * outer)) continue;
           const lv = (outer + inner) / 2;
           for (let k = 0; k + 1 < prof.length; k++) if ((prof[k] - lv) * (prof[k + 1] - lv) <= 0 && (prof[k + 1] - prof[k]) * into > 0) { pts.push([t, r0 - 6 + 0.25 * (k + (lv - prof[k]) / (prof[k + 1] - prof[k]))]); break; }
         }
@@ -358,7 +359,6 @@ function rulersIn(F) {
       return { ...line, into, ts: use.map((p) => p[0]) };
     };
     const sides = [edge(best.lo, 1), edge(best.hi, -1)].filter(Boolean);
-    if (globalThis.DBG) console.log('sides', ad, sides.map((e) => [e.into, e.ts.length]), best);
     if (!sides.length) return null;
     // How far along the ruler runs unbroken: the longest stretch along which one edge or the other is seen (within a
     // pixel and a half of its line).
@@ -435,7 +435,6 @@ function rulersIn(F) {
       const deep = b.at(-1);
       return { deep, half: b.findLast((z) => z !== deep && Math.abs((2 * z.r.P) / deep.r.P - 1) < 0.015) };
     });
-    if (globalThis.DBG) console.log('bands', ad, e.into, 'W', W, 't', t0.toFixed(0), t1.toFixed(0), out.map((b) => b[0].d + '-' + b.at(-1).d + ':' + b[0].r.P.toFixed(2)).join(' | '));
     if (!halves.length) return null;
     const mk = halves.reduce((a, x) => (!!x.half !== !!a.half ? (x.half ? x : a) : x.deep.r.P < a.deep.r.P ? x : a));
     return { e, uv, nv, ...mk };
@@ -486,6 +485,7 @@ function rulersIn(F) {
   const c = [la.p[0] + la.d[0] * s, la.p[1] + la.d[1] * s], ka = A.kOf(c[0] * A.uv[0] + c[1] * A.uv[1]), kb = B.kOf(c[0] * B.uv[0] + c[1] * B.uv[1]);
   const src = [...A.pts.map((q) => [q.k - ka, 0]), ...B.pts.map((q) => [0, q.k - kb])], dst = [...A.pts, ...B.pts].map((q) => q.p), H = fitH(src, dst);
   const miss = Math.sqrt(src.reduce((a, q, i) => { const p = apply3(H, ...q); return a + (p[0] - dst[i][0]) ** 2 + (p[1] - dst[i][1]) ** 2; }, 0) / src.length);
+  globalThis.DBG && (globalThis.DBG.last = { A, B, ka, kb, A0, B0, pick });
   const pale = new Uint8Array(n); for (let i = 0; i < n; i++) pale[i] = Yr[i] > 1.4 ? 1 : 0;
   return { H, zone: grow(pale, w, h, 3), miss, marks: src.length };
 }
@@ -605,19 +605,83 @@ export function homography(c) {
   return [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]];
 }
 const toImage = (H, u, v) => { const z = H[2][0] * u + H[2][1] * v + H[2][2]; return [(H[0][0] * u + H[0][1] * v + H[0][2]) / z, (H[1][0] * u + H[1][1] * v + H[1][2]) / z]; };
+// ---- The white patches and the light traps. ----
+// On each side of the view (owner, 10 Dec 2026: "These should be in both sides") the board carries a small matte white
+// patch (PTFE: plumber's thread-seal tape wound many times round a card, or a PTFE offcut; owner's choice, 10 Dec 2026,
+// as barcodes' white boxes are often off-white) and a light trap (a hole about 3 cm across over a cup lined with black
+// felt, which sends back almost nothing; owner's choice, 10 Dec 2026). The whites say what colour the board is and,
+// being the same stuff, should agree. The traps show the haze every lens spreads over the whole picture (a share of the
+// picture's light, a little more on one side than the other), which makes dark colours lighter and greyer, so that it
+// can be taken off. Each is a piece much paler or much darker than the board round it, about as long as it is wide.
+function patchesIn(F, L, test) {
+  const { w, h } = F, n = w * h, m = new Uint8Array(n), out = [];
+  for (let i = 0; i < n; i++) m[i] = test(lum(F.d, i * 3) / Math.max(lum(L.d, i * 3), 1e-9)) ? 1 : 0;
+  for (const p of pieces(m, w, h)) {
+    if (p.px.length < 300 || p.edge) continue;
+    const r = rectOf(filled(p.px, w, h), w, h), a = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), b = Math.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1]);
+    if (Math.max(a, b) <= 3 * Math.min(a, b) && p.px.length >= 0.6 * a * b) out.push(p);
+  }
+  return out.sort((a, b) => b.px.length - a.px.length).slice(0, 2).map((p) => {
+    let x = 0, y = 0;
+    for (const i of p.px) { x += (i % w) + 0.5; y += ((i / w) | 0) + 0.5; }
+    return { core: shrink(filled(p.px, w, h), w, h, 3), at: [x / p.px.length, y / p.px.length] };
+  });
+}
+const meanOf = (F) => { const m = [0, 0, 0]; for (let i = 0; i < F.d.length; i++) m[i % 3] += (3 * F.d[i]) / F.d.length; return m; };
+const medianIn = (F, core, D) => [0, 1, 2].map((c) => { const v = []; for (let i = 0; i < core.length; i++) if (core[i]) v.push(F.d[i * 3 + c] / (D ? D.d[i * 3 + c] : 1)); return median(v); });
+// The haze at each trap: what it shows, unless something lies over it; then the lens's usual share of the mean there.
+function hazeOf(F, traps, shares) {
+  const m = meanOf(F);
+  return traps.map((t, j) => { const usual = shares[j].map((v, c) => v * m[c]), seen = medianIn(F, t.core); return { at: t.at, z: lumOf(seen) <= 2 * lumOf(usual) ? seen : usual }; });
+}
+// Taken off: even with one trap; with two, changing in a straight line from one to the other.
+function unhaze(F, hz) {
+  const { w } = F, [a, b] = hz, d = b && [b.at[0] - a.at[0], b.at[1] - a.at[1]], dd = d ? d[0] * d[0] + d[1] * d[1] : 1;
+  for (let i = 0; i < F.d.length; i += 3) {
+    const p = i / 3, s = d ? Math.min(Math.max(((p % w) + 0.5 - a.at[0]) * d[0] + (((p / w) | 0) + 0.5 - a.at[1]) * d[1], -0.25 * dd), 1.25 * dd) / dd : 0;
+    for (let c = 0; c < 3; c++) F.d[i + c] -= a.z[c] + (b ? s * (b.z[c] - a.z[c]) : 0);
+  }
+}
+
 // ---- Set-up. ----
-// The empty box, then the board raised on blocks to a few heights (its rulers going up with it). Each picture gives the
-// smooth light over its board, and its rulers the board's plane; the heights themselves follow once the lens's height
-// is known (learn).
+// The empty box, then the board raised on blocks to a few heights (its rulers, patches and traps going up with it).
+// Each picture, its haze taken off, gives the smooth light over its board, and its rulers the board's plane; the
+// heights themselves follow once the lens's height is known (learn).
 export function setUp(empty, raised, T) {
-  const one = (cap) => {
-    const F = linear(cap, T).F, r = rulersIn(F);
+  const pics = [empty, ...raised].map((cap) => {
+    const F = linear(cap, T).F, m = meanOf(F), traps = patchesIn(F, smoothLight(F, null), (r) => r < 0.25);
+    for (const t of traps) { t.z = medianIn(F, t.core); t.share = t.z.map((v, c) => v / m[c]); }
+    return { F, m, traps };
+  });
+  if (pics[0].traps.length < 2) throw new Error('a light trap is not in view');
+  const shares = pics[0].traps.map((t) => t.share);
+  if (!shares.every((v) => lumOf(v) <= 0.05)) throw new Error('a light trap is not dark: line it with black felt');
+  const one = (p) => {
+    unhaze(p.F, p.traps.length ? p.traps : [{ at: [0, 0], z: p.m.map((v, c) => ((shares[0][c] + shares[1][c]) / 2) * v) }]);
+    const r = rulersIn(p.F);
     if (!r) throw new Error('the rulers are not clear in a set-up picture');
-    return { F, H: r.H, zone: r.zone, miss: r.miss, L: smoothLight(F, r.zone) };
+    const skip = Uint8Array.from(r.zone);
+    for (const t of p.traps) { const g = grow(t.core, p.F.w, p.F.h, 9); for (let i = 0; i < skip.length; i++) skip[i] |= g[i]; }
+    const L = smoothLight(p.F, skip);
+    return { F: p.F, H: r.H, zone: r.zone, miss: r.miss, L, whites: patchesIn(p.F, L, (q) => q > 1.4).map((t) => medianIn(p.F, t.core, L)) };
   };
-  const base = one(empty), ups = raised.map(one), lums = [];
+  const base = one(pics[0]), ups = pics.slice(1).map(one), bw = base.whites;
+  if (bw.length < 2) throw new Error('a white patch is not in view');
+  // The two whites are the same stuff: if they differ, one is dirty.
+  if (!(Math.max(...[0, 1, 2].map((c) => Math.abs(Math.log(bw[0][c] / bw[1][c])))) <= 0.02)) throw new Error('the two white patches differ: wipe them clean');
+  const all = [base, ...ups].flatMap((u) => u.whites), white = [0, 1, 2].map((c) => median(all.map((x) => x[c]))), lums = [], sm = boxMean(base.F, 2), ref = picture(base.F.w, base.F.h);
   for (let i = 0; i < base.F.d.length; i += 3 * 97) lums.push(lum(base.F.d, i));
-  return { E0: base.F, zone: base.zone, floorLum: median(lums), H: [base, ...ups].map((u) => u.H), lg: [base, ...ups].map((u) => Float32Array.from(u.L.d, Math.log)), rulerMiss: Math.max(...[base, ...ups].map((u) => u.miss)) };
+  // What each later picture is held against: the empty box, smoothed (half its noise gone) except where it is sharp
+  // (the rulers' marks, the rims of the traps and patches): there, a 5-wide and a 3-wide mean of it differ by more than
+  // four times their usual spread.
+  const { w, h } = base.F, n = w * h, b1 = boxMean(base.F, 1), dif = new Float32Array(n), cut = [];
+  for (let i = 0; i < n; i++) dif[i] = Math.abs(Math.log(Math.max(lum(sm.d, i * 3), 1e-6) / Math.max(lum(b1.d, i * 3), 1e-6)));
+  for (let i = 0; i < n; i += 7) cut.push(dif[i]);
+  const t = 4 * 1.48 * median(cut), edge = new Uint8Array(n);
+  for (let i = 0; i < n; i++) edge[i] = dif[i] > t || base.zone[i] ? 1 : 0;
+  const sharp = grow(edge, w, h, 2);
+  for (let i = 0; i < ref.d.length; i++) ref.d[i] = sharp[(i / 3) | 0] ? base.F.d[i] : sm.d[i];
+  return { E0: base.F, ref, zone: base.zone, traps: pics[0].traps, shares, white, floorLum: median(lums), H: [base, ...ups].map((u) => u.H), lg: [base, ...ups].map((u) => Float32Array.from(u.L.d, Math.log)), rulerMiss: Math.max(...[base, ...ups].map((u) => u.miss)) };
 }
 // The light at height z over each pixel's spot: along each pixel's line of sight, a smooth curve (in log) through the
 // light at the set-up heights.
@@ -637,47 +701,88 @@ function lightAt(box, z) {
 }
 
 // ---- Where the book is, wherever it lies. ----
-// Each picture over the empty box: the bare floor reads the same everywhere (the bulbs' change since set-up, k, found
-// as the commonest level among small squares of floor), a shadow only darker, and evenly so in every colour. The book
-// is what is brighter, much darker, of another colour, or sharply edged; its outline is the smallest rectangle round
-// it, turned the nearest way to upright (head at the top). Something apart from it is something else on the floor;
-// touching the picture's edge, a hand or a book not all in view. Sharp ripples along the rulers' marks mean the phone
-// has moved since set-up.
+// Each picture, its haze taken off, over the empty box.
 const looked = new WeakMap();
 function look(cap, box, T) {
   if (looked.has(cap)) return looked.get(cap);
-  const lin = linear(cap, T), F = lin.F, { w, h } = F, n = w * h, E = box.E0, q = picture(w, h);
+  const lin = linear(cap, T), F = lin.F;
+  unhaze(F, hazeOf(F, box.traps, box.shares));
+  const out = { lin, ...findBook(F, box.ref, box.zone, box.floorLum) };
+  looked.set(cap, out);
+  return out;
+}
+// The book in picture F, held against E (the same view without it; zone: the rulers and patches; floorLum: the bare
+// floor's usual brightness). The bare floor reads the same everywhere (the bulbs' change since E, k, found as the
+// commonest level among small squares of floor), a shadow only darker, and evenly so in every colour. The book is what
+// is brighter, much darker, of another colour (each test, and each colour, kept clear of the noise the bare floor shows
+// in that picture: under tungsten light the blue is the noisiest), or sharply edged; its outline is the smallest
+// rectangle round it, turned the nearest way to upright (head at the top). Where the empty box is dark (a light trap)
+// the ratio says nothing, so there it is what is brighter or darker than before by a quarter of the floor. A ruler's
+// white is much like a book's paper, so a book lying over a ruler can look like bare floor there: a strip of ruler with
+// the book on both sides of it is book. Something apart from it is something else on the floor; touching the
+// picture's edge, a hand or a book not all in view. Sharp ripples along most of the rulers' marks, not only where the
+// book or a hand lies over them, mean the phone has moved since set-up.
+function findBook(F, E, zone, floorLum) {
+  const { w, h } = F, n = w * h, q = picture(w, h);
   for (let i = 0; i < 3 * n; i++) q.d[i] = F.d[i] / Math.max(E.d[i], 1e-6);
-  const qb = boxMean(q, 1), dim = 0.25 * box.floorLum, B = 16, sq = [];
+  const qb = boxMean(q, 1), qs = boxMean(q, 2), dim = 0.25 * floorLum, B = 16, sq = [];
   for (let by = 0; by + B <= h; by += B) for (let bx = 0; bx + B <= w; bx += B) {
     const v = [[], [], []];
     for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) { const i = y * w + x; if (lum(E.d, i * 3) > dim) for (let c = 0; c < 3; c++) v[c].push(q.d[i * 3 + c]); }
-    if (v[0].length > (B * B) / 2) { const m = v.map(median); sq.push({ m, l: Math.log(Math.max(lumOf(m), 1e-6)) }); }
+    if (v[0].length > (B * B) / 2) { const m = v.map(median); sq.push({ m, l: Math.log(Math.max(lumOf(m), 1e-6)), bx, by }); }
   }
   const bins = new Map();
   for (const s of sq) { const b = Math.round(s.l / 0.004); bins.set(b, (bins.get(b) || 0) + 1); }
   let mode = 0, top = -1;
   for (const b of bins.keys()) { const c = (bins.get(b - 1) || 0) + 2 * bins.get(b) + (bins.get(b + 1) || 0); if (c > top) { top = c; mode = b * 0.004; } }
   const near = sq.filter((s) => Math.abs(s.l - mode) < 0.012), k = [0, 1, 2].map((c) => median(near.map((s) => s.m[c]))), lk = Math.log(lumOf(k));
-  const Lq = new Float32Array(n), obj = new Uint8Array(n);
-  for (let i = 0; i < n; i++) Lq[i] = Math.log(Math.max(lum(qb.d, i * 3), 1e-6)) - lk;
+  const Lq = new Float32Array(n), Ls = new Float32Array(n), obj = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { Lq[i] = Math.log(Math.max(lum(qb.d, i * 3), 1e-6)) - lk; Ls[i] = Math.log(Math.max(lum(qs.d, i * 3), 1e-6)) - lk; }
+  const dev = (i, c) => Math.log(Math.max(qs.d[i * 3 + c], 1e-6) / k[c]) - Ls[i], nl = [], nc = [[], [], []];
+  for (const s of near) for (let y = s.by; y < s.by + B; y += 2) for (let x = s.bx; x < s.bx + B; x += 2) { const i = y * w + x; if (!zone[i]) { nl.push(Math.abs(Ls[i])); for (let c = 0; c < 3; c++) nc[c].push(Math.abs(dev(i, c))); } }
+  // Four times each spread (1.48 times the median distance) above the floor's.
+  const tl = Math.max(0.06, 4 * 1.48 * median(nl)), tc = nc.map((v) => Math.max(0.04, 4 * 1.48 * median(v)));
+  const ek = lumOf(k), dk = new Uint8Array(n);
+  for (let i = 0; i < n; i++) dk[i] = lum(E.d, i * 3) < 0.5 * floorLum ? 1 : 0;
+  const dark = grow(dk, w, h, 2);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, l = Lq[i], z = box.zone[i];
-    let ch = 0; for (let c = 0; c < 3; c++) ch = Math.max(ch, Math.abs(Math.log(Math.max(qb.d[i * 3 + c], 1e-6) / k[c]) - l));
+    const i = y * w + x;
+    if (dark[i]) { obj[i] = Math.abs(lum(F.d, i * 3) - ek * lum(E.d, i * 3)) > 0.25 * floorLum * ek ? 1 : 0; continue; }
+    const l = Ls[i], z = zone[i], slack = 0.1 * Math.max(0, -l) + (z ? 0.04 : 0);
     const g = Math.max(Math.abs(Lq[i + 1] - Lq[i - 1]), Math.abs(Lq[i + w] - Lq[i - w]));
-    obj[i] = l > 0.06 || l < -1.05 || ch > 0.04 + 0.1 * Math.max(0, -l) + (z ? 0.04 : 0) || (!z && g > 0.15) ? 1 : 0;
+    obj[i] = l > tl || l < -1.05 || [0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) || (!z && g > 0.15) ? 1 : 0;
+    (globalThis.__why ||= new Uint8Array(n))[i] = (l > tl ? 1 : 0) | (l < -1.05 ? 2 : 0) | ([0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) ? 4 : 0) | (!z && g > 0.15 ? 8 : 0); globalThis.__t = { tl, tc };
   }
+  bridge(obj, zone, w, h, Math.round(0.08 * Math.max(w, h)));
   const ps = pieces(shrink(grow(obj, w, h, 2), w, h, 2), w, h).filter((p) => p.px.length >= 300).sort((a, b) => b.px.length - a.px.length);
+  globalThis.DBG && (globalThis.DBG.look = { obj, Lq, Ls, qb, qs, q, k, mode, lk, tl, tc, nsq: sq.length, near: near.length, zone, ps: ps.map((p) => p.px.length), pcs: ps, dark, E, F, ek });
   const Q = picture(w, h);
   for (let i = 0; i < 3 * n; i++) Q.d[i] = q.d[i] / k[i % 3];
-  const out = { lin, F, Q, k, none: !ps.length };
+  const out = { F, Q, k, none: !ps.length };
   if (ps.length) {
-    const mask = filled(ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), rip = [];
-    for (let i = 0; i < n; i++) if (box.zone[i] && !away[i]) rip.push(Math.abs(Math.log(Math.max(lum(q.d, i * 3), 1e-6) / Math.max(lum(q5.d, i * 3), 1e-6))));
-    Object.assign(out, { mask, rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? rip.sort((a, b) => a - b)[Math.floor(0.9 * rip.length)] : 0 });
+    const mask = filled(ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
+    for (let i = 0; i < n; i++) if (zone[i] && !away[i]) {
+      const t = Math.floor(i / w / S) * 65536 + Math.floor((i % w) / S);
+      if (!tiles.has(t)) tiles.set(t, []);
+      tiles.get(t).push(Math.abs(Math.log(Math.max(lum(q.d, i * 3), 1e-6) / Math.max(lum(q5.d, i * 3), 1e-6))));
+    }
+    const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);
+    Object.assign(out, { mask, rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? median(rip) : 0 });
   }
-  looked.set(cap, out);
   return out;
+}
+// Each run of ruler (along a row or a column, at most M long) with something on both sides of it is filled in.
+function bridge(obj, zone, w, h, M) {
+  const fill = [];
+  for (const [n1, n2, s1, s2] of [[h, w, w, 1], [w, h, 1, w]]) for (let a = 0; a < n1; a++) for (let b = 1; b < n2 - 1; b++) {
+    const i = a * s1 + b * s2;
+    if (!zone[i] || zone[i - s2]) continue;
+    let e = b;
+    while (e < n2 && zone[a * s1 + e * s2]) e++;
+    if (e < n2 && e - b <= M && obj[i - s2] && obj[a * s1 + e * s2]) for (let j = b; j < e; j++) fill.push(a * s1 + j * s2);
+    b = e - 1;
+  }
+  for (const i of fill) obj[i] = 1;
 }
 function rectOf(mask, w, h) {
   const pts = [];
@@ -761,8 +866,8 @@ function leastAt(fn, a, b) {
 // ---- What is learnt once. ----
 // set: { empty, raised: [captures, lowest first] }; firsts: the first books, [{ back, front, spine }]. The tone curve
 // from all their frames; the box; the lens's focal length, so that each book's height measured lying (near the floor)
-// and standing (its spine as high as the book is wide) agree; from that, the set-up heights; and the floor's colour
-// against white paper, from the white boxes round the barcodes.
+// and standing (its spine as high as the book is wide) agree; from that, the set-up heights. The floor's colour against
+// white is the white patch's, read at set-up.
 export function learn(set, firsts) {
   const caps = [set.empty, ...set.raised, ...firsts.flatMap((b) => [b.back, b.front, b.spine])];
   const T = fitResponse(caps.flatMap((c) => lineUp(c).pairs)), box = setUp(set.empty, set.raised, T), { w, h } = box.E0, big = Math.max(w, h);
@@ -775,12 +880,8 @@ export function learn(set, firsts) {
   }
   const cam = cameraOf(box.H[0], f, w, h);
   box.zs = box.H.map((H) => cam.dist - cameraOf(H, f, w, h).dist);
-  const whites = looks.map((L, i) => {
-    const s = sizesFrom(quads[i], cam), c = barcodeWhite(colours(L.back, quads[i].back, box, s.D, [1, 1, 1], 240, Math.round((240 * s.H) / s.W)));
-    return c && c.contrast > 3 ? c.white : null;
-  }).filter(Boolean);
-  const floor = [0, 1, 2].map((c) => 1 / median(whites.map((x) => x[c])));
-  return { phone: { T, floor }, box, cam, learnedFrom: { frames: 3 * caps.length, books: looks.length, barcodes: whites.length } };
+  const floor = box.white.map((v) => 1 / v);
+  return { phone: { T, floor }, box, cam, learnedFrom: { frames: 3 * caps.length, books: looks.length } };
 }
 
 // ---- A whole book. ----
@@ -822,14 +923,7 @@ export function recoverBook(sides, learned, Wo = 240) {
   // The covers and the spine measure the same book.
   if (!(Math.abs(size.back[0] - size.front[0]) <= 1 && Math.abs(size.back[1] - size.front[1]) <= 1)) why.push('the back and the front measure differently');
   if (!(Math.abs(size.H - size.Hs) <= 0.01 * size.H)) why.push('the spine and the covers measure differently');
-  // The barcode's white box, where there is one: white paper, so it should read about 1 and be about neutral.
-  const bc = got.back && barcodeWhite(got.back);
-  if (bc && bc.contrast > 3) {
-    const l = lumOf(bc.white), tint = bc.white.map((v) => v / l);
-    if (!(Math.abs(l - 1) <= 0.06)) why.push('the barcode\'s white is not as bright as paper: check both bulbs');
-    if (!(Math.max(...tint) - Math.min(...tint) <= 0.06)) why.push('the barcode\'s white is not white: check both bulbs');
-  }
-  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs }, quads: q, checks, barcode: bc, ok: !why.length, why, slide };
+  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs }, quads: q, checks, ok: !why.length, why, slide };
 }
 // ---- Glare: a bulb shining back from the cover. ----
 // Print cannot be brighter than white paper, so a place brighter than that (by more than the noise) is a glint, and
@@ -877,29 +971,4 @@ function together(a, b) {
   }
   return q;
 }
-
-// ---- The barcode's white box. ----
-// Found as the place with the most bar-to-bar changes across; its white is the brightest part round the bars.
-export function barcodeWhite(p) {
-  const { w, h, d } = p, S = new Float64Array((w + 1) * (h + 1));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const e = x < w - 1 ? Math.abs(lum(d, (y * w + x + 1) * 3) - lum(d, (y * w + x) * 3)) : 0;
-    S[(y + 1) * (w + 1) + x + 1] = e + S[y * (w + 1) + x + 1] + S[(y + 1) * (w + 1) + x] - S[y * (w + 1) + x];
-  }
-  const bw = Math.round(0.2 * w), bh = Math.max(3, Math.round(0.045 * h)), box = (x, y) => S[(y + bh) * (w + 1) + x + bw] - S[y * (w + 1) + x + bw] - S[(y + bh) * (w + 1) + x] + S[y * (w + 1) + x];
-  let best = -1, at = [0, 0];
-  for (let y = 0; y + bh <= h; y += 2) for (let x = 0; x + bw <= w; x += 2) { const v = box(x, y); if (v > best) { best = v; at = [x, y]; } }
-  let mean = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w - 1; x++) mean += Math.abs(lum(d, (y * w + x + 1) * 3) - lum(d, (y * w + x) * 3));
-  mean /= w * h;
-  if (best / (bw * bh) < 6 * mean) return null;
-  const cx = at[0] + bw / 2, cy = at[1] + bh / 2, x0 = Math.max(0, Math.round(cx - 0.17 * w)), x1 = Math.min(w, Math.round(cx + 0.17 * w)), y0 = Math.max(0, Math.round(cy - 0.075 * h)), y1 = Math.min(h, Math.round(cy + 0.075 * h));
-  const px = [];
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 3; px.push([lum(d, i), d[i], d[i + 1], d[i + 2]]); }
-  px.sort((a, b) => a[0] - b[0]);
-  const top = px[Math.floor(px.length * 0.98)][0], whites = px.filter((q) => q[0] >= 0.85 * top), black = px[Math.floor(px.length * 0.03)][0];
-  const white = [1, 2, 3].map((k) => median(whites.map((q) => q[k]))), wl = 0.2126 * white[0] + 0.7152 * white[1] + 0.0722 * white[2];
-  return { white, black, contrast: wl / Math.max(black, 1e-3 * wl), at: [cx / w, cy / h] };
-}
-
-
-export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf };
+export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf, patchesIn, meanOf, medianIn, unhaze, findBook };

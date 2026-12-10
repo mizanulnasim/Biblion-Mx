@@ -191,16 +191,37 @@ const pBooks = (r) => {
 
 // ---------- One book ----------
 const stepper = (act, id, val, max) => `<div class="count"><button type="button" data-act="${act}" data-id="${id}" data-d="-1" aria-label="${t('One fewer', 'একটি কম')}" ${val <= 1 ? 'disabled' : ''}>−</button><output>${n(val)}</output><button type="button" data-act="${act}" data-id="${id}" data-d="1" aria-label="${t('One more', 'আরও একটি')}" ${val >= max ? 'disabled' : ''}>+</button></div>`;
-// A book's photos: the cover first, then its back and pages, each in the same frame, so turning through them is like
-// turning the book over and opening it where it lies. Arrows or the small pictures turn the pages.
-const viewName = (v, i) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`A page inside (${i - 1})`, `ভেতরের পাতা (${bnNum(i - 1)})`));
+// A book's photos: the cover, then each inner page on its own (one page to a photo, never two), then the back, each
+// in the same frame. Arrows or the small pictures turn them. A photo of a page shows the book; to read it, the same
+// page opens flat and sharp, filling the screen (the reader below).
+const pageNo = (v) => +v[1] * 2 + +v[2] + 1;
+const viewName = (v) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`A page inside (${pageNo(v)})`, `ভেতরের পাতা (${bnNum(pageNo(v))})`));
+const readBtn = (b) => (STILL[b.id] && Object.keys(STILL[b.id].r).length ? `<button type="button" class="btn quiet readbtn" data-act="read" data-id="${b.id}">${t('Read a few pages', 'কয়েক পাতা পড়ে দেখুন')}</button>` : '');
 const gallery = (b) => {
   const st = STILL[b.id]; if (!st) return `<div class="plate big">${coverOf(b, L)}</div>`;
-  const keys = Object.keys(st.v).filter((v) => v[0] !== 's'), title = esc(s(b.title));
-  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}"><img id="galimg" data-t="${title}" src="${st.v.front}" alt="${title}: ${viewName('front', 0)}" width="720" height="900">
+  const keys = Object.keys(st.v), title = esc(s(b.title));
+  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}"><img id="galimg" data-t="${title}" data-id="${b.id}" data-k="front" data-act="read" src="${st.v.front}" alt="${title}: ${viewName('front')}" width="720" height="900">
 <button type="button" class="gal-go prev" data-act="gal" data-id="${b.id}" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}" disabled>‹</button><button type="button" class="gal-go next" data-act="gal" data-id="${b.id}" data-d="1" aria-label="${t('Next', 'পরের ছবি')}" ${keys.length > 1 ? '' : 'disabled'}>›</button></div>
-<div class="gal-row" role="group" aria-label="${t('Photos of this book', 'বইটির ছবি')}">${keys.map((v, i) => `<button type="button" class="gal-t${i ? '' : ' on'}" style="background:${st.bg}" data-act="gal" data-id="${b.id}" data-k="${v}" aria-pressed="${!i}" aria-label="${viewName(v, i)}"><img src="${st.v[v]}" alt=""></button>`).join('')}</div></div>`;
+<div class="gal-row" role="group" aria-label="${t('Photos of this book', 'বইটির ছবি')}">${keys.map((v, i) => `<button type="button" class="gal-t${i ? '' : ' on'}" style="background:${st.bg}" data-act="gal" data-id="${b.id}" data-k="${v}" aria-pressed="${!i}" aria-label="${viewName(v)}"><img src="${st.v[v]}" alt=""></button>`).join('')}</div>${readBtn(b)}</div>`;
 };
+// The reader: one page at a time, its print as wide as the screen, with the next page and the buy button within reach.
+let reading = null;
+const reader = () => {
+  document.querySelector('.reader')?.remove(); document.body.classList.toggle('reading', !!reading); if (!reading) return;
+  const b = book(reading.id), R = STILL[b.id].r, keys = Object.keys(R), at = reading.at, title = esc(s(b.title));
+  document.body.insertAdjacentHTML('beforeend', `<div class="reader" role="dialog" aria-modal="true" aria-label="${t('Reading', 'পড়ে দেখা')}: ${title}">
+<div class="reader-top"><div><b>${title}</b><span>${t(`Page ${at + 1} of ${keys.length} to read`, `পড়ার ${bnNum(keys.length)} পাতার ${bnNum(at + 1)} নম্বর`)}</span></div>
+<button type="button" class="reader-size" data-act="readsize" aria-pressed="${!!reading.big}" aria-label="${reading.big ? t('Smaller print', 'লেখা ছোট করুন') : t('Bigger print', 'লেখা বড় করুন')}">${reading.big ? 'A−' : 'A+'}</button>
+<button type="button" class="reader-x" data-act="readx" aria-label="${t('Close', 'বন্ধ করুন')}">×</button></div>
+<div class="reader-page${reading.big ? ' big' : ''}" tabindex="0"><img src="${R[keys[at]]}" alt="${title}: ${viewName(keys[at])}"></div>
+<div class="reader-bar"><button type="button" class="reader-go" data-act="readgo" data-d="-1" aria-label="${t('Page before', 'আগের পাতা')}" ${at ? '' : 'disabled'}>‹</button><button type="button" class="reader-go" data-act="readgo" data-d="1" aria-label="${t('Next page', 'পরের পাতা')}" ${at < keys.length - 1 ? '' : 'disabled'}>›</button>
+<b class="price">${tk(b.price)}</b><button type="button" class="btn" data-act="add" data-id="${b.id}">${t('Add to cart', 'কার্টে যোগ করুন')}</button></div></div>`);
+  document.querySelector('.reader-page').focus();
+};
+// Opening the reader adds a step to the browser's history, so Back closes it and stays on the page.
+const readOpen = (id, k) => { const keys = Object.keys(STILL[id].r); if (!keys.length) return; reading = { id, at: Math.max(0, keys.indexOf(k)), big: false }; history.pushState({ reading: 1 }, ''); reader(); };
+window.addEventListener('popstate', () => { if (reading) { reading = null; reader(); } });
+document.addEventListener('keydown', (e) => { if (!reading) return; if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const to = reading.at + (e.key === 'ArrowRight' ? 1 : -1); if (to >= 0 && to < Object.keys(STILL[reading.id].r).length) { reading.at = to; reader(); } } });
 const pBook = (r) => {
   const b = book(r.id); if (!b) return pMissing();
   const [sc, sx] = stockOf(b); const qv = Math.min(S.q[b.id] || 1, maxQty(b));
@@ -473,10 +494,14 @@ document.addEventListener('click', (ev0) => {
   else if (a === 'ext') { toast(t(...EXT[el.dataset.what])); }
   else if (a === 'gal') {
     const all = [...document.querySelectorAll('.gal-t')], at = el.dataset.d ? all.findIndex((x) => x.classList.contains('on')) + +el.dataset.d : all.indexOf(el), now = all[at]; if (!now) return;
-    const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.alt = `${img.dataset.t}: ${now.getAttribute('aria-label')}`;
+    const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.dataset.k = now.dataset.k; img.alt = `${img.dataset.t}: ${now.getAttribute('aria-label')}`;
     all.forEach((x) => { x.classList.toggle('on', x === now); x.setAttribute('aria-pressed', String(x === now)); });
     document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
+  else if (a === 'read') { readOpen(id, el.dataset.k); }
+  else if (a === 'readx') { history.back(); }
+  else if (a === 'readgo') { reading.at += +el.dataset.d; reader(); }
+  else if (a === 'readsize') { reading.big = !reading.big; reader(); }
   else if (a === 'copy') { toast(t('Copied.', 'কপি হয়েছে।')); }
   else if (a === 'add') { const b = book(id); const want = el.dataset.q ? Math.min(S.q[id] || 1, maxQty(b)) : 1; const have = S.cart[id] || 0; const now = Math.min(have + want, maxQty(b)); S.cart[id] = now; render(true);
     toast(now === have ? t(`Only ${b.left} left, and they are already in your cart.`, `আর মাত্র ${bnNum(b.left)}টি আছে, সেগুলো আগেই কার্টে নিয়েছেন।`) + ` <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>` : `${t('Added to your cart.', 'কার্টে যোগ হয়েছে।')} <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>`); }

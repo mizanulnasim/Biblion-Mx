@@ -34,24 +34,22 @@ const setSave = (st) => { const all = oneByOne(st); return `<p class="was"><s>${
 // the others are veiled so the eye stays on it.
 const tapPic = (st, pic, open, cls) => { const P = PLACES[pic]; return `<figure class="set-pic ${cls}" style="background:${st.bg};aspect-ratio:${P.size[0]} / ${P.size[1]};--ar:${(P.size[0] / P.size[1]).toFixed(3)}"><img src="${X[pic]}" alt="${esc(t(st.en, st.bn))}">
 <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t('The books in this set', 'এই সেটের বই')}">${P.books.map((k) => `<a href="${setAt(st, { b: k.id })}" data-act="xopen" data-id="${k.id}" class="${open ? (open === k.id ? 'on' : 'off') : ''}" style="--veil:${st.bg}" aria-label="${esc(s(book(k.id).title))}"><polygon points="${k.shape.map((q) => q.join(',')).join(' ')}"/></a>`).join('')}</svg></figure>`; };
-const stillViews = (id) => { const v = STILL[id] ? Object.keys(STILL[id].v) : []; return [...v.filter((k) => k === 'front'), ...v.filter((k) => k[0] === 's'), ...v.filter((k) => k === 'back')]; };
-const viewLabel = (v) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`Inside, opening ${+v.slice(1) + 1}`, `ভেতরে, খোলা পাতা ${bnNum(+v.slice(1) + 1)}`));
 let sheetAt = 0;
 // The book's own panel over the set's page: its pictures to turn through, what it is, and both ways to buy.
 const sheet = (st, id) => {
-  const b = book(id), i = st.books.indexOf(id), V = stillViews(id), at = Math.min(sheetAt, V.length - 1), sv = STILL[id], [sc, sx] = stockOf(b);
+  const b = book(id), i = st.books.indexOf(id), V = Object.keys(STILL[id].v), at = Math.min(sheetAt, V.length - 1), sv = STILL[id], [sc, sx] = stockOf(b);
   const go = (d, label, ch) => { const j = i + d; return j < 0 || j >= st.books.length ? `<span class="sheet-go off">${ch}</span>` : `<a class="sheet-go" href="${setAt(st, { b: st.books[j] })}" data-act="xopen" data-id="${st.books[j]}" aria-label="${label}: ${esc(s(book(st.books[j]).title))}">${ch}</a>`; };
   return `<a class="sheet-veil" href="${setAt(st)}" data-act="xclose" aria-label="${t('Back to the set', 'সেটে ফিরে যান')}"></a>
 <aside class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s(b.title))}">
 <div class="sheet-top"><a class="sheet-back" href="${setAt(st)}" data-act="xclose">← ${t(st.en, st.bn)}</a><span class="sheet-n">${go(-1, t('Previous book', 'আগের বই'), '‹')}${n(i + 1)} / ${n(st.books.length)}${go(1, t('Next book', 'পরের বই'), '›')}</span><a class="sheet-x" href="${setAt(st)}" data-act="xclose" aria-label="${t('Close', 'বন্ধ করুন')}">×</a></div>
 <div class="sheet-body"><div class="turn"><div class="turn-main" style="background:${sv.bg}"><button type="button" class="turn-go prev" data-act="xsheet" data-d="-1" aria-label="${t('Back', 'আগের পাতা')}" ${at ? '' : 'disabled'}>‹</button>
-<img src="${sv.v[V[at]]}" alt="${viewLabel(V[at])}" class="${V[at][0] === 's' ? 'wide' : ''}"><button type="button" class="turn-go next" data-act="xsheet" data-d="1" aria-label="${t('Next', 'পরের পাতা')}" ${at < V.length - 1 ? '' : 'disabled'}>›</button></div>
-<p class="turn-cap"><span>${viewLabel(V[at])}</span><span>${n(at + 1)} / ${n(V.length)}</span></p>
-<div class="turn-row">${V.map((v, k) => `<button type="button" class="turn-t${k === at ? ' on' : ''}" style="background:${sv.bg}" data-act="xsheet" data-i="${k}" aria-label="${viewLabel(v)}"><img src="${sv.v[v]}" alt=""></button>`).join('')}</div></div>
+<img src="${sv.v[V[at]]}" alt="${viewName(V[at])}" data-act="read" data-id="${id}" data-k="${V[at]}"><button type="button" class="turn-go next" data-act="xsheet" data-d="1" aria-label="${t('Next', 'পরের পাতা')}" ${at < V.length - 1 ? '' : 'disabled'}>›</button></div>
+<p class="turn-cap"><span>${viewName(V[at])}</span><span>${n(at + 1)} / ${n(V.length)}</span></p>
+<div class="turn-row">${V.map((v, k) => `<button type="button" class="turn-t${k === at ? ' on' : ''}" style="background:${sv.bg}" data-act="xsheet" data-i="${k}" aria-label="${viewName(v)}"><img src="${sv.v[v]}" alt=""></button>`).join('')}</div></div>
 <h2 class="d">${esc(s(b.title))}</h2><p class="by">${esc(s(b.author))}</p><p class="stock ${sc}"><i></i>${sx}</p>
 <p class="sheet-desc">${s(b.desc)}</p>
 <dl class="specs"><dt>${t('Publisher', 'প্রকাশক')}</dt><dd>${s(b.pub)}</dd><dt>${t('Language', 'ভাষা')}</dt><dd>${b.lang === 'bn' ? t('Bangla', 'বাংলা') : t('English', 'ইংরেজি')}</dd><dt>${t('Pages', 'পৃষ্ঠা')}</dt><dd>${n(b.pages)}</dd></dl>
-<a class="sheet-more" href="#/book/${b.id}">${t('Open this book’s own page', 'বইটির নিজের পেজ খুলুন')}</a></div>
+${readBtn(b)}<a class="sheet-more" href="#/book/${b.id}">${t('Open this book’s own page', 'বইটির নিজের পেজ খুলুন')}</a></div>
 <div class="sheet-buy"><div class="sheet-one"><b class="price">${tk(b.price)}</b><button class="btn quiet" type="button" data-act="add" data-id="${b.id}">${t('Add this book', 'এই বইটি যোগ করুন')}</button></div>
 <button class="btn" type="button" data-act="xset">${t(`All ${st.books.length} for ${tk(st.price)}`, `${n(st.books.length)}টি একসাথে ${tk(st.price)}`)}</button></div></aside>`;
 };
@@ -94,4 +92,4 @@ document.addEventListener('click', (e) => {
 });
 // Back from a book's panel returns to the set where the reader was.
 window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set/.test(lastKey || '')) lastKey = location.hash; });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reading && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });

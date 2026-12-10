@@ -3,215 +3,280 @@
   "bg": "#dbe3f2",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "cat-stars": {
   "bg": "#e9e2d3",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
    "p10",
    "p11",
-   "s0",
-   "s1"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01",
+   "p10",
+   "p11"
   ]
  },
  "collected": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
    "p10",
    "p11",
-   "s0",
-   "s1"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01",
+   "p10",
+   "p11"
   ]
  },
  "courtyard": {
   "bg": "#d4e7ee",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "delta": {
   "bg": "#e0e1f2",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
    "p10",
    "p11",
-   "s0",
-   "s1"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01",
+   "p10",
+   "p11"
   ]
  },
  "dhaka-wait": {
   "bg": "#dbe3f2",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "ferry-ghat": {
   "bg": "#f1dedc",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "last-bus": {
   "bg": "#ece1d3",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "letters": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "lighthouse": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "monsoon-ledger": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
    "p10",
    "p11",
-   "s0",
-   "s1"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01",
+   "p10",
+   "p11"
   ]
  },
  "moon-rickshaw": {
   "bg": "#dbe3f2",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "night-train": {
   "bg": "#eae2d3",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "nine-windows": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "paper-boat": {
   "bg": "#f1dfd8",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "rickshaw-bell": {
   "bg": "#d7e8de",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "rooftop": {
   "bg": "#e9dfed",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "seventeen": {
   "bg": "#d5e6f0",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "small-rivers": {
   "bg": "#dee3eb",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
-   "s0"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01"
   ]
  },
  "tea-stall": {
   "bg": "#d4e7ed",
   "views": [
    "front",
-   "back",
    "p00",
    "p01",
    "p10",
    "p11",
-   "s0",
-   "s1"
+   "back"
+  ],
+  "read": [
+   "p00",
+   "p01",
+   "p10",
+   "p11"
   ]
  }
 }

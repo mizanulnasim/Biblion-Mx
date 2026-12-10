@@ -10,7 +10,9 @@ const photos = {}; for (const k of ['film', 'launch', 'story']) photos[k] = 'dat
 // Each book's ray-traced stills (made by ../stills/pack.py), with the colour of the backdrop they were taken on.
 const SD = path.join(here, 'src', 'stills'), stills = {};
 if (fs.existsSync(path.join(SD, 'stills.json'))) for (const [id, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(SD, 'stills.json'), 'utf8')))) {
-  stills[id] = { bg: x.bg, v: Object.fromEntries(x.views.map((v) => [v, 'data:image/webp;base64,' + fs.readFileSync(path.join(SD, `${id}-${v}.webp`)).toString('base64')])) };
+  const pic = (f) => 'data:image/webp;base64,' + fs.readFileSync(path.join(SD, f)).toString('base64');
+  // v: the photos, in showing order; r: each inner page again, flat and sharp, for reading.
+  stills[id] = { bg: x.bg, v: Object.fromEntries(x.views.map((v) => [v, pic(`${id}-${v}.webp`)])), r: Object.fromEntries(x.read.map((v) => [v, pic(`${id}-read-${v}.webp`)])) };
 }
 const js = [rd('data.js'), rd('art.js'), rd('app.js').replace("'__LOGO__'", JSON.stringify('data:image/png;base64,' + b64('biblion-logo.png'))).replace('__PHOTOS__', JSON.stringify(photos)).replace('__STILLS__', JSON.stringify(stills))].join('\n');
 const html = `<!doctype html>

@@ -39,7 +39,7 @@ body:has(.setbar) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .sheet-go, .sheet-x { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.7rem; line-height: 1; color: var(--ink); text-decoration: none; border-radius: 50%; padding-bottom: 3px; }
 .sheet-go:hover, .sheet-x:hover { background: var(--tint); } .sheet-go.off { opacity: .25; }
 .sheet-body { flex: 1; overflow-y: auto; padding: 16px 18px 22px; overscroll-behavior: contain; }
-.sheet .turn-main { aspect-ratio: 4 / 5; display: grid; place-items: center; } .sheet .turn-main img { width: 100%; height: 100%; object-fit: cover; } .sheet .turn-main img.wide { height: auto; }
+.sheet .turn-main { aspect-ratio: 4 / 5; display: grid; place-items: center; } .sheet .turn-main img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
 .sheet .turn-t { flex: 0 0 52px; height: 65px; } .sheet .turn-t img { height: 100%; object-fit: cover; }
 .sheet h2 { font-size: 1.9rem; line-height: 1.05; margin-top: 18px; } .sheet .by { margin-top: 4px; color: var(--muted); }
 .sheet-desc { margin-top: 12px; } .sheet .specs { margin-top: 14px; }
