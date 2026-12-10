@@ -1,0 +1,427 @@
+{
+ "set-row": {
+  "size": [
+   1060,
+   420
+  ],
+  "bg": "#efe4d6",
+  "items": [
+   [
+    "ferry-ghat",
+    "front",
+    152,
+    240,
+    0
+   ],
+   [
+    "monsoon-ledger",
+    "front",
+    329.5,
+    243.5,
+    0
+   ],
+   [
+    "paper-boat",
+    "front",
+    527,
+    210,
+    0
+   ],
+   [
+    "lighthouse",
+    "front",
+    727,
+    240,
+    0
+   ],
+   [
+    "small-rivers",
+    "front",
+    907,
+    240,
+    0
+   ]
+  ]
+ },
+ "set-grid": {
+  "size": [
+   820,
+   660
+  ],
+  "bg": "#efe4d6",
+  "items": [
+   [
+    "ferry-ghat",
+    "front",
+    195,
+    200,
+    0
+   ],
+   [
+    "paper-boat",
+    "front",
+    410,
+    200,
+    0
+   ],
+   [
+    "monsoon-ledger",
+    "front",
+    622,
+    200,
+    0
+   ],
+   [
+    "lighthouse",
+    "front",
+    312.5,
+    490,
+    0
+   ],
+   [
+    "small-rivers",
+    "front",
+    507.5,
+    490,
+    0
+   ]
+  ]
+ },
+ "set-grid-phone": {
+  "size": [
+   540,
+   900
+  ],
+  "bg": "#efe4d6",
+  "items": [
+   [
+    "ferry-ghat",
+    "front",
+    177.5,
+    165,
+    0
+   ],
+   [
+    "monsoon-ledger",
+    "front",
+    365,
+    165,
+    0
+   ],
+   [
+    "lighthouse",
+    "front",
+    177.5,
+    425,
+    0
+   ],
+   [
+    "small-rivers",
+    "front",
+    367.5,
+    425,
+    0
+   ],
+   [
+    "paper-boat",
+    "front",
+    270,
+    715,
+    0
+   ]
+  ]
+ },
+ "set-scatter": {
+  "size": [
+   1000,
+   620
+  ],
+  "bg": "#efe4d6",
+  "items": [
+   [
+    "paper-boat",
+    "front",
+    505,
+    305,
+    -4
+   ],
+   [
+    "ferry-ghat",
+    "front",
+    272,
+    208,
+    5
+   ],
+   [
+    "monsoon-ledger",
+    "front",
+    300,
+    452,
+    -3
+   ],
+   [
+    "lighthouse",
+    "front",
+    738,
+    196,
+    3
+   ],
+   [
+    "small-rivers",
+    "front",
+    722,
+    447,
+    -5
+   ]
+  ]
+ },
+ "set-hero": {
+  "size": [
+   1000,
+   560
+  ],
+  "bg": "#efe4d6",
+  "items": [
+   [
+    "paper-boat",
+    "front",
+    500,
+    280,
+    0
+   ],
+   [
+    "ferry-ghat",
+    "front",
+    300,
+    160,
+    0
+   ],
+   [
+    "monsoon-ledger",
+    "front",
+    300,
+    400,
+    0
+   ],
+   [
+    "lighthouse",
+    "front",
+    700,
+    160,
+    0
+   ],
+   [
+    "small-rivers",
+    "front",
+    700,
+    400,
+    0
+   ]
+  ]
+ },
+ "pages-strip": {
+  "size": [
+   1460,
+   430
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "front",
+    150,
+    215,
+    0
+   ],
+   [
+    "cat-stars",
+    "s0",
+    504,
+    215,
+    0
+   ],
+   [
+    "cat-stars",
+    "s1",
+    957,
+    215,
+    0
+   ],
+   [
+    "cat-stars",
+    "back",
+    1311,
+    215,
+    0
+   ]
+  ]
+ },
+ "pages-stack-phone": {
+  "size": [
+   520,
+   1080
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "front",
+    140,
+    175,
+    0
+   ],
+   [
+    "cat-stars",
+    "back",
+    380,
+    175,
+    0
+   ],
+   [
+    "cat-stars",
+    "s0",
+    260,
+    525,
+    0
+   ],
+   [
+    "cat-stars",
+    "s1",
+    260,
+    880,
+    0
+   ]
+  ]
+ },
+ "set-city": {
+  "size": [
+   795,
+   520
+  ],
+  "bg": "#f2e2d9",
+  "items": [
+   [
+    "night-train",
+    "front",
+    150,
+    235,
+    -3
+   ],
+   [
+    "last-bus",
+    "front",
+    315,
+    290,
+    2
+   ],
+   [
+    "nine-windows",
+    "front",
+    480,
+    235,
+    -2
+   ],
+   [
+    "dhaka-wait",
+    "front",
+    645,
+    290,
+    3
+   ]
+  ]
+ },
+ "set-bedtime": {
+  "size": [
+   780,
+   510
+  ],
+  "bg": "#e8e3ee",
+  "items": [
+   [
+    "moon-rickshaw",
+    "front",
+    170,
+    262,
+    -4
+   ],
+   [
+    "cat-stars",
+    "front",
+    390,
+    255,
+    0
+   ],
+   [
+    "paper-boat",
+    "front",
+    610,
+    262,
+    4
+   ]
+  ]
+ },
+ "look-front": {
+  "size": [
+   540,
+   360
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "front",
+    270,
+    180,
+    0
+   ]
+  ]
+ },
+ "look-s0": {
+  "size": [
+   540,
+   360
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "s0",
+    270,
+    180,
+    0
+   ]
+  ]
+ },
+ "look-s1": {
+  "size": [
+   540,
+   360
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "s1",
+    270,
+    180,
+    0
+   ]
+  ]
+ },
+ "look-back": {
+  "size": [
+   540,
+   360
+  ],
+  "bg": "#e9e2d3",
+  "items": [
+   [
+    "cat-stars",
+    "back",
+    270,
+    180,
+    0
+   ]
+  ]
+ }
+}

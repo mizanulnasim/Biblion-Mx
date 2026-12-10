@@ -7,6 +7,7 @@ read this folder. Every book, person, publisher and price in it is made up.
 | --- | --- | --- |
 | `website-mockup/` | The shop's website as one file, English and Bangla | `node build.mjs`, then `node examples-build.mjs` for the examples file |
 | `events-design/assets/` | The fonts and logo the mock-up builds in | |
+| `stills/` | Makes each book's ray-traced top views: `scan.html` draws the made-up books' flat scans into `in/`, `trace.html` is the ray tracer, `final/` holds the finished pictures, `comp.py` lays several in one picture, `pack.py` makes the small copies for the mock-up | Serve the repository's parent folder at 127.0.0.1:8765 (see `renderall.sh`), then `./renderall.sh`; about 1–2 minutes a picture |
 | `examples/` | Pictures of several books in one top view, made by `stills/comp.py` | `python3 comp.py` in `stills/` |
 | `for-owner/` | The example pages last shown to the owner (10 Dec 2026) | |
 
