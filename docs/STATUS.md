@@ -37,8 +37,7 @@ audit with its fixes, the design pass, and the guide for trying it on real Googl
 
 ## 2. The website (prototype, outside the app)
 
-Nothing here is part of the app until the owner decides. The prototype files are **not in this repository**: they are
-in the session's temporary work folder and would be lost if that folder is cleared (see "Risks").
+Nothing here is part of the app until the owner decides. The prototype files are in `prototypes/` (see its README).
 
 | Piece | State |
 | --- | --- |
@@ -62,8 +61,7 @@ piece and a test on real photos are not started.
 
 1. Buying within reach on a set page: examples to be shown, then the choice.
 2. Set names, set prices and the gift-note line in the examples are made up: keep, change or drop.
-3. Whether the prototype files should be saved into this repository (see "Risks").
-4. The trial on real Google.
+3. The trial on real Google.
 
 ## Next pieces of work, in order
 
@@ -76,7 +74,6 @@ piece and a test on real photos are not started.
 
 ## Risks
 
-- **The prototypes exist only in a temporary folder** (website mock-up, 3D book, stills maker, intake code: about
-  22 MB of source, plus rendered pictures). Only notes are in the repository. If the folder is lost, the code has to be
-  written again.
+- The prototypes are now saved in `prototypes/` (owner's choice, 10 Dec 2026: source and finished pictures). Not kept:
+  old backup copies, fault-hunting pictures, screenshots, and the raw Poly Haven downloads (free to fetch again).
 - The owner's reference photos and photos downloaded for testing must never be committed or published.
