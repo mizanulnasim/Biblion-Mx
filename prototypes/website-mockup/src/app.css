@@ -191,29 +191,48 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 .gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
 .gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
 /* A photo in its box: turned by taps and swipes, zoomed and moved by fingers (the picture is moved, the box stays). */
-.zin { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.zin img { display: block; width: 100%; height: 100%; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
-.zin.on { touch-action: none; cursor: grab; }
-.zbtn { position: absolute; top: 18px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
-.zbtn svg { width: 20px; height: 20px; } .zbtn[aria-pressed="true"] { background: var(--green-deep); color: #fff; } .zbtn[aria-pressed="true"] .zplus { display: none; }
+.pic-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pic-open img { display: block; width: 100%; height: 100%; }
+/* A picture full screen, on its own backdrop colour. */
+.fullon { overflow: hidden; }
+.full { position: fixed; inset: 0; z-index: 80; overscroll-behavior: contain; }
+.zin { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zin img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.zin.on { cursor: grab; }
+/* The photo's own backdrop is a shade off the plain colour round it: the edges that do not reach the screen's fade into it. */
+.zin:not(.on) img { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
+@media (min-aspect-ratio: 4 / 5) { .zin:not(.on) img { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); } }
 /* Where you are among the pictures: short bars along the top, as in a story. */
-.zseg { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
+.zseg { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
 .zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
+.full-x, .full-go { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; font: 1.8rem/1 var(--body); padding-bottom: 4px; }
+.full-x { top: calc(22px + env(safe-area-inset-top)); right: 12px; }
+.full-go { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; } .full-go.prev { left: 20px; } .full-go.next { right: 20px; } .full-go:disabled { opacity: 0; pointer-events: none; }
+.full-cap { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; pointer-events: none; }
+.full-cap span { display: inline-block; padding: 5px 14px; border-radius: 999px; background: rgb(255 255 255 / 82%); color: var(--ink); font-size: .9rem; font-variant-numeric: tabular-nums; }
 /* Buttons are for a mouse; fingers tap, swipe and pinch the picture itself, as in a story. */
-@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .zbtn, .zhint { display: none; } }
-/* The first-time hand: shows where to tap, and lets the tap through to the picture. */
-.coach { position: absolute; inset: 0; pointer-events: none; background: rgb(38 38 38 / 34%); display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; }
-.coach p { max-width: 15em; margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 600; text-align: center; box-shadow: var(--lift); }
-.coach button { pointer-events: auto; position: absolute; top: 18px; right: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 0.95rem/1 var(--body); box-shadow: var(--lift); }
-.coach-hand { position: relative; width: 64px; height: 64px; } .coach-hand svg { position: absolute; left: 14px; top: 16px; width: 48px; height: 48px; animation: coach-tap 1.3s ease-in-out infinite; }
-.coach-hand i { position: absolute; left: 10px; top: 0; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; animation: coach-ring 1.3s ease-out infinite; }
-.c-next { justify-items: end; } .c-next p { text-align: right; } .c-prev { justify-items: start; } .c-prev p { text-align: left; }
-.c-in .coach-hand svg, .c-out .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i, .c-out .coach-hand i { animation-name: coach-ring2; }
-@keyframes coach-tap { 0%, 100% { transform: translateY(8px); } 35% { transform: translateY(0); } }
-@keyframes coach-ring { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-@keyframes coach-two { 0%, 100% { transform: translateY(8px); } 20% { transform: translateY(0); } 35% { transform: translateY(6px); } 50% { transform: translateY(0); } }
-@keyframes coach-ring2 { 0%, 15% { transform: scale(.4); opacity: 0; } 22% { opacity: 1; } 40% { transform: scale(1); opacity: 0; } 45% { transform: scale(.4); opacity: 0; } 52% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: 1; } }
+@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .full-go { display: none; } }
+/* The first-time hand. The picture dims, most where the finger is not wanted; a white hand comes down on the spot,
+   presses, and a soft ring spreads from its fingertip, over and over until the move is made. */
+.coach { position: absolute; inset: 0; pointer-events: none; color: #fff; animation: coach-in .35s ease-out both; }
+.c-next { background: linear-gradient(to right, rgb(24 24 24 / 76%) 0%, rgb(24 24 24 / 76%) 27%, rgb(24 24 24 / 44%) 40%, rgb(24 24 24 / 44%) 100%); }
+.c-in { background: radial-gradient(circle at 50% 46%, rgb(24 24 24 / 40%) 0, rgb(24 24 24 / 72%) 62%); }
+.coach-at { position: absolute; top: 46%; left: 50%; width: min(15em, 60vw); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 18px; text-align: center; }
+.c-next .coach-at { left: 66.7%; }
+.coach p { margin: 0; font: 600 1.25rem/1.35 var(--body); letter-spacing: .005em; text-wrap: balance; text-shadow: 0 1px 12px rgb(0 0 0 / 55%); }
+.coach-n { display: flex; gap: 7px; } .coach-n b { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 38%); } .coach-n b.on { background: #fff; }
+/* The fingertip sits at the middle of the top of the hand's box; the rings open from there. */
+.coach-hand { position: relative; width: 96px; height: 104px; }
+.coach-hand svg { position: absolute; left: 8px; top: 28px; width: 70px; height: 76px; fill: #fff; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 45%)); transform-origin: 37% 12%; animation: coach-tap 1.7s cubic-bezier(.4, 0, .2, 1) infinite; }
+.coach-hand i { position: absolute; left: -11px; top: -17px; width: 96px; height: 96px; border-radius: 50%; background: rgb(255 255 255 / 30%); box-shadow: 0 0 0 2px rgb(255 255 255 / 85%) inset; opacity: 0; animation: coach-ring 1.7s cubic-bezier(.2, .6, .3, 1) infinite; }
+.coach-hand i + i { background: none; animation-delay: .14s; }
+.c-in .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i { animation-name: coach-ring2; }
+@keyframes coach-in { from { opacity: 0; } }
+@keyframes coach-tap { 0%, 100% { transform: translate(10px, 22px) rotate(7deg); } 30% { transform: translate(0, 0) rotate(0deg); } 37% { transform: translate(0, 2px) scale(.93); } 50% { transform: translate(0, 0) scale(1); } 78% { transform: translate(10px, 22px) rotate(7deg); } }
+@keyframes coach-ring { 0%, 33% { transform: scale(.18); opacity: 0; } 38% { transform: scale(.3); opacity: 1; } 78%, 100% { transform: scale(1); opacity: 0; } }
+@keyframes coach-two { 0%, 100% { transform: translate(10px, 22px) rotate(7deg); } 22% { transform: translate(0, 0) rotate(0deg); } 27% { transform: translate(0, 2px) scale(.93); } 35% { transform: translate(2px, 7px) scale(1); } 43% { transform: translate(0, 0); } 48% { transform: translate(0, 2px) scale(.93); } 58% { transform: translate(0, 0) scale(1); } 82% { transform: translate(10px, 22px) rotate(7deg); } }
+@keyframes coach-ring2 { 0%, 24% { transform: scale(.18); opacity: 0; } 28% { transform: scale(.3); opacity: 1; } 43% { transform: scale(.7); opacity: 0; } 44% { transform: scale(.18); opacity: 0; } 49% { transform: scale(.3); opacity: 1; } 85%, 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .coach, .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: .9; transform: scale(.45); } .coach-hand i + i { display: none; } }
 .zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }

@@ -134,4 +134,30 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   it. Done or skipped, it is remembered on that phone and never shown again. What was found about stories apps: taps
   on the right and left turn, holding pauses, and new viewers are shown the finger moves briefly once (one secondary
   source for that last point; the apps' own onboarding screens were not seen).
+- **A tap on a picture opens it full screen, and there it behaves as a story does** (owner's choice, 10 Dec 2026,
+  replacing where the two points above put the gestures: "the picture gallery can behave just like my day or story. The
+  current layout is good. Tapping on a picture enters full screen mode. But there will be no time limit. So no question
+  of pause"). The picture box on the page stays as it is (the picture, the small ones under it, arrows for a mouse); the
+  gestures now live in the full screen, not in the box:
+  - A tap on the right goes to the next picture, on the left to the one before; a sideways swipe does the same; short
+    bars along the top show where you are. No clock, so nothing to pause.
+  - **A swipe down leaves** (owner, 10 Dec 2026), and so do the Back gesture and Escape. The page is then where it was,
+    with its picture box on the picture last seen. From a set's panel, Back leaves the full screen for the panel, and
+    Back again closes the panel.
+  - A double tap zooms to the reading place and back out; two fingers zoom in and out freely ("Pinch out can zoom
+    out"); a drag moves a zoomed picture. Zoomed stays zoomed from picture to picture.
+  - **No hold-to-hide** (owner, 10 Dec 2026: "No need. Because of Fullscreen hids bars anyway").
+  - A mouse has arrows and a close button; the arrow keys turn too. On a touch screen the close button is the only
+    button (added by me as a safety, not asked for by the owner: theirs to keep or drop).
+- **The first-time hand teaches two moves only, and waits** (owner's choice, 10 Dec 2026, replacing the four steps and
+  "Skip" above: "Keep looping until the user dose the same gesture. When the user dose, stop. Don't let any other
+  navigation to work until the user dose it"; and to teaching only two moves: "Agree"). First "tap this side for the
+  next page", then "double-tap to zoom in and read". The hand keeps showing a move until the customer makes that very
+  move; until then no other tap, swipe, pinch or drag does anything in the picture (Back still leaves, and the hand is
+  there again next time). No "Skip". Once both are done it is remembered on the phone and never shown again.
+- **The hand must look right** (owner, 10 Dec 2026: "The hand gesture animation is real bad. The instructions look out
+  of place. Make it best ever"). Redrawn: a plain white hand that comes down on the spot and presses, a soft ring
+  spreading from its fingertip (twice for the double tap); the words in white straight on the dimmed picture, no box;
+  the side that is not to be tapped is dimmed more; two small dots show which of the two steps this is. Shown to the
+  owner; not yet approved.
 

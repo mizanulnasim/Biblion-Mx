@@ -542,29 +542,48 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 .gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
 .gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
 /* A photo in its box: turned by taps and swipes, zoomed and moved by fingers (the picture is moved, the box stays). */
-.zin { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.zin img { display: block; width: 100%; height: 100%; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
-.zin.on { touch-action: none; cursor: grab; }
-.zbtn { position: absolute; top: 18px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
-.zbtn svg { width: 20px; height: 20px; } .zbtn[aria-pressed="true"] { background: var(--green-deep); color: #fff; } .zbtn[aria-pressed="true"] .zplus { display: none; }
+.pic-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pic-open img { display: block; width: 100%; height: 100%; }
+/* A picture full screen, on its own backdrop colour. */
+.fullon { overflow: hidden; }
+.full { position: fixed; inset: 0; z-index: 80; overscroll-behavior: contain; }
+.zin { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zin img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.zin.on { cursor: grab; }
+/* The photo's own backdrop is a shade off the plain colour round it: the edges that do not reach the screen's fade into it. */
+.zin:not(.on) img { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
+@media (min-aspect-ratio: 4 / 5) { .zin:not(.on) img { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); } }
 /* Where you are among the pictures: short bars along the top, as in a story. */
-.zseg { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
+.zseg { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
 .zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
+.full-x, .full-go { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; font: 1.8rem/1 var(--body); padding-bottom: 4px; }
+.full-x { top: calc(22px + env(safe-area-inset-top)); right: 12px; }
+.full-go { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; } .full-go.prev { left: 20px; } .full-go.next { right: 20px; } .full-go:disabled { opacity: 0; pointer-events: none; }
+.full-cap { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; pointer-events: none; }
+.full-cap span { display: inline-block; padding: 5px 14px; border-radius: 999px; background: rgb(255 255 255 / 82%); color: var(--ink); font-size: .9rem; font-variant-numeric: tabular-nums; }
 /* Buttons are for a mouse; fingers tap, swipe and pinch the picture itself, as in a story. */
-@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .zbtn, .zhint { display: none; } }
-/* The first-time hand: shows where to tap, and lets the tap through to the picture. */
-.coach { position: absolute; inset: 0; pointer-events: none; background: rgb(38 38 38 / 34%); display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; }
-.coach p { max-width: 15em; margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 600; text-align: center; box-shadow: var(--lift); }
-.coach button { pointer-events: auto; position: absolute; top: 18px; right: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 0.95rem/1 var(--body); box-shadow: var(--lift); }
-.coach-hand { position: relative; width: 64px; height: 64px; } .coach-hand svg { position: absolute; left: 14px; top: 16px; width: 48px; height: 48px; animation: coach-tap 1.3s ease-in-out infinite; }
-.coach-hand i { position: absolute; left: 10px; top: 0; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; animation: coach-ring 1.3s ease-out infinite; }
-.c-next { justify-items: end; } .c-next p { text-align: right; } .c-prev { justify-items: start; } .c-prev p { text-align: left; }
-.c-in .coach-hand svg, .c-out .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i, .c-out .coach-hand i { animation-name: coach-ring2; }
-@keyframes coach-tap { 0%, 100% { transform: translateY(8px); } 35% { transform: translateY(0); } }
-@keyframes coach-ring { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-@keyframes coach-two { 0%, 100% { transform: translateY(8px); } 20% { transform: translateY(0); } 35% { transform: translateY(6px); } 50% { transform: translateY(0); } }
-@keyframes coach-ring2 { 0%, 15% { transform: scale(.4); opacity: 0; } 22% { opacity: 1; } 40% { transform: scale(1); opacity: 0; } 45% { transform: scale(.4); opacity: 0; } 52% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: 1; } }
+@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .full-go { display: none; } }
+/* The first-time hand. The picture dims, most where the finger is not wanted; a white hand comes down on the spot,
+   presses, and a soft ring spreads from its fingertip, over and over until the move is made. */
+.coach { position: absolute; inset: 0; pointer-events: none; color: #fff; animation: coach-in .35s ease-out both; }
+.c-next { background: linear-gradient(to right, rgb(24 24 24 / 76%) 0%, rgb(24 24 24 / 76%) 27%, rgb(24 24 24 / 44%) 40%, rgb(24 24 24 / 44%) 100%); }
+.c-in { background: radial-gradient(circle at 50% 46%, rgb(24 24 24 / 40%) 0, rgb(24 24 24 / 72%) 62%); }
+.coach-at { position: absolute; top: 46%; left: 50%; width: min(15em, 60vw); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 18px; text-align: center; }
+.c-next .coach-at { left: 66.7%; }
+.coach p { margin: 0; font: 600 1.25rem/1.35 var(--body); letter-spacing: .005em; text-wrap: balance; text-shadow: 0 1px 12px rgb(0 0 0 / 55%); }
+.coach-n { display: flex; gap: 7px; } .coach-n b { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 38%); } .coach-n b.on { background: #fff; }
+/* The fingertip sits at the middle of the top of the hand's box; the rings open from there. */
+.coach-hand { position: relative; width: 96px; height: 104px; }
+.coach-hand svg { position: absolute; left: 8px; top: 28px; width: 70px; height: 76px; fill: #fff; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 45%)); transform-origin: 37% 12%; animation: coach-tap 1.7s cubic-bezier(.4, 0, .2, 1) infinite; }
+.coach-hand i { position: absolute; left: -11px; top: -17px; width: 96px; height: 96px; border-radius: 50%; background: rgb(255 255 255 / 30%); box-shadow: 0 0 0 2px rgb(255 255 255 / 85%) inset; opacity: 0; animation: coach-ring 1.7s cubic-bezier(.2, .6, .3, 1) infinite; }
+.coach-hand i + i { background: none; animation-delay: .14s; }
+.c-in .coach-hand svg { animation-name: coach-two; } .c-in .coach-hand i { animation-name: coach-ring2; }
+@keyframes coach-in { from { opacity: 0; } }
+@keyframes coach-tap { 0%, 100% { transform: translate(10px, 22px) rotate(7deg); } 30% { transform: translate(0, 0) rotate(0deg); } 37% { transform: translate(0, 2px) scale(.93); } 50% { transform: translate(0, 0) scale(1); } 78% { transform: translate(10px, 22px) rotate(7deg); } }
+@keyframes coach-ring { 0%, 33% { transform: scale(.18); opacity: 0; } 38% { transform: scale(.3); opacity: 1; } 78%, 100% { transform: scale(1); opacity: 0; } }
+@keyframes coach-two { 0%, 100% { transform: translate(10px, 22px) rotate(7deg); } 22% { transform: translate(0, 0) rotate(0deg); } 27% { transform: translate(0, 2px) scale(.93); } 35% { transform: translate(2px, 7px) scale(1); } 43% { transform: translate(0, 0); } 48% { transform: translate(0, 2px) scale(.93); } 58% { transform: translate(0, 0) scale(1); } 82% { transform: translate(10px, 22px) rotate(7deg); } }
+@keyframes coach-ring2 { 0%, 24% { transform: scale(.18); opacity: 0; } 28% { transform: scale(.3); opacity: 1; } 43% { transform: scale(.7); opacity: 0; } 44% { transform: scale(.18); opacity: 0; } 49% { transform: scale(.3); opacity: 1; } 85%, 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .coach, .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: .9; transform: scale(.45); } .coach-hand i + i { display: none; } }
 .zhint { margin-top: 8px; text-align: center; }
 .gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -1324,44 +1343,78 @@ const stepper = (act, id, val, max) => `<div class="count"><button type="button"
 // in the same frame. Arrows or the small pictures turn them.
 const pageNo = (v) => +v[1] * 2 + +v[2] + 1;
 const viewName = (v) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`A page inside (${pageNo(v)})`, `ভেতরের পাতা (${bnNum(pageNo(v))})`));
-// Every photo is handled the way phones have taught people. Turning, as in a "My Day" story: a tap on the right of the
-// picture goes to the next one, on the left to the one before, with a row of short bars at the top showing where you
-// are; a sideways swipe does the same. Zooming, as in a photo album: two fingers zoom and move the picture freely, a
-// drag moves it, and a double tap (or the corner button) goes straight to the comfortable place for reading (the
-// cover, or a page's print, across the box) and back out again. Zoomed stays zoomed from one picture to the next.
-let zoomed = false;
+// A book's picture box stays as it is on the page: one picture, the small ones under it (and arrows for a mouse).
+// A tap on the picture opens it full screen, and there it behaves as a "My Day" story does, with no clock: a tap on
+// the right goes to the next picture, on the left to the one before, a sideways swipe does the same, short bars along
+// the top show where you are, and a swipe down (or Back) leaves. Zooming is as in a photo album: a double tap goes
+// straight to the comfortable place for reading (the cover, or a page's print, from side to side) and back out, two
+// fingers zoom in and out and move the picture freely, a drag moves it. Zoomed stays zoomed from picture to picture.
+let full = null, zoomed = false;
 const Z = { s: 1, x: 0, y: 0 };
-const zpic = (id, v, more) => { const keys = Object.keys(STILL[id].v); return `<div class="zin" data-k="${v}" data-z="${STILL[id].z[v]}"><img ${more || ''} src="${STILL[id].v[v]}" alt="${esc(s(book(id).title))}: ${viewName(v)}" width="1000" height="1250" draggable="false"></div>
-<button type="button" class="zbtn" data-act="zoom" aria-pressed="${zoomed}" aria-label="${t('Zoom in to read, or out again', 'পড়ার জন্য বড় করুন, বা আবার ছোট করুন')}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5M6 8.5h5"/><path class="zplus" d="M8.5 6v5"/></svg></button>
-<div class="zseg" aria-hidden="true">${keys.map((k) => `<i class="${k === v ? 'on' : ''}"></i>`).join('')}</div>`; };
-const zbox = () => document.querySelector('.zin');
+const picBox = (id, v, i, more) => `<button type="button" class="pic-open" data-act="full" data-id="${id}" data-i="${i}" aria-label="${t('See the pictures full screen', 'ছবিগুলো পুরো পর্দায় দেখুন')}"><img ${more || ''} src="${STILL[id].v[v]}" alt="${esc(s(book(id).title))}: ${viewName(v)}" width="1000" height="1250" draggable="false"></button>`;
+const zbox = () => document.querySelector('.full .zin');
+// The picture is as large as fits the screen whole; zoomed, it is held to the screen's edges (or its middle, while
+// it is still the narrower of the two).
+const zsize = (b) => { const iw = Math.min(b.clientWidth, b.clientHeight * 0.8); return [iw, iw * 1.25]; };
 const zdraw = (smooth) => {
   const b = zbox(); if (!b) return;
-  const W = b.clientWidth, H = b.clientHeight, img = b.firstElementChild;
-  Z.s = Math.min(5, Math.max(1, Z.s)); Z.x = Math.min(0, Math.max(W - W * Z.s, Z.x)); Z.y = Math.min(0, Math.max(H - H * Z.s, Z.y)); zoomed = Z.s > 1.01;
-  img.style.transition = smooth ? 'transform .22s ease-out' : 'none'; img.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
-  b.classList.toggle('on', zoomed); b.nextElementSibling.setAttribute('aria-pressed', zoomed);
+  const W = b.clientWidth, H = b.clientHeight, img = b.firstElementChild, [iw, ih] = zsize(b);
+  Z.s = Math.min(8, Math.max(1, Z.s)); const w = iw * Z.s, h = ih * Z.s;
+  Z.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, Z.x)); Z.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, Z.y)); zoomed = Z.s > 1.01;
+  img.style.width = iw + 'px'; img.style.height = ih + 'px'; img.style.transition = smooth ? 'transform .22s ease-out' : 'none'; img.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
+  b.classList.toggle('on', zoomed);
 };
-// The comfortable place: the part of the picture marked for it, from side to side of the box, from its top.
-const zland = () => { const b = zbox(), [x0, y0, x1] = b.dataset.z.split(',').map(Number); Z.s = 1 / (x1 - x0); Z.x = -x0 * b.clientWidth * Z.s; Z.y = -y0 * b.clientHeight * Z.s; };
-const zoomSync = () => { if (!zbox()) return; if (zoomed) zland(); else Object.assign(Z, { s: 1, x: 0, y: 0 }); zdraw(false); coachDraw(); };
-const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); coachDid(on ? 'in' : 'out'); };
-const zturn = (d) => { const go = zbox().parentElement.querySelector(d < 0 ? '.prev' : '.next'); if (go && !go.disabled) { go.click(); coachDid(d < 0 ? 'prev' : 'next'); } };
-// The first time someone meets a picture box on a touch screen (where there are no buttons, as in a story), a hand
-// shows each move in turn and waits for them to do it: next, back, zoom in, zoom out. Once done or skipped it is
-// remembered on the phone and never shown again.
-const COACH = [['next', 'Tap this side for the next page', 'পরের পাতার জন্য এই পাশে চাপ দিন'], ['prev', 'Tap this side to go back', 'আগের পাতায় ফিরতে এই পাশে চাপ দিন'], ['in', 'Double-tap to zoom in and read', 'বড় করে পড়তে দুবার চাপ দিন'], ['out', 'Pinch for closer, drag to move. Double-tap to zoom out.', 'আরও বড় করতে দুই আঙুলে টানুন, সরাতে টেনে নিন। ছোট করতে আবার দুবার চাপ দিন।']];
-const touchy = matchMedia('(hover: none), (pointer: coarse)').matches;
-let coach = 0;
-try { if (!touchy || localStorage.getItem('biblion-taught')) coach = -1; } catch (e) { /* not remembered: shown once each visit */ }
-const coachEnd = () => { coach = -1; try { localStorage.setItem('biblion-taught', '1'); } catch (e) { /* fine */ } coachDraw(); };
+// The comfortable place: the part of the picture marked for it, from side to side of the screen (of a column no
+// wider than a page is read at, on a wide screen), from its top.
+const zland = () => { const b = zbox(), W = b.clientWidth, [iw, ih] = zsize(b), [x0, y0, x1] = b.dataset.z.split(',').map(Number), zw = Math.min(W, 820); Z.s = Math.max(1.25, zw / ((x1 - x0) * iw)); Z.x = (W - zw) / 2 - x0 * iw * Z.s; Z.y = -y0 * ih * Z.s; };
+const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); if (on) coachDid('in'); };
+const fullShow = () => {
+  const { id, keys, at } = full, v = keys[at], el = document.querySelector('.full'), b = zbox(), img = b.firstElementChild;
+  img.src = STILL[id].v[v]; img.alt = `${s(book(id).title)}: ${viewName(v)}`; b.dataset.k = v; b.dataset.z = STILL[id].z[v];
+  el.querySelectorAll('.zseg i').forEach((x, k) => x.classList.toggle('on', k === at));
+  el.querySelector('.full-cap span').textContent = `${viewName(v)} · ${n(at + 1)} / ${n(keys.length)}`;
+  el.querySelector('.full-go.prev').disabled = !at; el.querySelector('.full-go.next').disabled = at === keys.length - 1;
+  if (zoomed) zland(); else Z.s = 1; zdraw(false); coachDraw();
+};
+const zturn = (d) => { const at = full.at + d; if (at < 0 || at >= full.keys.length) return false; full.at = at; fullShow(); return true; };
+// Opening adds a step to the phone's history, so the Back gesture (or button) leaves the full screen and nothing more.
+const fullOpen = (id, i) => {
+  const st = STILL[id]; full = { id, keys: Object.keys(st.v), at: i, hist: false }; zoomed = false;
+  document.body.insertAdjacentHTML('beforeend', `<div class="full" role="dialog" aria-modal="true" aria-label="${esc(s(book(id).title))}" style="background:${st.bg}"><div class="zin"><img alt="" width="1000" height="1250" draggable="false"></div>
+<div class="zseg" aria-hidden="true">${full.keys.map(() => '<i></i>').join('')}</div>
+<button type="button" class="full-x" data-act="fullx" aria-label="${t('Close', 'বন্ধ করুন')}">×</button>
+<button type="button" class="full-go prev" data-act="fullgo" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}">‹</button><button type="button" class="full-go next" data-act="fullgo" data-d="1" aria-label="${t('Next', 'পরের ছবি')}">›</button>
+<p class="full-cap" aria-live="polite"><span></span></p></div>`);
+  document.documentElement.classList.add('fullon');
+  try { history.pushState({ full: 1 }, ''); full.hist = true; } catch (e) { /* no history here: the close button and a swipe down still leave */ }
+  fullShow(); document.querySelector('.full-x').focus({ preventScroll: true });
+};
+// Leaving puts the page's own picture box on the picture last seen.
+const fullShut = () => {
+  const at = full.at; full = null; zoomed = false; fingers.clear(); move = null; clearTimeout(tapTimer);
+  document.querySelector('.full').remove(); document.documentElement.classList.remove('fullon');
+  const small = document.querySelectorAll('.gal-t, .turn-t')[at]; if (small) small.click();
+  const box = document.querySelector('.pic-open'); if (box) box.focus({ preventScroll: true });
+};
+const fullExit = () => { if (full.hist) history.back(); else fullShut(); };
+window.addEventListener('popstate', () => { if (full) fullShut(); });
+window.addEventListener('resize', () => { if (full) { if (zoomed) zland(); zdraw(false); } });
+document.addEventListener('keydown', (e) => { if (!full) return; if (e.key === 'Escape') fullExit(); else if (e.key === 'ArrowRight') zturn(1); else if (e.key === 'ArrowLeft') zturn(-1); });
+// The first time someone opens a picture on a touch screen, a hand shows the two moves worth teaching, one after the
+// other: a tap on the right for the next picture, then a double tap to zoom. It keeps showing the move until they
+// make that very move, and nothing else works in the picture until then (Back still leaves). Once both are done it
+// is remembered on the phone and never shown again.
+const COACH = { next: ['Tap this side for the next page', 'পরের পাতার জন্য এই পাশে চাপ দিন'], in: ['Double-tap to zoom in and read', 'বড় করে পড়তে দুবার চাপ দিন'] };
+const HAND = '<svg viewBox="0 0 52 56" aria-hidden="true"><path d="M17 32V9a4.5 4.5 0 0 1 9 0v12a4 4 0 0 1 7.5 1.2 4 4 0 0 1 7 1.6 3.8 3.8 0 0 1 6.5 2.7V37a14 14 0 0 1-14 14h-5a12 12 0 0 1-9.6-4.8L5.5 36.5a3.5 3.5 0 0 1 5.3-4.5l6.2 5.5z"/></svg>';
+let toLearn = ['next', 'in'];
+try { if (!matchMedia('(hover: none), (pointer: coarse)').matches || localStorage.getItem('biblion-taught')) toLearn = []; } catch (e) { /* not remembered: shown once each visit */ }
+const coachStep = () => (full ? toLearn.find((k) => k !== 'next' || full.at < full.keys.length - 1) : undefined);
 const coachDraw = () => {
-  document.querySelector('.coach')?.remove(); const b = zbox(); if (coach < 0 || !b) return;
-  const [k, en, bn] = COACH[coach];
-  b.parentElement.insertAdjacentHTML('beforeend', `<div class="coach c-${k}"><span class="coach-hand"><i></i><svg viewBox="0 0 48 48" fill="#fff" stroke="#262626" stroke-width="2" stroke-linejoin="round"><path d="M19 22V9a3 3 0 0 1 6 0v10l9 2a5 5 0 0 1 4 5l-1 8a8 8 0 0 1-8 7h-5a8 8 0 0 1-6-3l-7-9a3 3 0 0 1 4-4l4 3z"/></svg></span>
-<p>${t(en, bn)}</p><button type="button" data-act="coachskip">${t('Skip', 'বাদ দিন')}</button></div>`);
+  const old = document.querySelector('.coach'), k = coachStep();
+  if (old && old.dataset.k === k) return; if (old) old.remove(); if (!k) return;
+  document.querySelector('.full').insertAdjacentHTML('beforeend', `<div class="coach c-${k}" data-k="${k}" role="status"><div class="coach-at"><span class="coach-hand"><i></i><i></i>${HAND}</span><p>${t(...COACH[k])}</p><span class="coach-n" aria-hidden="true">${Object.keys(COACH).map((x) => `<b class="${x === k ? 'on' : ''}"></b>`).join('')}</span></div></div>`);
 };
-const coachDid = (what) => { if (coach < 0 || COACH[coach][0] !== what) return; coach += 1; if (coach === COACH.length) coachEnd(); else coachDraw(); };
+const coachDid = (what) => { if (coachStep() !== what) return; toLearn = toLearn.filter((k) => k !== what); if (!toLearn.length) { try { localStorage.setItem('biblion-taught', '1'); } catch (e) { /* fine */ } } coachDraw(); };
 const fingers = new Map(); let move = null, tapTimer = 0, tapAt = 0;
 const twoOf = (b) => { const [p, q] = [...fingers.values()], r = b.getBoundingClientRect(); return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), mx: (p[0] + q[0]) / 2 - r.left, my: (p[1] + q[1]) / 2 - r.top }; };
 document.addEventListener('pointerdown', (e) => {
@@ -1373,42 +1426,47 @@ document.addEventListener('pointermove', (e) => {
   if (!fingers.has(e.pointerId) || !move) return;
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   if (move.two) {
-    if (fingers.size < 2) return;
+    if (fingers.size < 2 || coachStep()) return;
     // The place between the fingers stays under them while the picture grows or shrinks.
-    const now = twoOf(zbox()), s = Math.min(5, Math.max(1, move.s * now.d / move.two.d));
+    const now = twoOf(zbox()), s = Math.min(8, Math.max(1, move.s * now.d / move.two.d));
     Z.x = now.mx - (move.two.mx - move.x) * s / move.s; Z.y = now.my - (move.two.my - move.y) * s / move.s; Z.s = s; zdraw(false);
   } else {
     const dx = e.clientX - move.x0, dy = e.clientY - move.y0; if (Math.hypot(dx, dy) > 8) move.far = true;
-    if (move.was && move.far) { Z.x = move.x + dx; Z.y = move.y + dy; zdraw(false); }
+    if (move.was && move.far && !coachStep()) { Z.x = move.x + dx; Z.y = move.y + dy; zdraw(false); }
   }
 });
 const lift = (e) => {
   if (!fingers.has(e.pointerId)) return;
   const [x, y] = fingers.get(e.pointerId); fingers.delete(e.pointerId);
   const m = move; if (fingers.size || !m) return; move = null;
-  if (m.two || e.type === 'pointercancel') return;
-  const dx = x - m.x0, dy = y - m.y0, b = zbox(); if (!b) return;
-  if (m.far) { if (!m.was && Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) zturn(dx < 0 ? 1 : -1); return; }
+  if (m.two || e.type === 'pointercancel' || !full) return;
+  const dx = x - m.x0, dy = y - m.y0, c = coachStep();
+  if (m.far) {
+    if (m.was || c) return;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) zturn(dx < 0 ? 1 : -1); else if (dy > 70 && dy > 1.5 * Math.abs(dx)) fullExit();
+    return;
+  }
   // A second tap soon after the first is a double tap (zoom); a tap left alone turns the picture.
   clearTimeout(tapTimer);
-  if (Date.now() - tapAt < 300) { tapAt = 0; zoomTo(!zoomed); return; }
-  tapAt = Date.now(); const r = b.getBoundingClientRect(), d = x - r.left < r.width / 3 ? -1 : 1;
-  tapTimer = setTimeout(() => zturn(d), 300);
+  if (Date.now() - tapAt < 300) { tapAt = 0; if (c !== 'next') zoomTo(!zoomed); return; }
+  const d = x < zbox().clientWidth / 3 ? -1 : 1;
+  if (c) { if (c === 'next' && d > 0 && zturn(1)) coachDid('next'); else if (c === 'in') tapAt = Date.now(); return; }
+  tapAt = Date.now(); tapTimer = setTimeout(() => zturn(d), 280);
 };
 document.addEventListener('pointerup', lift); document.addEventListener('pointercancel', lift);
 // On a computer: the wheel with Ctrl held (or a pinch on a trackpad) zooms round the pointer.
 document.addEventListener('wheel', (e) => {
   const b = e.target.closest && e.target.closest('.zin'); if (!b || !e.ctrlKey) return;
-  e.preventDefault(); const r = b.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, s = Math.min(5, Math.max(1, Z.s * Math.exp(-e.deltaY / 200)));
+  e.preventDefault(); const mx = e.clientX, my = e.clientY, s = Math.min(8, Math.max(1, Z.s * Math.exp(-e.deltaY / 200)));
   Z.x = mx - (mx - Z.x) * s / Z.s; Z.y = my - (my - Z.y) * s / Z.s; Z.s = s; zdraw(false);
 }, { passive: false });
 const gallery = (b) => {
   const st = STILL[b.id]; if (!st) return `<div class="plate big">${coverOf(b, L)}</div>`;
   const keys = Object.keys(st.v);
-  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}">${zpic(b.id, 'front', 'id="galimg"')}
+  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}">${picBox(b.id, 'front', 0, 'id="galimg"')}
 <button type="button" class="gal-go prev" data-act="gal" data-id="${b.id}" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}" disabled>‹</button><button type="button" class="gal-go next" data-act="gal" data-id="${b.id}" data-d="1" aria-label="${t('Next', 'পরের ছবি')}" ${keys.length > 1 ? '' : 'disabled'}>›</button></div>
 <div class="gal-row" role="group" aria-label="${t('Photos of this book', 'বইটির ছবি')}">${keys.map((v, i) => `<button type="button" class="gal-t${i ? '' : ' on'}" style="background:${st.bg}" data-act="gal" data-id="${b.id}" data-k="${v}" aria-pressed="${!i}" aria-label="${viewName(v)}"><img src="${st.v[v]}" alt=""></button>`).join('')}</div>
-<p class="fine zhint">${t('Tap the right side for the next picture, the left for the one before. Double-tap or pinch to zoom; drag to move.', 'পরের ছবির জন্য ডান দিকে চাপ দিন, আগেরটির জন্য বাঁ দিকে। বড় করতে দুবার চাপ দিন বা দুই আঙুলে টানুন; সরাতে টেনে নিন।')}</p></div>`;
+<p class="fine zhint">${t('Tap the picture to see it full screen and read the pages.', 'পুরো পর্দায় দেখতে ও পাতা পড়তে ছবিতে চাপ দিন।')}</p></div>`;
 };
 const pBook = (r) => {
   const b = book(r.id); if (!b) return pMissing();
@@ -1660,7 +1718,7 @@ const render = (keep) => {
   document.getElementById('app').innerHTML = `<a class="skip" href="#main" data-act="skip">${t('Skip to the page', 'সরাসরি পেজে যান')}</a>${header(r)}<main id="main" tabindex="-1" class="p-${r.page || 'home'}">${P[0](r)}</main>${footer()}<div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   const b = r.page === 'book' && book(r.id); const e = r.page === 'event' && ev(r.id);
   document.title = (b ? s(b.title) : e ? s(e.title) : P[1] ? t(...P[1]) : 'Biblion') + (r.page ? t(' · Biblion', ' · বিবলিওন') : t(' · Bookstore, café and cultural space', ' · বইয়ের দোকান, ক্যাফে ও সাংস্কৃতিক কেন্দ্র'));
-  const key = location.hash; if (key !== lastKey) zoomed = false; zoomSync();
+  const key = location.hash;
   window.scrollTo(0, keep || key === lastKey ? y : 0); lastKey = key; save();
 };
 const toast = (html) => { const el = document.getElementById('toast'); if (!el) return; el.innerHTML = html; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3200); };
@@ -1683,12 +1741,13 @@ document.addEventListener('click', (ev0) => {
   else if (a === 'ext') { toast(t(...EXT[el.dataset.what])); }
   else if (a === 'gal') {
     const all = [...document.querySelectorAll('.gal-t')], at = el.dataset.d ? all.findIndex((x) => x.classList.contains('on')) + +el.dataset.d : all.indexOf(el), now = all[at]; if (!now) return;
-    const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.parentElement.dataset.k = now.dataset.k; img.parentElement.dataset.z = STILL[id].z[now.dataset.k]; document.querySelectorAll('.zseg i').forEach((x, k) => x.classList.toggle('on', k === at)); img.alt = `${esc(s(book(id).title))}: ${now.getAttribute('aria-label')}`; zoomSync();
+    const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.parentElement.dataset.i = at; img.alt = `${s(book(id).title)}: ${now.getAttribute('aria-label')}`;
     all.forEach((x) => { x.classList.toggle('on', x === now); x.setAttribute('aria-pressed', String(x === now)); });
     document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
-  else if (a === 'zoom') { zoomTo(!zoomed); }
-  else if (a === 'coachskip') { coachEnd(); }
+  else if (a === 'full') { fullOpen(id, +el.dataset.i); }
+  else if (a === 'fullx') { fullExit(); }
+  else if (a === 'fullgo') { zturn(+el.dataset.d); }
   else if (a === 'copy') { toast(t('Copied.', 'কপি হয়েছে।')); }
   else if (a === 'add') { const b = book(id); const want = el.dataset.q ? Math.min(S.q[id] || 1, maxQty(b)) : 1; const have = S.cart[id] || 0; const now = Math.min(have + want, maxQty(b)); S.cart[id] = now; render(true);
     toast(now === have ? t(`Only ${b.left} left, and they are already in your cart.`, `আর মাত্র ${bnNum(b.left)}টি আছে, সেগুলো আগেই কার্টে নিয়েছেন।`) + ` <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>` : `${t('Added to your cart.', 'কার্টে যোগ হয়েছে।')} <a href="#/cart">${t('See cart', 'কার্ট দেখুন')}</a>`); }
@@ -2724,7 +2783,7 @@ const sheet = (st, id) => {
 <aside class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s(b.title))}">
 <div class="sheet-top"><a class="sheet-back" href="${setAt(st)}" data-act="xclose">← ${t(st.en, st.bn)}</a><span class="sheet-n">${go(-1, t('Previous book', 'আগের বই'), '‹')}${n(i + 1)} / ${n(st.books.length)}${go(1, t('Next book', 'পরের বই'), '›')}</span><a class="sheet-x" href="${setAt(st)}" data-act="xclose" aria-label="${t('Close', 'বন্ধ করুন')}">×</a></div>
 <div class="sheet-body"><div class="turn"><div class="turn-main" style="background:${sv.bg}"><button type="button" class="turn-go prev" data-act="xsheet" data-d="-1" aria-label="${t('Back', 'আগের পাতা')}" ${at ? '' : 'disabled'}>‹</button>
-${zpic(id, V[at])}<button type="button" class="turn-go next" data-act="xsheet" data-d="1" aria-label="${t('Next', 'পরের পাতা')}" ${at < V.length - 1 ? '' : 'disabled'}>›</button></div>
+${picBox(id, V[at], at)}<button type="button" class="turn-go next" data-act="xsheet" data-d="1" aria-label="${t('Next', 'পরের পাতা')}" ${at < V.length - 1 ? '' : 'disabled'}>›</button></div>
 <p class="turn-cap"><span>${viewName(V[at])}</span><span>${n(at + 1)} / ${n(V.length)}</span></p>
 <div class="turn-row">${V.map((v, k) => `<button type="button" class="turn-t${k === at ? ' on' : ''}" style="background:${sv.bg}" data-act="xsheet" data-i="${k}" aria-label="${viewName(v)}"><img src="${sv.v[v]}" alt=""></button>`).join('')}</div></div>
 <h2 class="d">${esc(s(b.title))}</h2><p class="by">${esc(s(b.author))}</p><p class="stock ${sc}"><i></i>${sx}</p>
@@ -2773,7 +2832,7 @@ document.addEventListener('click', (e) => {
 });
 // Back from a book's panel returns to the set where the reader was.
 window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set/.test(lastKey || '')) lastKey = location.hash; });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !full && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });
 
 render();
 
