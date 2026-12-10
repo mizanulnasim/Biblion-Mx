@@ -140,10 +140,35 @@ def compose(name, size_mm, bg, items, P=2.2, seed=1):
     print(name, im.size)
 
 
+def corners(item):
+    # The four corners of a book (or an open spread) as it lies, in mm.
+    id, view, X, Yv, turn = item
+    meta = json.load(open(os.path.join(IN, id, 'book.json')))
+    w, h, t = meta['w'] * (2 if view.startswith('s') else 1), meta['h'], np.radians(turn)
+    return [(X + np.cos(t) * dx - np.sin(t) * dy, Yv + np.sin(t) * dx + np.cos(t) * dy) for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
+
+
+def fit(items, margin):
+    # The picture cut to the books with an even margin of backdrop round them, in mm.
+    pts = [p for i in items for p in corners(i)]
+    x0, y0 = min(p[0] for p in pts) - margin, min(p[1] for p in pts) - margin
+    x1, y1 = max(p[0] for p in pts) + margin, max(p[1] for p in pts) + margin
+    return [(i[0], i[1], i[2] - x0, i[3] - y0, i[4]) for i in items], [round(x1 - x0), round(y1 - y0)]
+
+
 if __name__ == '__main__':
     import sys
+    places = {}
     SET = json.load(open(os.path.join(HERE, 'layouts.json')))
     for name, L in SET.items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
-        compose(name, L['size'], L['bg'], [tuple(i) for i in L['items']], L.get('P', 2.2))
+        items, size = [tuple(i) for i in L['items']], L.get('size')
+        if 'margin' in L:
+            items, size = fit(items, L['margin'])
+        compose(name, size, L['bg'], items, L.get('P', 2.2))
+        places[name] = {'size': size, 'books': [{'id': i[0], 'view': i[1], 'shape': [[round(x / size[0], 4), round(y / size[1], 4)] for x, y in corners(i)]} for i in items]}
+    # Where each book lies in each picture (corners as shares of the picture), so a page can tell which one is tapped.
+    out = os.path.join(OUT, 'places.json')
+    old = json.load(open(out)) if os.path.exists(out) else {}
+    json.dump({**old, **places}, open(out, 'w'), indent=1)
