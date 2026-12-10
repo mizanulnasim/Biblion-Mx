@@ -51,6 +51,19 @@ most of the book's shadow falls behind it, out of sight, as in the photo.
 | Haze in the air | Built | Faint, towards the wall |
 | Lens falloff at the corners (vignette) | Built | The natural falloff of this long lens, 1–2% at the corners, as the photo's 2–3% |
 | Colour fringes at edges | Removed | It was built in; a clean product photo shows none |
+| Colour bleeding | Built 10 Dec 2026 | A cover throws its own colour onto the table at its foot, each side its own (front, back, spine, page edges), fading as a lit wall's light does with distance; a red curtain warms the grey desk pink towards the back. Only the colour changes, so the shade at the book's foot stays as measured. The book itself stays lit the same in every scene (owner's choice, 9 Dec 2026) |
+| Reflections in glossy surfaces | Built 10 Dec 2026 | The book and props mirrored in the table, drawn a second time from below it: clear in varnished wood, soft on satin paint, faint on matt desks; sharp where they stand, blurring further out; more at a slant, almost none seen from straight above |
+| Shade in tight places between props (ambient occlusion) | Built 10 Dec 2026 | Worked out once per scene: where flowers crowd, a vase meets the shelf, a bouquet's stems cross, less light from round about gets in; a bunch of baby's breath now looks round, darker inside |
+| Cloth sheen | Built 10 Dec 2026 | Cloth-bound covers, the knitted throw, linen and the curtain brighten softly towards their outline, as threads catch the light at a slant; face on it hardly shows, as in a photo |
+| Light inside wax | Built 10 Dec 2026 | A candle's shaded side glows a little, warmer, and shadows on it are softer |
+| Clear coat on covers | Already so | A laminated cover is drawn as a sharp mirror (more at a slant) over matt print, which is what a clear coat layer does; a second layer changed nothing that could be seen |
+| Brushed (anisotropic) shine | Not used | No prop is brushed metal; the pen clips, the magnifier's rim and the letter opener are polished |
+| Glass bending what is behind it (refraction) | Built 10 Dec 2026 | Through a glass's far wall what stands behind is seen moved, little where the glass faces the eye, most towards its edges. Only where the lens's full-light picture is available (nearly every phone); elsewhere the glass tints without bending |
+| Coloured shadows and caustics | Built 10 Dec 2026 | Glass casts its own colour instead of a grey shadow (the ruby bud vase a deep red one), deeper through more glass; where a bottle faces the light it gathers it into a brighter core, its shadow's edges darker, as a real bottle's shadow has |
+| Bokeh shape | Built 10 Dec 2026 | The blur takes a seven-bladed aperture's shape, a little rounded, cut to a cat's eye towards the picture's corners; bright points count for more, so out-of-focus highlights open into clear discs |
+| Denoiser | Built 10 Dec 2026 | In the first frames after a move, before averaging has smoothed soft shadows, their speckle is evened out with neighbouring pixels at the same distance and nearly the same brightness, so print and edges stay sharp |
+| Sunbeams in the air | Tried, not used | Built and seen 10 Dec 2026: in these bright scenes the shafts did not show; the light in the air only veiled the whole picture and washed a red cover pink. Weak enough not to veil, it showed nothing |
+| Book placed into a real photo (shadow catcher) | Built 10 Dec 2026 | "Your photo…" under Background: the photo stays as it is behind the book, and the table part of it takes the book's shadow, its contact shadow and the colour the cover throws on it. Light colour is taken from the photo. The photo stays on the phone, never uploaded |
 | Wear: scuffs, dust, fingerprints | Not used | Books for sale are new; wear would make them look second-hand |
 | Full path tracing of every pixel | Not feasible | Too slow for a phone. The bounce tracer and frame averaging give most of it |
 
