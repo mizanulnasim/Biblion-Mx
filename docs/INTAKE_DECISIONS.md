@@ -38,14 +38,18 @@ rules hold: our own code, no libraries, free services, made-up samples, English 
   working until this is fixed and re-run.
 - Not started: the four-ruler frame, lens distortion, the 2 cm grid piece, traps as boxes, a test on real photos.
 
-## Books too thin to stand (proposal, 10 Dec 2026; waiting for the owner's yes)
+## Books too thin to stand (owner's choice, 10 Dec 2026)
 
 The owner: "Some books are so thin it cannot stand at all. (4 pages!). They actually have no spine."
 
-Proposed:
+Agreed ("Yes, this plan"), with the owner's addition:
+
+- **The page count is spoken, hands free** (owner's choice, 10 Dec 2026): after each book's photos the intake manager
+  says "page count" and the number, and the app records it. This is for every book, not only thin ones; the app says
+  the number back so a mishearing is caught, and "page count" said again replaces it.
 
 - **No standing photo for them.** At the spine step the person says "no spine" (or taps it), and the app goes on. The
-  app also offers it by itself when the page count typed or read is small (about 48 pages or fewer), or when nothing
+  app also offers it by itself when the spoken page count is small (about 48 pages or fewer), or when nothing
   is found standing.
 - **Thickness without the spine photo:** from the page count and the paper (about 0.1 mm a leaf, plus the cover), shown
   for the person to correct; a 4-page leaflet comes to under 1 mm. Width and height come from the lying photos as for
