@@ -9,7 +9,6 @@ const out = process.argv[2], base = 'http://127.0.0.1:8765' + path.join(__dirnam
   // Computer
   let p = await open(1280, 860, '#/x/set');
   await p.screenshot({ path: out + '/set-desk.png' });
-  ok('no bar while the price box is in view', !(await p.locator('#setbar.on').count()));
   await p.mouse.wheel(0, 300); await p.waitForTimeout(300); const y = await p.evaluate(() => scrollY);
   const box = await p.locator('.wide-only a[data-id="lighthouse"] polygon').boundingBox();
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(400);
@@ -23,16 +22,15 @@ const out = process.argv[2], base = 'http://127.0.0.1:8765' + path.join(__dirnam
   await p.close();
   // Phone
   p = await open(390, 844, '#/x/set'); await p.screenshot({ path: out + '/set-phone-top.png' });
-  ok('phone: bar shows while the price box is below the screen', (await p.locator('#setbar.on').count()) === 1);
+  ok('phone: the buy bar is there at the top of the page', await p.locator('.setbar').isVisible());
+  await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(200); ok('phone: and at the bottom, covering nothing', await p.evaluate(() => { const b = document.querySelector('.setbar').getBoundingClientRect(), f = document.querySelector('footer').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && f.bottom <= b.top + 1; }));
   await p.locator('#setbuy').scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 200)); await p.waitForTimeout(400);
-  ok('phone: bar goes when the price box is in view', !(await p.locator('#setbar.on').count())); await p.screenshot({ path: out + '/set-phone-bar.png' });
   await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(300);
   const pb = await p.locator('.phone-only a[data-id="small-rivers"] polygon').boundingBox();
   await p.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2); await p.waitForTimeout(400);
   ok('phone: tap opens the sheet', (await p.locator('.sheet').count()) === 1); await p.screenshot({ path: out + '/set-phone-panel.png' });
   await p.keyboard.press('Escape'); await p.waitForTimeout(300); ok('phone: closes, same place', !(await p.locator('.sheet').count()) && Math.abs(await p.evaluate(() => scrollY) - 260) < 2);
   await p.close();
-  p = await open(390, 844, '#/x/set?bar=always'); ok('always: bar at the top of the page too', (await p.locator('#setbar.on').count()) === 1); await p.screenshot({ path: out + '/set-phone-always.png' }); await p.close();
   // Every set: its own page, and every book whole inside the picture, on a computer and on a phone.
   const draw = async (q) => { await q.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 80)); } scrollTo(0, 0); await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); }); };
   for (const [w, h, tag] of [[1280, 860, 'desk'], [390, 844, 'phone']]) {

@@ -102,4 +102,5 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   block lower down is gone. The top pictures turn with arrows or the small pictures (format A) (owner's choice, 10 Dec 2026).
 - The examples now have five made-up sets (2, 3, 4, 5 and 7 books). The "ways to lay out" and "Look inside A to D"
   example pages are removed, since both were decided.
-
+- **Buy bar on a set's page: always there** (owner's choice, 10 Dec 2026). The owner said it "requires improvement" and will
+  come back to it later; what to improve is not yet said, so the bar stays as in the example until then.

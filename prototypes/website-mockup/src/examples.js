@@ -26,7 +26,7 @@ const oneByOne = (st) => st.books.reduce((a, id) => a + book(id).price, 0);
 const XBAR = [['sets', 'The sets', 'সেটের তালিকা'], ['set', 'One set', 'একটি সেট']];
 const xnote = (en, bn) => { const here = location.hash.replace(/^#\/x\//, ''); return `<nav class="cats x-tabs" aria-label="${t('Examples', 'নমুনা')}">${XBAR.map(([k, a, b]) => `<a class="chip${here === k || (k === 'set' && /^set(\?|$)/.test(here)) ? ' on' : ''}" href="#/x/${k}">${t(a, b)}</a>`).join('')}</nav><p class="x-note">${t('Example', 'নমুনা')} · ${t(en, bn)}</p>`; };
 const setPic = (st) => `<picture>${st.phone ? `<source media="(max-width: 599px)" srcset="${X[st.phone]}">` : ''}<img src="${X[st.pic]}" alt="${esc(t(st.en, st.bn))}: ${st.books.map((id) => esc(s(book(id).title))).join(', ')}"></picture>`;
-// A set's own page, with whatever else the address should carry (an open book, the buy-bar example).
+// A set's own page, with whatever else the address should carry (an open book).
 const setAt = (st, more) => { const q = [st === SETS[0] ? '' : 's=' + st.id, ...Object.entries(more || {}).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join('&'); return '#/x/set' + (q ? '?' + q : ''); };
 const setSave = (st) => { const all = oneByOne(st); return `<p class="was"><s>${tk(all)}</s> ${t('one by one', 'আলাদা কিনলে')}<b class="save">${t(`Save ${tk(all - st.price)}`, `${tk(all - st.price)} কম`)}</b></p>`; };
 
@@ -55,14 +55,12 @@ const sheet = (st, id) => {
 <div class="sheet-buy"><div class="sheet-one"><b class="price">${tk(b.price)}</b><button class="btn quiet" type="button" data-act="add" data-id="${b.id}">${t('Add this book', 'এই বইটি যোগ করুন')}</button></div>
 <button class="btn" type="button" data-act="xset">${t(`All ${st.books.length} for ${tk(st.price)}`, `${n(st.books.length)}টি একসাথে ${tk(st.price)}`)}</button></div></aside>`;
 };
-// The buy bar: always there, only when the price box is out of sight, or not at all (three examples to choose from).
-const BARS = { need: ['Bar when the price box is out of sight', 'দামের বাক্স চোখের বাইরে গেলে বার'], always: ['Bar always there', 'বার সব সময়'], none: ['No bar', 'বার নেই'] };
+// A set's page. The slim buy bar is always at the bottom (owner's choice, 10 Dec 2026).
 const pXSet = (r) => {
-  const st = SETS.find((x) => x.id === r.q.s) || SETS[0], bs = st.books.map(book), open = st.books.includes(r.q.b) ? r.q.b : '', bar = BARS[r.q.bar] ? r.q.bar : 'need';
+  const st = SETS.find((x) => x.id === r.q.s) || SETS[0], bs = st.books.map(book), open = st.books.includes(r.q.b) ? r.q.b : '';
   return `<div class="wrap">${xnote('A page for a set of books. Tap any book.', 'একটি সেটের পেজ। যেকোনো বইয়ে চাপ দিন।')}
-<nav class="cats x-bars">${Object.keys(BARS).map((k) => `<a class="chip${k === bar ? ' on' : ''}" href="${setAt(st, { bar: k === 'need' ? '' : k })}">${t(...BARS[k])}</a>`).join('')}</nav>
 <a class="back" href="#/x/sets">← ${t('Sets', 'সেট')}</a>
-<div class="setpage" data-bar="${bar}">${st.phone ? tapPic(st, st.pic, open, 'wide-only') + tapPic(st, st.phone, open, 'phone-only') : tapPic(st, st.pic, open, '')}
+<div class="setpage">${st.phone ? tapPic(st, st.pic, open, 'wide-only') + tapPic(st, st.phone, open, 'phone-only') : tapPic(st, st.pic, open, '')}
 <div class="set-side"><p class="kicker">${t(`A set of ${bs.length} books`, `${n(bs.length)}টি বইয়ের সেট`)}</p><h1 class="d">${t(st.en, st.bn)}</h1><p class="lede">${t(st.den, st.dbn)}</p>
 <div class="buy" id="setbuy"><p class="bigprice">${tk(st.price)}</p>${setSave(st)}
 <div class="buy-row"><button class="btn grow" type="button" data-act="xset">${t('Add the set to cart', 'সেটটি কার্টে যোগ করুন')}</button></div>
@@ -70,7 +68,7 @@ const pXSet = (r) => {
 <h2 class="set-h">${t('In this set', 'এই সেটে যা আছে')}</h2>
 <ol class="set-list">${bs.map((b) => `<li class="${open === b.id ? 'on' : ''}"><a href="${setAt(st, { b: b.id })}" data-act="xopen" data-id="${b.id}"><b>${esc(s(b.title))}</b><span>${esc(s(b.author))}</span></a><em>${tk(b.price)}</em><button class="add" type="button" data-act="add" data-id="${b.id}" aria-label="${t('Add only this book', 'শুধু এই বইটি যোগ করুন')}">${I.plus}</button></li>`).join('')}</ol>
 <p class="fine">${t('Tap a book, here or in the picture, to look inside. The ＋ adds only that book.', 'ভেতরে দেখতে এখানে বা ছবিতে যেকোনো বইয়ে চাপ দিন। ＋ চাপলে শুধু সেই বইটি যোগ হবে।')}</p></div></div>
-${bar === 'none' ? '' : `<div class="setbar${bar === 'always' ? ' on' : ''}" id="setbar"><div><b>${t(st.en, st.bn)}</b><span>${tk(st.price)} · ${t(`save ${tk(oneByOne(st) - st.price)}`, `${tk(oneByOne(st) - st.price)} কম`)}</span></div><button class="btn" type="button" data-act="xset">${t('Add the set', 'সেটটি যোগ করুন')}</button></div>`}
+<div class="setbar"><div><b>${t(st.en, st.bn)}</b><span>${tk(st.price)} · ${t(`save ${tk(oneByOne(st) - st.price)}`, `${tk(oneByOne(st) - st.price)} কম`)}</span></div><button class="btn" type="button" data-act="xset">${t('Add the set', 'সেটটি যোগ করুন')}</button></div>
 ${open ? sheet(st, open) : ''}</div>`;
 };
 
@@ -88,20 +86,12 @@ document.addEventListener('click', (e) => {
   const a = el.dataset.act;
   if (a === 'xopen' || a === 'xclose') {
     // Opening and closing a book's panel keeps the page where it is, and the browser's Back closes the panel.
-    e.preventDefault(); const q = route().q, to = setAt(SETS.find((x) => x.id === q.s) || SETS[0], { b: a === 'xopen' ? el.dataset.id : '', bar: q.bar });
+    e.preventDefault(); const q = route().q, to = setAt(SETS.find((x) => x.id === q.s) || SETS[0], { b: a === 'xopen' ? el.dataset.id : '' });
     if (a === 'xopen' && !route().q.b) history.pushState(null, '', to); else history.replaceState(null, '', to);
-    sheetAt = 0; lastKey = location.hash; render(true); barSync();
-  } else if (a === 'xsheet') { sheetAt = 'i' in el.dataset ? +el.dataset.i : Math.max(0, sheetAt + +el.dataset.d); render(true); barSync(); }
+    sheetAt = 0; lastKey = location.hash; render(true);
+  } else if (a === 'xsheet') { sheetAt = 'i' in el.dataset ? +el.dataset.i : Math.max(0, sheetAt + +el.dataset.d); render(true); }
   else if (el.dataset.act === 'xset') toast(t('Example only: in the real shop this puts the whole set in your cart at the set price.', 'শুধু নমুনা: আসল দোকানে এতে পুরো সেটটি সেটের দামে কার্টে যাবে।'));
 });
-// The slim buy bar shows while the price box's button is out of sight (or always, if that example is chosen).
-const barSync = () => {
-  const bar = document.getElementById('setbar'), box = document.querySelector('#setbuy .btn'); if (!bar || !box) return;
-  if (document.querySelector('.setpage').dataset.bar === 'always') return;
-  const r = box.getBoundingClientRect(); bar.classList.toggle('on', r.bottom < 0 || r.top > window.innerHeight);
-};
-window.addEventListener('scroll', barSync, { passive: true }); window.addEventListener('resize', barSync);
 // Back from a book's panel returns to the set where the reader was.
-window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set/.test(lastKey || '')) lastKey = location.hash; setTimeout(barSync, 0); });
+window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set/.test(lastKey || '')) lastKey = location.hash; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });
-setTimeout(barSync, 0);

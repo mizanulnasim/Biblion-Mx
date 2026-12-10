@@ -46,7 +46,7 @@ Nothing here is part of the app until the owner decides. The prototype files are
 | Sets of books in one picture | Examples shown; arrangements accepted; to be redone with less empty backdrop |
 | Set page: tap a book, panel over the page | Chosen; not built |
 | "Look inside": turn the pages (format A) | Chosen and built into the mock-up's book page (arrows on the top pictures); the second block lower down removed at the owner's word (10 Dec 2026) |
-| Buying always within reach on a set page | Three examples shown (bar when the price box is out of sight, bar always, no bar); the owner's choice is still to come |
+| Buying always within reach on a set page | Chosen: the bar is always there (owner's choice, 10 Dec 2026). The owner will come back with improvements to it |
 | Set pictures: room round the books, own backdrop colour per set, any shape, never cut | Corrected on the owner's word (10 Dec 2026); five example sets of 2 to 7 books shown |
 | Up to 10 inner pages per book | Only 2 openings per book are rendered so far |
 | Final set pictures traced as one scene | Not started (examples are put together from single-book stills) |
@@ -59,13 +59,13 @@ piece and a test on real photos are not started.
 
 ## Waiting for the owner
 
-1. Buying within reach on a set page: examples shown; the choice is still to come.
+1. The buy bar on a set page: chosen (always there); the owner will say later what to improve.
 2. Set names, set prices and the gift-note line in the examples are made up: keep, change or drop.
 3. The trial on real Google.
 
 ## Next pieces of work, in order
 
-1. Ask the buy-bar question; record. Intake: the wrong sizes come from measuring the standing spine (sizes are wrong even with the true focal length), not from learning the focal length; root cause still being traced (`prototypes/intake/dbg/P1.mjs`, `P2.mjs`).
+1. Intake: the wrong sizes come from measuring the standing spine (sizes are wrong even with the true focal length), not from learning the focal length; root cause still being traced (`prototypes/intake/dbg/P1.mjs`, `P2.mjs`).
 2. Build the chosen set page into the main mock-up; test; record.
 3. Intake: find why sizes are wrong (one cause at a time, with a test that shows it), then the four-ruler frame, the
    grid piece, lens distortion.
