@@ -245,3 +245,7 @@ not available. Not checked against any search engine's validator, share-preview 
 for those here). To ask the owner, one at a time: Bangla-script or Latin addresses for Bangla pages; the default
 language; which contact details are public; whether "on order: 5–7 days" is a promise to publish; share pictures;
 pages for events; who writes each book's search line; numbered pages for long lists.
+
+**Bangla pages have addresses in Latin spelling** (owner's choice, 11 Dec 2026), e.g.
+`/bn/book/golir-shesher-chayer-dokan-b1004`; the page itself is in Bangla. The prototype still writes Bangla-script
+addresses: being changed.

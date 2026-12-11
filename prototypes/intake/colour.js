@@ -549,20 +549,32 @@ export function findCorners(p, guess, sides = []) {
     const o = { lo: -10, hi: 10, ...sides[s] }, NT = Math.round((o.hi - o.lo) / step) + 1;
     const A = guess[s], B = guess[(s + 1) % 4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [u[1], -u[0]];
     const place = (k, t) => { const f = 0.1 + (0.8 * k) / (NS - 1); return [A[0] + (B[0] - A[0]) * f + n[0] * t, A[1] + (B[1] - A[1]) * f + n[1] * t]; };
-    const grads = [];
+    // Across the side at each place: how fast the brightness changes, how fast the colour does (each colour's share of
+    // the three, which a shadow leaves as it was), and the brightness itself.
+    let grads = [];
+    const hues = [], lum = [];
     for (let k = 0; k < NS; k++) {
       const prof = [0, 1, 2].map((c) => Array.from({ length: NT }, (_, i) => at(c, ...place(k, o.lo + i * step))));
+      const share = [0, 2].map((c) => prof[c].map((q, i) => (q * q) / (prof[0][i] ** 2 + prof[1][i] ** 2 + prof[2][i] ** 2 + 0.01)));
       grads.push(Array.from({ length: NT }, (_, i) => (i && i < NT - 1 ? Math.max(...prof.map((q) => Math.abs(q[i + 1] - q[i - 1]))) : 0)));
+      hues.push(Array.from({ length: NT }, (_, i) => (i && i < NT - 1 ? Math.max(...share.map((q) => Math.abs(q[i + 1] - q[i - 1]))) : 0)));
+      lum.push(prof[0].map((q, i) => (q + prof[1][i] + prof[2][i]) / 3));
     }
     // Every line from offset i0 at the first place to i1 at the last, and how sharp it is along three quarters of it.
-    const aim = o.at && o.at.map((t) => (t - o.lo) / step), lim = o.at ? o.slack / step : Infinity, scored = [];
-    for (let i0 = 1; i0 < NT - 1; i0++) for (let i1 = 1; i1 < NT - 1; i1++) {
-      if (aim && (Math.abs(i0 - aim[0]) > lim || Math.abs(i1 - aim[1]) > lim)) continue;
-      const v = [];
-      for (let k = 0; k < NS; k++) { const f = i0 + ((i1 - i0) * k) / (NS - 1), i = Math.floor(f), q = f - i; v.push(grads[k][i] * (1 - q) + grads[k][Math.min(i + 1, NT - 1)] * q); }
-      v.sort((x, y) => x - y);
-      scored.push({ i0, i1, m: v[Math.floor(NS / 4)] });
-    }
+    const aim = o.at && o.at.map((t) => (t - o.lo) / step), lim = o.at ? o.slack / step : Infinity;
+    const score = (G) => {
+      const out = [];
+      for (let i0 = 1; i0 < NT - 1; i0++) for (let i1 = 1; i1 < NT - 1; i1++) {
+        if (aim && (Math.abs(i0 - aim[0]) > lim || Math.abs(i1 - aim[1]) > lim)) continue;
+        const v = [];
+        for (let k = 0; k < NS; k++) { const f = i0 + ((i1 - i0) * k) / (NS - 1), i = Math.floor(f), q = f - i; v.push(G[k][i] * (1 - q) + G[k][Math.min(i + 1, NT - 1)] * q); }
+        v.sort((x, y) => x - y);
+        out.push({ i0, i1, m: v[Math.floor(NS / 4)] });
+      }
+      return out;
+    };
+    const outermost = (S, least) => { const strong = S.filter((x) => x.m >= least), out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
+    let scored = score(grads);
     const best = Math.max(0, ...scored.map((x) => x.m));
     if (!(best > 0.003)) {
       weak++;
@@ -572,10 +584,26 @@ export function findCorners(p, guess, sides = []) {
     }
     // The chosen line, taken uphill to the crest of its own edge (never across the dip to the next); then moved, a tenth
     // of a pixel at a time, to where it is sharpest on average (all along the side, so the sensor's noise counts little).
-    const strong = scored.filter((x) => x.m >= best / 3), M = new Map(scored.map((x) => [x.i0 * NT + x.i1, x])), miss = (x) => Math.abs(x.i0 - aim[0]) + Math.abs(x.i1 - aim[1]);
+    const miss = (x) => Math.abs(x.i0 - aim[0]) + Math.abs(x.i1 - aim[1]);
     let pick;
-    if (aim) pick = strong.reduce((a, x) => (miss(x) < miss(a) ? x : a));
-    else { const out = Math.max(...strong.map((x) => x.i0 + x.i1)); pick = strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); }
+    if (aim) pick = scored.filter((x) => x.m >= best / 3).reduce((a, x) => (miss(x) < miss(a) ? x : a));
+    else {
+      pick = outermost(scored, best / 3);
+      // A dark cover's own shadow beside it is as dark as the cover, so the sharpest change in brightness is the
+      // shadow's far rim. Where the colour changes clearly further in, and the strip between is darker than the bare
+      // board (1 here: a shadow, not a pale margin of the cover), the side is where the colour changes.
+      const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
+      if (most > 0.04) {
+        const c = outermost(tinted, most / 3);
+        let strip = 0, ns = 0;
+        for (let k = 0; k < NS; k++) {
+          const g = k / (NS - 1), from = c.i0 + (c.i1 - c.i0) * g, to = pick.i0 + (pick.i1 - pick.i0) * g;
+          for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; ns++; }
+        }
+        if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92) { pick = c; grads = hues; scored = tinted; }
+      }
+    }
+    const M = new Map(scored.map((x) => [x.i0 * NT + x.i1, x]));
     for (let up = true; up; ) {
       up = false;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = M.get((pick.i0 + a) * NT + pick.i1 + b); if (x && x.m > pick.m) { pick = x; up = true; } }
