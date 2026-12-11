@@ -8,5 +8,8 @@ s=s.replace(b,"  globalThis.DBG && (globalThis.DBG.last = { A, B, ka, kb, A0, B0
 c="    obj[i] = l > tl || l < -1.05 || [0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) || (!z && g > 0.15) ? 1 : 0;"
 assert s.count(c)==1
 s=s.replace(c, c+"\n    (globalThis.__why ||= new Uint8Array(n))[i] = (l > tl ? 1 : 0) | (l < -1.05 ? 2 : 0) | ([0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) ? 4 : 0) | (!z && g > 0.15 ? 8 : 0); globalThis.__t = { tl, tc };")
+d="    const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);\n"
+assert s.count(d)==1
+s=s.replace(d,d+"    globalThis.__rip = rip;\n")
 s+="export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf, patchesIn, meanOf, medianIn, unhaze, findBook, rectOf };\n"
 open('dbg/c.mjs','w').write(s)

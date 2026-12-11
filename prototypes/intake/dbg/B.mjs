@@ -257,7 +257,7 @@ const inView = (ph, cam, bk) => corners3(bk).every((P) => { const [x, y] = proje
 function putDown(ph, box, faces, b, kind, r, pose) {
   const cam = camera(box);
   for (let tries = 0; ; tries++) {
-    const p = pose || { c: [r.in(-200, 200), r.in(-270, 270)], rot: ((r.in(-25, 25) * Math.PI) / 180) * (tries > 300 ? 0.2 : 1), curl: r.in(0, 3), lean: (r.in(-1, 1) * Math.PI) / 180 };
+    const p = pose || { c: [r.in(-200, 200), r.in(-270, 270)], rot: ((r.in(-25, 25) * Math.PI) / 180) * (tries > 300 ? 0.2 : 1), curl: r.in(0, 3) * (process.env.NOCURL ? 0 : 1), lean: (r.in(-1, 1) * Math.PI) / 180 };
     const U0 = [Math.cos(p.rot), Math.sin(p.rot), 0], V = [Math.sin(p.rot), -Math.cos(p.rot), 0];
     let bk;
     if (kind === 'spine') {
@@ -320,7 +320,7 @@ for (let pi = 0; pi < PHONES; pi++) {
   }));
   const take = (b, s, pose) => putDown(ph, box, faces[b.id], b, s, r, pose);
   const set = { empty: capture(ph, box, { book: null, floorZ: 0, rulers: box.rulers }, r), raised: box.ups.map((u) => capture(ph, box, { book: null, floorZ: u.h, rulers: u.rulers }, r)) };
-  const firsts = [...books].sort(() => r() - 0.5).slice(0, 8).map((b) => ({ id: b.id, back: take(b, 'back').cap, front: take(b, 'front').cap, spine: take(b, 'spine').cap }));
-  fs.writeFileSync(OUT + 'B-cache.bin', (await import('node:v8')).serialize({ set, firsts, ph: { f: ph.f, w: ph.w, h: ph.h } }));
+  const firsts = [...books].sort(() => r() - 0.5).slice(0, 8).map((b) => { const t = { back: take(b, 'back'), front: take(b, 'front'), spine: take(b, 'spine') }; return { id: b.id, back: t.back.cap, front: t.front.cap, spine: t.spine.cap, poses: { back: t.back.pose, front: t.front.pose, spine: t.spine.pose } }; });
+  fs.writeFileSync(OUT + (process.env.CACHE || 'B-cache.bin'), (await import('node:v8')).serialize({ set, firsts, ph: { f: ph.f, w: ph.w, h: ph.h } }));
   break;
 }

@@ -784,6 +784,7 @@ function findBook(F, E, zone, floorLum) {
       tiles.get(t).push(Math.abs(Math.log(Math.max(lum(q.d, i * 3), 1e-6) / Math.max(lum(q5.d, i * 3), 1e-6))));
     }
     const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);
+    globalThis.__rip = rip;
     Object.assign(out, { mask, rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? median(rip) : 0 });
   }
   return out;
