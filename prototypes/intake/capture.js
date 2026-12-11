@@ -12,7 +12,8 @@
 //                  problems: [names], and optionally id (names the frame; else t) and of (the number of the book
 //                  `same` was measured against; a likeness to any book but the present one is not used) and hand
 //                  (what handIn of hands.js gave for this frame, or null: the signs are read from these) }
-//   command(name, t)   'next' | 'do-over' | 'retake' | 'previous' | 'done' | 'pause' | 'go-on'
+//   command(name, t, source)   'next' | 'do-over' | 'retake' | 'previous' | 'done' | 'pause' | 'go-on'; source says
+//                  where it came from, 'voice' | 'hand' | 'screen': one from a source turned off is not heeded
 //   reading(r)     r = { book, sure, unsure: [fields], again: [placings whose measure disagrees with the rest] } or
 //                  { book, timeout: true }; optionally ask, the number the 'closed' action carried, so that an answer
 //                  about a book changed since is passed over. It may come at any time for the book in hand, read
@@ -44,7 +45,11 @@
 // next fit frame of that placing replaces it, or a new placing of the same view and face takes its place. Details
 // not read stay asked for until a reading of the book no longer names them. Until then 'next' and a different book
 // laid down are refused with the reason; 'next' given again after that closes the book as it is, and 'do over'
-// clears the doubts with the frames. 'Done' closes it as it is.
+// clears the doubts with the frames. 'Done' is refused once in the same way.
+//
+// Voice and hand signs can each be turned off (voice: false, hands: false). With voice off nothing is said (no 'say'
+// actions) and spoken commands are not heeded; with hands off no sign commands anything. The tones stay, and what
+// would have been said is in state().told for the screen.
 
 import { signOver } from './hands.js';
 
@@ -60,6 +65,8 @@ export const CONFIG = {
   otherMax: 0.3,        // likeness up to which it is taken for a different one; between the two it is not known
   complainAfter: 1500,  // ms a settled book may go on being unfit to keep before the reason is said
   readWait: 8000,       // ms after closing with no reading back before the book is marked "not yet read"
+  voice: true,          // speak ('say' actions) and heed spoken commands
+  hands: true,          // heed hand signs
   handFrames: 30,       // after this many frames in a row without a hand, the hand readings before them are forgotten
   need: {               // how many placings each book needs; the two covers each need their own
     lying: { faces: ['front', 'back'], placings: 3 },
@@ -118,6 +125,7 @@ export function capture(config = {}) {
   const held = [];         // what readings would have sounded during a pause, for when work goes on
   const hands = [];        // the frames' hand readings, oldest first, back to the last long stretch without a hand
   let handless = 0;        // how many frames in a row have had no hand reading
+  let told = [];           // what was (to be) said after the latest tone, voice on or off
 
   const tone = (name, book = cur.id) => ({ do: 'tone', name, book });
   const say = (key, more) => ({ do: 'say', key, ...more });
@@ -243,16 +251,23 @@ export function capture(config = {}) {
     return out;
   }
 
+  // What goes out to the caller: what was to be said after the latest tone is remembered, and left out with voice off.
+  function answer(out) {
+    if (out.some((x) => x.do === 'tone')) told = out.filter((x) => x.do === 'say');
+    return c.voice ? out : out.filter((x) => x.do !== 'say');
+  }
+
   // One frame: what the board shows, then the hand. The frame's hand reading joins the earlier ones (none while a
   // book is in sight), and a sign just given is carried out as the command it stands for, during a pause too.
   function frame(o) {
     const out = look(o);
+    if (!c.hands) return answer(out);
     hands.push(o.board === 'book' || o.board === 'hand+book' ? null : o.hand ?? null);
     handless = hands.at(-1) ? 0 : handless + 1;
     if (handless >= c.handFrames) hands.splice(0, hands.length - c.handFrames);
     const sign = signOver(hands)?.sign;
-    if (sign) out.push(...command(sign === 'pause' && mode === 'paused' ? 'go-on' : sign, o.t));
-    return out;
+    if (sign) out.push(...obey(sign === 'pause' && mode === 'paused' ? 'go-on' : sign, o.t));
+    return answer(out);
   }
 
   // What each command does when work is not paused. Each answers with its own tone, or 'nothing' when there was
@@ -288,8 +303,14 @@ export function capture(config = {}) {
       cur = books[i]; mode = 'book'; hold = rest;
       out.push({ do: 'reopened', book: cur.id }, tone('previous'));
     },
-    // End the session: a reopened book and a begun one are closed with what they have.
+    // End the session: a reopened book and a begun one are closed with what they have. While either is unsure the
+    // session is not ended the first time: the reason is said.
     done(out) {
+      const open = [...new Set([cur, fresh])].filter((b) => b.kept.length);
+      if (open.some((b) => doubts(b).length && !b.warned)) {
+        for (const b of open) b.warned = true;
+        return out.push(tone('refused'), ...open.flatMap((b) => doubts(b)));
+      }
       if (cur !== fresh) shut(cur, out);
       if (fresh.kept.length) shut(fresh, out);
       mode = 'ended';
@@ -308,7 +329,7 @@ export function capture(config = {}) {
   // A command, by voice or hand sign. During a pause everything but "go on" is answered with the pause tone and
   // changes nothing; "go on" takes work up where it stopped, stillness and emptiness counted afresh, and then lets
   // the readings that came back meanwhile be heard. After the end commands do nothing.
-  function command(name, t) {
+  function obey(name, t) {
     const out = [];
     if (mode === 'ended') return out;
     if (mode === 'paused') {
@@ -322,6 +343,9 @@ export function capture(config = {}) {
     if (orders[name]) orders[name](out); else out.push(tone('nothing'));
     return out;
   }
+
+  // A command from outside. One spoken with voice off, or signed with hand signs off, is not heeded at all.
+  const command = (name, t, source) => ((source === 'voice' && !c.voice) || (source === 'hand' && !c.hands) ? [] : answer(obey(name, t)));
 
   // A reading has come back, or was given up on. A closed book takes it only when waiting for it or marked "not
   // yet read", and its card is marked. The book in hand takes one at any time once it has a frame: what is newly
@@ -344,14 +368,14 @@ export function capture(config = {}) {
       out.push(...news);
       if (!due && had && !doubts(b).length) out.push(tone('sure', b.id));
     }
-    return mode === 'paused' ? (held.push(...out), []) : out;
+    return mode === 'paused' ? (held.push(...out), []) : answer(out);
   }
 
   // Where things stand: the mode, the present book, its kept frames (`again` set on those asked for again) and its
-  // details not read, and every closed book with its reading (null: nothing to read, 'waiting', 'sure', 'unsure',
-  // 'unread').
+  // details not read, what was to be said after the latest tone, and every closed book with its reading (null:
+  // nothing to read, 'waiting', 'sure', 'unsure', 'unread').
   const state = () => ({
-    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })), unsure: cur.unsure,
+    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })), unsure: cur.unsure, told,
     books: books.map((b) => ({ id: b.id, reading: b.reading, unsure: b.unsure, frames: b.kept.map((k) => k.frame) })),
   });
 

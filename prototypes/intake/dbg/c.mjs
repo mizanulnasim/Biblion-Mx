@@ -595,6 +595,7 @@ export function findCorners(p, guess, sides = []) {
     // the bare board (1 here) and of the board's colour (a shadow or the pages' edge, not a margin of the cover), the
     // side is where the colour changes.
     const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
+    if (process.env.TRACE && !(most > 0.04)) console.log('side', s, 'most', most.toFixed(3), 'pick', pick.i0, pick.i1);
     if (most > 0.04) {
       const sharpest = tinted.filter((x) => x.m >= 0.7 * most), out = Math.max(...sharpest.map((x) => x.i0 + x.i1)), c = sharpest.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a));
       let strip = 0, off = 0, ns = 0;
@@ -602,6 +603,7 @@ export function findCorners(p, guess, sides = []) {
         const g = k / (NS - 1), from = c.i0 + (c.i1 - c.i0) * g, to = pick.i0 + (pick.i1 - pick.i0) * g;
         for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; off += tint[k][i]; ns++; }
       }
+      if (process.env.TRACE) console.log('side', s, 'aim', aim && aim.map((x) => +x.toFixed(1)), 'lo', o.lo.toFixed(1), 'pick', pick.i0, pick.i1, pick.m.toFixed(3), 'best', best.toFixed(3), 'c', c.i0, c.i1, c.m.toFixed(3), 'most', most.toFixed(3), 'strip', ns && (strip / ns).toFixed(2), 'off', ns && (off / ns).toFixed(3));
       if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92 && off / ns < 0.05) { pick = c; grads = hues; scored = tinted; }
     }
     const M = new Map(scored.map((x) => [x.i0 * NT + x.i1, x]));

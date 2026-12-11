@@ -588,3 +588,74 @@ test('a book taken up again with its reading still out: the answer marks the car
   assert.deepEqual(b.read({ book: 1, sure: true }), []);
   assert.deepEqual(kinds(b.order('go-on')), ['resumed', 'sure'], 'what came during a pause is told when work goes on');
 });
+
+test('"done" on an unsure book is refused once with the reason; said again it ends the session', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: false, unsure: ['title'] });
+  assert.deepEqual(b.order('done'), [{ do: 'tone', name: 'refused', book: 1 }, { do: 'say', key: 'unsure.title', book: 1 }]);
+  assert.deepEqual([b.m.state().mode, b.m.state().book, b.m.state().books.length], ['book', 1, 0], 'the session stays open');
+  assert.deepEqual(kinds(b.order('done')), ['closed', 'ended', 'ended']);
+  assert.equal(b.m.state().books[0].reading, 'waiting', 'its card is marked by the reading that follows the closing');
+
+  const c = bench();
+  c.put(lying('front', 0)); c.order('next'); c.clear(300);
+  c.put(lying('front', 0)); c.read({ book: 2, sure: false, again: [1] });
+  c.order('previous');
+  assert.deepEqual(kinds(c.order('done')), ['refused', 'again'], 'the book set aside is unsure');
+  assert.equal(c.order('done').at(-1).name, 'ended');
+});
+
+test('with voice off nothing is said and spoken commands are not heard; signs, the screen and the tones stay', () => {
+  assert.equal(CONFIG.voice, true);
+  const b = bench({ voice: false });
+  b.put(lying('front', 0));
+  assert.deepEqual(b.read({ book: 1, sure: false, unsure: ['title'] }), [{ do: 'tone', name: 'unsure', book: 1 }]);
+  assert.deepEqual(b.m.state().told, [{ do: 'say', key: 'unsure.title', book: 1 }], 'what would have been said is there for the screen');
+  assert.deepEqual(b.m.command('next', 700, 'voice'), [], 'not listening');
+  assert.equal(b.m.state().book, 1);
+  assert.deepEqual(b.m.command('next', 700, 'screen'), [{ do: 'tone', name: 'refused', book: 1 }]);
+  assert.deepEqual([b.m.state().unsure, b.m.state().told.map((x) => x.key)], [['title'], ['unsure.title']], 'the reason of the refusal can be shown');
+  assert.deepEqual(tones(b.put(lying('front', 1))), ['kept']);
+  assert.deepEqual(b.m.state().told, [], 'the latest tone had nothing to add');
+  assert.deepEqual(kinds(b.clear()), ['end-proposed']);
+  assert.deepEqual(b.m.state().told.map((x) => [x.key, x.n]), [['need.lying.front', 1], ['need.lying.back', 3], ['need.standing', 3], ['need.open', 1], ['unsure.title', undefined]]);
+  assert.deepEqual(kinds(b.show(1)), ['refused'], 'a sign is heeded');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(1)), ['closed', 'closed']);
+
+  const v = bench();
+  v.put(lying('front', 0));
+  assert.deepEqual(kinds(v.m.command('next', 700, 'voice')), ['closed', 'closed'], 'with voice on a spoken command is heard');
+  v.clear(300); v.put(lying('front', 0)); v.read({ book: 2, sure: false, unsure: ['price'] });
+  assert.deepEqual(kinds(v.m.command('done', 2000, 'voice')), ['refused', 'unsure.price']);
+  assert.deepEqual(v.m.state().told, [{ do: 'say', key: 'unsure.price', book: 2 }], 'and what was said is kept for the screen all the same');
+});
+
+test('with hand signs off a sign commands nothing, but the hand still counts as having been at the book', () => {
+  const b = bench({ hands: false });
+  b.put(lying('front', 0)); b.put(lying('front', 1)); b.read({ book: 1, sure: false, again: [2] });
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(b.show(1, 10), [], 'no command from the sign');
+  assert.deepEqual(b.m.command('next', 2500, 'hand'), [], 'nor from a caller that reads signs itself');
+  assert.equal(b.m.state().kept[1].again, 'lifted');
+  assert.deepEqual(kinds(b.stay(lying('front', 1), 400)), ['keep', 'kept'], 'laid again: the doubted placing is replaced');
+  assert.deepEqual(kinds(b.m.command('next', 3000, 'voice')), ['closed', 'closed'], 'voice is its own setting');
+});
+
+test('with voice and hand signs both off the screen gives the commands, and the empty board still asks', () => {
+  const b = bench({ voice: false, hands: false });
+  b.put(lying('front', 0));
+  assert.deepEqual(kinds(b.clear()), ['end-proposed']);
+  assert.deepEqual([...b.show(1), ...b.m.command('next', 2500, 'voice'), ...b.m.command('next', 2500, 'hand')], []);
+  assert.deepEqual(kinds(b.put(lying('front', 1, { same: null }))), ['which-book']);
+  assert.deepEqual(b.m.state().told, [{ do: 'say', key: 'ask.same-or-next' }], 'the question is there to be shown');
+  assert.deepEqual(kinds(b.m.command('go-on', 3200, 'screen')), ['continued']);
+  assert.deepEqual(kinds(b.stay(lying('front', 1))), ['keep', 'kept']);
+  b.clear();
+  assert.deepEqual(kinds(b.m.command('next', 5000, 'screen')), ['closed', 'closed']);
+  assert.deepEqual(kinds(b.m.command('done', 5000, 'screen')), ['ended', 'ended']);
+
+  const c = bench({ voice: false });
+  c.put(lying('front', 0)); c.clear(300);
+  assert.deepEqual(kinds(c.show(1)), ['closed', 'closed'], 'voice off alone: signs work');
+});
