@@ -753,3 +753,6 @@ books, per side against the truth: before, away sides up to +10.7 px (several at
 side +5.5; after, every side within 1.8 px (medians 0.2 and 0.06 px). Limits: a black, white or grey cover has
 no colour edge, so its shadow can still be taken for it (the lamp-and-shadow idea above is the safeguard); the
 limits (0.04 colour change, 0.92 of the board, 0.05 from the board's colour) were set on simulated photos.
+
+**Anyone doing intake may change a sure detail or send a saved book back; every change is logged** with who and
+when (owner's choice, 11 Dec 2026). The logging is part of the Mx app, which waits.
