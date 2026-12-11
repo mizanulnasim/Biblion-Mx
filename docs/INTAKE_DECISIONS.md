@@ -214,3 +214,25 @@ and 200, the true width, from the front); and the phone's own picture processing
 undoes the tone curve and divides by the empty box, which cancels brightness, white balance and dark corners, but
 not a phone's added colour strength or its local contrast tricks: to be measured on a real phone).
 
+## The aim: free-hand, uninterrupted intake (owner's direction, 11 Dec 2026)
+
+The owner: "In the ideal world, i will just place the book in different places on the gray board in different
+orientations free hand, uninterrupted. The camera keeps taking photos and keeps that are needed for the whole
+process ( example: sharpness etc.). The lights, phones, gray boards, scales all are stationary. Those do not change.
+Only the book changes". Also asked the same day: whether combining several photos, frames or colour channels helps
+(answer given: yes; the free ones first: front and back together, colour channels apart, frames averaged).
+
+How this is to be built (proposed, not built, nothing tested):
+- The camera runs all the time. A frame is compared with the empty box: something reaching in from the picture's
+  edge is a hand, so nothing is kept; when the book lies still with no hand in view, the three-exposure photo is
+  taken.
+- Each such photo is scored (sharp, no glare over the cover, whole book in view, not over a patch or trap) and
+  sorted by what it shows: front, back (the barcode), spine, open pages, details page. The best of each kind is
+  kept; the rest still serve the measuring and are then dropped.
+- Every placing is used: sizes from all of them together (a shadow only ever adds), thickness also from how the
+  top shifts between places, glare removed by putting placings together.
+- No stops: a short tone when a photo is kept, another when the book has all it needs; a voice only says what is
+  still missing. The board seen empty again ends the book. The spoken page count stays.
+- Because only the book changes, anything else changing (a ruler moved, a bulb dimmer) is noticed against the
+  empty box and said at once.
+
