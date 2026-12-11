@@ -660,3 +660,15 @@ cap can never be passed. The services here are stand-ins: no network, no key.
 Open, to be put to the owner one at a time: the subject list for this shop; a separate length scale for
 children's books; whether near misses show when nothing matches; a separate cap for the public search.
 
+## Learning publishers' logos: prototype (11 Dec 2026; drawn marks only)
+
+`prototypes/intake/logo.js`, `node --test logo.test.mjs`: 14 pass. A mark is described by how it fills rings
+round its own middle, so turn, size, colour and light-on-dark do not matter; a later mark is named only when it
+fits a kept one closely and clearly better than any other name, else "not sure". It also finds marks standing
+apart in a picture and passes over lines of print. The helper's own measures on 14 made-up marks (not re-run by
+me): 335 of 336 named and none wrongly; unseen marks, a mirror image among them, all refused; fully working from
+24 pixels across, mostly at 20, not below. Limits: a mark within about 7 pixels of the spine's edge or with the
+publisher's name close under it is missed; marks of many parts, stripes or long shapes are not found by
+themselves; a slanted view beyond about 10% fails to "not sure"; foil, embossing, glare, patterned grounds and
+two-colour marks untried; the limits were set on drawings and need real photos and a larger kept set.
+

@@ -218,7 +218,7 @@ function meaning(row) {
 
 // Words that say nothing about which book.
 const STOP = new Set(wordsOf(`a an the for of in on at with about by and or to from book read reading something anything some any me my i we want need
-  looking find good best nice please show give suggest recommend that this which is are suitable written writer author title called named who can you between son daughter boy girl
+  looking find good best nice please show give suggest recommend that this which is are suitable written writer author title called named who can you between son daughter boy girl length
   বই জন্য একটি একটা কিছু চাই দরকার খুঁজছি ভালো ভাল দেখান দাও নিয়ে উপর সম্পর্কে বিষয়ে লেখা লেখক ও এবং আর আমার আমি কি কী কোন এর উপযোগী উপযুক্ত পড়া ছেলে মেয়ে`));
 const isStop = (w) => forms(w).some((x) => STOP.has(x));
 
@@ -238,15 +238,24 @@ const among = (list) => { const set = new Set(wordsOf(list)); return (w) => w !=
 const isYear = among('year yr yo বছর'), isOld = among('old বয়সী বয়সি বয়স'), isAged = among('age aged বয়স বয়সী');
 const isTo = among('to থেকে'), isAnd = (x) => isTo(x) || x === 'and', isTaka = among('taka tk bdt টাকা'), isBelow = among('under below');
 const LESS = ['under', 'below', 'within', 'max', 'maximum', 'upto', 'up to', 'less than', 'no more than', 'not more than', 'or less', 'নিচে', 'নীচে', 'কম', 'কমে', 'মধ্যে', 'ভিতরে', 'ভেতরে', 'পর্যন্ত'].map(plain);
+const UP = ['plus', 'and up', 'and above', 'and over', 'and older', 'or older', 'or above', 'or over', 'upwards', 'ও তার বেশি', 'বা তার বেশি', 'এবং তার বেশি', 'ও তার উপরে', 'বা তার উপরে'].map((p) => wordsOf(p));
 const MORE = ['over', 'above', 'min', 'minimum', 'more than', 'at least', 'or more', 'বেশি', 'উপরে', 'ওপরে'].map(plain);
 
 // An age band as a filter holds it: anything above the adult age is "adult".
 const band = (from, to) => (from >= ADULT ? { from: ADULT, to: 'adult' } : { from, to: to > ADULT ? 'adult' : to });
 
+// How many words from place k on say "and upward" ("4+", "and up", "or older", "ও তার বেশি"); 0 when none do.
+const upward = (w, k) => Math.max(0, ...UP.filter((p) => p.every((x, j) => w[k + j] === x)).map((p) => p.length));
+
 // Ages said in years: "5 year old", "6 to 8 years", "between 6 and 8 years", "age 5", "under 5 years", "৫ বছরের",
-// "৬ থেকে ৮ বছর", "বয়স ৫". The words used are marked so that nothing else reads them again.
+// "৬ থেকে ৮ বছর", "বয়স ৫"; with "4+", "4 and up", "৪ বছর ও তার বেশি" the band has no upper end. The words used are
+// marked 'age' so that nothing else reads them again.
 function takeAges(w, used, f) {
-  const take = (a, b, from, to) => { f.age ??= band(from, to); for (let k = a; k < b; k++) used[k] = true; };
+  const take = (a, b, from, to) => {
+    const up = upward(w, b);
+    f.age ??= band(from, up ? Infinity : to);
+    for (let k = a; k < b + up; k++) used[k] = 'age';
+  };
   for (let i = 0; i < w.length; i++) {
     const n = num(w[i]), m = num(w[i + 2]);
     if (used[i] || n === null) continue;
@@ -254,13 +263,16 @@ function takeAges(w, used, f) {
     if (isAnd(w[i + 1]) && m !== null && isYear(w[i + 3])) take(i, after(i + 4), n, m);
     else if (isYear(w[i + 1]) && isBelow(w[i - 1])) take(i - 1, after(i + 2), 0, n - 1);
     else if (isYear(w[i + 1])) take(i, after(i + 2), n, n);
+    else if (w[i + 1] === 'plus' && isYear(w[i + 2])) take(i, after(i + 3), n, Infinity);
     else if (isAged(w[i - 1]) && isTo(w[i + 1]) && m !== null) take(i - 1, i + 3, n, m);
     else if (isAged(w[i - 1])) take(i - 1, i + 1, n, n);
+    else if (n <= ADULT && upward(w, i + 1)) take(i, i + 1, n, n);
   }
 }
 
 // Prices in taka: "under 300 taka", "300 taka or less", "tk 300", "৩০০ টাকার নিচে", "over 500 tk", "200 to 400
-// taka". A bare "300 taka" is taken as the most the buyer will pay. Limits include the amount itself.
+// taka". A bare "300 taka" is taken as the most the buyer will pay. Limits include the amount itself. The words used
+// are marked 'price'.
 function takePrices(w, used, f) {
   for (let i = 0; i < w.length; i++) {
     if (used[i] || !isTaka(w[i])) continue;
@@ -280,7 +292,7 @@ function takePrices(w, used, f) {
       }
       f[more ? 'minPrice' : 'maxPrice'] = n;
     }
-    for (let k = Math.max(0, start); k < end; k++) used[k] = true;
+    for (let k = Math.max(0, start); k < end; k++) used[k] = 'price';
   }
 }
 
@@ -293,31 +305,88 @@ function place(f, [list, id]) {
   return true;
 }
 
+// A meaning out of the filters again.
+function unplace(f, [list, id]) {
+  if (list === 'ages') delete f.age;
+  else if (Array.isArray(f[list])) { f[list] = f[list].filter((x) => x !== id); if (!f[list].length) delete f[list]; }
+  else delete f[list];
+}
+
+// "light" may be a mood or mean "easy": before a subject of study it is the level, before stories the mood, before
+// any other subject nobody can tell.
+const isSoft = among('light হালকা'), isSchool = among('class school');
+const STORY = ['novel', 'short-stories', 'poetry', 'picture-book', 'children-fiction', 'science-fiction', 'mystery'];
+const STUDY = ['philosophy', 'history', 'science', 'mathematics', 'economics', 'politics', 'computing', 'language-learning', 'religion', 'health'];
+// Words that turn what follows into "not this" (English), and what stands before (Bangla).
+const NOT = new Set(wordsOf("no not without except excluding exclude non never nothing neither nor avoid don't isn't aren't"));
+const NOT_AFTER = new Set(wordsOf('নয় না ছাড়া বাদে বাদ নেই'));
+
 // A question's words into filters, by rules only. Ages and prices first, then the longest run of words the lists
 // know, then words that say nothing are dropped. What is left is a name or a meaning the rules do not have:
 // given `known` (vocabularyOf the catalogue), left-over words found in a title or writer become `text` and the others
 // come back in `left` with `unknown: true`; without it nobody can tell, and all of them are both.
+// Three things are never guessed, and their words always come back in `left`:
+//   what is asked not to be there ("no poetry", "not too sad", "কবিতা নয়"): the filters do not hold it at all;
+//   "medium" beside a language or "class"/"school" ("bangla medium"): a school, which the scheme does not have;
+//   "light" before a subject where it could be mood or level ("light biography").
 // `said` is every word of the question that says something, for search() to find a title that says the same.
 export function understand(query, known) {
   const w = wordsOf(String(query ?? '')
     .replace(/৳\s*(\p{Nd}+)/gu, '$1 taka ')
     .replace(/(\p{Nd}),(?=\p{Nd}{3})/gu, '$1')
+    .replace(/(\p{Nd})\s*\+/gu, '$1 plus ')
     .replace(/(\p{Nd})\s*[-–—]\s*(?=\p{Nd})/gu, '$1 to ')
     .replace(/(\p{Nd})(?=\p{L})/gu, '$1 '));
-  const used = w.map(() => false), filters = {}, rest = [];
+  const used = w.map(() => ''), filters = {}, rest = [];
   const said = w.filter((x) => !isStop(x));
+  const doubt = (a, b = a + 1) => { for (let k = a; k < b; k++) rest.push([w[k], true]); };
+  // The longest run of free words from place i that the lists know, as [meaning, how many words].
+  const read = (i) => {
+    for (let n = Math.min(LONGEST, w.length - i); n > 0; n--) {
+      const m = !used.slice(i, i + n).some(Boolean) && meaning(w.slice(i, i + n));
+      if (m) return [m, n];
+    }
+    return [null, 1];
+  };
   takeAges(w, used, filters);
   takePrices(w, used, filters);
+  const isLanguage = (x) => x !== undefined && meaning([x])?.[0] === 'language';
   for (let i = 0; i < w.length; i++) {
-    if (used[i]) continue;
-    let n = Math.min(LONGEST, w.length - i), m = null;
-    for (; n > 0; n--) if (!used.slice(i, i + n).includes(true) && (m = meaning(w.slice(i, i + n)))) break;
-    if (m && place(filters, m)) i += n - 1;
-    else if (!isStop(w[i])) rest.push(w[i]);
+    const beside = [i - 1, i + 1].filter((k) => isLanguage(w[k]) || isSchool(w[k]));
+    if (w[i] === 'medium' && beside.length) for (const k of [i, ...beside.filter((k) => isLanguage(w[k]))]) used[k] ||= 'out';
+  }
+  // neg: how many more empty words a "not" reaches over to find its value; words not understood do not stop it.
+  // run: what was placed since the last word that broke the row, for a Bangla "নয়" after it to take out again.
+  let neg = 0, run = [];
+  for (let i = 0; i < w.length; i++) {
+    if (used[i] === 'out') { doubt(i); run = []; continue; }
+    if (used[i]) {
+      const tag = used[i], from = i, keys = tag === 'age' ? ['age'] : ['maxPrice', 'minPrice'];
+      while (used[i + 1] === tag) i++;
+      const undo = () => { for (const k of keys) delete filters[k]; doubt(from, i + 1); };
+      if (neg) { undo(); neg = 0; } else run.push(undo);
+      continue;
+    }
+    if (NOT_AFTER.has(w[i])) { for (const undo of run) undo(); doubt(i); run = []; continue; }
+    if (NOT.has(w[i])) { doubt(i); neg = 3; run = []; continue; }
+    let [m, n] = read(i);
+    if (m?.[0] === 'mood' && n === 1 && isSoft(w[i]) && !used[i + 1]) {
+      const next = read(i + 1)[0];
+      if (next?.[0] === 'subjects') m = STUDY.includes(next[1]) ? ['level', 'beginner'] : STORY.includes(next[1]) ? m : 'doubt';
+    }
+    if (m === 'doubt') { doubt(i); run = []; continue; }
+    if (m && neg) { doubt(i, i + n); i += n - 1; neg = w[i + 1] === 'or' || w[i + 1] === 'nor' ? 2 : 0; continue; }
+    if (m && place(filters, m)) {
+      const from = i, meant = m;
+      run.push(() => { unplace(filters, meant); doubt(from, from + n); });
+      i += n - 1; continue;
+    }
+    if (!isStop(w[i])) { rest.push([w[i], false]); run = []; } else if (neg) neg--;
   }
   const inCatalogue = (x) => [...known].some((b) => alike(x, b));
-  const left = known ? rest.filter((x) => !inCatalogue(x)) : rest;
-  const text = known ? rest.filter(inCatalogue) : rest;
+  const isLeft = ([x, sure]) => sure || !known || !inCatalogue(x);
+  const left = rest.filter(isLeft).map(([x]) => x);
+  const text = rest.filter((r) => !r[1] && (!known || !isLeft(r))).map(([x]) => x);
   if (text.length) filters.text = text;
   return { filters, unknown: left.length > 0, left, said };
 }

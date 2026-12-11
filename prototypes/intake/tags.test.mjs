@@ -121,6 +121,15 @@ test('an age, in English and Bangla wording, digits and words', () => {
   placed('for a 40 year old', { age: { from: 18, to: 'adult' } });
 });
 
+test('an age and upward has no upper end', () => {
+  for (const q of ['ages 4+', '4+', 'age 4 and up', '4 and up', '4 years and up', 'for 4 year olds and above', '4 or older', '4+ years', '৪ বছর ও তার বেশি', '৪ বছর বা তার বেশি', '৪+ বছর', 'বয়স ৪+']) placed(q, { age: { from: 4, to: 'adult' } });
+  placed('picture books 4+', { age: { from: 4, to: 'adult' }, subjects: ['picture-book'] });
+  placed('নয় বছরের জন্য', { age: { from: 9, to: 9 } });
+  assert.deepEqual(ids(find('ages 14+ poetry')), ['b14', 'b15']);
+  const up = ids(find('4 and up'));
+  assert.ok(up.includes('b01') && up.includes('b12'));
+});
+
 test('a group of readers stands for an age band', () => {
   for (const q of ['books for children', 'kids', "children's books", 'শিশুদের বই', 'ছোটদের জন্য', 'বাচ্চাদের বই']) placed(q, { age: { from: 0, to: 12 } });
   for (const q of ['teens', 'for teenagers', 'কিশোরদের জন্য']) placed(q, { age: { from: 13, to: 17 } });
@@ -156,6 +165,62 @@ test('a price limit in taka', () => {
   placed('৩০০ টাকার মধ্যে কবিতার বই', { maxPrice: 300, subjects: ['poetry'] });
   placed('সাত বছরের মেয়ের জন্য গল্পের বই ২০০ টাকার মধ্যে', { age: { from: 7, to: 7 }, maxPrice: 200, subjects: ['short-stories'] });
   placed('poetry for a 15 year old under 300 taka', { age: { from: 15, to: 15 }, maxPrice: 300, subjects: ['poetry'] });
+});
+
+test('"light" before a subject of study is the level, before stories the mood; where neither is clear it is unknown', () => {
+  for (const q of ['light physics', 'হালকা পদার্থবিজ্ঞান']) placed(q, { level: 'beginner', subjects: ['science'] });
+  placed('easy maths', { level: 'beginner', subjects: ['mathematics'] });
+  placed('simple history', { level: 'beginner', subjects: ['history'] });
+  placed('a light history of science', { level: 'beginner', subjects: ['history', 'science'] });
+  for (const q of ['light novels', 'হালকা উপন্যাস']) placed(q, { mood: ['light'], subjects: ['novel'] });
+  for (const q of ['light', 'light reading', 'something light to read', 'হালকা বই']) placed(q, { mood: ['light'] });
+  placed('light funny short stories', { mood: ['light', 'funny'], subjects: ['short-stories'] });
+  for (const known of [undefined, KNOWN, new Set(['light'])]) {
+    assert.deepEqual(understand('light biography', known), { filters: { subjects: ['biography'] }, unknown: true, left: ['light'], said: ['light', 'biography'] });
+  }
+  const clash = understand('advanced light physics', KNOWN);
+  assert.deepEqual([clash.filters, clash.unknown, clash.left], [{ level: 'advanced', subjects: ['science'] }, true, ['light']]);
+});
+
+test('"medium" beside a language or a school word is a school, not a length: unknown', () => {
+  const school = (q, filters, left, known = KNOWN) => { const u = understand(q, known); assert.deepEqual([u.filters, u.unknown, u.left], [filters, true, left], q); };
+  school('bangla medium', {}, ['bangla', 'medium']);
+  school('English medium school', {}, ['english', 'medium', 'school']);
+  school('bangla medium class 3', {}, ['bangla', 'medium', 'class', '3']);
+  school('medium class 5 books', {}, ['medium', 'class', '5']);
+  school('school medium bangla science', { subjects: ['science'] }, ['school', 'medium', 'bangla']);
+  school('bangla medium', {}, ['bangla', 'medium'], new Set(['medium', 'bangla']));
+  school('english medium novels', { subjects: ['novel'] }, ['english', 'medium']);
+  placed('medium novels', { length: 'medium', subjects: ['novel'] });
+  placed('মাঝারি উপন্যাস', { length: 'medium', subjects: ['novel'] });
+  placed('medium length novels in Bangla', { length: 'medium', subjects: ['novel'], language: 'bn' });
+});
+
+test('what is asked not to be there is never in the filters', () => {
+  const not = (q, filters, left) => { const u = understand(q, KNOWN); assert.deepEqual([u.filters, u.unknown], [filters, true], q); if (left) assert.deepEqual(u.left, left, q); };
+  not('no poetry', {}, ['no', 'poetry']);
+  not('not too sad novels', { subjects: ['novel'] }, ['not', 'too', 'sad']);
+  not('novels that are not sad', { subjects: ['novel'] }, ['not', 'sad']);
+  not('history but not politics', { subjects: ['history'] }, ['but', 'not', 'politics']);
+  not('no poetry or novels', {}, ['no', 'poetry', 'novels']);
+  not('novels without short stories', { subjects: ['novel'] }, ['without', 'short', 'stories']);
+  not('not for kids', {}, ['not', 'kids']);
+  not('funny books, not picture books, for a 6 year old', { mood: ['funny'], age: { from: 6, to: 6 } }, ['not', 'picture', 'books']);
+  not('novels not for 5 year olds', { subjects: ['novel'] }, ['not', '5', 'year', 'olds']);
+  not('poetry not under 300 taka', { subjects: ['poetry'] }, ['not', 'under', '300', 'taka']);
+  not("don't want horror or poetry", {}, ['dont', 'horror', 'poetry']);
+  not('nothing dark', {}, ['nothing', 'dark']);
+  not('never advanced', {}, ['never', 'advanced']);
+  not('not in English', {}, ['not', 'english']);
+  not('কবিতা নয়', {}, ['কবিতা', 'নয়'].map(plain));
+  not('কবিতার বই নয়', {}, ['কবিতার', 'নয়'].map(plain));
+  not('কবিতা ছাড়া বাংলা বই', { language: 'bn' }, ['কবিতা', 'ছাড়া'].map(plain));
+  not('দুঃখের গল্প না', {}, ['দুঃখের', 'গল্প', 'না']);
+  not('উপন্যাস, তবে ৫ বছরের জন্য নয়', { subjects: ['novel'] });
+  not('৩০০ টাকার বেশি নয়', {});
+  const title = understand('no poetry', new Set(['no', 'poetry']));
+  assert.deepEqual([title.filters, title.unknown, title.left], [{}, true, ['no', 'poetry']]);
+  assert.deepEqual(search(BOOKS, understand('no poetry', KNOWN).filters), []);
 });
 
 test('mood, form and language', () => {
