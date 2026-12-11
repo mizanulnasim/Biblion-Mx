@@ -251,3 +251,6 @@ pages for events; who writes each book's search line; numbered pages for long li
 addresses: being changed.
 
 **A visitor with neither language gets English** (owner's choice, 11 Dec 2026); Bangla is one tap away.
+
+**Public contact details** (owner's choice, 11 Dec 2026): address and opening hours, the shop's phone number,
+the shop's email and its social media pages are all shown and given to search engines.
