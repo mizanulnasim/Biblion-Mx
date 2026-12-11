@@ -455,3 +455,19 @@ checked everywhere" where the Mx record was the most trusted ring.
 - The internet stays a third, weaker check: it can agree, never outvote.
 - Which Mx record counts is still guarded (a match by name alone is shown as such).
 
+## Putting frames together: four faults from the review put right (11 Dec 2026; made-up frames only)
+
+`node --test stack.test.mjs`: 12 pass.
+- **Frames of different brightness** now line up: the brightness between them is found with the fit (frames 1.15 and
+  1.4 times brighter give the same fit; a card's edges stay within 0.03 pixel after stacking two or three frames).
+- **A fit that cannot be trusted is refused** and that frame is left out, never used unaligned: a change beyond
+  what refocusing does (over 5% in size, or 3% of the picture in place), frames that share no shapes, shapes that
+  run one way only.
+- **Noise** is measured from the frames together, so faint fine print is no longer taken for noise (the sharp
+  frame is chosen for 0.999 of a faint half; before, 0.04).
+- No frames, or frames of different sizes, are refused with a plain message; values no longer overshoot at edges.
+Still limited: sharpness of one frame alone cannot tell fine texture from noise (the free-hand capture must give
+it the noise from several frames); real phone noise is not like the test's; one brightness factor per frame (no
+colour shift); a thin band beside a book's edge stays soft; turning between frames is not allowed for; no real
+photo tried; the limits are guesses until then.
+
