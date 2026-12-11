@@ -4,6 +4,31 @@ Decisions about photographing a real book at intake so that its size, colour and
 This is a prototype outside the Mx app (tried on simulated photos only); nothing here is in the app yet. The same
 rules hold: our own code, no libraries, free services, made-up samples, English and Bangla.
 
+## What holds now (kept up to date; the sections below are the record, in the order things were decided)
+
+Where a later decision changed an earlier one, the earlier text below is left as it was written and this list says
+which holds. Last brought up to date 11 Dec 2026.
+
+| Matter | What holds now | Replaces |
+|---|---|---|
+| How a book is shown | Free-hand, uninterrupted: the book is put down in several places and turns, lying and standing; the camera keeps running and keeps what is needed; only the book changes | fixed steps "front, back, spine"; "a third spine picture is sufficient" |
+| Putting errors right | Nothing saved until the card is confirmed; every value changeable; one thing redone without redoing the book | |
+| Colour reference | A colour chart shown only at set-up (which chart: undecided) | PTFE white patches and light traps in every photo; "no colour chart" |
+| Rulers | Four transparent rulers as a frame, in every photo, angles measured | two rulers at 90° (still what the prototype and simulation use) |
+| Lens distance | From the set-up photos at measured block heights (the owner still to agree to measure the blocks) | learnt from books that can stand (kept only as fallback) |
+| Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
+| Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
+| Details | Every photo recognised by Google; each field checked in three rings: Mx records, the rest of the book, the internet; Gemini only for what stays unsure | reading from the details page alone |
+| Page count | Spoken (when, in a free-hand flow: open) | |
+| Thin books | "No spine" (how it is said in a free-hand flow: open) | |
+| Integration with Mx | Planned only; the owner will bring "all things books" together later | |
+
+Open, found by the review of 11 Dec 2026 (not designed yet): where a confirmed card is saved (Books has no place
+for sizes, pages or pictures); how a book is tied to a delivery line and its copies; when a book starts and ends
+on the board; how many frames one kept photo is (exposures × focuses × placings); what the app does when Google's
+recognition is out of quota or offline; which pictures go to the website and in what form; who may confirm; a known
+object put through at the start of each session to catch a spoilt set-up.
+
 ## Decided by the owner
 
 - **Light:** two tungsten bulbs (owner's choice, 10 Dec 2026).
