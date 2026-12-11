@@ -923,15 +923,11 @@ function spineQuad(lk, cam, z) {
   const at = [[B[0], B[1], 0], [B[3], B[2], 2]].map(([e0, e1, end]) => {
     const T0 = meet(fold[0], fold[1], e0, e1), F0 = drop(T0), L = Math.hypot(F0[0] - T0[0], F0[1] - T0[1]);
     if (S[end].at || L < 4) return { T0 };
-    // Seen nearly along the fold, the upright edge tells nothing of where the fold ends.
-    const fl = Math.hypot(fold[1][0] - fold[0][0], fold[1][1] - fold[0][1]);
-    if (Math.abs((F0[0] - T0[0]) * (fold[1][1] - fold[0][1]) - (F0[1] - T0[1]) * (fold[1][0] - fold[0][0])) < 0.5 * L * fl) return { T0, along: true };
     let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
     if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
-    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
+    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -9, hi: 9, plain: true }]);
     return { T0, T: meet(g[0], g[1], e0, e1) };
   });
-  if (!at.some((x) => x.T) && at.some((x) => x.along)) return q;
   const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));
   return s === 1 ? [q[0], ends2[0], ends2[1], q[3]] : [ends2[0], q[1], q[2], ends2[1]];
 }

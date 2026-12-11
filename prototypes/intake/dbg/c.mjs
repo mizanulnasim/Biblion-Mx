@@ -927,22 +927,11 @@ function spineQuad(lk, cam, z) {
   const at = [[B[0], B[1], 0], [B[3], B[2], 2]].map(([e0, e1, end]) => {
     const T0 = meet(fold[0], fold[1], e0, e1), F0 = drop(T0), L = Math.hypot(F0[0] - T0[0], F0[1] - T0[1]);
     if (S[end].at || L < 4) return { T0 };
-    // Seen nearly along the fold, the upright edge tells nothing of where the fold ends.
-    const fl = Math.hypot(fold[1][0] - fold[0][0], fold[1][1] - fold[0][1]);
-    const SN = Math.abs((F0[0] - T0[0]) * (fold[1][1] - fold[0][1]) - (F0[1] - T0[1]) * (fold[1][0] - fold[0][0])) / (L * fl);
-    { let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
-      if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
-      const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
-      const T = meet(g[0], g[1], e0, e1);
-      if (process.env.TR) console.log('  TRACE end', end, 'L', L.toFixed(1), 'sin', SN.toFixed(2), 'fl', fl.toFixed(0), 'shift', (T[0]-T0[0]).toFixed(1), (T[1]-T0[1]).toFixed(1), 'T0', T0.map(v=>v.toFixed(1)), 'F0', F0.map(v=>v.toFixed(1)), 'fold', fold.map(p=>p.map(v=>v.toFixed(1)))); }
-    if (process.env.FOLD === 't0') return { T0, T: T0 };
-    if (SN < 0.5) return { T0, along: true };
     let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
     if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
-    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
+    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -9, hi: 9, plain: true }]);
     return { T0, T: meet(g[0], g[1], e0, e1) };
   });
-  if (!at.some((x) => x.T) && at.some((x) => x.along)) return q;
   const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));
   return s === 1 ? [q[0], ends2[0], ends2[1], q[3]] : [ends2[0], q[1], q[2], ends2[1]];
 }
@@ -1057,10 +1046,15 @@ export function recoverBook(sides, learned, Wo = 240) {
       if (quads[i].weak) why.push(`${s}: an edge of the book is not clear`);
     });
   }
-  // The covers and the spine measure the same book.
-  if (!(Math.abs(size.back[0] - size.front[0]) <= 1 && Math.abs(size.back[1] - size.front[1]) <= 1)) why.push('the back and the front measure differently');
-  if (!(Math.abs(size.H - size.Hs) <= 0.01 * size.H)) why.push('the spine and the covers measure differently');
-  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs }, quads: q, checks, ok: !why.length, why, slide };
+  // The covers and the spine measure the same book. A book bound by hand is not the same on both covers (several
+  // millimetres, owner, 11 Dec 2026): up to 2.5 mm apart the measures agree; up to 8 mm the book is kept and the
+  // person is asked to confirm the size; beyond that something was measured wrong.
+  const apart = Math.max(Math.abs(size.back[0] - size.front[0]), Math.abs(size.back[1] - size.front[1])), tall = Math.abs(size.H - size.Hs), ask = [];
+  if (!(apart <= 8)) why.push('the back and the front measure differently');
+  else if (apart > 2.5) ask.push('the back and the front differ: confirm the size');
+  if (!(tall <= 8)) why.push('the spine and the covers measure differently');
+  else if (tall > Math.max(2.5, 0.01 * size.H)) ask.push('the spine and the covers differ: confirm the size');
+  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs, back: size.back, front: size.front }, quads: q, checks, ok: !why.length, why, ask, slide };
 }
 // ---- Glare: a bulb shining back from the cover. ----
 // Print cannot be brighter than white paper, so a place brighter than that (by more than the noise) is a glint, and
