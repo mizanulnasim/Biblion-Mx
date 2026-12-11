@@ -548,5 +548,7 @@ the square-root scale, ruler thickness, rulers assumed square).
   d"), not by buttons. Each command is answered by its own tone. Hand signs need a hand to be recognised on the
   board: not built, to be tried (the book finder already tells "a hand" from a book only by its touching the
   picture's edge).
-- How one book ends and the next begins: asked, not yet answered.
+- **How one book ends: empty board, then confirm** (owner's choice, 11 Dec 2026). An empty board proposes the
+  end with a tone; the book closes only when the next book is put down or "next" is given; the same book put
+  back continues it. (Telling "the same book" from "the next" needs the covers compared: to be built.)
 
