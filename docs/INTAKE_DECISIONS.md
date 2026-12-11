@@ -709,3 +709,5 @@ said before the cover has been shown.
 **Quick recheck of the chart during a session: only when the light changes** (owner's choice, 11 Dec 2026): the
 app watches the bare board between books and asks for the chart when its brightness or colour drifts beyond a
 small limit. Not built.
+
+Which colour chart (bought 24-patch, grey card or printed): the owner will decide later (11 Dec 2026).
