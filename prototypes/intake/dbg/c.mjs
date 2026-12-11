@@ -1048,4 +1048,4 @@ function together(a, b) {
   }
   return q;
 }
-export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf, patchesIn, meanOf, medianIn, unhaze, findBook, rectOf };
+export { lineUp, rulersIn, cameraOf, smoothLight, look, solveBook, sizesFrom, lightAt, floorAt, imageAt, nadirOf, patchesIn, meanOf, medianIn, unhaze, findBook, rectOf, topRect, topSides, sidesFor, sizeOf, hullOf };
