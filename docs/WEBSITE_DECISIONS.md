@@ -269,3 +269,12 @@ where one exists (else the cover) on the shop's background, with the title, writ
 shared text carries the page's link and a fixed passage, the same for every book, on how to buy books and an
 invitation to Biblion. The passage (how to buy, and the invitation) is edited in the app's settings, in English and Bangla (owner's
 choice, 11 Dec 2026), with a short default to start from. Not built.
+
+### Suggested, not decided (11 Dec 2026; the owner asked for suggestions)
+
+- Default share passage, editable in settings. English: "Order this book from Biblion: tap the link, or message or
+  call us. Pick it up at the shop or have it delivered. Come and read with a coffee at Biblion. Everyone is
+  welcome." Bangla: "বইটি বিব্লিয়ন থেকে অর্ডার করুন: লিংকে চাপ দিন, অথবা আমাদের মেসেজ বা ফোন করুন। দোকান থেকে নিন বা
+  ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিব্লিয়নে বসে পড়ুন। সবাইকে স্বাগত।" Two sentences, since previews are cut short.
+- "On order" with no days in search results; "we will confirm the date when you order" on the page; a usual
+  delivery time per publisher later, shown on the page only.

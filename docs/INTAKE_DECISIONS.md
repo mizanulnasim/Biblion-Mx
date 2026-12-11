@@ -760,3 +760,5 @@ when (owner's choice, 11 Dec 2026). The logging is part of the Mx app, which wai
 **A book read without internet whose text and shop record agree is saved without a card** (owner's choice, 11 Dec
 2026), marked "not checked online" and checked by itself when the internet is back; a card comes only if that
 check disagrees. A book with the text as its only source still gets a card.
+
+Suggested, not decided (11 Dec 2026): one small bought 24-patch chart, which the chart reader already expects.
