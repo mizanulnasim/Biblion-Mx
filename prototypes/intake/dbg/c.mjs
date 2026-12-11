@@ -929,7 +929,13 @@ function spineQuad(lk, cam, z) {
     if (S[end].at || L < 4) return { T0 };
     // Seen nearly along the fold, the upright edge tells nothing of where the fold ends.
     const fl = Math.hypot(fold[1][0] - fold[0][0], fold[1][1] - fold[0][1]);
-    if (Math.abs((F0[0] - T0[0]) * (fold[1][1] - fold[0][1]) - (F0[1] - T0[1]) * (fold[1][0] - fold[0][0])) < 0.5 * L * fl) return { T0, along: true };
+    const SN = Math.abs((F0[0] - T0[0]) * (fold[1][1] - fold[0][1]) - (F0[1] - T0[1]) * (fold[1][0] - fold[0][0])) / (L * fl);
+    { let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
+      if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
+      const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
+      const T = meet(g[0], g[1], e0, e1);
+      console.log('  TRACE end', end, 'L', L.toFixed(1), 'sin', SN.toFixed(2), 'fl', fl.toFixed(0), 'shift', (T[0]-T0[0]).toFixed(1), (T[1]-T0[1]).toFixed(1), 'T0', T0.map(v=>v.toFixed(1)), 'F0', F0.map(v=>v.toFixed(1)), 'fold', fold.map(p=>p.map(v=>v.toFixed(1)))); }
+    if (SN < 0.5) return { T0, along: true };
     let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
     if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
     const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
