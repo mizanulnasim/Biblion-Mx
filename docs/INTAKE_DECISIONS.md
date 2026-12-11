@@ -716,8 +716,9 @@ Which colour chart (bought 24-patch, grey card or printed): the owner will decid
 "done" ends the session with the book marked unsure.
 
 **Voice can be turned off, both speaking and listening** (owner's choice, 11 Dec 2026): a setting; with it off the
-app neither speaks nor listens, tones and the screen carry everything, and hand signs give the commands. Being
-built into the sequencing prototype.
+app neither speaks nor listens, tones and the screen carry everything, and hand signs give the commands.
+**Hand signs can be turned off too** (owner's choice, 11 Dec 2026), separately; with both off, commands come from
+the screen. Being built into the sequencing prototype.
 
 ## Confirm cards: prototype (11 Dec 2026; made-up books)
 
