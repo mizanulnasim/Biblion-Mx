@@ -19,7 +19,7 @@ which holds. Last brought up to date 11 Dec 2026.
 | Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
 | Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
 | Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; Gemini only for what stays unsure | reading from the details page alone; the Mx record as the most trusted |
-| Page count | Spoken (when, in a free-hand flow: open) | |
+| Page count | Read from the book; spoken only when not found | always spoken |
 | Thin books | "No spine" (how it is said in a free-hand flow: open) | |
 | Integration with Mx | Planned only; the owner will bring "all things books" together later | |
 
@@ -556,4 +556,7 @@ the square-root scale, ruler thickness, rulers assumed square).
   on the internet: what happens when it is slow or absent is open.- **Slow or no internet: keep going, mark it** (owner's choice, 11 Dec 2026). What the phone checks itself
   (sizes, sharpness, glare, barcode) is still said at once; a book whose text was not read in time gets its own
   tone and waits marked "not yet read"; it is read when the internet returns and the unsure ones are then shown.
+- **Page count: read it, else speak it** (owner's choice, 11 Dec 2026). From the count printed on the details
+  page, or the last numbered page when shown (then unsure); only when neither is found does a tone ask for the
+  number to be said. Replaces "page count spoken".
 
