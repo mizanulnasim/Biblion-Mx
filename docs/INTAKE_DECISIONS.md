@@ -553,5 +553,7 @@ the square-root scale, ruler thickness, rulers assumed square).
   back continues it. (Telling "the same book" from "the next" needs the covers compared: to be built.)- **When a card is checked: only the unsure ones at once** (owner's choice, 11 Dec 2026). A tone says sure or
   unsure. A sure book's card goes to a list for checking later; for an unsure one the app says what is wrong
   while the book is still in the hand. This needs the reading to come back within a few seconds, so it depends
-  on the internet: what happens when it is slow or absent is open.
+  on the internet: what happens when it is slow or absent is open.- **Slow or no internet: keep going, mark it** (owner's choice, 11 Dec 2026). What the phone checks itself
+  (sizes, sharpness, glare, barcode) is still said at once; a book whose text was not read in time gets its own
+  tone and waits marked "not yet read"; it is read when the internet returns and the unsure ones are then shown.
 
