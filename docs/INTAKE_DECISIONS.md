@@ -550,5 +550,8 @@ the square-root scale, ruler thickness, rulers assumed square).
   picture's edge).
 - **How one book ends: empty board, then confirm** (owner's choice, 11 Dec 2026). An empty board proposes the
   end with a tone; the book closes only when the next book is put down or "next" is given; the same book put
-  back continues it. (Telling "the same book" from "the next" needs the covers compared: to be built.)
+  back continues it. (Telling "the same book" from "the next" needs the covers compared: to be built.)- **When a card is checked: only the unsure ones at once** (owner's choice, 11 Dec 2026). A tone says sure or
+  unsure. A sure book's card goes to a list for checking later; for an unsure one the app says what is wrong
+  while the book is still in the hand. This needs the reading to come back within a few seconds, so it depends
+  on the internet: what happens when it is slow or absent is open.
 
