@@ -28,7 +28,7 @@ async function check(page, label) {
     if (/\[object |undefined|\{\w+\}/.test(document.body.innerText)) bad.push('words that were never meant to be shown');
     if (document.documentElement.scrollWidth > innerWidth) bad.push(`sideways scroll: ${document.documentElement.scrollWidth} > ${innerWidth}`);
     for (const el of document.querySelectorAll('button, input, summary, a')) {
-      const r = el.getBoundingClientRect();
+      const r = (el.closest('label') ?? el).getBoundingClientRect();   // a tick box is tapped by its whole row
       if (r.width && (r.width < 44 || r.height < 44)) bad.push(`small target ${Math.round(r.width)}×${Math.round(r.height)}: ${el.textContent.trim().slice(0, 30) || el.id}`);
       if (r.right > innerWidth + 0.5 || r.left < -0.5) bad.push(`off the side: ${el.textContent.trim().slice(0, 30)}`);
     }
@@ -81,6 +81,16 @@ for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   await page.evaluate(() => scrollTo(0, 0));
   await shot(page, `${name}-choosing`);
   expect(await card('b05').locator('#in-b05-pages').getAttribute('aria-invalid') === 'true', 'wrong typing was not marked');
+
+  expect(await card('b03').locator('[data-key="b03:price:fix"]').isChecked() === false, 'correcting the record was on for a price');
+  await card('b03').locator('[data-key="b03:pages:0"]').click();
+  expect(await card('b03').locator('[data-key="b03:pages:fix"]').isChecked() === true, 'correcting the record was not on for the pages');
+  await card('b03').scrollIntoViewIfNeeded();
+  await shot(page, `${name}-correct-record`);
+  await card('b03').locator('[data-key="b03:pages:1"]').click();
+  expect(await card('b03').locator('[data-key="b03:pages:fix"]').isVisible() === false, 'correcting the record was offered for the record\'s own value');
+  await page.locator('#undo').click();
+  await page.locator('#undo').click();
 
   await card('b11').locator('[data-key="b11:binding:change"]').click();
   await card('b11').locator('[data-key="b11:binding:1"]').click();

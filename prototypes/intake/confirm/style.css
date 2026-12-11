@@ -146,6 +146,11 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
 .help.wrong { font-weight: 600; }
 .help.wrong::before { content: "! "; }
 
+/* "Also correct the shop's record": a whole row to tap, with a tick box large enough to see. */
+.fix { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); border-radius: 12px; }
+.fix input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--accent); outline: 2px solid var(--edge); outline-offset: -1px; border-radius: 4px; }
+.fix input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
 .sure { border-top: 1px solid var(--line); }
 summary { cursor: pointer; }
 .sure > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15.5px; list-style: none; }

@@ -563,18 +563,18 @@ export function findCorners(p, guess, sides = []) {
     }
     // Every line from offset i0 at the first place to i1 at the last, and how sharp it is along three quarters of it.
     const aim = o.at && o.at.map((t) => (t - o.lo) / step), lim = o.at ? o.slack / step : Infinity;
-    const score = (G) => {
+    const score = (G, part) => {
       const out = [];
       for (let i0 = 1; i0 < NT - 1; i0++) for (let i1 = 1; i1 < NT - 1; i1++) {
         if (aim && (Math.abs(i0 - aim[0]) > lim || Math.abs(i1 - aim[1]) > lim)) continue;
         const v = [];
         for (let k = 0; k < NS; k++) { const f = i0 + ((i1 - i0) * k) / (NS - 1), i = Math.floor(f), q = f - i; v.push(G[k][i] * (1 - q) + G[k][Math.min(i + 1, NT - 1)] * q); }
         v.sort((x, y) => x - y);
-        out.push({ i0, i1, m: v[Math.floor(NS / 4)] });
+        out.push({ i0, i1, m: v[Math.floor(NS * part)] });
       }
       return out;
     };
-    let scored = score(grads);
+    let scored = score(grads, 0.25);
     const best = Math.max(0, ...scored.map((x) => x.m));
     if (!(best > 0.003)) {
       weak++;
@@ -593,7 +593,7 @@ export function findCorners(p, guess, sides = []) {
     // it was) changes clearly further in (the outermost of its sharpest changes), and the strip between is darker than
     // the bare board (1 here) and of the board's colour (a shadow or the pages' edge, not a margin of the cover), the
     // side is where the colour changes.
-    const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
+    const tinted = score(hues, 0.5), most = Math.max(0, ...tinted.map((x) => x.m));
     if (most > 0.04) {
       const sharpest = tinted.filter((x) => x.m >= 0.7 * most), out = Math.max(...sharpest.map((x) => x.i0 + x.i1)), c = sharpest.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a));
       let strip = 0, off = 0, ns = 0;

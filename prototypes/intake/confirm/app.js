@@ -99,7 +99,10 @@
         inputmode: field === 'price' || field === 'pages' ? 'numeric' : null, 'aria-describedby': helpId,
         on: { input: (e) => typed(book.id, field, e.target.value) },
       }),
-      !options && h('p', { class: 'help', id: helpId }));
+      !options && h('p', { class: 'help', id: helpId }),
+      f.doubt === 'disagree' && h('label', { class: 'fix' },
+        h('input', { type: 'checkbox', 'data-key': `${base}:fix`, on: { change: (e) => act(C.setRecordFix(state, book.id, field, e.target.checked)) } }),
+        h('span', {}, t('fixRecord'))));
   }
 
   // The fields nobody doubts, folded away; each can be opened for changing.
@@ -147,6 +150,11 @@
       }
       box.classList.toggle('done', Boolean(f.chosen));
       box.querySelector('.field-state').textContent = f.chosen ? `${t('chosen')}: ${show(field, f.chosen.value)}` : t('needsYou');
+      const fix = box.querySelector('.fix'), fixOn = C.recordFix(book, field);
+      if (fix) {
+        fix.hidden = fixOn === null;
+        fix.querySelector('input').checked = fixOn === true;
+      }
       const input = box.querySelector('.type'), help = box.querySelector('.help');
       if (input) {
         const hint = STRINGS[lang].help[field] ?? '';
@@ -173,7 +181,7 @@
           h('span', { class: 'saved-how' }, [t(book.confirmed ? 'savedByYou' : 'savedAuto'), book.notCheckedOnline && t('notCheckedOnline')].filter(Boolean).join(' · ')))),
       h('dl', {}, C.FIELDS.map((f) => [
         h('dt', {}, t(`field.${f}`)),
-        h('dd', {}, show(f, book.fields[f].value), h('small', {}, [t(`src.${book.fields[f].source}`), book.fields[f].confirmed && t('confirmedMark')].filter(Boolean).join(' · '))),
+        h('dd', {}, show(f, book.fields[f].value), h('small', {}, [t(`src.${book.fields[f].source}`), book.fields[f].confirmed && t('confirmedMark'), book.fixRecord?.includes(f) && t('fixMark')].filter(Boolean).join(' · '))),
       ])),
       h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:back`, on: { click: () => sendBack(book.id) } }, t('sendBack'))));
   }

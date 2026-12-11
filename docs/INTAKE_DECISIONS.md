@@ -735,3 +735,6 @@ wired to the app. Not tried on a real phone or with a screen reader; the Bangla 
 "also correct the shop's record", ticked by default except for price. Not built.
 To ask the owner, one at a time: "measure again" on a size doubt; who may change a sure detail or send
 a saved book back; whether an agreed book not checked online still comes to a person.
+
+**A size doubt on a card offers three ways** (owner's choice, 11 Dec 2026): choose one of the measures, type the
+size, or "measure again", which sends the book back to the light box. "Measure again" is not built.

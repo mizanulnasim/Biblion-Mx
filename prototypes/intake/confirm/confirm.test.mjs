@@ -174,6 +174,68 @@ test('a sure field on a card can be opened for changing; it keeps its value unti
   assert.deepEqual(book(s, 'c').fields.writer, { value: 'Pola Dighee', source: 'person', confirmed: true });
 });
 
+// Correcting the shop's record, where the book and the record disagree and the person does not take the record's value.
+const pagesDisagree = { doubt: 'disagree', candidates: [{ value: '212', source: 'book' }, { value: '224', source: 'record' }] };
+const twoSources = () => C.startSession([
+  { id: 'd', fields: fields({ price: disagree, pages: pagesDisagree, title: { doubt: 'unread', candidates: [{ value: 'Kite Season', source: 'model' }] } }) },
+]);
+
+test('correcting the record is offered only when the chosen value differs from the record\'s', () => {
+  let s = twoSources();
+  assert.equal(C.recordFix(book(s, 'd'), 'pages'), null, 'nothing chosen yet');
+  s = C.choose(s, 'd', 'pages', 1);
+  assert.equal(C.recordFix(book(s, 'd'), 'pages'), null, 'the record\'s own value');
+  s = C.typeValue(s, 'd', 'pages', '224');
+  assert.equal(C.recordFix(book(s, 'd'), 'pages'), null, 'typed, but the same as the record');
+  s = C.choose(s, 'd', 'title', 0);
+  assert.equal(C.recordFix(book(s, 'd'), 'title'), null, 'no record value');
+  assert.equal(C.recordFix(book(s, 'd'), 'writer'), null, 'a sure field');
+});
+
+test('it is on by default for every detail except price', () => {
+  let s = C.choose(C.choose(twoSources(), 'd', 'pages', 0), 'd', 'price', 0);
+  assert.equal(C.recordFix(book(s, 'd'), 'pages'), true);
+  assert.equal(C.recordFix(book(s, 'd'), 'price'), false);
+  s = C.typeValue(C.typeValue(s, 'd', 'pages', '216'), 'd', 'price', '340');
+  assert.equal(C.recordFix(book(s, 'd'), 'pages'), true);
+  assert.equal(C.recordFix(book(s, 'd'), 'price'), false);
+});
+
+test('the person can turn it on or off; the setting stays while the value is changed, and undo takes it back', () => {
+  const s1 = C.choose(C.choose(twoSources(), 'd', 'pages', 0), 'd', 'price', 0);
+  const s2 = C.setRecordFix(s1, 'd', 'pages', false), s3 = C.setRecordFix(s2, 'd', 'price', true);
+  assert.equal(C.recordFix(book(s3, 'd'), 'pages'), false);
+  assert.equal(C.recordFix(book(s3, 'd'), 'price'), true);
+  assert.equal(C.recordFix(book(C.typeValue(s3, 'd', 'pages', '216'), 'd'), 'pages'), false);
+  assert.equal(C.recordFix(book(C.undo(s3), 'd'), 'price'), false);
+  assert.equal(C.recordFix(book(C.undo(C.undo(s3)), 'd'), 'pages'), true);
+  assert.equal(C.setRecordFix(s3, 'd', 'price', true), s3, 'nothing to change');
+  assert.equal(C.setRecordFix(s1, 'd', 'title', true), s1, 'no record to correct');
+  const tookRecord = C.choose(s1, 'd', 'pages', 1);
+  assert.equal(C.setRecordFix(tookRecord, 'd', 'pages', false), tookRecord, 'not offered');
+});
+
+test('a confirmed card reports which details of the record are to be corrected', () => {
+  let s = C.choose(C.choose(C.choose(twoSources(), 'd', 'pages', 0), 'd', 'price', 0), 'd', 'title', 0);
+  assert.equal(book(s, 'd').fixRecord, undefined);
+  const plain = C.confirm(s, 'd');
+  assert.deepEqual(book(plain, 'd').fixRecord, ['pages']);
+  assert.deepEqual(book(plain, 'd').fields.pages, { value: '212', source: 'book', confirmed: true });
+  assert.equal(book(C.undo(plain), 'd').fixRecord, undefined);
+  const both = C.confirm(C.setRecordFix(s, 'd', 'price', true), 'd');
+  assert.deepEqual(book(both, 'd').fixRecord, ['price', 'pages']);
+  const record = C.confirm(C.choose(C.choose(s, 'd', 'pages', 1), 'd', 'price', 1), 'd');
+  assert.deepEqual(book(record, 'd').fixRecord, []);
+  const all = C.confirmAll(C.setRecordFix(s, 'd', 'pages', false));
+  assert.deepEqual(book(all, 'd').fixRecord, []);
+});
+
+test('a card sent back and confirmed again keeps what it reported', () => {
+  let s = C.confirm(C.choose(C.choose(C.choose(twoSources(), 'd', 'pages', 0), 'd', 'price', 1), 'd', 'title', 0), 'd');
+  s = C.confirm(C.reopenBook(s, 'd'), 'd');
+  assert.deepEqual(book(s, 'd').fixRecord, ['pages']);
+});
+
 // The sample file: made-up books that show each kind of doubt.
 const isbn13Ok = (s) => [...s].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10 === 0;
 

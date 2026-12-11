@@ -3,9 +3,11 @@
 // change nothing. A plain script (no import or export) so the page also opens straight from a folder; the page and the
 // tests both read globalThis.BiblionConfirm.
 //
-//   book    { id, fields, skipped?, notCheckedOnline?, confirmed?, reopened?, ... }
+//   book    { id, fields, skipped?, notCheckedOnline?, confirmed?, reopened?, fixRecord?, ... }
+//           fixRecord: on a confirmed book, the details whose value in the shop's record is to be corrected
 //   field   sure:     { value, source, confirmed? }           confirmed: a person settled it here
-//           doubted:  { doubt, candidates: [{ value, source }], chosen?: { value, source }, typed? }
+//           doubted:  { doubt, candidates: [{ value, source }], chosen?: { value, source }, typed?, fixRecord? }
+//           fixRecord: what the person set for "also correct the shop's record"; left out, the default holds
 //   doubt   'disagree' (two sources differ), 'unread', 'photos' (the measures differ), 'single' (one source, nothing
 //           to check it against), 'logo' (a mark, no words), 'reopened' (a person opened a sure field)
 //   state   { books, history }   a book is "to check" while it has a doubted field or was reopened
@@ -41,6 +43,15 @@ globalThis.BiblionConfirm = (() => {
   const isComplete = (book) => missing(book).length === 0;
   const needsPerson = (book) => !book.confirmed && (doubted(book).length > 0 || book.reopened === true);
 
+  // "Also correct the shop's record": null where it is not offered (the book and the record do not disagree, nothing
+  // is chosen, or the choice is the record's own value), else whether it is on. On unless the person says otherwise,
+  // except for price, where the shop may mean to charge what its record says.
+  function recordFix(book, field) {
+    const f = book.fields[field], record = f.doubt === 'disagree' && f.candidates.find((c) => c.source === 'record');
+    if (!record || !f.chosen || f.chosen.value === record.value) return null;
+    return f.fixRecord ?? field !== 'price';
+  }
+
   const startSession = (books) => ({ books, history: [] });
   const toCheck = (state) => state.books.filter(needsPerson);
   const saved = (state) => state.books.filter((b) => !needsPerson(b));
@@ -75,11 +86,17 @@ globalThis.BiblionConfirm = (() => {
     return step(state, withField(state, id, field, next), `type:${id}:${field}`);
   }
 
+  function setRecordFix(state, id, field, on) {
+    const f = doubtedField(state, id, field);
+    if (!f || recordFix(state.books.find((b) => b.id === id), field) !== !on) return state;
+    return step(state, withField(state, id, field, { ...f, fixRecord: on }));
+  }
+
   function settle(book) {
-    const fields = { ...book.fields };
+    const fields = { ...book.fields }, kept = (book.fixRecord ?? []).filter((f) => !book.fields[f].doubt);
     for (const f of doubted(book)) fields[f] = { ...book.fields[f].chosen, confirmed: true };
     const { reopened, ...rest } = book;
-    return { ...rest, fields, confirmed: true };
+    return { ...rest, fields, confirmed: true, fixRecord: FIELDS.filter((f) => kept.includes(f) || recordFix(book, f)) };
   }
   function confirmThese(state, ids) {
     return ids.length ? step(state, state.books.map((b) => (ids.includes(b.id) ? settle(b) : b))) : state;
@@ -105,7 +122,7 @@ globalThis.BiblionConfirm = (() => {
   const undo = (state) => (canUndo(state) ? { books: state.history[state.history.length - 1].books, history: state.history.slice(0, -1) } : state);
 
   return {
-    FIELDS, SOURCES, OPTIONS, parseTyped, doubted, missing, isComplete, startSession, toCheck, saved, ready,
+    FIELDS, SOURCES, OPTIONS, parseTyped, doubted, missing, isComplete, recordFix, setRecordFix, startSession, toCheck, saved, ready,
     choose, typeValue, confirm, confirmAll, reopenBook, reopenField, canUndo, undo,
   };
 })();
