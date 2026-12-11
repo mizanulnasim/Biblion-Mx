@@ -15,7 +15,7 @@ const LOCALE = { bn: 'bn_BD', en: 'en_GB' };
 
 // Text as it is stored and compared: composed Unicode (NFC), no control characters; "private" parts dropped.
 const tidy = (v) => {
-  if (typeof v === 'string') return v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f  ]+/g, ' ').trim();
+  if (typeof v === 'string') return v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
   if (Array.isArray(v)) return v.map(tidy);
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'private').map(([k, x]) => [k, tidy(x)]));
   return v;
@@ -25,7 +25,7 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 // For HTML text, HTML attributes and XML alike.
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
 // JSON that is safe inside a <script> element.
-const scriptJson = (o) => JSON.stringify(o).replace(/[<>&  ]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+const scriptJson = (o) => JSON.stringify(o).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const len = (s) => [...s].length;
 const clip = (s, max) => {
   if (len(s) <= max) return s;
@@ -66,7 +66,7 @@ const capitals = (s) => s.replace(/(^|[\s-])(\p{L})/gu, (m, gap, letter) => gap 
 
 // The readable part of an address: Bangla letters stay for a Bangla page, plain Latin letters for an English one.
 const slug = (text, lang) => {
-  const s = lang === 'bn' ? text.replace(/[‌‍]/g, '').toLowerCase()
+  const s = lang === 'bn' ? text.replace(/[\u200c\u200d]/g, '').toLowerCase()
     : romanise(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '');
   const words = s.replace(lang === 'bn' ? /[^\p{L}\p{M}\p{N}]+/gu : /[^a-z0-9]+/g, ' ').trim().split(' ');
   const kept = [];

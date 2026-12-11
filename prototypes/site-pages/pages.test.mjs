@@ -2,12 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSite, planAddresses } from './pages.mjs';
-import { shop, books, shelves, tags } from './sample.mjs';
+import * as sample from './sample.mjs';
 
 const BASE = 'https://books.example/shop/';
 const BUY = 'https://order.example/buy?book={id}&lang={lang}';
 const TODAY = '2026-12-11';
 const LANGS = ['bn', 'en'];
+// The sample as the pages will hold it: Bangla in composed form (NFC).
+const { shop, books, shelves, tags } = JSON.parse(JSON.stringify(sample).normalize('NFC'));
 const build = (over = {}) => buildSite({ shop, books, shelves, tags, base: BASE, languages: LANGS, buy: BUY, today: TODAY, ...over });
 
 const site = build();
@@ -46,7 +48,7 @@ const shapeOf = (html, where) => {
   return names.join(' ');
 };
 
-const HOSTILE = 'A <b> & "c" </script><script>alert(1)</script> \'x\' ]]> <!-- &amp; &#x41;  ';
+const HOSTILE = 'A <b> & "c" </script><script>alert(1)</script> \'x\'\u2028]]> <!-- &amp; &#x41;';
 const hostileInput = () => {
   const h = (tag) => ({ en: `${HOSTILE} ${tag}`, bn: `${HOSTILE} ${tag} বাংলা` });
   const hBooks = books.slice(0, 3).map((b, i) => ({
@@ -403,7 +405,7 @@ test('hostile words in the data cannot break out of the page', () => {
       assert.ok(!text.includes('<b>') && !text.includes('<!--') && !text.includes('alert(1)</script>'), p);
       assert.ok(!/&(?!(amp|lt|gt|quot|#39);)/.test(text.replace(/<script[\s\S]*?<\/script>/g, '')), `${p}: a raw & outside structured data`);
       for (const block of text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
-        assert.ok(!/[<>&  ]/.test(block[1]), `${p}: raw <, > or & inside structured data`);
+        assert.ok(!/[<>&\u2028\u2029]/.test(block[1]), `${p}: raw <, > or & inside structured data`);
         JSON.parse(block[1]);
       }
     }
@@ -414,11 +416,11 @@ test('hostile words in the data cannot break out of the page', () => {
   }
   const p = bookPaths(input.books[0].id, hostilePaths).en[0];
   const html = hostile[p];
-  const title = `${HOSTILE} title0`.replace(' ', ' ');
+  const title = `${HOSTILE} title0`.replace('\u2028', ' ');
   assert.equal(textOf(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]).trim(), title, 'the title reads exactly as it was given');
   const nodes = ldOf(html);
   assert.equal(ofType(nodes, 'Book')[0].name, title);
-  assert.equal(ofType(nodes, 'Book')[0].author[0].name, `${HOSTILE} writer0`.replace(' ', ' '));
+  assert.equal(ofType(nodes, 'Book')[0].author[0].name, `${HOSTILE} writer0`.replace('\u2028', ' '));
   assert.ok(titleOf(html).startsWith('A <b> & "c" </script>'));
   assert.ok(attr(tagsOf(html, 'img')[0], 'alt').startsWith('A <b> & "c" </script>'));
   assert.ok(/^en\/book\/a-b-c-script-script-alert-1-script-x-amp-x41-title0-b1001\.html$/.test(p), `the address holds only plain letters: ${p}`);
@@ -435,7 +437,7 @@ test('Bangla text is kept as UTF-8 in composed form (NFC), in pages and in addre
   for (const [p, text] of Object.entries(site)) {
     assert.equal(p, p.normalize('NFC'));
     assert.equal(text, text.normalize('NFC'), p);
-    assert.ok(!text.includes('�') && !/&#\d+;|&#x/.test(text.replace(/&#39;/g, '')), `${p}: Bangla is written as itself`);
+    assert.ok(!text.includes('\ufffd') && !/&#\d+;|&#x/.test(text.replace(/&#39;/g, '')), `${p}: Bangla is written as itself`);
   }
   assert.ok(site['bn/index.html'].includes('বিবলিওন'));
 });
@@ -509,6 +511,9 @@ test('bad input is refused with a plain reason', () => {
   assert.throws(() => build({ books: [{ ...books[0], id: 'B 1/../x' }] }), /id/);
   assert.throws(() => build({ books: [{ ...books[0], tags: { ...books[0].tags, subjects: ['nonsense'] } }] }), /nonsense/);
   assert.throws(() => build({ languages: ['bn', 'fr'] }), /fr/);
+  assert.throws(() => build({ buy: 'javascript:alert(1)' }), /buy/);
+  assert.throws(() => build({ shop: { ...shop, mapUrl: 'javascript:alert(1)' } }), /mapUrl/);
+  assert.throws(() => build({ addresses: { 'book/b1001': { en: '../../x', bn: 'x' } } }), /address/);
 });
 
 test('the same input always gives the same files', () => {

@@ -647,8 +647,9 @@ into filters by rules ("for 5 years old", "৫ বছরের বাচ্চ�
 "under 300 taka", "novels by <writer>"); the search is plain code and gives the reason for each book. What the
 rules cannot place comes back marked unknown with the left-over words (for a model or a person): meanings
 outside the lists ("books about loneliness"), "fiction", "cheap", page limits, negation ("no poetry"), school
-classes. Three readings are wrong without being marked ("ages 4+" as exactly 4, "light physics" as a light mood,
-"bangla medium" as medium length): to be put right.
+classes. Put right the same day (31 pass): "ages 4+" means 4 and upward; "light" before a subject of study is the
+beginner level and before stories the mood; "bangla medium" is not a length; a negated word ("no poetry",
+"কবিতা ছাড়া") is never left in the filters. Where unsure it gives fewer filters and marks the question unknown.
 
 **`prototypes/intake/ask.js`**, `node --test ask.test.mjs`: 26 pass. The order the owner chose: the free service
 first; the paid one only if the free answer is missing, late or not good enough, and the setting is on, and the
