@@ -756,3 +756,7 @@ limits (0.04 colour change, 0.92 of the board, 0.05 from the board's colour) wer
 
 **Anyone doing intake may change a sure detail or send a saved book back; every change is logged** with who and
 when (owner's choice, 11 Dec 2026). The logging is part of the Mx app, which waits.
+
+**A book read without internet whose text and shop record agree is saved without a card** (owner's choice, 11 Dec
+2026), marked "not checked online" and checked by itself when the internet is back; a card comes only if that
+check disagrees. A book with the text as its only source still gets a card.
