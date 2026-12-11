@@ -1,0 +1,5 @@
+{"phone":0,"f":[655.4,655.4],"lens":[457.2,457.3],"heights":[[38.1,99.4,163.8,218],[38.1,99.3,163.6,217.9]],"rulerMiss":0.091,"learnedFrom":{"frames":87,"books":8}}
+{"id":"cat-stars","ok":false,"tries":3,"size":{"W":0.81,"H":5.82,"D":0.2,"Hs":-33.37},"dE":[null,null,null],"why":["the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"collected","ok":false,"tries":3,"size":{"W":-0.25,"H":-0.62,"D":2.51,"Hs":7.65},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 52 mm to the left","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"delta","ok":false,"tries":3,"size":{"W":0.52,"H":0.56,"D":0.01,"Hs":-0.21},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 50 mm to the left"]}
+{"id":"letters","ok":false,"tries":3,"size":{"W":5.38,"H":1.91,"D":-0.11,"Hs":-19.71},"dE":[null,null,null],"why":["spine: something else is on the floor","the back and the front measure differently","the spine and the covers measure differently"]}
