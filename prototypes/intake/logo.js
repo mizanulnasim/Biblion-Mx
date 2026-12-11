@@ -11,14 +11,16 @@
 // The shape is then read on rings round the mark's own middle, out to a set multiple of its own spread: that takes out
 // where it is and how large. A turned mark gives the same rings slid round, so two descriptions are compared at every
 // turn and the best one counts. A mirrored mark is another mark.
-// A wrong name is worse than none: match() says it is sure only when the best kept mark overlaps well and the best
-// mark of any other name is clearly behind. Otherwise a person is asked.
+// A wrong name is worse than none: match() says it is sure only when the best kept mark agrees very well, the best
+// mark of any other name is clearly behind, and the mark seen is not too small to read. Otherwise a person is asked.
 // findMarks() looks through a whole photo for things that could be a mark: a small clump of outlines standing alone
-// on plain ground, roughly as wide as tall, made of few parts. Letters stand in rows, so a line of print is a long
-// clump of many parts and is passed over. What it offers is only a place to look: describe() and match() decide.
+// on plain ground, roughly as wide as tall, made of few parts. Letters stand close in rows, so a line of print comes
+// out as one long thing, or as a thing of many parts, and is passed over. What is offered is only a place to look:
+// match() decides.
 //
 // Pictures are { w, h, d: Float32Array(w * h * 3) }, linear light 0..1, as in colour.js. A place is { x, y, w, h } in
-// pixels. A kept mark is { name, desc }, desc as describe() gave it; one name may be kept several times.
+// pixels. A kept mark is { name, desc }, desc as describe() gave it; one name may be kept several times, and should
+// be when a mark is not known again at once.
 
 const RINGS = 10;     // rings the shape is read on
 const SPOKES = 48;    // places round each ring
@@ -27,19 +29,19 @@ const REACH = 2.4;    // the outermost ring, in units of the mark's spread (a di
 const CRISP = 2;      // a soft edge is made this many times steeper about its half-way line, which blur does not move
 const LIMIT = 0.955;  // two descriptions must agree this well to be the same mark
 const MARGIN = 0.03;  // and the best mark of another name must be this far behind
-const TINY = 13;       // a mark narrower than this many pixels is never sure: its rings are finer than the pixels
-const FAINT = 0.05;   // a mark must stand this far from its ground (in square-root light, where 1 is white)
+const TINY = 13;      // a mark narrower than this many pixels is never sure: its rings are finer than the pixels
+const FAINT = 0.05;   // a mark must stand this far from its ground, where 1 is white
 const SPECK = 0.02;   // parts smaller than this share of the largest part are dirt
-const LONG_SIDE = 1000; // a photo is searched at no more than this many pixels on its longer side
-const EDGE = 0.03;    // an outline is a change of at least this much from one pixel to the next but one
+const LONG = 1000;    // a photo is searched at no more than this many pixels on its longer side
+const EDGE = 0.03;    // an outline is a change of at least this much from one pixel to the next but one, in square-root light
 const SMALL = 12;     // a clump narrower than this (in the searched picture) is too small to read
 const LARGE = 0.25;   // and one wider than this share of the picture's shorter side is not a mark
 const HOLLOW = 0.3;   // a clump with less than this share of its rod filled is hollow
 const BAND = 2.5;     // how far to each side of an edge its outline is found (smoothing over three pixels, then a step over two)
-const NEAR = +(process.env.NEAR ?? 2);       // clumps with less clear space between them than this many times the thinner one's half-thickness belong together
+const NEAR = 2;       // things belong together when the space between them is less than this many times the smaller one's measure
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
-const SLIM = 3;       // a mark is at most this many times as long as wide, and at most one of its parts is; a word of five letters is longer
-const WHOLE = 0.6;    // the mark read in a found place must be this much of the place's width, or the place holds several things
+const SLIM = 3;       // a mark is at most this many times as long as wide, and at most one of its parts is longer than that
+const WHOLE = 0.6;    // the mark read in a found place must be this much of the thing found there, or it is several things
 const ROOM = 0.3;     // room left round a found mark, as a share of its width
 
 // The mean over a (2r+1)-square window, shrunk at the border.
@@ -146,7 +148,7 @@ function apart(c, w, h) {
   const rim = [], t = Math.max(1, Math.round(0.05 * Math.min(w, h)));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < t || y < t || x >= w - t || y >= h - t) rim.push(y * w + x);
   const mid = c.map((ch) => median(rim.map((i) => ch[i]))), off = (i, at) => Math.hypot(c[0][i] - at(0, i), c[1][i] - at(1, i), c[2][i] - at(2, i));
-  const flat = (k) => mid[k], rimOff = rim.map((i) => off(i, flat)), tol = 3 * median(rimOff) + EDGE, own = rim.filter((_, n) => rimOff[n] < tol);
+  const flat = (k) => mid[k], rimOff = rim.map((i) => off(i, flat)), tol = 3 * median(rimOff) + FAINT, own = rim.filter((_, n) => rimOff[n] < tol);
   const m = new Float64Array(9), rhs = c.map(() => [0, 0, 0]);
   for (const i of own) {
     const x = i % w - w / 2, y = Math.floor(i / w) - h / 2, row = [1, x, y];
@@ -182,9 +184,9 @@ function at(a, w, h, x, y) {
 
 // The description of the one mark in a picture, or in the place `region` of it: { rings, across, parts, slim, bars }.
 // rings holds, for each of RINGS rings round the mark's middle and SPOKES places round each, how much of that spot
-// the mark covers (0..255): match() uses nothing else. across is the mark's width in pixels, as a disc of the same spread; parts how many
-// separate pieces it has, slim how many times longer than wide it is, and bars how many of its pieces are long and
-// thin: findMarks() tells print by these. null where no mark stands clear of the ground.
+// the mark covers (0..255): match() compares these. across is the mark's width in pixels (that of a disc of the same
+// spread); parts is how many separate pieces it has, slim how many times longer than wide it is, and bars how many of
+// its pieces are long and thin: findMarks() tells print by these. null where no mark stands clear of the ground.
 // The crop should show the mark whole with some ground all round; whatever touches the crop's edge is left out.
 export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
   const x0 = Math.max(0, Math.round(region.x)), y0 = Math.max(0, Math.round(region.y));
@@ -247,24 +249,30 @@ export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
 // 0 when knowing one says nothing of the other (their correlation, each spot counted by its ring's size). Whole
 // places are tried first, then quarter places round the best.
 function agreement(a, b) {
-  const n = RINGS * SPOKES, da = new Float32Array(n), db = new Float32Array(n); let ma = 0, mb = 0, all = 0, va = 0, vb = 0;
+  const n = RINGS * SPOKES, da = new Float32Array(n), db = new Float32Array(n); let ma = 0, mb = 0, all = 0, vb = 0;
   for (let i = 0; i < n; i++) { const wt = Math.floor(i / SPOKES) + 0.5; ma += wt * a[i]; mb += wt * b[i]; all += wt; }
-  for (let i = 0; i < n; i++) { const wt = Math.floor(i / SPOKES) + 0.5; da[i] = a[i] - ma / all; db[i] = wt * (b[i] - mb / all); va += wt * da[i] ** 2; vb += db[i] ** 2 / wt; }
+  for (let i = 0; i < n; i++) { const wt = Math.floor(i / SPOKES) + 0.5; da[i] = a[i] - ma / all; db[i] = wt * (b[i] - mb / all); vb += db[i] ** 2 / wt; }
+  // A turn by part of a place blends neighbouring places, which flattens the rings a little: each turn is judged by
+  // its own flattened rings, or whole places would always win.
   const slid = (k) => {
-    const whole = Math.floor(k / FINE), f = k / FINE - whole; let sum = 0;
-    for (let r = 0; r < RINGS; r++) for (let s = 0, o = r * SPOKES; s < SPOKES; s++) sum += (da[o + (s + whole) % SPOKES] * (1 - f) + da[o + (s + whole + 1) % SPOKES] * f) * db[o + s];
-    return sum;
+    const whole = Math.floor(k / FINE), f = k / FINE - whole; let sum = 0, va = 0;
+    for (let r = 0; r < RINGS; r++) for (let s = 0, o = r * SPOKES; s < SPOKES; s++) {
+      const u = da[o + (s + whole) % SPOKES] * (1 - f) + da[o + (s + whole + 1) % SPOKES] * f;
+      sum += u * db[o + s]; va += (r + 0.5) * u * u;
+    }
+    return va && vb ? sum / Math.sqrt(va * vb) : 0;
   };
-  let best = -Infinity, at = 0;
-  for (let k = 0; k < SPOKES * FINE; k += FINE) { const v = slid(k); if (v > best) { best = v; at = k; } }
-  for (let k = at - FINE + 1, coarse = at; k < coarse + FINE; k++) { const v = slid((k + SPOKES * FINE) % (SPOKES * FINE)); if (v > best) { best = v; at = (k + SPOKES * FINE) % (SPOKES * FINE); } }
-  return { score: va && vb ? best / Math.sqrt(va * vb) : 0, turn: at * 360 / (SPOKES * FINE) };
+  const round = SPOKES * FINE; let score = -Infinity, turn = 0;
+  for (let k = 0; k < round; k += FINE) { const v = slid(k); if (v > score) { score = v; turn = k; } }
+  for (let k = turn - FINE + 1, coarse = turn; k < coarse + FINE; k++) { const v = slid((k + round) % round); if (v > score) { score = v; turn = (k + round) % round; } }
+  return { score, turn: turn * 360 / round };
 }
 
 // The kept mark a description fits best: { name, score, turn, sure }, or null when there is nothing to compare.
-// score is the agreement, 1 at most; turn is how far the mark seen is turned from the kept one, in degrees, the way the
-// picture's x axis turns towards its y axis. sure only when the agreement passes LIMIT and the best mark of any other
-// name is MARGIN behind: when not sure, ask a person and do not use the name.
+// score is the agreement, 1 at most; turn is how far the mark seen is turned from the kept one, in degrees, the way
+// the picture's x axis turns towards its y axis. sure only when the agreement passes LIMIT, the best mark of any
+// other name is MARGIN behind and the mark seen is at least TINY wide: when not sure, ask a person and do not use the
+// name.
 export function match(desc, library) {
   if (!desc) return null;
   let best = null, other = 0;
@@ -278,13 +286,13 @@ export function match(desc, library) {
 }
 
 // ---- Marks in a whole photo. ----
-// The places { x, y, w, h } in a photo where a mark may be, largest first: each a clump of outlines that stands alone
-// on plain ground, is neither tiny nor a large part of the picture nor cut by its edge, is not much longer than wide
-// and has few parts.
-// Give each to describe(). A mark nearer to print, or to an edge, than about a letter's height is taken with it and
-// missed.
+// The places in a photo where a mark may be, largest first, each { x, y, w, h, desc } with the description of what
+// stands there, ready for match(). Each is a clump of outlines that stands alone on plain ground, is neither tiny nor
+// a large part of the picture nor cut by its edge, is not much longer than wide and has few parts.
+// A mark closer to print than about the height of its letters, or closer to an edge than a few pixels, is taken with
+// it and missed: crop such a mark by hand.
 export function findMarks(p) {
-  const step = Math.ceil(Math.max(p.w, p.h) / LONG_SIDE), w = Math.floor(p.w / step), h = Math.floor(p.h / step);
+  const step = Math.ceil(Math.max(p.w, p.h) / LONG), w = Math.floor(p.w / step), h = Math.floor(p.h / step);
   const c = planes(p, 0, 0, w, h, step).map((ch) => box(ch.map((v) => Math.sqrt(Math.max(0, v))), w, h, 1)), g = new Float32Array(w * h), some = [];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x; let s = 0;

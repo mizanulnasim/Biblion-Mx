@@ -279,6 +279,12 @@ function putDown(ph, box, faces, b, kind, r, pose) {
       const at = [p.c[0] - (b.W / 2) * U0[0] - (b.H / 2) * V[0], p.c[1] - (b.W / 2) * U0[1] - (b.H / 2) * V[1], 0];
       bk = { kind: 'lying', W: b.W, H: b.H, D: b.D, curl: p.curl, img: faces[kind], spineMean: b.spineMean.map((v, k) => v * faces.k[k]), finish: b.finish, flip: kind === 'back', at, A: [U0, V, [0, 0, 1]], ext: [b.W, b.H, b.D + p.curl] };
     }
+    if (kind !== 'spine') {
+      // Where the top's four corners truly are in the picture (the last frame is not nudged).
+      const see = (X) => { const v = sub(X, cam.o), z = dot(v, cam.fw); return [ph.w / 2 + (ph.f * dot(v, cam.rt)) / z, ph.h / 2 + (ph.f * dot(v, cam.dn)) / z]; };
+      p.top = [[0, 0], [b.W, 0], [b.W, b.H], [0, b.H]].map(([x, y]) => { const sx = bk.flip ? 1 - x / b.W : x / b.W, z = b.D + p.curl * sx * sx; return see([0, 1, 2].map((k) => bk.at[k] + x * bk.A[0][k] + y * bk.A[1][k] + (k === 2 ? z : 0))); });
+      p.foot = [[0, 0], [b.W, 0], [b.W, b.H], [0, b.H]].map(([x, y]) => see([0, 1, 2].map((k) => bk.at[k] + x * bk.A[0][k] + y * bk.A[1][k])));
+    }
     if (pose || inView(ph, cam, bk)) return { cap: capture(ph, box, { book: bk, floorZ: 0, rulers: box.rulers }, r), pose: p };
   }
 }

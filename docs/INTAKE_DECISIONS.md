@@ -632,3 +632,9 @@ covers reads +1.5 to +5.8 on seven books (the spine-against-covers check allows 
 and back against front differs on eight. Also: "something else on the floor" 3, a bulb's glint 2.
 Next: the lying height and width, one cause at a time; the simulator's curl first (it lifts all four edges).
 
+**Lying height, two guesses tried and set aside (11 Dec 2026).** (1) The simulator's curl: corrected so a curled
+cover lifts only its fore-edge (`sim.mjs`); `node dbg/P5.mjs` on new photos: height still +1.2 (back) and +1.8
+(front) at the median, so it was not the main cause. (2) The book's foot taken for the top's edge on sides
+facing the lens: narrowing that search from 6 to 2 pixels changed nothing, so not that either. Next: each found
+side set against where the top truly is in the picture (`dbg/P9.mjs`; the simulator now records it).
+

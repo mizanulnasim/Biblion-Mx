@@ -33,8 +33,8 @@ const BOARD = 420;      // mm across the picture's width
 const STEP = 2;         // the picture is read in squares of this many pixels
 const TINT = 0.14;      // colours changed unevenly by this share: not a shadow
 const DARK = 0.3;       // darker than this share of the board, or
-const LIGHT = 1.3;      // lighter than this: not a shadow, and not the bulbs drifting
-const BLACK = 0.02;     // where the empty board is darker than this (a light trap) nothing can be told
+const LIGHT = 1.3;      // lighter than this: not a shadow
+const BLACK = 0.02;     // where the empty board is darker than this in a colour (a light trap) nothing can be told
 const OTHER = 300;      // mm²: a second thing of this size on the board means no sign
 const LEAST = 2500;     // mm²: a hand with its arm is larger than this
 const PALM = [26, 62];  // mm: the palm's R, small hand on the board to large hand held above it
@@ -53,21 +53,22 @@ const STILL = 20;       // pixels the palm may wander while held (14 mm in a 600
 
 // Which squares hold a thing: 1 where the picture differs from the empty board by more than a shadow could, with
 // lone squares of noise voted away by their eight neighbours. tone is filled with each square's colour as a share of
-// the empty board's, red, green, blue.
+// the empty board's (red, green, blue), after the bulbs' drift since the empty picture was taken has been taken out:
+// the middle share over the whole picture, most of which is bare board.
 function things(p, empty, gw, gh, tone) {
-  const raw = new Uint8Array(gw * gh), out = new Uint8Array(gw * gh), a = p.d, b = empty.d, row = p.w * 3, r = [0, 0, 0];
+  const raw = new Uint8Array(gw * gh), out = new Uint8Array(gw * gh), a = p.d, b = empty.d, row = p.w * 3, some = [[], [], []];
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-    const i = (y * STEP * p.w + x * STEP) * 3;
-    let dark = 0;
+    const i = (y * STEP * p.w + x * STEP) * 3, j = (y * gw + x) * 3;
     for (let c = 0; c < 3; c++) {
       const e = b[i + c] + b[i + 3 + c] + b[i + row + c] + b[i + row + 3 + c];
-      dark += e;
-      r[c] = (a[i + c] + a[i + 3 + c] + a[i + row + c] + a[i + row + 3 + c]) / (e + 1e-6);
+      tone[j + c] = e < BLACK * 4 ? NaN : (a[i + c] + a[i + 3 + c] + a[i + row + c] + a[i + row + 3 + c]) / e;
+      if (j % 21 === 0 && e >= BLACK * 4) some[c].push(tone[j + c]);
     }
-    if (dark < BLACK * 12) continue;
-    tone.set(r, (y * gw + x) * 3);
-    const m = (r[0] + r[1] + r[2]) / 3, lo = Math.min(r[0], r[1], r[2]), hi = Math.max(r[0], r[1], r[2]);
-    if (m < DARK || m > LIGHT || hi - lo > TINT * m) raw[y * gw + x] = 1;
+  }
+  const drift = some.map((v) => Float32Array.from(v).sort()[v.length >> 1] || 1);
+  for (let j = 0; j < raw.length; j++) {
+    const r = (tone[j * 3] /= drift[0]), g = (tone[j * 3 + 1] /= drift[1]), bl = (tone[j * 3 + 2] /= drift[2]), m = (r + g + bl) / 3;
+    if (m < DARK || m > LIGHT || Math.max(r, g, bl) - Math.min(r, g, bl) > TINT * m) raw[j] = 1;
   }
   for (let y = 1; y < gh - 1; y++) for (let x = 1; x < gw - 1; x++) {
     const i = y * gw + x;
@@ -135,28 +136,27 @@ function crossings(shape, w, h, cx, cy, r, toArm) {
 }
 
 // The palm's colour, if it has one. A bare or gloved palm is of one colour; a palm with a book under or over it is
-// not. Looked at: the squares of the shape within ROUND of the palm's centre, but for those towards the arm (a cuff,
-// a watch). Each is held against the middle brightness and the middle hue of them all; a filled hole counts as another
-// colour. Given back: null for a palm of mixed colours, else a test of whether the shape at (x, y), taken over three
-// squares by three, is of the palm's colour (a finger is, a book's title band is not).
-function palmColour(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm) {
-  const ax = Math.cos(toArm), ay = Math.sin(toArm), reach = Math.ceil(ROUND * R), light = [], red = [], blue = [];
-  let off = 0, holes = 0;
-  for (let y = Math.max(0, cy - reach); y <= Math.min(h - 1, cy + reach); y++) for (let x = Math.max(0, cx - reach); x <= Math.min(w - 1, cx + reach); x++) {
-    if (!shape[y * w + x] || Math.hypot(x - cx, y - cy) > ROUND * R || (x - cx) * ax + (y - cy) * ay > 0.6 * R) continue;
-    const i = ((y + y0 - 1) * gw + x + x0 - 1) * 3, g = tone[i + 1] + 1e-6;
-    if (map[i / 3] !== 2) { holes++; continue; }
-    light.push(tone[i] + g + tone[i + 2]); red.push(tone[i] / g); blue.push(tone[i + 2] / g);
-  }
-  const mid = (v) => Float32Array.from(v).sort()[v.length >> 1], ml = mid(light), mr = mid(red), mb = mid(blue);
-  const same = (l, r, b) => l >= SAME[0] * ml && l <= SAME[1] * ml && Math.abs(r / mr - 1) <= SAME[2] && Math.abs(b / mb - 1) <= SAME[2];
-  for (let k = 0; k < light.length; k++) if (!same(light[k], red[k], blue[k])) off++;
-  if (off + holes > MIXED * (light.length + holes)) return null;
-  return (x, y) => {
+// not. Looked at: the places inside the shape within ROUND of the palm's centre, but for those towards the arm (a
+// cuff, a watch), each taken over three squares by three to quieten the noise. Each is held against the middle
+// brightness and the middle hue of them all; a filled hole counts as another colour. Given back: null for a palm of
+// mixed colours, else a test of whether the shape at (x, y) is of the palm's colour (a finger is, a book's title
+// band is not).
+function palmColour(tone, map, gw, deep, w, h, x0, y0, cx, cy, R, toArm) {
+  const ax = Math.cos(toArm), ay = Math.sin(toArm), reach = Math.ceil(ROUND * R), seen = [];
+  const at = (x, y) => {
     let r = 0, g = 1e-6, b = 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = ((y + y0 - 1 + dy) * gw + x + x0 - 1 + dx) * 3; r += tone[i]; g += tone[i + 1]; b += tone[i + 2]; }
-    return same((r + g + b) / 9, r / g, b / g);
+    return [r + g + b, r / g, b / g];
   };
+  let holes = 0;
+  for (let y = Math.max(0, cy - reach); y <= Math.min(h - 1, cy + reach); y++) for (let x = Math.max(0, cx - reach); x <= Math.min(w - 1, cx + reach); x++) {
+    if (deep[y * w + x] < 2 || Math.hypot(x - cx, y - cy) > ROUND * R || (x - cx) * ax + (y - cy) * ay > 0.6 * R) continue;
+    if (map[(y + y0 - 1) * gw + x + x0 - 1] === 2) seen.push(at(x, y)); else holes++;
+  }
+  const mid = (k) => Float32Array.from(seen, (v) => v[k]).sort()[seen.length >> 1], ml = mid(0), mr = mid(1), mb = mid(2);
+  const same = ([l, r, b]) => l >= SAME[0] * ml && l <= SAME[1] * ml && Math.abs(r / mr - 1) <= SAME[2] && Math.abs(b / mb - 1) <= SAME[2];
+  if (seen.filter((v) => !same(v)).length + holes > MIXED * (seen.length + holes)) return null;
+  return (x, y) => same(at(x, y));
 }
 
 // A hand over the bare board: { fingers: 0..5, edge: the border the arm crosses, palm: [x, y] in pixels, sure }, or
@@ -222,7 +222,7 @@ export function handIn(p, empty) {
   const near = ring(NEAR), count = ring(COUNT), agree = ring(AGREE), far = ring(FAR);
   if (!near || !count || !agree || !far) return null;
   if (near.arm < ARM[0] * R || near.arm > ARM[1] * R || far.others.length) return null;
-  const fingers = count.others.length, same = fingers <= 5 && palmColour(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm);
+  const fingers = count.others.length, same = fingers <= 5 && palmColour(tone, map, gw, deep, w, h, x0, y0, cx, cy, R, toArm);
   const finger = (o) => o.wide >= FINGER[0] * R && o.wide <= FINGER[1] * R && same(o.x, o.y);
   if (!same || !count.others.every(finger) || !agree.others.every(finger)) return null;
   // Sure: both circles count the same (a corner, wide where a finger is narrow, cannot pass both), and a fist is

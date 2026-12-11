@@ -51,6 +51,7 @@ const UNSEEN = {
   nut: (x, y) => poly(x, y, HEXAGON) && !disc(x, y, 0, 0, 0.4),
   flag: (x, y) => rect(x, y, -0.8, -0.9, -0.55, 0.9) || poly(x, y, [[-0.55, -0.9], [0.85, -0.45], [-0.55, 0]]),
   dots: (x, y) => disc(x, y, -0.5, 0.45, 0.35) || disc(x, y, 0.5, 0.45, 0.35) || disc(x, y, 0, -0.45, 0.35),
+  stepsMirrored: (x, y) => KNOWN.steps(-x, y),
 };
 
 // ---- Print: blocky capitals five dots wide and seven high. ----
@@ -83,9 +84,13 @@ function line(text, cx, cy, tall, turn, ink) {
 function photo(w, h, ground, things, { turn = 0, blur = 0.7, noise = 0, light = 0, seed = 1 } = {}) {
   const p = picture(w, h), c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180), r = rng(seed);
   const bookX = (u, v) => w / 2 + (u - w / 2) * c + (v - h / 2) * s, bookY = (u, v) => h / 2 + (v - h / 2) * c - (u - w / 2) * s;
-  const floor = typeof ground === 'function' ? ground : () => ground;
+  const floor = typeof ground === 'function' ? ground : () => ground, busy = new Uint8Array(w * h);
+  for (const t of things) {
+    const [tu, tv] = landed(w, h, turn, t.cx, t.cy), reach = t.rad + 2;
+    for (let v = Math.max(0, Math.floor(tv - reach)); v < Math.min(h, tv + reach); v++) for (let u = Math.max(0, Math.floor(tu - reach)); u < Math.min(w, tu + reach); u++) busy[v * w + u] = 1;
+  }
   for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
-    const x = bookX(u + 0.5, v + 0.5), y = bookY(u + 0.5, v + 0.5), near = things.filter((t) => Math.hypot(x - t.cx, y - t.cy) < t.rad + 1);
+    const x = bookX(u + 0.5, v + 0.5), y = bookY(u + 0.5, v + 0.5), near = busy[v * w + u] ? things.filter((t) => Math.hypot(x - t.cx, y - t.cy) < t.rad + 1) : [];
     const n = near.length ? 3 : 1, sum = [0, 0, 0];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const uu = u + (i + 0.5) / n, vv = v + (j + 0.5) / n, xx = bookX(uu, vv), yy = bookY(uu, vv), on = near.find((t) => t.inside(xx, yy)), col = on ? on.ink : floor(xx, yy);
@@ -173,7 +178,7 @@ test('the smallest size that works: never a wrong name at any size, and how many
     const got = tally(KNOWN, LIBRARY, [across], 31);
     t.diagnostic(`${across}px: ${got.right} of ${got.all} named, ${got.unsure} not sure, ${got.wrong.length} wrong ${got.wrong.join(', ')}`);
     assert.deepEqual(got.wrong, [], `${across}px`);
-    if (across >= 20) assert.ok(got.right >= 0.9 * got.all, `${across}px: ${got.right} of ${got.all}`);
+    if (across >= 20) assert.ok(got.right >= (across >= 24 ? 0.97 : 0.85) * got.all, `${across}px: ${got.right} of ${got.all}`);
   }
 });
 
@@ -190,11 +195,18 @@ test('near-twins, both known: told apart or not sure, never the wrong one', (t) 
   assert.deepEqual(got.wrong, []);
 });
 
-test('a near-twin of a known mark, itself never seen: how often it passes for the known one', (t) => {
+test('a near-twin of a known mark, itself never seen, is refused and not taken for the known one', (t) => {
   for (const [name, [of, shape]] of Object.entries(TWINS)) {
-    const got = tally({ [name]: shape }, LIBRARY, [24, 40, 80], 23);
+    const got = tally({ [name]: shape }, LIBRARY, [12, 16, 20, 24, 40, 80], 23);
     t.diagnostic(`${name} (twin of ${of}): ${got.unsure} of ${got.all} refused, ${got.wrong.length} taken for a known mark`);
-    if (name !== 'bullseye') assert.deepEqual(got.wrong, [], name);
+    assert.deepEqual(got.wrong, [], name);
+  }
+});
+
+test('match says how far the mark is turned from the kept one', () => {
+  for (const turn of [0, 33, 90, 171, 262, 305]) {
+    const m = match(describe(crop(KNOWN.arrow, { across: 50, turn: 20 + turn, way: 3 })), LIBRARY), off = Math.abs((m.turn - turn + 540) % 360 - 180);
+    assert.ok(m.name === 'arrow' && off < 3, `${turn}: ${m.name} ${m.turn}`);
   }
 });
 
@@ -216,7 +228,7 @@ const holds = (m, [x, y]) => x > m.x && x < m.x + m.w && y > m.y && y < m.y + m.
 test('the mark at the foot of a spine is found without cropping and named, and the title is not offered', (t) => {
   let found = 0, named = 0, all = 0, extra = 0; const r = rng(5), names = Object.keys(KNOWN);
   for (let k = 0; k < 18; k++) {
-    const name = names[k % names.length], s = spine(name, { turn: 360 * r(), way: k % WAYS.length, across: 30 + 25 * r(), seed: k + 1 });
+    const name = names[k % names.length], s = spine(name, { turn: 360 * r(), way: k % WAYS.length, across: 22 + 33 * r(), seed: k + 1 });
     const marks = findMarks(s.p), hit = marks.find((m) => holds(m, s.at)); all++;
     extra += marks.length - (hit ? 1 : 0);
     if (!hit) continue;
@@ -228,6 +240,23 @@ test('the mark at the foot of a spine is found without cropping and named, and t
   t.diagnostic(`${found} of ${all} found, ${named} named, ${extra} other things offered`);
   assert.equal(extra, 0);
   assert.ok(found >= all - 1 && named >= all - 2, `${found} found, ${named} named of ${all}`);
+});
+
+test('a mark with the publisher\'s name under it: named when the name stands clear, never misnamed when it does not', (t) => {
+  const r = rng(3), names = Object.keys(KNOWN);
+  for (const gap of [1.5, 0.4]) {
+    let named = 0, all = 0, extra = 0;
+    for (let k = 0; k < names.length; k++) {
+      const way = k % WAYS.length, across = 28 + 30 * r(), tall = Math.max(8, across / 4), turn = 360 * r();
+      const things = [mark(KNOWN[names[k]], 300, 400, across, 0, WAYS[way][0]), line('EDITORIAL', 300, 400 + across / 2 + (gap + 0.5) * tall, tall, 0, WAYS[way][0])];
+      const marks = findMarks(photo(600, 800, WAYS[way][1], things, { turn, blur: 0.8, noise: 0.008, light: 0.3, seed: k })), hit = marks.find((m) => holds(m, landed(600, 800, turn, 300, 400)));
+      const m = hit && match(hit.desc, LIBRARY); all++; extra += marks.length - (hit ? 1 : 0);
+      assert.ok(!m || !m.sure || m.name === names[k], `${names[k]} named ${m && m.name}`);
+      if (m && m.sure) named++;
+    }
+    t.diagnostic(`name ${gap} letter heights under the mark: ${named} of ${all} named, ${extra} other things offered`);
+    if (gap > 1) assert.ok(named >= all - 2, `${named} of ${all}`);
+  }
 });
 
 test('lines of print alone, at any turn and size, are not taken for marks', (t) => {
