@@ -908,8 +908,26 @@ const topSides = (guess, cam, z) => sidesFor(guess, cam, z, 14).map((o) => (o.at
 function spineQuad(lk, cam, z) {
   const meet = (p, q, r, t) => { const d1 = [q[0] - p[0], q[1] - p[1]], d2 = [t[0] - r[0], t[1] - r[1]], k = ((r[0] - p[0]) * d2[1] - (r[1] - p[1]) * d2[0]) / (d1[0] * d2[1] - d1[1] * d2[0]); return [p[0] + d1[0] * k, p[1] + d1[1] * k]; };
   const a = findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 14)), ends = (b) => [meet(a[0], a[3], b[0], b[1]), meet(a[1], a[2], b[0], b[1]), meet(a[1], a[2], b[3], b[2]), meet(a[0], a[3], b[3], b[2])];
-  const top = ends(topRect(lk, cam, z));
-  return ends(findCorners(lk.Q, top, topSides(top, cam, z)));
+  const top = ends(topRect(lk, cam, z)), B = findCorners(lk.Q, top, topSides(top, cam, z)), q = ends(B);
+  // The long side that faces the spot under the lens is the fold between spine and cover, which shows only by its
+  // shading when both are of one colour. So it is not looked for: its two ends are where the top's head and tail
+  // edges meet the cover's upright edges, which stand against the board. Each upright edge is guessed from the foot
+  // (the outline there) as if the book stood straight, then found, so a leaning book is followed; at an end where it
+  // is too short to find, or hidden behind the book's own end, the other end's correction is used.
+  const S = sidesFor(lk.rect, cam, z, 14), s = S[1].at ? 1 : S[3].at ? 3 : -1;
+  if (s < 0) return q;
+  const f = findCorners(lk.Q, lk.rect), lift = (P) => imageAt(cam, z, floorAt(cam, 0, P)), drop = (P) => imageAt(cam, 0, floorAt(cam, z, P));
+  const c = [0, 1].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4), fold = [lift(f[s]), lift(f[(s + 1) % 4])];
+  const at = [[B[0], B[1], 0], [B[3], B[2], 2]].map(([e0, e1, end]) => {
+    const T0 = meet(fold[0], fold[1], e0, e1), F0 = drop(T0), L = Math.hypot(F0[0] - T0[0], F0[1] - T0[1]);
+    if (S[end].at || L < 4) return { T0 };
+    let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
+    if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
+    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5 }]);
+    return { T0, T: meet(g[0], g[1], e0, e1) };
+  });
+  const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));
+  return s === 1 ? [q[0], ends2[0], ends2[1], q[3]] : [ends2[0], q[1], q[2], ends2[1]];
 }
 // A quadrangle seen at height z, back in millimetres on the board: its width (first side) and height (second).
 function sizeOf(quad, cam, z) {
