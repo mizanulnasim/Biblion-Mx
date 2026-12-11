@@ -23,10 +23,11 @@
 // Pictures are { w, h, d: Float32Array(w * h * 3) }, linear light 0..1, as in colour.js. The whole board is taken to
 // fill the picture: 420 mm across its width.
 
-// What each count of raised fingers means (fist first). Counts next to each other are the likeliest to be mistaken
-// for one another on a real hand, so the two that undo the least ("next", "retake") and the two that both step back
-// ("again", "back") sit side by side, and the fist, which a small round thing in the hand can pass for, only pauses.
-export const SIGNS = ['pause', 'next', 'retake', 'again', 'back', 'done'];
+// What each count of raised fingers means, fist first: pause or go on, next book, done, previous entry, retake the
+// picture, do the book over. Four and five differ only by the thumb, the finger most easily missed, so they carry
+// the two commands that cost least when mistaken for each other; the fist, which a small round thing in the hand can
+// pass for, only pauses.
+export const SIGNS = ['pause', 'next', 'done', 'back', 'retake', 'again'];
 
 const BOARD = 420;      // mm across the picture's width
 const STEP = 2;         // the picture is read in squares of this many pixels
@@ -201,6 +202,8 @@ export function handIn(p, empty) {
     if (deep[bands[wrist]] > most) most = deep[bands[wrist]];
     else if (most * mm >= PALM[0] && deep[bands[wrist]] < WRIST * most) break;
   }
+  // A narrowing nearer the border than the palm is deep is the picture's edge, not a wrist.
+  if (2 * wrist < most) return null;
   let sx = 0, sy = 0, sn = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (deep[y * w + x] >= CORE * most && band(x, y) > wrist) { sx += x; sy += y; sn++; }
   const cx = Math.round(sx / sn), cy = Math.round(sy / sn), R = deep[cy * w + cx];
@@ -215,9 +218,9 @@ export function handIn(p, empty) {
   if (!count.others.every(finger) || !agree.others.every(finger)) return null;
   const fingers = count.others.length;
   if (fingers > 5 || !plain(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm)) return null;
-  // Sure: both circles count the same, nothing thinner than a finger stands out nearer in (a corner), and a fist is
+  // Sure: both circles count the same (a corner, wide where a finger is narrow, cannot pass both), and a fist is
   // bare all round and no larger than a fist.
-  const sure = agree.others.length === fingers && near.others.every((v) => v >= FINGER[0] * R) && (fingers > 0 || (!near.others.length && R * mm <= FIST));
+  const sure = agree.others.length === fingers && (fingers > 0 || (!near.others.length && R * mm <= FIST));
   return { fingers, edge: ['top', 'right', 'bottom', 'left'][sides.indexOf(Math.max(...sides))], palm: [(cx + x0 - 0.5) * STEP, (cy + y0 - 0.5) * STEP], sure };
 }
 

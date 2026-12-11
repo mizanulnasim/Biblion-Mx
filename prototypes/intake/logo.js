@@ -33,8 +33,8 @@ const LONG_SIDE = 1000; // a photo is searched at no more than this many pixels 
 const EDGE = 0.03;    // an outline is a change of at least this much from one pixel to the next but one
 const SMALL = 12;     // a clump narrower than this (in the searched picture) is too small to read
 const LARGE = 0.25;   // and one wider than this share of the picture's shorter side is not a mark
-const NEAR = 1;       // clumps closer than this many times the smaller one's half-width belong together
-const BESIDE = 0.5;   // a thing this close to a large clump, by the measure given below, belongs to it
+const HOLLOW = 0.3;   // a clump with less than this share of its rod filled is hollow
+const NEAR = 2;       // clumps with less clear space between them than this many times the thinner one's half-thickness belong together
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
 const SLIM = 3;       // a mark is at most this many times as long as wide; a word of four letters is longer
 const ROOM = 0.3;     // room left round a found mark, as a share of its width
@@ -84,11 +84,26 @@ function blobs(on, w, h) {
   }
   return { label, list };
 }
-// How many times longer than wide a group of pixels is, from its spread along its longest and shortest directions.
-function slimness(b) {
-  const mx = b.sx / b.n, my = b.sy / b.n, a = b.sxx / b.n - mx * mx, c = b.syy / b.n - my * my, o = b.sxy / b.n - mx * my;
-  const mid = (a + c) / 2, off = Math.hypot((a - c) / 2, o);
-  return Math.sqrt((mid + off) / Math.max(mid - off, 0.25));
+// A group of pixels as a rod with round ends: its middle, the direction it is longest in, and half its length and
+// half its thickness, as a filled bar of the same spread would have them.
+function rod(b) {
+  const cx = b.sx / b.n, cy = b.sy / b.n, a = b.sxx / b.n - cx * cx, c = b.syy / b.n - cy * cy, o = b.sxy / b.n - cx * cy;
+  const mid = (a + c) / 2, off = Math.hypot((a - c) / 2, o), th = 0.5 * Math.atan2(2 * o, a - c);
+  return { cx, cy, ux: Math.cos(th), uy: Math.sin(th), long: Math.sqrt(3 * (mid + off)), thick: Math.sqrt(3 * Math.max(mid - off, 0.25)) };
+}
+// The clear space between two rods (less than nothing when they overlap): a few points along each one's middle line
+// against the other's middle line, less both half-thicknesses.
+function between(p, q) {
+  const reach = (from, to) => {
+    let least = Infinity;
+    for (let k = -2; k <= 2; k++) {
+      const x = from.cx + k / 2 * (from.long - from.thick) * from.ux - to.cx, y = from.cy + k / 2 * (from.long - from.thick) * from.uy - to.cy;
+      const along = Math.max(-(to.long - to.thick), Math.min(to.long - to.thick, x * to.ux + y * to.uy));
+      least = Math.min(least, Math.hypot(x - along * to.ux, y - along * to.uy));
+    }
+    return least;
+  };
+  return Math.min(reach(p, q), reach(q, p)) - p.thick - q.thick;
 }
 
 // ---- The mark in a crop. ----
@@ -241,16 +256,17 @@ export function findMarks(p) {
   // Most of a photo is plain, so its middle steepness is the noise's; an outline is well above that.
   const steep = Math.max(EDGE, 3 * median(some)), on = new Uint8Array(w * h);
   for (let i = 0; i < g.length; i++) on[i] = g[i] > steep ? 1 : 0;
-  // Each clump with its middle and half-width. The large ones are set aside first, the long edges of books and
-  // shelves among them: a mark beside the edge of a spine is still alone.
-  const { label, list } = blobs(on, w, h), most = LARGE * Math.min(w, h), size = (b) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
-  const clumps = list.filter((b) => b.n >= 4 && size(b) <= most).map((b) => ({ ...b, cx: b.sx / b.n, cy: b.sy / b.n, r: size(b) / 2, parts: 1 }));
-  // Clumps close to each other, measured by the smaller one, are one thing: the parts of a mark, or the letters of a
-  // line.
+  // Each clump as a rod. A large clump that a rod describes badly, being hollow, is set aside: the outline of a spine
+  // or a cover, inside which a mark is still alone. A long straight edge or a long line of print stays, as a thin or
+  // a thick rod.
+  const most = LARGE * Math.min(w, h), size = (b) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
+  const clumps = blobs(on, w, h).list.map((b) => ({ ...b, parts: 1, rod: rod(b) })).filter((b) => b.n >= 4 && !(size(b) > most && b.n < HOLLOW * 4 * b.rod.long * b.rod.thick));
+  // Clumps with little clear space between them, measured by the thinner one, are one thing: the parts of a mark, or
+  // the letters and words of a line.
   const head = clumps.map((_, i) => i), find = (i) => { while (head[i] !== i) i = head[i] = head[head[i]]; return i; };
   for (let i = 0; i < clumps.length; i++) for (let j = i + 1; j < clumps.length; j++) {
-    const a = clumps[i], b = clumps[j];
-    if (Math.hypot(a.cx - b.cx, a.cy - b.cy) - a.r - b.r < NEAR * Math.min(a.r, b.r)) head[find(i)] = find(j);
+    const a = clumps[i].rod, b = clumps[j].rod, near = NEAR * Math.min(a.thick, b.thick);
+    if (Math.hypot(a.cx - b.cx, a.cy - b.cy) - a.long - b.long < near && between(a, b) < near) head[find(i)] = find(j);
   }
   const things = new Map();
   clumps.forEach((b, i) => {
@@ -259,21 +275,10 @@ export function findMarks(p) {
     for (const k of ['n', 'sx', 'sy', 'sxx', 'syy', 'sxy', 'parts']) t[k] += b[k];
     t.x0 = Math.min(t.x0, b.x0); t.y0 = Math.min(t.y0, b.y0); t.x1 = Math.max(t.x1, b.x1); t.y1 = Math.max(t.y1, b.y1);
   });
-  // A thing right beside a large clump belongs to it, "right beside" measured by the thing's half-width or by how
-  // thick the large clump is along its length, whichever is less: the last letter of a line whose other letters have
-  // run together is close to something thick; a mark a little way from the thin edge of a spine is not.
-  const beside = (t, wide) => {
-    const reach = Math.ceil(BESIDE * wide / 2);
-    for (let y = Math.max(0, t.y0 - reach); y <= Math.min(h - 1, t.y1 + reach); y++) for (let x = Math.max(0, t.x0 - reach); x <= Math.min(w - 1, t.x1 + reach); x++) {
-      const b = list[label[y * w + x] - 1];
-      if (b && size(b) > most && Math.max(t.x0 - x, x - t.x1, t.y0 - y, y - t.y1) < BESIDE * Math.min(wide / 2, b.n / size(b))) return true;
-    }
-    return false;
-  };
   const found = [];
   for (const t of things.values()) {
-    const wide = size(t), room = Math.max(3, ROOM * wide);
-    if (wide < SMALL || wide > most || t.parts > 2 * PARTS || slimness(t) > SLIM || beside(t, wide)) continue;
+    const wide = size(t), room = Math.max(3, ROOM * wide), all = rod(t);
+    if (wide < SMALL || wide > most || t.parts > 2 * PARTS || all.long > SLIM * all.thick) continue;
     const x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
     const place = { x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step }, desc = describe(p, place);
     if (desc && desc.parts <= PARTS) found.push({ ...place, desc });
