@@ -930,6 +930,9 @@ export function learn(set, firsts) {
   const cam = cameraOf(box.H[0], f, w, h);
   box.zs = box.H.map((H) => cam.dist - cameraOf(H, f, w, h).dist);
   const floor = box.white.map((v) => 1 / v);
+  // How much the rulers' marks ripple in an unmoved phone's photos (frames a part of a pixel apart, and the sensor's
+  // noise), from the first books: what a later photo's ripple is held against.
+  box.ripple = median(looks.flatMap((L) => [L.back.shifted, L.front.shifted, L.spine.shifted]));
   return { phone: { T, floor }, box, cam, learnedFrom: { frames: 3 * caps.length, books: looks.length } };
 }
 
@@ -964,7 +967,8 @@ export function recoverBook(sides, learned, Wo = 240) {
       if (!(lin.curve <= 0.05)) why.push(`${s}: the phone changed its picture settings`);
       if (lk.others) why.push(`${s}: something else is on the floor`);
       if (lk.edge) why.push(`${s}: the book is not all in view, or a hand is in the box`);
-      if (!(lk.shifted <= 0.1)) why.push(`${s}: the phone has moved since set-up: set up again`);
+      // 0.07 above the unmoved ripple is a move of about a third of a pixel (measured: 0.25 px adds 0.03, 0.5 px 0.11).
+      if (!(lk.shifted <= learned.box.ripple + 0.07)) why.push(`${s}: the phone has moved since set-up: set up again`);
       if (!(lumOf(lk.k) >= 0.6 && lumOf(lk.k) <= 1.6)) why.push(`${s}: the bulbs are not as they were at set-up: set up again`);
       if (quads[i].weak) why.push(`${s}: an edge of the book is not clear`);
     });

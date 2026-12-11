@@ -364,3 +364,23 @@ differ in scale and place (a 1.5% change found to 0.03%), then takes each place 
 against the all-sharp truth 0.019, against 0.091 and 0.118 for the single frames). Known limits: two frames only,
 small pictures; about 6 pixels of board beside a book's edge stay soft; a bad line-up is not yet detected.
 
+## An error common to all books, and the false "phone has moved" (11 Dec 2026, simulated photos)
+
+**The common error.** Nearly every lying width and height came out too large: median +0.5 to +1.0 mm in width and
++0.9 to +1.8 mm in height (`node dbg/P5.mjs`), on the eight test books.
+- Ruled out: the way blurred edges are placed (finding them in plain light, not its square root, left the error).
+- Cause of the width error, shown by test: **covers that curl up.** The simulation lifts each lying cover by 0 to
+  3 mm, as real covers do, so its top is nearer the lens than the measured thickness says and looks up to 0.7%
+  larger. The same books photographed with flat covers (`NOCURL=1 CACHE=B-nocurl.bin node dbg/B.mjs 1 1 quick`):
+  median width error +0.1 and +0.05 mm.
+- Height: still about +0.7 to +1.0 mm with flat covers, and two readings 8 to 9 mm out in that set. A second cause,
+  not yet found.
+- Remedy for curl, not built: with the book in several places (the free-hand aim), the height of each top edge can
+  be measured from how much of the book's side shows, and one box solved that explains every photo. A book lying
+  half on a ruler is tilted the same way (the simulation does not yet do this).
+
+**"The phone has moved", wrongly.** The measure (ripple along the rulers' marks) is 0.091 to 0.112 in every unmoved
+test photo, and the limit was a fixed 0.1, in the middle of that. A real move (`node dbg/P7.mjs`): a quarter of a
+pixel gives 0.13, half a pixel 0.21, one pixel 0.37 to 0.43. The limit is now the unmoved ripple learnt from the
+first books plus 0.07, about a third of a pixel. A full run to confirm is under way.
+
