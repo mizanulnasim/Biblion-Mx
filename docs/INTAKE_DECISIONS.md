@@ -425,3 +425,23 @@ What it is to give (not built):
 - the spine's colours and lettering free of glare, by putting placings together.
 The prototype and its simulated test still take one standing photo.
 
+## The chart reader's four known limits (owner: "Solve these", 11 Dec 2026; made-up charts only)
+
+`node --test chart.test.mjs`: 24 pass.
+1. **Small squares / any picture size:** the picture is searched at several sizes. Squares down to 6 pixels apart
+   are read (was 12); a 1600 × 1200 picture takes 0.04 to 0.27 s. Still open: in a full 12-megapixel photo the two
+   largest sizes are skipped, so squares there must be about 48 pixels apart or more.
+2. **Cut by the edge:** the part in view is returned with which side is cut, so the app can say which way to move
+   the chart; cut squares are marked and left out. **Not one plain grid:** a grid with a row of other squares, and
+   a chart of two panels, are read as blocks and fitted together. Free shapes (wedges, scattered discs) give
+   nothing, by design.
+3. **Glare:** squares that are clipped, shine, shade across or carry a mark are marked bad and left out; with a
+   strong glint over 10 of 24 squares the correction is still right (error 0.002; with the spoilt squares kept in
+   it would be 0.35, and is then refused as not believable). A second placing fills the bad squares.
+4. **Chart or some other grid:** a keyboard and a cover tiled in two colours are refused (marks inside, squares too
+   alike, too few hues and greys); and when the chart's true values are known, a grid that does not fit them is
+   refused however it looks (a wrong table gives error 0.51 against 0.002 for the right one).
+Still limited: a faint veil of glare over thin gaps is not seen (correction then about 6% off and still accepted);
+the "believable" limit is a guess to be set on real photos; a paint sample card would pass until its values fail
+to fit; a grey square close to the rim's colour at a row's end is missed. No real photo or chart has been tried.
+

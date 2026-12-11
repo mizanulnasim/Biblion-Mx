@@ -231,7 +231,8 @@ function glareIn(rows, cols, px, light) {
   for (let turn = 0; turn < 3; turn++) {
     // Shine only adds, so how much the gaps scatter anyway is taken from those below the fit.
     const over = gaps.map((g) => g.ln - dot(k, g.eq)), scatter = median(over.filter((v) => v <= 0).map((v) => -v));
-    gaps.forEach((g, i) => { g.out = g.v >= CLIP || over[i] > Math.max(0.1, 5 * scatter) + 0.006 / Math.exp(dot(k, g.eq)); });
+    // Once out, a gap stays out: else the slope, fitted anew, leans towards the shine and lets it back in.
+    gaps.forEach((g, i) => { g.out ||= over[i] > Math.max(0.1, 5 * scatter) + 0.006 / Math.exp(dot(k, g.eq)); });
     if (gaps.filter((g) => !g.out).length < 4) break;
     k = leastSquares(gaps.map((g) => g.eq), gaps.map((g) => g.ln), gaps.map((g) => (g.out ? 0 : 1)));
   }

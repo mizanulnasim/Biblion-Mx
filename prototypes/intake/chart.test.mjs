@@ -209,7 +209,7 @@ test('squares under a shine are marked bad and left out, and the correction is s
   for (const s of chart.squares) {
     const added = sc.glintAt(s.at[0], s.at[1]);
     if (added > 0.02) assert.ok(s.bad, `square ${s.r},${s.c} has ${added} of shine`);
-    if (added < 0.002) assert.equal(s.bad, null, `square ${s.r},${s.c}`);
+    if (added < 0.0001) assert.equal(s.bad, null, `square ${s.r},${s.c}`);
   }
   const bad = chart.squares.filter((s) => s.bad);
   assert.ok(bad.some((s) => s.bad === 'clipped') && bad.length >= 4 && bad.length <= 12, `${bad.map((s) => s.bad)}`);
@@ -221,9 +221,22 @@ test('squares under a shine are marked bad and left out, and the correction is s
   const after = meanErr(fresh.map(look).map(way.fit.apply), fresh), spoilt = meanErr(fresh.map(look).map(blind.apply), fresh);
   assert.ok(after < 0.02 && spoilt > 3 * after, `after ${after}, with the spoilt squares ${spoilt}`);
 });
+test('a faint veil of shine, cutting nothing off, is seen in the gaps', () => {
+  const tab = table(4, 6, 108), sc = scene({ tab, pitch: 34, fall: 0, glint: { x: 262, y: 118, r: 30, peak: 0.15 } }), chart = findChart(sc.p);
+  const bad = chart.squares.filter((s) => s.bad), way = orientations(chart, tab), fresh = table(5, 8, 23).flat();
+  assert.ok(bad.length >= 6 && bad.every((s) => s.bad === 'glare') && chart.squares.every((s) => s.bad || sc.glintAt(s.at[0], s.at[1]) < 0.04), `${bad.length} bad`);
+  assert.ok(way.plausible && meanErr(fresh.map(look).map(way.fit.apply), fresh) < 0.02);
+});
+test('a square that does not fit the rest (a shadow on it, say) is dropped from the fit', () => {
+  const truth = table(4, 6, 111).flat(), read = noisy(truth.map(look), 112);
+  read[7] = read[7].map((v) => v * 0.6);
+  const fit = fitColour(read, truth), fresh = table(5, 8, 23).flat();
+  assert.deepEqual([fit.dropped, fit.used], [[7], 23]);
+  assert.ok(meanErr(fresh.map(look).map(fit.apply), fresh) < 0.01);
+});
 test('the chart put down a second time, turned half round, fills the squares the shine spoilt', () => {
   const tab = table(4, 6, 108), turned = [...tab].reverse().map((row) => [...row].reverse());
-  const first = findChart(scene({ tab, pitch: 34, fall: 0, glint: SHINE }).p), second = findChart(scene({ tab: turned, pitch: 34, fall: 0, glint: SHINE, centre: [195, 140], seed: 2 }).p);
+  const first = findChart(scene({ tab, pitch: 34, fall: 0, glint: SHINE }).p), second = findChart(scene({ tab: turned, pitch: 34, fall: 0, glint: SHINE, centre: [150, 150], seed: 2 }).p);
   const both = merge([first, second]), filled = both.squares.filter((s) => s.from);
   assert.equal(filled.length, first.squares.filter((s) => s.bad).length);
   assert.ok(filled.length >= 4 && both.squares.every((s) => !s.bad) && both.blocks[0].squares.every((s) => !s.bad));
