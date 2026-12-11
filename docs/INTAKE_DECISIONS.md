@@ -20,7 +20,7 @@ which holds. Last brought up to date 11 Dec 2026.
 | Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
 | Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; Gemini only for what stays unsure | reading from the details page alone; the Mx record as the most trusted |
 | Page count | Read from the book; spoken only when not found | always spoken |
-| Thin books | "No spine" (how it is said in a free-hand flow: open) | |
+| Thin books | Thickness from the lying photos over several placings, checked against the page count; nothing said | "no spine" spoken |
 | Integration with Mx | Planned only; the owner will bring "all things books" together later | |
 
 Open, found by the review of 11 Dec 2026 (not designed yet): where a confirmed card is saved (Books has no place
@@ -559,4 +559,8 @@ the square-root scale, ruler thickness, rulers assumed square).
 - **Page count: read it, else speak it** (owner's choice, 11 Dec 2026). From the count printed on the details
   page, or the last numbered page when shown (then unsure); only when neither is found does a tone ask for the
   number to be said. Replaces "page count spoken".
+- **Thin books that cannot stand: thickness from the lying photos** (owner's choice, 11 Dec 2026), from how the
+  top's edge sits against the foot over several placings, checked against the page count. The book never needs
+  to stand and nothing is said. Replaces "no spine" being spoken. Not built: it is part of "one box from all
+  placings".
 

@@ -76,11 +76,19 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
 2. Set names, set prices and the gift-note line in the examples are made up: keep, change or drop.
 3. The trial on real Google.
 4. (Answered 11 Dec 2026: the owner measures the set-up blocks once with a ruler and types the heights in.)
-5. Intake: accept or change the reviewed process and the handling proposed for free-hand capture, the chart and focus.
+5. Intake, answered 11 Dec 2026 (see "Owner's choices" and "Commands" in `docs/INTAKE_DECISIONS.md`): the Mx record
+   and the book's text weigh the same; logo-only publishers by ISBN start, asking, and learnt logos; the chart every
+   session with a quick recheck; commands by voice and hand signs; a book ends by empty board then confirm; unsure
+   cards put right at once; no internet: keep going and mark; page count read, else spoken; thin books' thickness
+   from the lying photos. Mx integration waits (owner). Still to ask: which chart; the words and signs for each
+   command; when a quick recheck is needed; the focus handling.
 
 ## Next pieces of work, in order
 
-1. Intake: act on the review of 11 Dec 2026 (code faults first), then one box solved from all placings, lying and standing; the history of the size faults is in `docs/INTAKE_DECISIONS.md`.
+1. Intake: one box solved from all placings, lying and standing (also gives thin books' thickness and replaces the
+   1 mm back-against-front check); before it, why thin standing books read 3 to 6 mm tall. Checks now: details
+   reader 36, frame stacking 12, chart reader 24 (all on made-up material). The history is in
+   `docs/INTAKE_DECISIONS.md`.
 2. Build the chosen set page into the main mock-up; test; record.
 3. Intake: find why sizes are wrong (one cause at a time, with a test that shows it), then the four-ruler frame, the
    grid piece, lens distortion.
