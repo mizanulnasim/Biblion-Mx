@@ -189,3 +189,15 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   picture needed for two books); the examples file carries photos only for those ten books and the others show their
   drawn covers. The set price is a made-up tenth off. Bigger sets come back when the page is settled.
 
+## Idea, not decided: search by need ("a book for a 5 year old", "beginner philosophy") (11 Dec 2026)
+
+The owner asked whether a model could pick books for such questions. Two ways were described:
+1. Ask a model at search time with the catalogue (cents per search, seconds to answer, and a public page could
+   spend the credit: needs limits, key on the server only).
+2. Recommended: tag each book once at intake (age range, level, subjects, mood, length, language), confirmed by a
+   person; the website then searches the tags with plain code, free and at once; a model at most turns an unusual
+   question into filters. Curated shelves are saved tag searches.
+Quality depends on what intake reads: local titles are judged from the back cover, details page and contents.
+The owner has an unused API credit; a paid model after it runs out would break "free services only". Nothing is
+built or decided.
+

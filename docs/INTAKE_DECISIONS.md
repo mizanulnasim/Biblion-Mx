@@ -588,3 +588,8 @@ Open questions it raised, to be put to the owner one at a time: whether retake d
 side; whether an unsure book reopens by itself; a book closed with something missing (own tone, or refused);
 whether a placing kept only with glare counts; how front is told from back; a limit on frames kept.
 
+- **Retake drops the last placing only** (owner's choice, 11 Dec 2026); given again, the one before. "Do over"
+  starts the book again. This is what the sequencing prototype does.
+- How an unsure book comes back (reopens by itself when the next has not begun, or by "previous entry"): asked,
+  not yet answered.
+
