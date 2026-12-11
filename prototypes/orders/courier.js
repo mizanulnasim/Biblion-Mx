@@ -15,7 +15,7 @@
 //                         a stand-in: this prototype reaches no network.
 // The two adapters below are for made-up couriers with different prices, words and answer shapes.
 
-import { STATES, isTaka } from './order.js';
+import { isTaka } from './order.js';
 
 export const COURIER_CALLS = Object.freeze(['quote', 'book', 'track', 'cancel', 'statement']);
 
@@ -154,6 +154,3 @@ export function sampleB({ secret, send }) {
     },
   };
 }
-
-// Every word an adapter knows must lead to a state the order module has.
-export const wordsAreStates = (words) => Object.values(words).every((state) => STATES.includes(state));

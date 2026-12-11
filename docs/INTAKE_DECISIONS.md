@@ -833,3 +833,13 @@ cover has no colour to tell them apart by, and "sharpest" fails on other books. 
 harms another, so no further rule is tried: the cure is to know where the shadow falls (the lamp and shadow module,
 `shadow.js`), which is the next piece of measuring work. Until then the second version is kept. Thin books'
 thickness comes from the lying photos in any case (owner's choice, 10 Dec 2026).
+
+## Weight said or typed: prototype (11 Dec 2026; made-up books, no real speech yet)
+
+`prototypes/intake/weight.js` (36 checks pass, run 11 Dec 2026): the weight foretold from size, pages and paper with
+honest bounds (the paper figures are assumed, to be tuned from the first weighed books); a weight understood from
+typed or spoken English and Bangla (digits, words, kilos and grams, দেড়, আড়াই, সোয়া, পৌনে, সাড়ে); the check against
+the foretold weight (a lost or added digit is caught; a wrong digit that stays within the bounds is not, so the
+card always shows the weight as understood); a parcel's weight with packing, naming the books that were not weighed.
+Not tried with a real speech recogniser. The Bangla number words need a native speaker's check.
+Refused on purpose: "one kilo two", which could be 1002 g or 1.2 kg.
