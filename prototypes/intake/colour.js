@@ -876,11 +876,12 @@ function topRect(lk, cam, z) {
 const topSides = (guess, cam, z) => sidesFor(guess, cam, z, 14).map((o) => (o.at ? { lo: -8, hi: 8, at: [0, 0], slack: 8 } : o));
 // The standing spine's top: its long sides as found from the outline's own rectangle (most of each long side of the
 // outline is the top's edge or its foot), its head and tail as found from the top guessed above (the outline's short
-// sides are partly the book's upright corners, which are neither).
+// sides are partly the book's upright corners, which are neither), each looked for only between the long sides found.
 function spineQuad(lk, cam, z) {
-  const a = findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 14)), top = topRect(lk, cam, z), b = findCorners(lk.Q, top, topSides(top, cam, z));
   const meet = (p, q, r, t) => { const d1 = [q[0] - p[0], q[1] - p[1]], d2 = [t[0] - r[0], t[1] - r[1]], k = ((r[0] - p[0]) * d2[1] - (r[1] - p[1]) * d2[0]) / (d1[0] * d2[1] - d1[1] * d2[0]); return [p[0] + d1[0] * k, p[1] + d1[1] * k]; };
-  return [meet(a[0], a[3], b[0], b[1]), meet(a[1], a[2], b[0], b[1]), meet(a[1], a[2], b[3], b[2]), meet(a[0], a[3], b[3], b[2])];
+  const a = findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 14)), ends = (b) => [meet(a[0], a[3], b[0], b[1]), meet(a[1], a[2], b[0], b[1]), meet(a[1], a[2], b[3], b[2]), meet(a[0], a[3], b[3], b[2])];
+  const top = ends(topRect(lk, cam, z));
+  return ends(findCorners(lk.Q, top, topSides(top, cam, z)));
 }
 // A quadrangle seen at height z, back in millimetres on the board: its width (first side) and height (second).
 function sizeOf(quad, cam, z) {
