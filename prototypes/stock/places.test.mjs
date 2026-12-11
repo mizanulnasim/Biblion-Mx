@@ -10,7 +10,7 @@ const RECORDS = Object.freeze([
 
 test('a shelf is named by room, case and shelf', () => {
   assert.equal(placeCode({ room: 'A', case: 3, shelf: 2 }), 'A-3-2');
-  assert.deepEqual(parsePlace('A-3-2'), { code: 'A-3-2', kind: 'shelf', room: 'A', case: 3, shelf: 2 });
+  assert.deepEqual(parsePlace('A-3-2'), { code: 'A-3-2', kind: 'shelf', site: null, room: 'A', case: 3, shelf: 2, box: null });
   assert.deepEqual(label('A-3-2'), { code: 'A-3-2', words: 'Room A, case 3, shelf 2', scan: 'PLACE:A-3-2' });
 });
 
@@ -25,7 +25,7 @@ test('every kind of place that is not a shelf has a name and a label', () => {
 });
 
 test('names that are not places are refused', () => {
-  for (const bad of ['a-3-2', 'A-0-2', 'A-03-2', 'A-3', 'ABC-1-1', 'A-3-100', 'SHOP-1', 'DISPLAY-0', '', null, undefined, 7]) {
+  for (const bad of ['a-3-2', 'A-0-2', 'A-03-2', 'A-3', 'SHOP-1', 'DISPLAY-0', '', null, undefined, 7]) {
     assert.equal(parsePlace(bad), null, String(bad));
   }
   assert.throws(() => placeCode({ room: 'a', case: 3, shelf: 2 }), /Not a place/);
@@ -87,4 +87,18 @@ test('a move that cannot be made is refused', () => {
   assert.throws(() => move(RECORDS, { ...base, to: 'shed' }), /Not a place/);
   assert.throws(() => move(RECORDS, { ...base, copies: 0 }), /Not a number of copies/);
   assert.throws(() => move(RECORDS, { ...base, who: '' }), /who made it and when/);
+});
+
+test('place codes have no upper limit: long rooms, large numbers, boxes on a shelf, other stores', () => {
+  assert.deepEqual(parsePlace('AB-120-7'), { code: 'AB-120-7', kind: 'shelf', site: null, room: 'AB', case: 120, shelf: 7, box: null });
+  assert.deepEqual(parsePlace('W2.A-3-2-14'), { code: 'W2.A-3-2-14', kind: 'shelf', site: 'W2', room: 'A', case: 3, shelf: 2, box: 14 });
+  assert.equal(parsePlace('W2.DAMAGED-250').number, 250);
+  assert.equal(placeCode({ site: 'W2', room: 'AAC', case: 1000, shelf: 12, box: 3 }), 'W2.AAC-1000-12-3');
+  assert.equal(label('W2.A-3-2-14').words, 'Store W2: Room A, case 3, shelf 2, box 14');
+  for (const bad of ['A-0-1', 'A-3', 'a-3-2', '2.A-3-2', 'W2.-3-2', 'A-3-2-0', 'A-3-2-1-1']) assert.equal(parsePlace(bad), null, bad);
+});
+
+test('walking order stays right at any size', () => {
+  const places = ['W2.A-1-1', 'AA-1-1', 'Z-1-1', 'A-100-1', 'A-99-2', 'A-99-1-2', 'A-99-1', 'DISPLAY-1', 'B-1-1'];
+  assert.deepEqual([...places].sort(comparePlaces), ['A-99-1', 'A-99-1-2', 'A-99-2', 'A-100-1', 'B-1-1', 'Z-1-1', 'AA-1-1', 'DISPLAY-1', 'W2.A-1-1']);
 });

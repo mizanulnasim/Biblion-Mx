@@ -83,7 +83,7 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
 
 See `docs/ORDERS_STOCK_DECISIONS.md`. Asked for by the owner on 11 Dec 2026. Logic-only prototypes with checks that
 pass on hand-written data: orders and courier (`prototypes/orders/`, 44), places, shelf counting, reconciliation and
-picking (`prototypes/stock/`, 59), weight (`prototypes/intake/weight.js`, 36). Nothing recognises a real shelf photo
+picking (`prototypes/stock/`, 61), weight (`prototypes/intake/weight.js`, 36). Nothing recognises a real shelf photo
 yet; nothing is wired to the app, a courier or a network.
 
 ## Waiting for the owner

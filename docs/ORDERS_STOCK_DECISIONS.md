@@ -142,7 +142,7 @@ until the book has been on the scale.
   the courier as a replaceable part (five calls, two sample couriers with different prices and status words; the
   same order code runs with either); cash-on-delivery matching (matched, short, over, missing, unknown); customer
   messages in English and Bangla that fit one text message.
-- `prototypes/stock/` (59 checks pass): place codes and labels; moving copies with a log; merging several passes
+- `prototypes/stock/` (61 checks pass): place codes and labels; moving copies with a log; merging several passes
   over one shelf (reversed, partial, overlapping photos, identical copies side by side) into one entry per book
   with a list of things to ask; reconciliation that allows for sales and moves during the count and changes
   nothing until approved; picking an order's copies in walking order.
@@ -157,6 +157,13 @@ place codes, not the shop's floor.
 
 A place is named by room or wall letter, bookcase number and shelf number counted from the top, as in **A-3-2**.
 That code is printed on the shelf's label and kept in the record. As built in `prototypes/stock/places.js`.
+
+**The numbering has no upper limit (owner, 11 Dec 2026: "Make the numbering scalable for any amount of storage").**
+Rooms run A to Z, then AA, AB and on; the case and shelf numbers are any whole number; a shelf can be divided into
+numbered boxes by adding a fourth part (A-3-2-14); another building or store is put in front with a dot
+(W2.A-3-2), the shop itself having none. A small shop's codes stay as short as A-3-2, and nothing has to be
+renumbered when storage grows. The walking order sorts by number, so A-99 comes before A-100. Built and tested
+(61 checks pass in `prototypes/stock/`).
 
 ## To ask the owner, one at a time
 

@@ -1,6 +1,9 @@
 // Where copies are kept. A place is one shelf of one case in one room ("A-3-2": room A, case 3, shelf 2), or one
-// of the numbered places for copies that are not on the shop floor ("DAMAGED-1"). The stock record is a list of
-// rows { book, place, copies }; nothing here keeps state, every change returns a new list.
+// of the numbered places for copies that are not on the shop floor ("DAMAGED-1"). The code has no upper limit, so
+// it serves any amount of storage: rooms run A to Z, then AA, AB and on; case, shelf and the other numbers are any
+// whole number from 1; a shelf may be divided further into numbered boxes ("A-3-2-14"); and a second building or
+// store goes in front with a dot ("W2.A-3-2"), the shop itself having none. The stock record is a list of rows
+// { book, place, copies }; nothing here keeps state, every change returns a new list.
 
 // pick: 0 = picked first for an order, 1 = picked only when the shop floor has none, null = never picked.
 export const KINDS = {
@@ -11,16 +14,17 @@ export const KINDS = {
   event: { words: 'At an event', pick: null },
   cafe: { words: 'Café', pick: null },
 };
-const SHELF = /^([A-Z]{1,2})-([1-9]\d?)-([1-9]\d?)$/;
-const OTHER = /^(DISPLAY|DAMAGED|HELD|EVENT|CAFE)-([1-9]\d?)$/;
+const SITE = '(?:([A-Z][A-Z0-9]*)\\.)?';
+const SHELF = new RegExp(`^${SITE}([A-Z]+)-([1-9]\\d*)-([1-9]\\d*)(?:-([1-9]\\d*))?$`);
+const OTHER = new RegExp(`^${SITE}(DISPLAY|DAMAGED|HELD|EVENT|CAFE)-([1-9]\\d*)$`);
 // What a printed label's code starts with, so a phone can tell a place from a book's barcode (digits only).
 const SCAN = 'PLACE:';
 
 export const parsePlace = (code) => {
   const shelf = SHELF.exec(code);
-  if (shelf) return { code, kind: 'shelf', room: shelf[1], case: Number(shelf[2]), shelf: Number(shelf[3]) };
+  if (shelf) return { code, kind: 'shelf', site: shelf[1] ?? null, room: shelf[2], case: Number(shelf[3]), shelf: Number(shelf[4]), box: shelf[5] ? Number(shelf[5]) : null };
   const other = OTHER.exec(code);
-  return other ? { code, kind: other[1].toLowerCase(), number: Number(other[2]) } : null;
+  return other ? { code, kind: other[2].toLowerCase(), site: other[1] ?? null, number: Number(other[3]) } : null;
 };
 
 const known = (code) => {
@@ -29,20 +33,21 @@ const known = (code) => {
   return place;
 };
 
-// { room, case, shelf } or { kind, number } -> the code. Rooms are one or two capital letters; numbers are 1 to 99.
+// { site?, room, case, shelf, box? } or { site?, kind, number } -> the code.
 export const placeCode = (place) => {
-  const code = place.kind && place.kind !== 'shelf'
+  const within = place.kind && place.kind !== 'shelf'
     ? `${place.kind.toUpperCase()}-${place.number}`
-    : `${place.room}-${place.case}-${place.shelf}`;
-  return known(code).code;
+    : `${place.room}-${place.case}-${place.shelf}${place.box ? `-${place.box}` : ''}`;
+  return known(place.site ? `${place.site}.${within}` : within).code;
 };
 
 // What is printed on the label: the code large, the words under it, and `scan` as the phone-readable code.
 export const label = (code) => {
   const place = known(code);
-  const words = place.kind === 'shelf'
-    ? `Room ${place.room}, case ${place.case}, shelf ${place.shelf}`
+  const within = place.kind === 'shelf'
+    ? `Room ${place.room}, case ${place.case}, shelf ${place.shelf}${place.box ? `, box ${place.box}` : ''}`
     : `${KINDS[place.kind].words} ${place.number}`;
+  const words = place.site ? `Store ${place.site}: ${within}` : within;
   return { code, words, scan: SCAN + code };
 };
 
@@ -52,17 +57,18 @@ export const readLabel = (scan) => {
   return code && parsePlace(code) ? code : null;
 };
 
-const two = (n) => String(n).padStart(2, '0');
+// Walking order: the shop before other stores; shelves by room (A to Z before AA), case, shelf and box as numbers
+// (A-2-1 before A-10-1), then the other places.
 const walkKey = (code) => {
   const place = known(code);
   return place.kind === 'shelf'
-    ? `0 ${place.room.padStart(2)} ${two(place.case)} ${two(place.shelf)}`
-    : `1 ${Object.keys(KINDS).indexOf(place.kind)} ${two(place.number)}`;
+    ? [place.site ?? '', 0, place.room.length, place.room, place.case, place.shelf, place.box ?? 0]
+    : [place.site ?? '', 1, Object.keys(KINDS).indexOf(place.kind), '', place.number, 0, 0];
 };
-// Walking order: shelves by room, case and shelf as numbers (A-2-1 before A-10-1), then the other places.
 export const comparePlaces = (a, b) => {
   const [x, y] = [walkKey(a), walkKey(b)];
-  return x < y ? -1 : x > y ? 1 : 0;
+  const at = x.findIndex((part, i) => part !== y[i]);
+  return at < 0 ? 0 : x[at] < y[at] ? -1 : 1;
 };
 
 // The record seen both ways: byPlace.get(place).get(book) and byBook.get(book).get(place) are numbers of copies.
