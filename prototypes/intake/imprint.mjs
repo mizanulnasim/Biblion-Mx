@@ -189,10 +189,11 @@ const same = (k, a, b) => (k === 'price' ? Number(a) === Number(b) : k === 'isbn
 //    which are the title and the writer; a price or ISBN printed there fills or checks the page's, but an ISBN from
 //    another page alone is never sure (it may be another book's, in a list) and a barcode outweighs it;
 // 2. the shop's own record (`mx`, as mxBook found it, `by` ISBN or name; the app's printed_price is its price) weighs
-//    the same as the book: where both give a detail and agree it is sure; where they differ the book's is shown, the
-//    detail is unsure and both are in `differs`; where only one of them gives it, it is used but is sure only if the
-//    rest of the book, the barcode or the internet confirms it. What the record itself took from the internet (listed
-//    in its `web`) counts as the internet;
+//    the same as the book: where both give a detail and agree it is sure (but a record found by name does not confirm
+//    the name it was found by); where they differ the book's is shown, the detail is unsure and both are in `differs`;
+//    what only the book gives stays as sure as the page made it; what only the record gives is sure if the record
+//    was found by ISBN, else only once the rest of the book, the barcode or the internet confirms it. What the record
+//    itself took from the internet (listed in its `web`) counts as the internet;
 // 3. the internet (`web`) can agree, which confirms, or fill an empty detail, which stays unsure; where it differs
 //    that is shown in `differs` and changes nothing. A price is never made sure by the shop or the internet: stock is
 //    kept by title and printed price, and a new printing has a new price.
@@ -226,9 +227,13 @@ export function settle(read, { texts = [], barcode = '', mx = null, by = '', web
   const lent = mx && out.price == null, taken = (mx && mx.web) || [], shop = mx ? { ...mx, price: mx.price ?? mx.printed_price } : {};
   if (mx) for (const k of FIELDS) {
     const m = taken.includes(k) || k === 'publisher' && typeof shop[k] !== 'string' ? null : shop[k] || null;
-    if (out[k] != null && m != null) { if (!same(k, out[k], m)) differ(k, 'mx', m); else if (!differs[k]) unsure.delete(k); continue; }
-    if (m != null) { out[k] = k === 'isbn' ? isbn13(m) : m; if (k === 'isbn' ? printed.includes(out[k]) : k !== 'price' && inBook(m)) backed.add(k); }
-    if (out[k] != null) { if (backed.has(k)) unsure.delete(k); else waiting.add(k); }
+    // A record found by its name agrees with that name (and the writer the match leaned on) by the way it was found:
+    // that confirms nothing.
+    const leaned = by !== 'isbn' && (k === 'title' || k === 'author');
+    if (out[k] != null && m != null) { if (!same(k, out[k], m)) differ(k, 'mx', m); else if (!differs[k] && !leaned) unsure.delete(k); }
+    if (out[k] != null || m == null) continue;
+    out[k] = k === 'isbn' ? isbn13(m) : m;
+    if (k !== 'price' && (by === 'isbn' || (k === 'isbn' ? printed.includes(out[k]) : inBook(m)))) unsure.delete(k); else waiting.add(k);
   }
   for (const k of FIELDS) for (const w of [taken.includes(k) && mx[k], web && web[k]].filter(Boolean)) {
     if (out[k] == null) { out[k] = k === 'isbn' ? isbn13(w) : w; unsure.add(k); }

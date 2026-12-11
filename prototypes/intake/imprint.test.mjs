@@ -55,8 +55,8 @@ test('a price printed only on a flap is found; one that differs from the page is
 test('the shop record settles what agrees, fills what is missing, and shows what differs', () => {
   const books = [{ title: 'অন্য বই', isbn: '9789849001126' }, { title: 'Ekti Boi', aliases: 'একটি বই', author: 'একজন লেখক', publisher: 'গ', price: 60 }];
   const r = readImprint(loose), { book: mx, by } = mxBook(r, books); assert.equal(mx.title, 'Ekti Boi'); assert.equal(by, 'name');
-  const s = settle(r, { mx: { author: mx.author, publisher: mx.publisher, price: mx.price } });
-  assert.deepEqual(s.unsure.sort(), ['price', 'title']); assert.deepEqual(s.differs, { price: { read: 50, mx: 60 } });
+  const s = settle(r, { mx: { author: mx.author, publisher: mx.publisher, price: mx.price }, by });
+  assert.deepEqual(s.unsure.sort(), ['author', 'price', 'title']); assert.deepEqual(s.differs, { price: { read: 50, mx: 60 } });
   assert.equal(settle(readImprint('ক\nখ\nমূল্য: ৫০'), { mx: { publisher: 'গ' } }).publisher, 'গ');
 });
 test('the internet can agree or fill, never overrule', () => {
@@ -120,14 +120,26 @@ test('the book and the shop record weigh the same: agreeing is sure, differing k
 });
 test('a detail only one of the two has is sure only when something further confirms it', () => {
   const noIsbn = { ...shop, isbn: '' };
-  assert.deepEqual(settle(base, { mx: noIsbn }).unsure, ['isbn']);
-  assert.deepEqual(settle(base, { mx: noIsbn, barcode: A + '00250' }).unsure, []);
-  assert.deepEqual(settle(base, { mx: noIsbn, web: { isbn: TEN } }).unsure, []);
-  assert.deepEqual(settle(base, { mx: noIsbn, texts: ['ISBN 978-984-90000-1-3'] }).unsure, []);
+  assert.deepEqual(settle(base, { mx: noIsbn }).unsure, []);
+  assert.deepEqual(settle({ ...base, unsure: ['publisher'] }, { mx: { ...shop, publisher: '' }, by: 'isbn' }).unsure, ['publisher']);
   const read = { ...base, author: undefined, unsure: ['author'] };
   const lone = settle(read, { mx: shop }); assert.equal(lone.author, 'রহিম করিম'); assert.deepEqual(lone.unsure, ['author']);
   assert.deepEqual(settle(read, { mx: shop, web: { author: 'রহিম করিম' } }).unsure, []);
   assert.deepEqual(settle(read, { mx: shop, texts: ['মাটির গান\nরহিম করিম'] }).unsure, []);
+  assert.deepEqual(settle(read, { mx: shop, by: 'isbn' }).unsure, []);
+  assert.deepEqual(settle(read, { mx: { ...shop, web: ['author'] }, by: 'isbn' }).unsure, ['author']);
+  const bare = { ...base, isbn: null, unsure: [] };
+  assert.deepEqual(settle(bare, { mx: shop, by: 'name' }).unsure, ['isbn']);
+  assert.deepEqual(settle(bare, { mx: shop, by: 'name', barcode: A + '00250' }).unsure, []);
+  assert.deepEqual(settle(bare, { mx: shop, by: 'name', web: { isbn: A } }).unsure, []);
+  assert.deepEqual(settle(bare, { mx: shop, by: 'name', texts: ['ISBN 978-984-90000-1-3'] }).unsure, []);
+});
+test('a record found by its name does not confirm that name, nor the writer the match leaned on', () => {
+  const guessed = { ...base, unsure: ['title', 'author', 'publisher'] };
+  assert.deepEqual(settle(guessed, { mx: shop, by: 'name' }).unsure, ['title', 'author']);
+  assert.deepEqual(settle(guessed, { mx: shop, by: 'isbn' }).unsure, []);
+  assert.deepEqual(settle(guessed, { mx: shop, by: 'name', web: { title: 'মাটির গান' }, texts: ['রহিম করিম'] }).unsure, []);
+  assert.deepEqual(settle(base, { mx: { ...shop, author: 'সাবিহা নূর' }, by: 'name' }).differs, { author: { read: 'রহিম করিম', mx: 'সাবিহা নূর' } });
 });
 test('a price is never made sure from the shop or the internet; the internet cannot outvote either', () => {
   const s = settle({ ...base, price: undefined, unsure: ['price'] }, { mx: { ...shop, printed_price: 200 }, web: { price: 200 } }); assert.equal(s.price, 200); assert.deepEqual(s.unsure, ['price']);
@@ -137,7 +149,7 @@ test('a price is never made sure from the shop or the internet; the internet can
 });
 test('what the shop itself took from the internet counts as the internet', () => {
   const s = settle(base, { mx: { ...shop, author: 'অন্য নাম', web: ['author'] } });
-  assert.deepEqual(s.differs, { author: { read: 'রহিম করিম', web: 'অন্য নাম' } }); assert.deepEqual(s.unsure, ['author']);
+  assert.deepEqual(s.differs, { author: { read: 'রহিম করিম', web: 'অন্য নাম' } }); assert.deepEqual(s.unsure, []);
   assert.deepEqual(settle(base, { mx: { ...shop, web: ['author'] }, texts: ['রহিম করিম'] }).unsure, []);
 });
 test('only taka is the price: a foreign price, a price in words, two prices, a letter O', () => {

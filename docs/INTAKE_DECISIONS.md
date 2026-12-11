@@ -471,3 +471,25 @@ it the noise from several frames); real phone noise is not like the test's; one 
 colour shift); a thin band beside a book's edge stays soft; turning between frames is not allowed for; no real
 photo tried; the limits are guesses until then.
 
+## The details reader after the review (11 Dec 2026; made-up pages only)
+
+`node --test imprint.test.mjs`: 36 pass. Faults the review reproduced and that are now put right:
+- Bangla vowel signs were dropped when comparing, so different words matched; a title matched any longer title
+  that began with it (volume 2 taken for volume 1). Titles must now be equal; names match by whole words.
+- The Mx record was found by title alone. It is now found by ISBN (10 or 13 digits), else by title and writer
+  together, and the card is told which ("matched by name").
+- Equal weight (owner's choice above): agree, sure; differ, both shown and the person chooses; a value only one
+  side has keeps that side's own sureness (the other's silence does not lower it); a value only Mx has is sure
+  only when the record was matched by ISBN and Mx did not itself take it from the internet.
+- A record matched by name does not confirm that name (it would be confirming itself).
+- Price: another currency is not taken for taka; a letter O among digits makes it unsure; two prices (hard and
+  paper cover) are both kept; a price from Mx or the internet alone is never sure.
+- ISBN: split over lines, with spaces or dots, several on a page, "no ISBN" said outright; a barcode counts only
+  when it is a valid book number.
+- Labels: two on one line, labels with endings, "cover and illustration"; later printings listed; front-matter
+  pages added to the count ("16+240").
+- New: volume, distributor, compiler, several writers, binding, the first printing's Bangla date.
+Still limited: "প্রকাশক" alone on a line takes the next line, which may be a person and not the press; title and
+writer by position are guesses on pages with a series name or a dedication; writers are split at commas; nothing
+has been tried on text really recognised from a photo.
+
