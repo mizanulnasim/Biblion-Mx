@@ -155,7 +155,7 @@ export const cardLayout = (book, lang, settings, has, measure) => {
   if (pictured) items.push({ type: 'rect', x: PANEL.w, y: 0, w: 1, h: CARD.height, fill: COLOUR.line });
 
   // The shop's name stands at the foot under a short rule; the title and the writer sit in the middle of the rest.
-  const shop = textBlock(s.shopName[l], { x, width, sizes: [pictured ? 30 : 34], maxLines: 1, weight: 700, family: TEXT_FONT, fill: COLOUR.accent }, measure);
+  const shop = textBlock(s.shopName[l], { x, width, sizes: [pictured ? 36 : 40], maxLines: 1, weight: 700, family: TEXT_FONT, fill: COLOUR.accent }, measure);
   const shopTop = CARD.height - edge - shop.height, ruleTop = shopTop - 24;
   const title = textBlock(say(book.title, l), { x, width, sizes: pictured ? [64, 56, 48, 42] : [84, 72, 60, 50], maxLines: 3, weight: 700, family: TITLE_FONT, fill: COLOUR.ink }, measure);
   const writer = textBlock(writerLine(book, l), { x, width, sizes: pictured ? [32, 28] : [40, 32], maxLines: 2, weight: 400, family: TEXT_FONT, fill: COLOUR.muted }, measure);

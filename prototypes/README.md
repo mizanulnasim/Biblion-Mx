@@ -12,6 +12,7 @@ read this folder. Every book, person, publisher and price in it is made up.
 | `lightbox/` | The light-box drawing shown to the owner (before the four-ruler frame and the grid piece) | |
 | `book3d/` | The 3D book view (own WebGL code). The parts `_head.html`, `_a` `_t` `_k` `_b` `_c` `_e` `_s` `_d` are joined into `index.html`; `_t.js` holds the scanned surfaces, `props/` the models (Poly Haven, CC0). The raw 360° rooms, models and textures they were made from are not kept here; they can be downloaded again from Poly Haven | `sh build.sh` |
 | `examples/` | Pictures of several books in one top view, made by `stills/comp.py` | `python3 comp.py` in `stills/` |
+| `share-card/` | The picture, words and page tags that go out when a book is shared: `share.js`, its tests, and a demo page of three made-up books in both languages | `node --test` in the folder; `node shots.mjs` serves the page and writes `shots/` |
 | `for-owner/` | The example pages last shown to the owner (10 Dec 2026) | |
 
 Decisions are in `docs/WEBSITE_DECISIONS.md` and `docs/INTAKE_DECISIONS.md`; the state of everything is in
