@@ -247,6 +247,24 @@ what detail a phone really gives and how often a spine picture matches. Everythi
 
 
 
+## The counting plan's rules built (11 Dec 2026; logic only, hand-written data)
+
+`prototypes/stock/` now 90 checks pass, `prototypes/orders/` 48 (run 11 Dec 2026). Added: look-alike editions
+marked from spine descriptions (volumes of one work; reprints with the same words, size and colours; spines with
+nothing to read) and always asked on the shelf unless a barcode was read; the first count as a starting point;
+"not found yet" until the copy's shelf, the shelves above and below, and every display, café, held and damaged
+place have been counted; a missing copy paired with an extra one into a move, or into a probable sale on the wrong
+edition with the sales shown; unnamed copies listed for intake and never sellable; what is left shown with its
+value at cost and whose copy it is; a write-off as its own approval; the hand-count sample giving the method's
+own error. In orders: hand-over and courier booking are refused, naming the books, until an unweighed book has
+been weighed, while the checkout quote uses the foretold weight and is flagged.
+
+Limits: look-alike thresholds (3 mm) are reasoned, not measured; colours are compared as written names; pairing
+is by numbers, not by knowing which copy moved; value is the catalogue's cost, not that copy's; nothing is posted
+to the accounts; roles are not checked yet.
+
+## To ask the owner, one at a time
+
 1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
@@ -259,3 +277,6 @@ what detail a phone really gives and how often a spine picture matches. Everythi
 10. Courier charges with paisa: round to whole Taka and show the rounding (suggested).
 11. "On the way" message says the amount to keep ready for cash on delivery (suggested).
 12. A prepaid order is marked paid by itself on delivery (suggested).
+13. Volumes of very different thickness count as look-alikes (suggested: yes).
+14. A write-off may be approved in the same sitting as the missing approval, as two confirmations (suggested).
+15. When the real weight changes the delivery charge after checkout, the shop bears the difference and it is recorded (suggested).
