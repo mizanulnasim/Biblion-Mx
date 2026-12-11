@@ -593,3 +593,14 @@ whether a placing kept only with glare counts; how front is told from back; a li
 - How an unsure book comes back (reopens by itself when the next has not begun, or by "previous entry"): asked,
   not yet answered.
 
+## Barcode reading built as a prototype (11 Dec 2026; drawn barcodes only)
+
+`prototypes/intake/barcode.js`, `node --test barcode.test.mjs`: 20 pass. It finds a book's barcode anywhere in a
+picture at any turn and reads its 13 digits; several lines across the bars must agree and the check digit must
+be right, else it says unsure or nothing. The helper's own measures (not re-run by me): bars down to 1.3 pixels
+wide read; blur up to about two thirds of a bar's width; 400 mixed pictures all read right; 400 pictures of
+random bars gave no false reading; about 50 ms a 600 × 800 picture. A price add-on beside the code is not taken
+for it. Limits: dark bars on light only; needs some white each side; bars wider than 12 pixels are refused (large
+photos to be made smaller first); no real photo, glare, curved cover or slanted view has been tried.
+The ISBN from the barcode is what the details reader's check and the Mx match by ISBN wait for.
+
