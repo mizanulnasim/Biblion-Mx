@@ -792,7 +792,31 @@ function bridge(obj, zone, w, h, M) {
   }
   for (const i of fill) obj[i] = 1;
 }
+// The book's rectangle as made: each side lies where most of that side's outline lies, so a stray bit joined to the
+// outline, a bent corner or a tear does not move it. It starts from the tightest rectangle round the whole outline,
+// is first turned to the way most of the long sides run, then each side is moved to the middle of its own outline.
 function rectOf(mask, w, h) {
+  let R = hullRect(mask, w, h);
+  for (const turn of [true, false]) {
+    const c = [(R[0][0] + R[2][0]) / 2, (R[0][1] + R[2][1]) / 2], sides = [0, 1, 2, 3].map((s) => {
+      const A = R[s], B = R[(s + 1) % 4], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+      const out = (A[0] - c[0]) * d[1] - (A[1] - c[1]) * d[0] >= 0 ? [d[1], -d[0]] : [-d[1], d[0]], across = Math.hypot(R[(s + 2) % 4][0] - B[0], R[(s + 2) % 4][1] - B[1]), pts = [];
+      for (let t = 0.1 * L; t <= 0.9 * L; t++) for (let o = 2; o >= -across / 2; o -= 0.5) {
+        const x = Math.floor(A[0] + d[0] * t + out[0] * o), y = Math.floor(A[1] + d[1] * t + out[1] * o);
+        if (x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x]) { pts.push([t, o + 0.25]); break; }
+      }
+      const half = pts.length >> 1, slopes = []; for (let i = 0; i + half < pts.length; i++) slopes.push((pts[i + half][1] - pts[i][1]) / (pts[i + half][0] - pts[i][0]));
+      const b = half > 8 ? median(slopes) : 0, e = [d[0] + b * out[0], d[1] + b * out[1]];
+      return { L, out, off: pts.length ? median(pts.map((q) => q[1])) : 0, tilt: Math.atan2(d[0] * e[1] - d[1] * e[0], d[0] * e[0] + d[1] * e[1]), known: half > 8 };
+    });
+    if (turn) {
+      const long = Math.max(...sides.map((q) => q.L)), ts = sides.filter((q) => q.known && q.L > 0.5 * long).map((q) => q.tilt), a = ts.length ? median(ts) : 0, co = Math.cos(a), si = Math.sin(a);
+      R = R.map((q) => [c[0] + (q[0] - c[0]) * co - (q[1] - c[1]) * si, c[1] + (q[0] - c[0]) * si + (q[1] - c[1]) * co]);
+    } else R = R.map((q, s) => { const m = sides[s], n = sides[(s + 3) % 4]; return [q[0] + m.out[0] * m.off + n.out[0] * n.off, q[1] + m.out[1] * m.off + n.out[1] * n.off]; });
+  }
+  return R;
+}
+function hullRect(mask, w, h) {
   const pts = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;

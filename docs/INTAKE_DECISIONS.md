@@ -195,3 +195,22 @@ Damaged books (owner's choice, 11 Dec 2026): "No need for recognize damaged book
 measurements." So damage is not detected, recorded or shown. The size wanted is the book's as made: each side is to
 be fitted as a straight line through most of that side, so a bent corner or a tear does not move it. The test books
 are all undamaged: damaged ones are to be added to the simulated test before anything is claimed.
+
+## Sides fitted through most of each side: the cause of the largest height error (found and fixed, 11 Dec 2026)
+
+Cause, seen by laying the model's outline over the hand-written one for the book "collected": a few stray pixels
+joined to the outline at two corners (beside a white patch and at the far corner), and the rectangle was the
+tightest one round the whole outline, so those few pixels pushed two sides out. Now the rectangle starts from that
+one, is turned to the way most of the long sides run, and each side is moved to the middle of its own outline
+(`rectOf` in `prototypes/intake/colour.js`). This is also the allowance for damaged books asked for above.
+`node dbg/P1.mjs`, true lens distance, worst error over the eight books: width 5.7 → 3.9 mm, height 14.5 → 3.8 mm,
+thickness 19.0 → 11.0 mm (collected's height +14.5 → +1.5). Still wrong: monsoon-ledger's thickness +11.0,
+standing heights up to −15.9, and everything with the learned lens distance (543.7 against 655.4). Not tested on
+damaged books (none in the simulated set yet); the full simulated run has not been repeated.
+
+Ideas from the owner, 11 Dec 2026, noted and not yet tried: several photos of a book in different places, to tell
+shadow from book (the front and back photos already are two such photos: cat-stars reads 207 mm wide from the back
+and 200, the true width, from the front); and the phone's own picture processing changing colours (the plan
+undoes the tone curve and divides by the empty box, which cancels brightness, white balance and dark corners, but
+not a phone's added colour strength or its local contrast tricks: to be measured on a real phone).
+
