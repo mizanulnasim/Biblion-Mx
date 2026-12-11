@@ -32,8 +32,8 @@ const HALF = 2;      // a scan line gathers the picture this many pixels to eith
 const S = 4;         // points per module when a stretch is compared with a pattern
 const QUIET = 4.5;   // modules of white a code needs on each side (the standard asks 7 and more)
 const GAP = 5.5;     // modules of white never found inside a code (the widest gap is 4)
-const GUARD = 0.6;   // how well the worst of the three guards must fit, 1 being perfectly
-const FIT = 0.75;    // how well the twelve digits must fit on average
+const GUARD = 0.5;   // how well the worst of the three guards must fit, 1 being perfectly
+const FIT = 0.9;     // how well the twelve digits must fit on average
 const AGREE = 3;     // lines that must give the same number
 const SOFT = [0.12, 0.3, 0.5, 0.7, 0.9];   // strengths of blur tried, in modules
 
@@ -247,14 +247,27 @@ function readPatch(a, w, h, { u: [ux, uy], along, across }) {
     const r = readLine(P, near), point = (i) => [ux * (t0 + i * STEP) - uy * off, uy * (t0 + i * STEP) + ux * off];
     return r && { ...r, off, from: point(r.a), to: point(r.b) };
   };
-  const gap = (across[1] - across[0]) / LINES, got = [];
-  for (let i = 0; i < LINES; i++) { const r = lineAt(across[0] + (i + 0.5) * gap, HALF); if (r) got.push(r); }
-  if (!got.length) return null;
-  // The number most lines give, one with a right check digit before any other.
-  const votes = (r) => got.filter((q) => q.digits === r.digits).length;
-  const top = got.reduce((p, q) => ((q.sound - p.sound || votes(q) - votes(p)) > 0 ? q : p)), mine = got.filter((q) => q.digits === top.digits);
-  if (!top.sound && got.length < AGREE) return null;
-  const unsure = !top.sound || mine.length < AGREE || mine.length * 2 < got.length || got.some((q) => q.sound && q.digits !== top.digits);
+  // LINES lines, evenly spread from `lo` on: those that read, and the number most of them give, one with a right check
+  // digit before any other.
+  const lay = (lo, gap) => {
+    const got = [];
+    for (let i = 0; i < LINES; i++) { const r = lineAt(lo + (i + 0.5) * gap, HALF); if (r) got.push(r); }
+    const votes = (r) => got.filter((q) => q.digits === r.digits).length, top = got.length ? got.reduce((p, q) => ((q.sound - p.sound || votes(q) - votes(p)) > 0 ? q : p)) : null;
+    return { got, gap, top, mine: got.filter((q) => q.digits === top.digits) };
+  };
+  // First across the whole patch, which may be far taller than the code in it; if a line reads with a right check
+  // digit, again across just the lines that gave that number and a step beyond, so that the code has all the lines.
+  // Another number with a right check digit anywhere in the patch counts against the reading either time.
+  const rival = ({ got, top }) => got.some((q) => q.sound && q.digits !== top.digits);
+  let laid = lay(across[0], (across[1] - across[0]) / LINES);
+  const split = laid.top ? rival(laid) : false;
+  if (laid.top?.sound) {
+    const lo = laid.mine[0].off - laid.gap, again = lay(lo, (laid.mine[laid.mine.length - 1].off + laid.gap - lo) / LINES);
+    if (again.top) laid = again;
+  }
+  const { got, gap, top, mine } = laid;
+  if (!top || (!top.sound && got.length < AGREE)) return null;
+  const unsure = !top.sound || mine.length < AGREE || mine.length * 2 < got.length || split || rival(laid);
   // The bars' ends: from the outermost agreeing line outwards, halving the step, on single rows of the picture.
   const edge = (r, way) => {
     for (let far = r.off + way * gap; Math.abs(far - r.off) > 1;) {

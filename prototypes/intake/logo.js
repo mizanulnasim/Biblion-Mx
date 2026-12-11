@@ -20,12 +20,13 @@
 // Pictures are { w, h, d: Float32Array(w * h * 3) }, linear light 0..1, as in colour.js. A place is { x, y, w, h } in
 // pixels. A kept mark is { name, desc }, desc as describe() gave it; one name may be kept several times.
 
-const GAIN = +(process.env.GAIN ?? 1), SUB = +(process.env.SUB ?? 4);
-const RINGS = +(process.env.RINGS ?? 10);     // rings the shape is read on
-const SPOKES = +(process.env.SPOKES ?? 48);    // places round each ring: turns are tried in steps of 7.5°
-const REACH = +(process.env.REACH ?? 2.4);    // the outermost ring, in units of the mark's spread (a disc's rim is at 1.41, a thin stick's ends at 1.73)
-const LIMIT = 0.7;    // two descriptions must overlap this much to be the same mark
-const MARGIN = 0.1;   // and the best mark of another name must be this far behind
+const RINGS = 10;     // rings the shape is read on
+const SPOKES = 48;    // places round each ring
+const FINE = 4;       // turns are tried in steps of a quarter of a place, 1.9°
+const REACH = 2.4;    // the outermost ring, in units of the mark's spread (a disc's rim is at 1.41, a thin stick's ends at 1.73)
+const CRISP = 2;      // a soft edge is made this many times steeper about its half-way line, which blur does not move
+const LIMIT = 0.955;  // two descriptions must agree this well to be the same mark
+const MARGIN = 0.03;  // and the best mark of another name must be this far behind
 const FAINT = 0.05;   // a mark must stand this far from its ground (in square-root light, where 1 is white)
 const SPECK = 0.02;   // parts smaller than this share of the largest part are dirt
 const LONG_SIDE = 1000; // a photo is searched at no more than this many pixels on its longer side
@@ -33,8 +34,9 @@ const EDGE = 0.03;    // an outline is a change of at least this much from one p
 const SMALL = 12;     // a clump narrower than this (in the searched picture) is too small to read
 const LARGE = 0.25;   // and one wider than this share of the picture's shorter side is not a mark
 const NEAR = 1;       // clumps closer than this many times the smaller one's half-width belong together
+const BESIDE = 0.5;   // a thing this close to a large clump, by the measure given below, belongs to it
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
-const SLIM = 2.2;     // a mark is at most this many times as long as wide
+const SLIM = 3;       // a mark is at most this many times as long as wide; a word of four letters is longer
 const ROOM = 0.3;     // room left round a found mark, as a share of its width
 
 // The mean over a (2r+1)-square window, shrunk at the border.
@@ -169,7 +171,7 @@ export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
   // How much of each pixel the mark covers: all of it at the mark's own distance from the ground, none at the
   // ground's noise, and only on the mark and the one pixel round it, where its edge fades out.
   const near = box(Float32Array.from(on), w, h, 1); let cover = new Float32Array(w * h), m = 0, mx = 0, my = 0, mr = 0;
-  for (let i = 0; i < d.length; i++) if (near[i] > 0) cover[i] = Math.min(1, Math.max(0, 0.5 + GAIN * ((d[i] - low) / (full - low) - 0.5)));
+  for (let i = 0; i < d.length; i++) if (near[i] > 0) cover[i] = Math.min(1, Math.max(0, 0.5 + CRISP * ((d[i] - low) / (full - low) - 0.5)));
   for (let i = 0; i < d.length; i++) { m += cover[i]; mx += cover[i] * (i % w + 0.5); my += cover[i] * (Math.floor(i / w) + 0.5); }
   mx /= m; my /= m;
   for (let i = 0; i < d.length; i++) mr += cover[i] * ((i % w + 0.5 - mx) ** 2 + (Math.floor(i / w) + 0.5 - my) ** 2);
@@ -185,34 +187,37 @@ export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
     }
     rings[r * SPOKES + s] = Math.round(255 * sum / 4);
   }
-  return { rings, across: 2 * Math.SQRT2 * spread };
+  return { rings, across: 2 * Math.SQRT2 * spread, parts: part.filter(Boolean).length };
 }
 
-// How much two descriptions overlap at their best turn, 0..1 (what both cover over what either covers, each spot
-// counted by its ring's size), and that turn: how far, in degrees, a is turned from b.
-function overlap(a, b) {
-  const n = RINGS * SPOKES, slid = new Float32Array(n); let best = 0, turn = 0;
-  for (let k = 0; k < SPOKES * SUB; k++) {
-    const whole = Math.floor(k / SUB), f = k / SUB - whole; let both = 0, either = 0;
-    for (let r = 0; r < RINGS; r++) for (let s = 0, o = r * SPOKES; s < SPOKES; s++) {
-      const u = a[o + (s + whole) % SPOKES] * (1 - f) + a[o + (s + whole + 1) % SPOKES] * f, v = b[o + s];
-      both += (r + 0.5) * (u < v ? u : v); either += (r + 0.5) * (u > v ? u : v);
-    }
-    if (both > best * either) { best = both / either; turn = k * 360 / (SPOKES * SUB); }
-  }
-  return { score: best, turn };
+// How well two descriptions agree at their best turn, and that turn in degrees: 1 when the two cover the same spots,
+// 0 when knowing one says nothing of the other (their correlation, each spot counted by its ring's size). Whole
+// places are tried first, then quarter places round the best.
+function agreement(a, b) {
+  const n = RINGS * SPOKES, da = new Float32Array(n), db = new Float32Array(n); let ma = 0, mb = 0, all = 0, va = 0, vb = 0;
+  for (let i = 0; i < n; i++) { const wt = Math.floor(i / SPOKES) + 0.5; ma += wt * a[i]; mb += wt * b[i]; all += wt; }
+  for (let i = 0; i < n; i++) { const wt = Math.floor(i / SPOKES) + 0.5; da[i] = a[i] - ma / all; db[i] = wt * (b[i] - mb / all); va += wt * da[i] ** 2; vb += db[i] ** 2 / wt; }
+  const slid = (k) => {
+    const whole = Math.floor(k / FINE), f = k / FINE - whole; let sum = 0;
+    for (let r = 0; r < RINGS; r++) for (let s = 0, o = r * SPOKES; s < SPOKES; s++) sum += (da[o + (s + whole) % SPOKES] * (1 - f) + da[o + (s + whole + 1) % SPOKES] * f) * db[o + s];
+    return sum;
+  };
+  let best = -Infinity, at = 0;
+  for (let k = 0; k < SPOKES * FINE; k += FINE) { const v = slid(k); if (v > best) { best = v; at = k; } }
+  for (let k = at - FINE + 1, coarse = at; k < coarse + FINE; k++) { const v = slid((k + SPOKES * FINE) % (SPOKES * FINE)); if (v > best) { best = v; at = (k + SPOKES * FINE) % (SPOKES * FINE); } }
+  return { score: va && vb ? best / Math.sqrt(va * vb) : 0, turn: at * 360 / (SPOKES * FINE) };
 }
 
 // The kept mark a description fits best: { name, score, turn, sure }, or null when there is nothing to compare.
-// score is the overlap 0..1; turn is how far the mark seen is turned from the kept one, in degrees, the way the
-// picture's x axis turns towards its y axis. sure only when the overlap passes LIMIT and the best mark of any other
+// score is the agreement, 1 at most; turn is how far the mark seen is turned from the kept one, in degrees, the way the
+// picture's x axis turns towards its y axis. sure only when the agreement passes LIMIT and the best mark of any other
 // name is MARGIN behind: when not sure, ask a person and do not use the name.
 export function match(desc, library) {
   if (!desc) return null;
   let best = null, other = 0;
   for (const kept of library) {
     if (!kept.desc) continue;
-    const o = overlap(desc.rings, kept.desc.rings);
+    const o = agreement(desc.rings, kept.desc.rings);
     if (best && kept.name === best.name) { if (o.score > best.score) best = { name: kept.name, ...o }; continue; }
     if (!best || o.score > best.score) { other = best ? best.score : 0; best = { name: kept.name, ...o }; } else if (o.score > other) other = o.score;
   }
@@ -236,10 +241,10 @@ export function findMarks(p) {
   // Most of a photo is plain, so its middle steepness is the noise's; an outline is well above that.
   const steep = Math.max(EDGE, 3 * median(some)), on = new Uint8Array(w * h);
   for (let i = 0; i < g.length; i++) on[i] = g[i] > steep ? 1 : 0;
-  // Each clump with its middle and half-width. The long edges of books and shelves are set aside first: a mark
-  // beside the edge of a spine is still alone.
-  const clumps = blobs(on, w, h).list.map((b) => ({ ...b, cx: b.sx / b.n, cy: b.sy / b.n, r: (Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1) / 2, parts: 1 }))
-    .filter((b) => b.n >= 4 && 2 * b.r <= LARGE * Math.min(w, h));
+  // Each clump with its middle and half-width. The large ones are set aside first, the long edges of books and
+  // shelves among them: a mark beside the edge of a spine is still alone.
+  const { label, list } = blobs(on, w, h), most = LARGE * Math.min(w, h), size = (b) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
+  const clumps = list.filter((b) => b.n >= 4 && size(b) <= most).map((b) => ({ ...b, cx: b.sx / b.n, cy: b.sy / b.n, r: size(b) / 2, parts: 1 }));
   // Clumps close to each other, measured by the smaller one, are one thing: the parts of a mark, or the letters of a
   // line.
   const head = clumps.map((_, i) => i), find = (i) => { while (head[i] !== i) i = head[i] = head[head[i]]; return i; };
@@ -254,12 +259,24 @@ export function findMarks(p) {
     for (const k of ['n', 'sx', 'sy', 'sxx', 'syy', 'sxy', 'parts']) t[k] += b[k];
     t.x0 = Math.min(t.x0, b.x0); t.y0 = Math.min(t.y0, b.y0); t.x1 = Math.max(t.x1, b.x1); t.y1 = Math.max(t.y1, b.y1);
   });
+  // A thing right beside a large clump belongs to it, "right beside" measured by the thing's half-width or by how
+  // thick the large clump is along its length, whichever is less: the last letter of a line whose other letters have
+  // run together is close to something thick; a mark a little way from the thin edge of a spine is not.
+  const beside = (t, wide) => {
+    const reach = Math.ceil(BESIDE * wide / 2);
+    for (let y = Math.max(0, t.y0 - reach); y <= Math.min(h - 1, t.y1 + reach); y++) for (let x = Math.max(0, t.x0 - reach); x <= Math.min(w - 1, t.x1 + reach); x++) {
+      const b = list[label[y * w + x] - 1];
+      if (b && size(b) > most && Math.max(t.x0 - x, x - t.x1, t.y0 - y, y - t.y1) < BESIDE * Math.min(wide / 2, b.n / size(b))) return true;
+    }
+    return false;
+  };
   const found = [];
   for (const t of things.values()) {
-    const wide = Math.max(t.x1 - t.x0, t.y1 - t.y0) + 1, room = Math.max(3, ROOM * wide);
-    if (wide < SMALL || wide > LARGE * Math.min(w, h) || t.parts > PARTS || slimness(t) > SLIM) continue;
+    const wide = size(t), room = Math.max(3, ROOM * wide);
+    if (wide < SMALL || wide > most || t.parts > 2 * PARTS || slimness(t) > SLIM || beside(t, wide)) continue;
     const x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
-    found.push({ x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step });
+    const place = { x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step }, desc = describe(p, place);
+    if (desc && desc.parts <= PARTS) found.push({ ...place, desc });
   }
   return found.sort((a, b) => b.w * b.h - a.w * a.h);
 }

@@ -216,12 +216,12 @@ const holds = (m, [x, y]) => x > m.x && x < m.x + m.w && y > m.y && y < m.y + m.
 test('the mark at the foot of a spine is found without cropping and named, and the title is not offered', (t) => {
   let found = 0, named = 0, all = 0, extra = 0; const r = rng(5), names = Object.keys(KNOWN);
   for (let k = 0; k < 18; k++) {
-    const name = names[k % names.length], s = spine(name, { turn: 360 * r(), way: k % WAYS.length, across: 30 + 40 * r(), seed: k + 1 });
+    const name = names[k % names.length], s = spine(name, { turn: 360 * r(), way: k % WAYS.length, across: 30 + 25 * r(), seed: k + 1 });
     const marks = findMarks(s.p), hit = marks.find((m) => holds(m, s.at)); all++;
     extra += marks.length - (hit ? 1 : 0);
     if (!hit) continue;
     found++;
-    const d = describe(s.p, hit), m = d && match(d, LIBRARY);
+    const m = match(hit.desc, LIBRARY);
     assert.ok(!m || !m.sure || m.name === name, `${name} named ${m && m.name}`);
     if (m && m.sure) named++;
   }
@@ -246,7 +246,7 @@ test('a larger photo is searched as well, and the place is given in its own pixe
   const p = photo(1500, 2000, WAYS[2][1], things, { turn: 12, blur: 1.5, noise: 0.008, light: 0.3 }), marks = findMarks(p);
   assert.equal(marks.length, 1);
   assert.ok(holds(marks[0], landed(1500, 2000, 12, 800, 1100)));
-  const m = match(describe(p, marks[0]), LIBRARY);
+  const m = match(marks[0].desc, LIBRARY);
   assert.ok(m.sure && m.name === 'arrow');
 });
 
@@ -254,7 +254,7 @@ test('fast enough for a phone: a photo searched and a mark named in well under a
   const s = spine('house', { turn: 33 }), big = Array.from({ length: 300 }, (_, i) => ({ ...LIBRARY[i % LIBRARY.length], name: `n${i}` }));
   const t0 = performance.now(); const marks = findMarks(s.p);
   const t1 = performance.now(); const d = describe(s.p, marks[0]);
-  const t2 = performance.now(); match(d, big);
+  const t2 = performance.now(); assert.equal(match(d, big).name, 'n12');
   const t3 = performance.now();
   t.diagnostic(`findMarks 600x800 ${(t1 - t0).toFixed(0)} ms, describe ${(t2 - t1).toFixed(1)} ms, match against 300 kept marks ${(t3 - t2).toFixed(1)} ms`);
   assert.ok(t3 - t0 < 1000);

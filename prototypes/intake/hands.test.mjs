@@ -67,7 +67,7 @@ function handShape(up, r, { spread = 1, fist = false } = {}) {
       const a = (FAN[i] * spread + jit()) * rad, len = up[i + 1] ? LENGTH[i] * between(r, 0.94, 1.06) - THICK[i] : 4, kx = KNUCKLE[i];
       parts.push((x, y) => capsule(x, y, kx, 40, kx + len * Math.sin(a), 40 + len * Math.cos(a), THICK[i], THICK[i] * 0.9));
     }
-    if (up[0]) { const a = (-58 * spread + jit()) * rad; parts.push((x, y) => capsule(x, y, -30, -22, -30 + 58 * Math.sin(a), -22 + 58 * Math.cos(a), 11, 9.5)); }
+    if (up[0]) { const a = (-58 * spread + jit()) * rad; parts.push((x, y) => capsule(x, y, -30, -22, -30 + 66 * Math.sin(a), -22 + 66 * Math.cos(a), 11, 9.5)); }
   }
   parts.push((x, y) => capsule(x, y, 0, -30, 0, -700, 29, 60));
   return (x, y) => { let d = Infinity; for (const f of parts) d = Math.min(d, f(x, y)); return d; };
