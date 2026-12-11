@@ -701,7 +701,7 @@ safeguard for a black or grey cover, where colour cannot tell cover from shadow)
 the hand reading; a sign runs through the same command as the spoken word (fist pauses, and during a pause goes
 on). A reading for the book still in hand may say it is unsure: a tone and "lay it again" or "title not read" at
 once; "next" is then refused with the reason and the book stays open; laying it again replaces the doubted
-placing. Choices the helper made, to put to the owner: "next" said a second time closes the book as it is (the
-skip); "done" closes an unsure book without refusing; a fist over a proposed end only pauses. Still open: whether
+placing. "Next" said a second time closes the book as it is, marked unsure (owner's choice, 11 Dec 2026). Choices
+the helper made, to put to the owner: "done" closes an unsure book without refusing; a fist over a proposed end only pauses. Still open: whether
 "next" should wait when no reading has come yet; readings made before a retake; whether "title not read" may be
 said before the cover has been shown.
