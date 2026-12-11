@@ -260,3 +260,6 @@ the shop's email and its social media pages are all shown and given to search en
 
 **Each book's search line is made automatically and can be rewritten by a person** (owner's choice, 11 Dec 2026),
 as the page prototype does.
+
+**Every event gets a page of its own** (owner's choice, 11 Dec 2026), kept afterwards as a record. Being added to
+the page prototype.
