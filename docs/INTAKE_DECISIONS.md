@@ -308,3 +308,29 @@ book is up to 10.7 mm out (used only as a cross-check); no damaged or black book
 - Each photo's sharpness is measured; a soft one is not kept (in free-hand intake, simply the sharper frame wins).
 - Text pages are always focused on the page itself.
 
+## Focus: the owner's corrections (11 Dec 2026), replacing the proposal above
+
+The owner, on each point of the proposal:
+- one locked focus for lying books: "Will not work. If needed, photos from different focuses should be used. By
+  refocusing or focus stacking."
+- standing books and the change of scale on refocusing: "Check how to mitigate"
+- phones that will not lock focus: "Check for best solution. Some phone cameras switches sensor while taking nearer
+  photos. How to solve?"
+- sharpness measured, soft frames not kept: "For focusing as well"
+- text pages: "Yes. The words must be clear. Focus stacking?"
+
+So (proposed handling; a first focus-stacking prototype is being written; nothing tested on a phone):
+- **Several focuses, put together.** Every kept photo is made from frames at more than one focus: one sharp on the
+  board (so the rulers give the scale) and one or more sharp on the book's top or the page. The frames are lined up
+  (refocusing changes scale and shifts the picture a little) and each place is taken from the frame sharpest there.
+  Sizes are measured in the board-sharp frame's own geometry, so refocusing cannot move them.
+- **The app focuses by its own sharpness measure** where the phone lets the browser set focus: it steps the focus,
+  measures sharpness on the board and on the book, and keeps the best for each. Where the phone only focuses by
+  itself, frames are taken as it hunts and the sharpest for each part are kept.
+- **Lens switching.** Some phones change to another lens (a close-up or wide one) when something is near. The app
+  asks the phone for one named back lens and stays on it; the box is to be tall enough that the nearest book top
+  is farther than that lens's nearest focus. A switch that happens anyway shows at once (the rulers jump in
+  scale and place): that frame is dropped and the app says so. How each phone names its lenses, and whether its
+  browser lets one be held, is not known from here: it must be tried on the owner's phone.
+- **Text pages** are stacked too where a page curves towards the gutter, so every word is sharp for reading.
+
