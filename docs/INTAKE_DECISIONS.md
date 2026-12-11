@@ -738,3 +738,18 @@ a saved book back; whether an agreed book not checked online still comes to a pe
 
 **A size doubt on a card offers three ways** (owner's choice, 11 Dec 2026): choose one of the measures, type the
 size, or "measure again", which sends the book back to the light box. "Measure again" is not built.
+
+## Lying sides: the book's own shadow was taken for the book (found and fixed, 11 Dec 2026)
+
+A check of every found side against its true place (`dbg/P9.mjs`) and a look across the true edge
+(`dbg/P10.mjs`) gave the cause of the lying height and width error: beside a dark cover the book's own shadow is
+as dark as the cover, so brightness does not change at the cover's edge at all; it changes at the shadow's far
+rim, 2 to 10 pixels out, and that is where the side was put. Colour does change at the true edge, within one
+pixel, on every side, because a shadow darkens the board without changing its colour. Fix in `findCorners`: where
+the colour changes clearly further in than the chosen brightness line, and the strip between is darker than the
+bare board and of the board's colour (a shadow or the pages' edge, not a margin of the cover), the side is where
+the colour changes; the colour edge is judged along half the side, since cover art is patchy. Simulated, eight
+books, per side against the truth: before, away sides up to +10.7 px (several at +1.6 to +2.6) and one facing
+side +5.5; after, every side within 1.8 px (medians 0.2 and 0.06 px). Limits: a black, white or grey cover has
+no colour edge, so its shadow can still be taken for it (the lamp-and-shadow idea above is the safeguard); the
+limits (0.04 colour change, 0.92 of the board, 0.05 from the board's colour) were set on simulated photos.
