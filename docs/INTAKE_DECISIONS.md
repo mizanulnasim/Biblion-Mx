@@ -280,3 +280,31 @@ Proposed handling (not built, nothing tested):
   is weaker than a trap in every photo; how much weaker is to be measured.
 - The prototype's colour code and simulated box still use patches and traps and are to be changed.
 
+## Three more causes of wrong sizes removed (11 Dec 2026, simulated photos)
+
+1. **Lens distance from the set-up, not from books.** A board raised by a known height looks larger by a known
+   share, so the set-up photos give the lens distance directly: 655.5 against a true 655.4 on the test set, where
+   learning it from the books gave 543.7. **This needs the height of each set-up block measured once with a ruler
+   and given to the app** (a 2 mm slip moves the figure by about 1%). Without measured heights the app still falls
+   back to learning from books. *The owner has not yet been asked to agree to measuring the blocks.*
+2. **Front and back together** (the owner's "several photos" idea, first step): when the two lying photos differ by
+   more than 3 mm the smaller is taken, since a shadow only ever adds. cat-stars' width +3.9 → +0.3 mm.
+3. **Deep shadow at a standing book's foot** was taken for book ("much darker than the floor"), which made
+   monsoon-ledger 11 mm too thick. A black cover ends sharply all round; a much-darker patch that meets bare floor
+   along a quarter of its rim or more has a soft rim and is now left out. +11.0 → −0.2 mm.
+
+`node dbg/P1.mjs`, true lens distance, worst error over the eight books, start of the day → now: width 5.7 → 3.9 mm,
+height 14.5 → 2.3 mm, thickness 19.0 → 3.0 mm. Still open: rooftop's width +3.9; the height read from a standing
+book is up to 10.7 mm out (used only as a cross-check); no damaged or black books in the test set.
+
+## Focus (owner's question, 11 Dec 2026; proposed, not built)
+
+- A lying book's top is at most a few centimetres above the board, so with focus locked on the board at set-up it
+  stays sharp and the picture's scale never changes. Focus is locked wherever the phone's browser allows it.
+- A standing book's top is 13 to 30 cm nearer the lens and may be soft with that focus; refocusing also changes
+  the picture's scale a little. So for such photos the app may refocus, and takes the scale again from the rulers,
+  which are in every photo. The set-up photos at heights teach how scale changes with focus.
+- Where a phone will not let the browser lock focus, it focuses by itself and the rulers give the scale each time.
+- Each photo's sharpness is measured; a soft one is not kept (in free-hand intake, simply the sharper frame wins).
+- Text pages are always focused on the page itself.
+

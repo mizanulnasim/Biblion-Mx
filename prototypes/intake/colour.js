@@ -744,12 +744,21 @@ function findBook(F, E, zone, floorLum) {
   const ek = lumOf(k), dk = new Uint8Array(n);
   for (let i = 0; i < n; i++) dk[i] = lum(E.d, i * 3) < 0.5 * floorLum ? 1 : 0;
   const dark = grow(dk, w, h, 2);
+  const only = new Uint8Array(n);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x;
     if (dark[i]) { obj[i] = Math.abs(lum(F.d, i * 3) - ek * lum(E.d, i * 3)) > 0.25 * floorLum * ek ? 1 : 0; continue; }
     const l = Ls[i], z = zone[i], slack = 0.1 * Math.max(0, -l) + (z ? 0.04 : 0);
     const g = Math.max(Math.abs(Lq[i + 1] - Lq[i - 1]), Math.abs(Lq[i + w] - Lq[i - w]));
     obj[i] = l > tl || l < -1.05 || [0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) || (!z && g > 0.15) ? 1 : 0;
+    only[i] = l < -1.05 && !(!z && g > 0.15) && ![0, 1, 2].some((c) => Math.abs(dev(i, c)) > tc[c] + slack) ? 1 : 0;
+  }
+  // Much darker and nothing else is a black cover or a deep shadow. A cover ends sharply all round; a patch of such
+  // places that meets bare floor along a quarter of its rim or more has a soft rim: it is shadow, and is left out.
+  for (const p of pieces(only, w, h)) {
+    let soft = 0, hard = 0;
+    for (const i of p.px) for (const j of [i - 1, i + 1, i - w, i + w]) if (!only[j]) { if (obj[j]) hard++; else soft++; }
+    if (soft > 0.25 * (soft + hard)) for (const i of p.px) obj[i] = 0;
   }
   bridge(obj, zone, w, h, Math.round(0.08 * Math.max(w, h)));
   const ps = pieces(shrink(grow(obj, w, h, 2), w, h, 2), w, h).filter((p) => p.px.length >= 300).sort((a, b) => b.px.length - a.px.length);
@@ -867,9 +876,12 @@ function solveBook(L, cam) {
   }
   return q;
 }
+// One measure from the two lying photos: their mean when they agree; when they differ by more than 3 mm the smaller,
+// since the book lay in two places and a shadow or a stray bit joined to an outline only ever adds to it.
+const both = (a, b) => (Math.abs(a - b) > 3 ? Math.min(a, b) : (a + b) / 2);
 function sizesFrom(q, cam) {
   let D = 15, W = 0, H = 0, Hs = 0, b, f;
-  for (let i = 0; i < 6; i++) { b = sizeOf(q.back, cam, D); f = sizeOf(q.front, cam, D); W = (b[0] + f[0]) / 2; H = (b[1] + f[1]) / 2; [D, Hs] = sizeOf(q.spine, cam, W); }
+  for (let i = 0; i < 6; i++) { b = sizeOf(q.back, cam, D); f = sizeOf(q.front, cam, D); W = both(b[0], f[0]); H = both(b[1], f[1]); [D, Hs] = sizeOf(q.spine, cam, W); }
   return { W, H, D, Hs, back: b, front: f };
 }
 // One face's colours in units of the floor's (times the floor's colour against white paper): the picture over the
@@ -893,7 +905,7 @@ function leastAt(fn, a, b) {
 }
 
 // ---- What is learnt once. ----
-// set: { empty, raised: [captures, lowest first] }; firsts: the first books, [{ back, front, spine }]. The tone curve
+// set: { empty, raised: [captures, lowest first], heights: [mm each was raised by, when measured] }; firsts: the first books, [{ back, front, spine }]. The tone curve
 // from all their frames; the box; the lens's focal length, so that each book's height measured lying (near the floor)
 // and standing (its spine as high as the book is wide) agree; from that, the set-up heights. The floor's colour against
 // white is the white patch's, read at set-up.
@@ -901,8 +913,12 @@ export function learn(set, firsts) {
   const caps = [set.empty, ...set.raised, ...firsts.flatMap((b) => [b.back, b.front, b.spine])];
   const T = fitResponse(caps.flatMap((c) => lineUp(c).pairs)), box = setUp(set.empty, set.raised, T), { w, h } = box.E0, big = Math.max(w, h);
   const looks = firsts.map((b) => ({ back: look(b.back, box, T), front: look(b.front, box, T), spine: look(b.spine, box, T) })).filter((L) => !L.back.none && !L.front.none && !L.spine.none);
-  let f = 0.8 * big, quads = [];
-  for (let it = 0; it < 3; it++) {
+  // The lens's distance. When the set-up heights were measured (set.heights, mm, one for each raised picture), it
+  // follows from the set-up alone: a board raised by a known height looks larger by a known share. Otherwise it is
+  // learnt from the books, whose height is seen once lying and once standing.
+  const per = box.H.map((H) => cameraOf(H, 1, w, h).dist), rise = per.slice(1).map((v) => per[0] - v);
+  let f = set.heights ? rise.reduce((a, v, k) => a + v * set.heights[k], 0) / rise.reduce((a, v) => a + v * v, 0) : 0.8 * big, quads = [];
+  for (let it = 0; it < 3 && !set.heights; it++) {
     const cam = cameraOf(box.H[0], f, w, h);
     quads = looks.map((L) => solveBook(L, cam));
     f = leastAt((g) => { const c = cameraOf(box.H[0], g, w, h); return quads.reduce((a, q) => { const s = sizesFrom(q, c); return a + ((s.H - s.Hs) / s.H) ** 2; }, 0); }, 0.3 * big, 3 * big);

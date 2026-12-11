@@ -1,4 +1,4 @@
-// node sim.mjs [phones = 3] [seed = 1] [quick]: the intake (colour.js) tried on made-up phone photos, in made-up light
+// node sim.mjs [phones = 3] [seed = 1] [quick] [books: the lens distance learnt from the books, not from measured set-up heights]: the intake (colour.js) tried on made-up phone photos, in made-up light
 // boxes, of the shop's made-up books, against the books' true colours (their flat scans in ../stills/in/<id>/) and true
 // sizes.
 //
@@ -319,7 +319,7 @@ for (let pi = 0; pi < PHONES; pi++) {
     return [b.id, f];
   }));
   const take = (b, s, pose) => putDown(ph, box, faces[b.id], b, s, r, pose);
-  const set = { empty: capture(ph, box, { book: null, floorZ: 0, rulers: box.rulers }, r), raised: box.ups.map((u) => capture(ph, box, { book: null, floorZ: u.h, rulers: u.rulers }, r)) };
+  const set = { empty: capture(ph, box, { book: null, floorZ: 0, rulers: box.rulers }, r), raised: box.ups.map((u) => capture(ph, box, { book: null, floorZ: u.h, rulers: u.rulers }, r)), heights: process.argv.includes('books') ? null : box.ups.map((u) => Math.round(u.h)) };
   const firsts = [...books].sort(() => r() - 0.5).slice(0, 8).map((b) => ({ back: take(b, 'back').cap, front: take(b, 'front').cap, spine: take(b, 'spine').cap }));
   const learned = C.learn(set, firsts);
   console.log(JSON.stringify({ phone: pi, f: [+ph.f.toFixed(1), +learned.cam.f.toFixed(1)], lens: [+box.Hc.toFixed(1), +(learned.cam.dist + 2).toFixed(1)], heights: [box.ups.map((u) => +u.h.toFixed(1)), learned.box.zs.slice(1).map((v) => +v.toFixed(1))], rulerMiss: +learned.box.rulerMiss.toFixed(3), learnedFrom: learned.learnedFrom }));
