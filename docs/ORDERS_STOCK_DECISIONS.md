@@ -165,14 +165,94 @@ numbered boxes by adding a fourth part (A-3-2-14); another building or store is 
 renumbered when storage grows. The walking order sorts by number, so A-99 comes before A-100. Built and tested
 (61 checks pass in `prototypes/stock/`).
 
-## To ask the owner, one at a time
+## Every shelf is scanned twice (owner's choice, 11 Dec 2026)
+
+What both passes agree on is sure; what only one saw is asked.
+
+## What can go wrong in counting a shelf, and the plan for each (owner's questions, 11 Dec 2026; plan, not built)
+
+The owner asked: will a low-resolution phone photo work on a large shelf; what if a book is found that is not in
+the list; is it rechecked by its spine; what of different editions, publishers and translations of the same book;
+"think deep about all the things that can go wrong"; and what the plan for reconciliation is.
+
+**Honest state:** no real shelf photo has been tried. The figures below are worked out, not measured; the first
+step of this work is a trial on the shop's own shelves.
+
+### Seeing the shelf
+
+| What goes wrong | Plan |
+| --- | --- |
+| One photo of a whole shelf is too coarse: a metre of shelf across a phone photo gives about 4 dots a millimetre, too few to read a thin spine | The shelf is never taken in one photo. The phone is moved along it at about a forearm's length, taking full-size photos that overlap, each showing 30 to 40 cm (10 or more dots a millimetre). This is why overlapping photos are merged without double counting |
+| Video is coarser than photos | Photos, taken by themselves as the phone moves; not video frames |
+| Blur, dim light, glare on plastic wrap or glass doors | Each photo is checked as it is taken; the app says "slower", "closer" or "tilt a little" and does not go on over a bad stretch |
+| A stretch skipped | The app knows which part of the shelf it has seen (the shelf's ends and label are in the pictures) and asks for the gap |
+| Wrong shelf label scanned, or a label missing | The books seen are compared with what the record says is there; if almost nothing fits, the app asks "is this really A-3-2?" before anything else |
+
+### Telling which book it is
+
+A book is known first by **the picture of its spine taken at intake** (with its height and thickness), not by
+reading its words: matching a known picture needs far less detail than reading. Reading the words and the barcode
+are the second and third means.
+
+| What goes wrong | Plan |
+| --- | --- |
+| Editions, printings, publishers and translations of one title | The record is kept per edition (publisher, edition, binding, ISBN), never per title. Different publishers and translations nearly always differ on the spine (mark, design, translator, height, thickness) and are told apart like any two books |
+| Two records whose spines look the same (a reprint at a new price, volumes 1 and 2, a paperback and its twin) | Known in advance: at intake each new spine is compared with all others and such pairs are marked **look-alikes**. On a shelf a look-alike is never decided from the spine: the app asks for that copy to be pulled out and its barcode or title page shown. Where even that is the same, the two are one record |
+| No spine to see: thin, stapled or hand-bound books; spine turned inward; books lying flat or in a second row | Counted, not guessed: the app shows "something here it cannot name" with its place and width, and the person pulls it out and shows the cover or barcode. Shelves of thin books are better kept face-out or in boxes, each box a place of its own (A-3-2-14) |
+| Sun-faded spine, missing or changed dust jacket, a price sticker over the spine | A weaker match is asked, not assumed; once confirmed, the new look of that spine is remembered beside the old |
+| The same misreading in both passes | Caught only by the checks below (look-alikes, and hand-checking a sample) |
+| Things that are not books (bookends, boxes, decorations) | Shown as "not named"; the person marks them "not a book" once and that place on the shelf is remembered |
+
+### A book that is not in the list
+
+Three different cases, treated differently:
+
+1. **Known book, but the record says it is on another shelf:** proposed as a move. When the other shelf is counted
+   and the copy is not there, the two differences cancel into one move.
+2. **Known book, but the record says none are in stock:** an extra copy. Most often a return not entered, a sale
+   entered on the wrong edition (see below), or a receipt never entered. Shown with those likely causes.
+3. **Not in the catalogue at all:** never taken in. It is rechecked close up by its spine, then pulled out for its
+   cover and barcode. If still unknown it is counted as "one unnamed copy at A-3-2" (so it is not lost) and put
+   on the list for intake; it cannot be sold until it has been taken in.
+
+### Reconciliation
+
+- **The first count is a starting point, not a comparison.** Until every shelf has been counted once, differences
+  say more about the old record than about the stock.
+- **A copy is called missing only after everywhere it could be has been counted** (its shelf, the neighbouring
+  shelves, display, café, held, damaged, the returns pile). Until then it is "not found yet".
+- **Differences are paired before a person sees them:** missing here with extra there (a move); missing edition A
+  with extra edition B of the same title (a sale probably entered on the wrong edition: proposed as a swap, with
+  the sale shown); two catalogue entries for one book (proposed as a merge).
+- **Time is allowed for:** sales, returns, moves and intake between the two passes and during the count; copies
+  held at the counter, in a customer's hands or in the café are places of their own, not losses.
+- **What is left** is shown with its value at cost and whose copy it is (the shop's or a publisher's on
+  consignment, since the publisher's statement changes). Nothing in the record changes until approved, each change
+  with a reason and a name; a write-off is its own approval.
+- **The count checks itself:** now and then the app asks for one shelf to be counted by hand; the difference
+  between hand and phone is the method's own error, shown to the owner, so its figures are trusted no more than
+  they deserve.
+- Two people counting at once, a phone without signal, and a count spread over days are allowed for: each shelf's
+  count is complete in itself and carries its times.
+
+### Suggested for the books that cannot be told apart any other way
+
+A small label of the shop's own (a short code) inside the back cover or on the spine's foot, printed at intake,
+**only** for look-alikes and books with no readable spine. Not on every book: it is work, and it marks the book.
+
+### First step
+
+A trial on the shop's own shelves: twenty photos of three kinds of shelf (ordinary, thin books, mixed), to measure
+what detail a phone really gives and how often a spine picture matches. Everything above is adjusted from that.
+
+
 
 1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
 4. Whether stock is held when the order is taken or when it is paid.
 5. (Answered 11 Dec 2026: shelf names are a letter-number code, A-3-2.)
-6. Two passes for every shelf (suggested), or one with a second only where unsure.
+6. (Answered 11 Dec 2026: every shelf is scanned twice.)
 7. Whether a display copy may be sold to fill an order (suggested: yes, marked on the pick list).
 8. Who approves count differences (suggested: staff for moves, the owner for missing and extra).
 9. A refused parcel: the delivery charge recorded as a loss and the customer flagged for payment in advance (suggested).

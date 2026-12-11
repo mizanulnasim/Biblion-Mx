@@ -843,3 +843,25 @@ the foretold weight (a lost or added digit is caught; a wrong digit that stays w
 card always shows the weight as understood); a parcel's weight with packing, naming the books that were not weighed.
 Not tried with a real speech recogniser. The Bangla number words need a native speaker's check.
 Refused on purpose: "one kilo two", which could be 1002 g or 1.2 kg.
+
+## Run 10 (11 Dec 2026; simulated, `out/run-v10-quick.txt`)
+
+With the lying-side fix, the standing fold placed from the upright edges, and the cross-checks loosened for
+hand-bound books: **7 of 10 books pass** (run 9: 3; run 8: 0). Four of the seven pass with a size to confirm.
+
+| Book | Result | Size error, mm (W / H / D / height standing) |
+| --- | --- | --- |
+| cat-stars | pass, confirm size | 1.2 / 2.4 / -0.2 / -1.5 |
+| lighthouse | pass, confirm size | 0.8 / 0.4 / -0.8 / 4.3 |
+| monsoon-ledger | pass | 0.8 / 0.9 / -0.7 / -0.7 |
+| night-train | pass | 0.4 / -0.3 / -0.1 / -1.0 |
+| paper-boat | pass | 0.6 / 1.7 / 0.0 / -1.0 |
+| rooftop | pass, confirm size | **4.8** / 0.5 / 0.2 / -2.6 |
+| tea-stall | pass | 0.5 / 0.7 / 0.1 / -0.4 |
+| collected | fail: glare; not all in view | 1.8 / 1.7 / -1.5 / 4.7 |
+| delta | fail: glare; not all in view; back and front differ | 0.2 / **11.9** / -0.1 / 0.0 |
+| letters | fail: "something else is on the floor" (standing) | 0.8 / 1.4 / -0.3 / -0.6 |
+
+Still wrong, in order of weight: the glare-and-slide path (two books fail in it, and one reads 11.9 mm tall there);
+"letters" seen as two things when standing; rooftop 4.8 mm wide and the standing height 4 mm out on two books
+(these pass only because the person is asked to confirm). Next: trace the glare path on "delta".

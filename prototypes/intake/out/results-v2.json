@@ -2,63 +2,58 @@
  "perPhone": [
   {
    "phone": 0,
-   "covers": 3.82,
-   "spines": 4.83,
-   "worstSide": 6.7,
-   "sizeMaxMm": 5.38,
-   "retakes": 16,
-   "failed": 7,
-   "s": 966
+   "covers": 3.25,
+   "spines": 3.96,
+   "worstSide": 6.52,
+   "sizeMaxMm": 11.87,
+   "retakes": 8,
+   "failed": 3,
+   "s": 819
   }
  ],
  "summary": {
-  "faces": 9,
-  "coversDE": 3.82,
-  "spinesDE": 4.83,
-  "worstFaceMean": 6.7,
-  "p95OfPatches": 8.55,
-  "worstPatch": 23.14,
-  "meanDL": 4.08,
+  "faces": 21,
+  "coversDE": 3.25,
+  "spinesDE": 3.96,
+  "worstFaceMean": 6.52,
+  "p95OfPatches": 6.02,
+  "worstPatch": 25.53,
+  "meanDL": 3.68,
   "byFinish": {
-   "uncoated": 3.11,
-   "gloss": 5.05,
-   "matte": 4.31
+   "soft": 4.33,
+   "matte": 4.57,
+   "uncoated": 2.75,
+   "gloss": 2.72
   },
   "sizeMm": {
    "W": {
-    "meanAbs": 1.13,
-    "worst": 5.38
+    "meanAbs": 1.2,
+    "worst": 4.82
    },
    "H": {
-    "meanAbs": 1.4,
-    "worst": 2.66
+    "meanAbs": 2.19,
+    "worst": 11.87
    },
    "D": {
-    "meanAbs": 0.88,
-    "worst": 3.12
+    "meanAbs": 0.4,
+    "worst": 1.48
    }
   },
   "worst": [
-   "night-train front phone 0: 6.70 (dL 8.23)",
-   "night-train spine phone 0: 5.65 (dL 3.06)",
-   "tea-stall front phone 0: 4.52 (dL 4.21)",
-   "monsoon-ledger spine phone 0: 4.46 (dL 5.31)",
-   "tea-stall spine phone 0: 4.39 (dL 3.13)",
-   "tea-stall back phone 0: 4.01 (dL 3.49)"
+   "night-train back phone 0: 6.52 (dL 8.21)",
+   "tea-stall back phone 0: 5.38 (dL 4.75)",
+   "tea-stall spine phone 0: 5.24 (dL 4.77)",
+   "lighthouse spine phone 0: 4.87 (dL 6.00)",
+   "tea-stall front phone 0: 4.52 (dL 4.20)",
+   "cat-stars spine phone 0: 4.48 (dL 4.94)"
   ],
-  "retakes": 16,
-  "slidAlong": [
-   "delta phone 0: {\"back\":-51}"
-  ],
+  "retakes": 8,
+  "slidAlong": [],
   "glareRemovedByComputation": [],
   "stillFailing": [
-   "cat-stars phone 0: the back and the front measure differently",
-   "collected phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
-   "delta phone 0: back: a bulb shines back from it; slide the book 50 mm to the left",
-   "letters phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
-   "lighthouse phone 0: the back and the front measure differently; the spine and the covers measure differently",
-   "paper-boat phone 0: the spine and the covers measure differently",
-   "rooftop phone 0: the back and the front measure differently"
+   "collected phone 0: back: a bulb shines back from it; slide the book 53 mm to the left; back: the book is not all in view, or a hand is in the box; the back and the front measure differently",
+   "delta phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; spine: the book is not all in view, or a hand is in the box; the back and the front measure differently; the spine and the covers measure differently",
+   "letters phone 0: spine: something else is on the floor"
   ]
  },
  "all": [
@@ -66,22 +61,35 @@
    "phone": 0,
    "id": "cat-stars",
    "finish": "soft",
-   "tries": 3,
-   "ok": false,
-   "why": [
-    "the back and the front measure differently"
-   ],
+   "tries": 1,
+   "ok": true,
+   "why": [],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 0.59,
-    "H": 2.13,
-    "D": 0.15,
-    "Hs": -0.31
+    "W": 1.21,
+    "H": 2.41,
+    "D": -0.2,
+    "Hs": -1.54
    },
-   "front": null,
-   "back": null,
-   "spine": null
+   "front": {
+    "mean": 4.130565065567347,
+    "p95": 5.557885579610376,
+    "max": 7.9940291816187905,
+    "dL": 4.881854745001053
+   },
+   "back": {
+    "mean": 4.387458993553634,
+    "p95": 5.464474684695787,
+    "max": 6.634447251443899,
+    "dL": 5.53085732128066
+   },
+   "spine": {
+    "mean": 4.475731173777477,
+    "p95": 9.143914458624549,
+    "max": 16.411167525397108,
+    "dL": 4.944156695305301
+   }
   },
   {
    "phone": 0,
@@ -90,17 +98,17 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "back: a bulb shines back from it; slide the book 52 mm to the left",
-    "the back and the front measure differently",
-    "the spine and the covers measure differently"
+    "back: a bulb shines back from it; slide the book 53 mm to the left",
+    "back: the book is not all in view, or a hand is in the box",
+    "the back and the front measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -0.26,
-    "H": -0.67,
-    "D": 2.6,
-    "Hs": 3.48
+    "W": 1.8,
+    "H": 1.72,
+    "D": -1.48,
+    "Hs": 4.67
    },
    "front": null,
    "back": null,
@@ -113,17 +121,18 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "back: a bulb shines back from it; slide the book 50 mm to the left"
+    "back: a bulb shines back from it; slide the book 52 mm to the left",
+    "spine: the book is not all in view, or a hand is in the box",
+    "the back and the front measure differently",
+    "the spine and the covers measure differently"
    ],
-   "slid": {
-    "back": -51
-   },
+   "slid": {},
    "removed": [],
    "size": {
-    "W": 0.52,
-    "H": 0.56,
-    "D": 0.01,
-    "Hs": -0.87
+    "W": 0.21,
+    "H": 11.87,
+    "D": -0.12,
+    "Hs": 0.02
    },
    "front": null,
    "back": null,
@@ -136,17 +145,15 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "spine: something else is on the floor",
-    "the back and the front measure differently",
-    "the spine and the covers measure differently"
+    "spine: something else is on the floor"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 5.38,
-    "H": 1.91,
-    "D": -0.11,
-    "Hs": -3.21
+    "W": 0.82,
+    "H": 1.42,
+    "D": -0.32,
+    "Hs": -0.62
    },
    "front": null,
    "back": null,
@@ -156,56 +163,68 @@
    "phone": 0,
    "id": "lighthouse",
    "finish": "matte",
-   "tries": 3,
-   "ok": false,
-   "why": [
-    "the back and the front measure differently",
-    "the spine and the covers measure differently"
-   ],
-   "slid": {},
-   "removed": [],
-   "size": {
-    "W": 0.6,
-    "H": 2.66,
-    "D": -0.59,
-    "Hs": -0.08
-   },
-   "front": null,
-   "back": null,
-   "spine": null
-  },
-  {
-   "phone": 0,
-   "id": "monsoon-ledger",
-   "finish": "uncoated",
-   "tries": 3,
+   "tries": 1,
    "ok": true,
    "why": [],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 0.66,
-    "H": 1.26,
-    "D": 0.45,
-    "Hs": -0.62
+    "W": 0.83,
+    "H": 0.42,
+    "D": -0.78,
+    "Hs": 4.26
    },
    "front": {
-    "mean": 2.4153584514811994,
-    "p95": 2.746689830101428,
-    "max": 3.108301637605256,
-    "dL": 2.9800781000342074
+    "mean": 3.9282836498450067,
+    "p95": 6.7360843373716985,
+    "max": 13.875641180063111,
+    "dL": 4.85610900291494
    },
    "back": {
-    "mean": 2.4489700018202227,
-    "p95": 2.7898365959552662,
-    "max": 3.123687760560143,
-    "dL": 3.062058374539925
+    "mean": 3.4857395188843765,
+    "p95": 3.8286019361836536,
+    "max": 4.107952354615684,
+    "dL": 4.386687796452612
    },
    "spine": {
-    "mean": 4.458393558609358,
-    "p95": 5.63229497046495,
-    "max": 11.67761957065824,
-    "dL": 5.314348438928959
+    "mean": 4.865971018922921,
+    "p95": 5.845713687235307,
+    "max": 8.962595658658328,
+    "dL": 5.998596208785149
+   }
+  },
+  {
+   "phone": 0,
+   "id": "monsoon-ledger",
+   "finish": "uncoated",
+   "tries": 2,
+   "ok": true,
+   "why": [],
+   "slid": {},
+   "removed": [],
+   "size": {
+    "W": 0.76,
+    "H": 0.88,
+    "D": -0.74,
+    "Hs": -0.67
+   },
+   "front": {
+    "mean": 2.335646865095843,
+    "p95": 2.846427950676086,
+    "max": 3.4151619654834784,
+    "dL": 2.9384542926872346
+   },
+   "back": {
+    "mean": 2.2367225879937473,
+    "p95": 2.496350018040049,
+    "max": 2.750615080949961,
+    "dL": 2.7172683395584163
+   },
+   "spine": {
+    "mean": 3.6823821118612092,
+    "p95": 4.082739020716401,
+    "max": 4.333202245013668,
+    "dL": 3.9943182542764704
    }
   },
   {
@@ -218,71 +237,97 @@
    "slid": {},
    "removed": [],
    "size": {
-    "W": -0.66,
-    "H": -2.26,
-    "D": 3.12,
-    "Hs": -0.23
+    "W": 0.39,
+    "H": -0.3,
+    "D": -0.06,
+    "Hs": -1
    },
    "front": {
-    "mean": 6.697478053769873,
-    "p95": 18.76918480792994,
-    "max": 23.141313800014238,
-    "dL": 8.23054844822853
+    "mean": 2.456520612836108,
+    "p95": 5.817565841213539,
+    "max": 8.580433246627212,
+    "dL": 1.8897168350884046
    },
    "back": {
-    "mean": 2.812158324060041,
-    "p95": 6.742622699648581,
-    "max": 15.334004264537807,
-    "dL": 3.2588324599945824
+    "mean": 6.516338867010468,
+    "p95": 17.116868997063253,
+    "max": 25.532207053383885,
+    "dL": 8.212506841326507
    },
    "spine": {
-    "mean": 5.645309389642332,
-    "p95": 20.134153419950746,
-    "max": 22.675258618695086,
-    "dL": 3.064686806486266
+    "mean": 4.22935424537069,
+    "p95": 12.459296237081013,
+    "max": 15.292691983307567,
+    "dL": 5.080432055005531
    }
   },
   {
    "phone": 0,
    "id": "paper-boat",
    "finish": "gloss",
-   "tries": 3,
-   "ok": false,
-   "why": [
-    "the spine and the covers measure differently"
-   ],
+   "tries": 2,
+   "ok": true,
+   "why": [],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 1.41,
-    "H": 1.9,
-    "D": -1.32,
-    "Hs": -0.86
+    "W": 0.63,
+    "H": 1.73,
+    "D": -0.02,
+    "Hs": -0.97
    },
-   "front": null,
-   "back": null,
-   "spine": null
+   "front": {
+    "mean": 1.4396118653060839,
+    "p95": 2.2094485524172147,
+    "max": 2.7576010346614193,
+    "dL": 1.3188322792736364
+   },
+   "back": {
+    "mean": 1.4094744395272913,
+    "p95": 2.3743922806339306,
+    "max": 3.814417823545927,
+    "dL": 1.5313152951848072
+   },
+   "spine": {
+    "mean": 2.130270542068429,
+    "p95": 2.5308054993086833,
+    "max": 2.662202130398482,
+    "dL": 1.8775476860426819
+   }
   },
   {
    "phone": 0,
    "id": "rooftop",
    "finish": "gloss",
-   "tries": 3,
-   "ok": false,
-   "why": [
-    "the back and the front measure differently"
-   ],
+   "tries": 1,
+   "ok": true,
+   "why": [],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -0.51,
-    "H": 0.11,
-    "D": -0.03,
-    "Hs": 0.47
+    "W": 4.82,
+    "H": 0.51,
+    "D": 0.17,
+    "Hs": -2.56
    },
-   "front": null,
-   "back": null,
-   "spine": null
+   "front": {
+    "mean": 1.629072029049899,
+    "p95": 4.9689435095398515,
+    "max": 14.988531090790843,
+    "dL": -0.11168582420659463
+   },
+   "back": {
+    "mean": 1.6112111078511637,
+    "p95": 7.470931994890869,
+    "max": 17.650048502775594,
+    "dL": 0.7623585635134682
+   },
+   "spine": {
+    "mean": 3.0861786011838106,
+    "p95": 4.884312641337283,
+    "max": 7.109808282814715,
+    "dL": 2.8408548687891124
+   }
   },
   {
    "phone": 0,
@@ -294,28 +339,28 @@
    "slid": {},
    "removed": [],
    "size": {
-    "W": 0.75,
-    "H": 0.57,
-    "D": 0.46,
-    "Hs": -0.14
+    "W": 0.51,
+    "H": 0.67,
+    "D": 0.11,
+    "Hs": -0.43
    },
    "front": {
-    "mean": 4.524289953063419,
-    "p95": 7.098207321180146,
-    "max": 7.4380165412002635,
-    "dL": 4.205627998581428
+    "mean": 4.5150949757199035,
+    "p95": 6.1198352883038325,
+    "max": 6.82787045873327,
+    "dL": 4.19524140437336
    },
    "back": {
-    "mean": 4.008229133668725,
-    "p95": 6.0893606048430815,
-    "max": 6.734478828360469,
-    "dL": 3.485871833204714
+    "mean": 5.382734897524433,
+    "p95": 7.3351364848985305,
+    "max": 7.662177672628941,
+    "dL": 4.751397294191495
    },
    "spine": {
-    "mean": 4.388803757452952,
-    "p95": 6.941765036057782,
-    "max": 8.329696241556938,
-    "dL": 3.1344521769909246
+    "mean": 5.242103578586697,
+    "p95": 7.156182335725455,
+    "max": 8.16107242020813,
+    "dL": 4.767504523256214
    }
   }
  ]

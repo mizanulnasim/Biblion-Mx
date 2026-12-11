@@ -69,12 +69,12 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
   logos (14), tags (31), asking a model (26), hand signs (`hands.js`, 13), free-hand capture with voice, hand and
   screen commands (`capture.js`, 50), the confirm card on a phone screen (`confirm/`, 28), lamps and shadows
   (`shadow.js`, 15; not yet used by the measuring).
-- **Measuring, on simulated photos:** run 9 (11 Dec 2026) passes **3 of 10 books** on the app's own checks (run 8:
-  0). Two causes found and fixed that day: a dark cover's own shadow taken for the cover's side (lying books; found
-  sides now within 1.8 px, mostly 0.2), and the fold between spine and cover of a thin standing book not being seen
-  (thickness now within 0.5 mm on seven of eight books at the true lens distance; the last pair is being settled).
-  Still open: the two cross-checks are tighter than the measuring can meet (1 mm, 1%), one book 5 mm wide
-  ("letters"), covers with a dark neutral border or no colour at all (needs the shadow prediction).
+- **Measuring, on simulated photos:** run 10 (11 Dec 2026) passes **7 of 10 books** on the app's own checks (run 9:
+  3; run 8: 0), four of them with a size for the person to confirm. Fixed that day: a dark cover's own shadow taken
+  for the cover's side; the fold of a thin standing book; cross-checks that threw out right books (now 2.5 mm
+  agree, to 8 mm confirm, as hand-bound books differ). Still wrong: the glare-and-slide path (two books fail; one
+  reads 11.9 mm tall), one book seen as two things when standing, one width 4.8 mm out, a pale cover beside its own
+  shadow (needs the shadow prediction).
 - **Not built:** several placings solved as one box, the chart in the colour code (it still uses patches and
   traps), four rulers, lens distortion, the paid-model setting, anything in the Mx app.
 - **Never tried:** a real phone, a real photo, real recognised text, a real chart.
@@ -108,8 +108,7 @@ yet; nothing is wired to the app, a courier or a network.
 
 ## Next pieces of work, in order
 
-1. Intake measuring: settle the thin standing book's fold; loosen the two cross-checks to what the measuring can
-   meet; run 10; then use the lamp and shadow module at set-up and in finding sides; then one box solved from all
+1. Intake measuring: trace the glare-and-slide path and the book seen as two; then use the lamp and shadow module at set-up and in finding sides; then one box solved from all
    placings. The history is in `docs/INTAKE_DECISIONS.md`.
 2. Build the chosen set page into the main mock-up; test; record.
 3. Intake: the four-ruler frame, lens distortion, the chart in the colour code.
