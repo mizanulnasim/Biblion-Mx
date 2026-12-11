@@ -229,4 +229,7 @@ Owner: "Include the strongest seo for the website and books". Planned, not built
 Open, the owner's to decide: **where the pages are served from**. A Google Apps Script page is shown inside a
 frame at a Google address and is poorly indexed; GitHub Pages must not be used for selling (standing rule). The
 strongest result needs the shop's own domain on a host that serves plain pages; to be asked.
+- **Where the pages are served from: decide later** (owner's choice, 11 Dec 2026). The pages are to be designed so
+  they can be published anywhere (plain files); the options put to the owner were: own domain on a free host of
+  plain pages (recommended), the free host's own address, or Apps Script only (weakest for search).
 
