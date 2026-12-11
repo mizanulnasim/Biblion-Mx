@@ -211,3 +211,22 @@ stock once. Conditions noted: every feature must still work (plainly) when the c
 limits on the public page; the key only on the server; the consent rule for private papers applies to any model;
 a paid service after the credit would need the owner to change "free services only". Not decided, nothing built.
 
+## The strongest search-engine presence for the website and each book (owner's requirement, 11 Dec 2026)
+
+Owner: "Include the strongest seo for the website and books". Planned, not built:
+- **A page of its own for every book**, served as plain HTML a search engine can read without running scripts,
+  at a lasting address with the title in it; one address per book and per language (Bangla and English), each
+  pointing to the other.
+- **Book details in the form search engines read** (schema.org Book and Product: title, writer, publisher, ISBN,
+  pages, language, price, in stock, cover picture), so results can show price and availability.
+- **Title and description lines written per book** (from the intake's descriptions and tags, confirmed by a
+  person), in both languages; pictures with described content; the cover as the share picture.
+- **Pages that gather books**: writer, publisher, subject, age range and curated shelves ("first chapter books"),
+  each linking to its books and back, so every book is reached by links; a site map file kept up to date; the
+  shop itself as a local business (address, hours, map, events).
+- **Fast, phone-first pages**: small pictures in modern formats, nothing blocking the first view.
+- Names and spellings: Bangla titles with their usual English spellings as other names, so both are found.
+Open, the owner's to decide: **where the pages are served from**. A Google Apps Script page is shown inside a
+frame at a Google address and is poorly indexed; GitHub Pages must not be used for selling (standing rule). The
+strongest result needs the shop's own domain on a host that serves plain pages; to be asked.
+

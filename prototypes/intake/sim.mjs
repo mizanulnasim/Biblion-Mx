@@ -148,8 +148,19 @@ function frame(ph, box, scene, shot, r) {
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const sx = px + 0.5 - cx, sy = py + 0.5 - cy, d = norm([0, 1, 2].map((k) => cam.fw[k] * ph.f + cam.rt[k] * sx + cam.dn[k] * sy)), along = (t) => add(cam.o, mul(d, t));
     let P, N, cover = false, side = 1, near = Infinity;
-    const hb = bk && hitBox(bk, cam.o, d);
-    if (hb && bk.kind === 'lying' && hb.ax === 2) {
+    let hb = bk && hitBox(bk, cam.o, d), top = hb && bk.kind === 'lying' && hb.ax === 2;
+    if (hb && bk.kind === 'lying' && !top) {
+      // The book's sides rise only as far as the curled cover does there: a ray meeting a side above that goes on to
+      // the cover, or past the book.
+      const sAt = (t) => { const a = hb.O[0] + hb.Dd[0] * t; return Math.min(Math.max(bk.flip ? 1 - a / bk.W : a / bk.W, 0), 1); };
+      if (hb.O[2] + hb.Dd[2] * hb.t > bk.D + bk.curl * sAt(hb.t) ** 2) {
+        let t = hb.t;
+        for (let it = 0; it < 4; it++) t = (bk.D + bk.curl * sAt(t) ** 2 - hb.O[2]) / hb.Dd[2];
+        const a = hb.O[0] + hb.Dd[0] * t, b = hb.O[1] + hb.Dd[1] * t;
+        if (a >= 0 && a <= bk.W && b >= 0 && b <= bk.H) top = true; else hb = null;
+      }
+    }
+    if (hb && top) {
       // The cover, curled up towards its fore-edge: found by a few steps onto the curved top.
       let t = hb.t, s = 0;
       for (let it = 0; it < 4; it++) { const a = hb.O[0] + hb.Dd[0] * t; s = Math.min(Math.max(bk.flip ? 1 - a / bk.W : a / bk.W, 0), 1); t = (bk.D + bk.curl * s * s - hb.O[2]) / hb.Dd[2]; }

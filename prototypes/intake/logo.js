@@ -35,7 +35,8 @@ const EDGE = 0.03;    // an outline is a change of at least this much from one p
 const SMALL = 12;     // a clump narrower than this (in the searched picture) is too small to read
 const LARGE = 0.25;   // and one wider than this share of the picture's shorter side is not a mark
 const HOLLOW = 0.3;   // a clump with less than this share of its rod filled is hollow
-const NEAR = 2;       // clumps with less clear space between them than this many times the thinner one's half-thickness belong together
+const BAND = 2.5;     // how far to each side of an edge its outline is found (smoothing over three pixels, then a step over two)
+const NEAR = +(process.env.NEAR ?? 1.5);       // clumps with less clear space between them than this many times the thinner one's half-thickness belong together
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
 const SLIM = 3;       // a mark is at most this many times as long as wide, and at most one of its parts is; a word of five letters is longer
 const WHOLE = 0.6;    // the mark read in a found place must be this much of the place's width, or the place holds several things
@@ -276,6 +277,9 @@ export function findMarks(p) {
   // a thick rod.
   const most = LARGE * Math.min(w, h), size = (b) => Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1;
   const clumps = blobs(on, w, h).list.map((b) => ({ ...b, parts: 1, rod: rod(b) })).filter((b) => b.n >= 4 && !(size(b) > most && b.n < HOLLOW * 4 * b.rod.long * b.rod.thick));
+  // An outline is found a little way to both sides of the edge itself, so each rod is that much fatter than the
+  // thing it stands for: taken off, the space between two rods is the space between the things.
+  for (const { rod: r } of clumps) { r.long = Math.max(0.5, r.long - BAND); r.thick = Math.max(0.5, r.thick - BAND); }
   // Clumps with little clear space between them, measured by the thinner one, are one thing: the parts of a mark, or
   // the letters and words of a line.
   const head = clumps.map((_, i) => i), find = (i) => { while (head[i] !== i) i = head[i] = head[head[i]]; return i; };
