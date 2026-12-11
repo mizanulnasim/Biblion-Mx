@@ -624,3 +624,11 @@ First use free. Then use paid. Do not compromise on quality."
   25 at 1,000; existing stock once, about 35 to 70 for 5,000 books.
 This changes "free services only" to: free first; a paid model as an option the owner can switch off. Not built.
 
+## Run 8: the standing height holds in a full run (11 Dec 2026; simulated photos only)
+
+`out/run-v8-quick.txt`, ten books. Standing height error: within 0.7 mm on seven books, 3.2 to 4.9 on three
+(run 7: up to 33.4, six books over 3). Still 0 of 10 pass. What fails now is the lying photos: height from the
+covers reads +1.5 to +5.8 on seven books (the spine-against-covers check allows 1%), width +5.4 and +8.4 on two,
+and back against front differs on eight. Also: "something else on the floor" 3, a bulb's glint 2.
+Next: the lying height and width, one cause at a time; the simulator's curl first (it lifts all four edges).
+
