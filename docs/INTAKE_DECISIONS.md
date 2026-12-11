@@ -705,3 +705,7 @@ placing. "Next" said a second time closes the book as it is, marked unsure (owne
 the helper made, to put to the owner: "done" closes an unsure book without refusing; a fist over a proposed end only pauses. Still open: whether
 "next" should wait when no reading has come yet; readings made before a retake; whether "title not read" may be
 said before the cover has been shown.
+
+**Quick recheck of the chart during a session: only when the light changes** (owner's choice, 11 Dec 2026): the
+app watches the bare board between books and asks for the chart when its brightness or colour drifts beyond a
+small limit. Not built.

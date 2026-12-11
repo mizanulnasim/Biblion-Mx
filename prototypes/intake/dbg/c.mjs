@@ -551,15 +551,16 @@ export function findCorners(p, guess, sides = []) {
     const A = guess[s], B = guess[(s + 1) % 4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [u[1], -u[0]];
     const place = (k, t) => { const f = 0.1 + (0.8 * k) / (NS - 1); return [A[0] + (B[0] - A[0]) * f + n[0] * t, A[1] + (B[1] - A[1]) * f + n[1] * t]; };
     // Across the side at each place: how fast the brightness changes, how fast the colour does (each colour's share of
-    // the three, which a shadow leaves as it was), and the brightness itself.
+    // the three, which a shadow leaves as it was), the brightness itself, and how far the colour is from the board's.
     let grads = [];
-    const hues = [], lum = [];
+    const hues = [], lum = [], tint = [];
     for (let k = 0; k < NS; k++) {
       const prof = [0, 1, 2].map((c) => Array.from({ length: NT }, (_, i) => at(c, ...place(k, o.lo + i * step))));
       const share = [0, 2].map((c) => prof[c].map((q, i) => (q * q) / (prof[0][i] ** 2 + prof[1][i] ** 2 + prof[2][i] ** 2 + 0.01)));
       grads.push(Array.from({ length: NT }, (_, i) => (i && i < NT - 1 ? Math.max(...prof.map((q) => Math.abs(q[i + 1] - q[i - 1]))) : 0)));
       hues.push(Array.from({ length: NT }, (_, i) => (i && i < NT - 1 ? Math.max(...share.map((q) => Math.abs(q[i + 1] - q[i - 1]))) : 0)));
       lum.push(prof[0].map((q, i) => (q + prof[1][i] + prof[2][i]) / 3));
+      tint.push(share[0].map((q, i) => Math.max(Math.abs(q - 1 / 3), Math.abs(share[1][i] - 1 / 3))));
     }
     // Every line from offset i0 at the first place to i1 at the last, and how sharp it is along three quarters of it.
     const aim = o.at && o.at.map((t) => (t - o.lo) / step), lim = o.at ? o.slack / step : Infinity;
@@ -590,17 +591,18 @@ export function findCorners(p, guess, sides = []) {
     let pick = choose(scored, best);
     // A dark cover's own shadow beside it is as dark as the cover, and so may be the book's side below it: the sharpest
     // change in brightness is then the shadow's far rim or the book's foot. Where the colour (which a shadow leaves as
-    // it was) changes clearly further in, and the strip between is darker than the bare board (1 here: a shadow or a
-    // side, not a pale margin of the cover), the side is where the colour changes.
+    // it was) changes clearly further in (the outermost of its sharpest changes), and the strip between is darker than
+    // the bare board (1 here) and of the board's colour (a shadow or the pages' edge, not a margin of the cover), the
+    // side is where the colour changes.
     const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
     if (most > 0.04) {
-      const c = choose(tinted, most);
-      let strip = 0, ns = 0;
+      const sharpest = tinted.filter((x) => x.m >= 0.7 * most), out = Math.max(...sharpest.map((x) => x.i0 + x.i1)), c = sharpest.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a));
+      let strip = 0, off = 0, ns = 0;
       for (let k = 0; k < NS; k++) {
         const g = k / (NS - 1), from = c.i0 + (c.i1 - c.i0) * g, to = pick.i0 + (pick.i1 - pick.i0) * g;
-        for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; ns++; }
+        for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; off += tint[k][i]; ns++; }
       }
-      if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92) { pick = c; grads = hues; scored = tinted; }
+      if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92 && off / ns < 0.05) { pick = c; grads = hues; scored = tinted; }
     }
     const M = new Map(scored.map((x) => [x.i0 * NT + x.i1, x]));
     for (let up = true; up; ) {

@@ -1,5 +1,5 @@
 // Which side of a lying book is found wrong? Each found side of the top against where it truly is (pixels, + outward),
-// and against the foot; with whether the side faces the spot under the lens. CACHE=<file made by dbg/B.mjs>.
+// and against the foot; with whether the side faces the spot under the lens. CACHE=<file made by dbg/B.mjs> BOOKS=a,b.
 import fs from 'node:fs';
 import v8 from 'node:v8';
 import * as C from './c.mjs';
@@ -7,7 +7,9 @@ const { set, firsts } = v8.deserialize(fs.readFileSync(new URL('./out/' + (proce
 const caps = [set.empty, ...set.raised, ...firsts.flatMap((b) => [b.back, b.front, b.spine])];
 const T = C.fitResponse(caps.flatMap((c) => C.lineUp(c).pairs)), box = C.setUp(set.empty, set.raised, T), { w, h } = box.E0, cam = C.cameraOf(box.H[0], 655.4, w, h);
 const N = C.imageAt(cam, 0, C.nadirOf(cam)), all = { facing: [], away: [] };
+const want = (process.env.BOOKS || '').split(',').filter(Boolean);
 for (const b of firsts) {
+  if (want.length && !want.includes(b.id)) continue;
   const L = { back: C.look(b.back, box, T), front: C.look(b.front, box, T), spine: C.look(b.spine, box, T) }, q = C.solveBook(L, cam);
   for (const s of ['back', 'front']) {
     const tr = b.poses[s].top, ft = b.poses[s].foot, c = [0, 1].map((k) => (tr[0][k] + tr[1][k] + tr[2][k] + tr[3][k]) / 4), out = [];
