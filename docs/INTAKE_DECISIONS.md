@@ -880,3 +880,17 @@ fall-back that never fails. Sizes serve the parcel, the website and recognising 
 Suggested, not decided: a fixed corner on the board that the book is pushed into, so that two sides are known
 exactly and only two are found. It would make the measuring much surer but goes against free-hand placing (owner's
 direction, 11 Dec 2026), so it is the owner's to choose.
+
+## Three ways to get a book's size, all kept (owner's choice, 11 Dec 2026)
+
+Asked to choose between free-hand placing, a corner stop and measuring by hand, the owner chose all three
+together: "A and B and hand type also".
+
+1. **Free-hand** stays the ordinary way: the camera proposes the size and asks for it to be confirmed when unsure.
+2. **A corner stop** is also provided: a low L-shaped stop on the board that a book can be pushed into for the
+   lying photos, so that two sides are known exactly. The app must work with a book placed either way and know
+   which was done (a book touching the stop on two sides is measured from it).
+3. **Typing the size by hand** is always open, on the confirm card and without a photo.
+
+Not built: the corner stop (in the simulated photos, the set-up, and the measuring); it also casts a small shadow of
+its own, which is fixed and so belongs to the empty-board picture.
