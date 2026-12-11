@@ -249,3 +249,5 @@ pages for events; who writes each book's search line; numbered pages for long li
 **Bangla pages have addresses in Latin spelling** (owner's choice, 11 Dec 2026), e.g.
 `/bn/book/golir-shesher-chayer-dokan-b1004`; the page itself is in Bangla. The prototype still writes Bangla-script
 addresses: being changed.
+
+**A visitor with neither language gets English** (owner's choice, 11 Dec 2026); Bangla is one tap away.
