@@ -539,3 +539,14 @@ dropped. Widths, heights and thicknesses from the lying photos are unchanged. No
 Not acted on yet: the reviewers' smaller points (edge choice among strong lines, the dark-side shift of edges on
 the square-root scale, ruler thickness, rulers assumed square).
 
+## Commands during free-hand intake (owner's choices, 11 Dec 2026)
+
+- Owner: "Also need do over, retake, previous entry, done, pause. Etc". The set so far: next book, do over (this
+  book from the start), retake (the last side or page), previous entry (go back to the book before), done (end
+  the session), pause and go on. The full list and the words in English and Bangla: to be proposed.
+- **How they are given: by voice and by hand signs shown to the camera** (owner's choice, 11 Dec 2026: "C and
+  d"), not by buttons. Each command is answered by its own tone. Hand signs need a hand to be recognised on the
+  board: not built, to be tried (the book finder already tells "a hand" from a book only by its touching the
+  picture's edge).
+- How one book ends and the next begins: asked, not yet answered.
+
