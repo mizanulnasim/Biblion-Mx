@@ -86,6 +86,23 @@ pass on hand-written data: orders and courier (`prototypes/orders/`, 48), places
 picking (`prototypes/stock/`, 90), weight (`prototypes/intake/weight.js`, 36). Nothing recognises a real shelf photo
 yet; nothing is wired to the app, a courier or a network.
 
+## Where the session of 11 Dec 2026 stopped (read this first when resuming)
+
+Everything is committed and pushed on `v2-foundation`. Four helper tasks were still running when the session
+ended; whatever they had written is in the last commit as work in progress and **has not been checked**:
+
+1. Root cause of the glare-and-slide failures ("delta" 11.9 mm tall, "collected") — investigation only; its scratch
+   files are in the git-ignored `prototypes/intake/dbg/out/delta/` and are lost with the session. Redo.
+2. Root cause of "letters" seen as two things when standing — same, in `dbg/out/letters/`. Redo.
+3. Weight, typed size and "how the size was got" in `prototypes/intake/capture.js` and `confirm/` — files may be
+   half-changed: run `node --test capture.test.mjs` (50 passed before) and the confirm tests (28 before) first.
+4. The receiving workflow in `prototypes/receive/` (recognise first; delivery note; three paths) — may be
+   incomplete: run `node --test` there first.
+
+Checked and passing at the end: weight 36, corner stop 16, stock 90, orders 48, share card 20, site pages 39.
+Simulated run 10: 7 of 10 books pass. Next in measuring: the two root causes above, then the corner stop in the
+simulated photos and the measuring, then the lamp-and-shadow prediction in finding sides.
+
 ## Waiting for the owner
 
 1. The buy bar on a set page: chosen (always there); the owner will say later what to improve.

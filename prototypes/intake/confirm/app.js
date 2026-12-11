@@ -100,9 +100,9 @@
     };
     return h('fieldset', { class: 'field', 'data-field': field },
       h('legend', {}, h('span', { class: 'field-name' }, t(`field.${field}`)), ' ', h('span', { class: 'field-state' })),
+      isSize && h('p', { class: 'how' }),
       h('p', { class: 'why' }, t(`why.${f.doubt}`)),
       f.doubt === 'logo' && h('p', { class: 'evidence' }, drawing(LOGO, 'logo-crop', LOGO_BOX), t('logoCaption')),
-      isSize && h('p', { class: 'how' }),
       isSize && f.candidates.length > 0 && h('p', { class: 'order' }, t('sizeOrder')),
       h('div', { class: 'cands' }, offers),
       !options && h('label', { class: 'type-label', for: inputId }, t(f.candidates.length ? 'orType' : 'type', { field: t(`fieldInSentence.${field}`) })),

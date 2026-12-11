@@ -1,4 +1,5 @@
-// The screen's words, English and Bangla. {n}, {total}, {title}, {field} and {fields} are filled in by app.js.
+// The screen's words, English and Bangla. {n}, {total}, {title}, {field}, {fields}, {low} and {high} are filled in by
+// app.js.
 globalThis.BiblionStrings = {
   en: {
     pageTitle: 'Confirm books · Biblion Mx intake (prototype)',

@@ -62,8 +62,9 @@ for (const size of Object.keys(SIZES)) for (const lang of ['en', 'bn']) for (con
   await close();
 }
 
-// The states, on the phone: choosing, a card that cannot be confirmed yet, typing, a book sent to be measured again
-// and brought back, changing a sure field, the saved books, undo, and the end.
+// The states, on the phone: choosing, a card that cannot be confirmed yet, typing, the weight (missing, not fitting,
+// refused, corrected), a size typed by hand, a book sent to be measured again and brought back, changing a sure field,
+// the saved books, undo, and the end.
 for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   const { page, name, close } = await open('phone', lang, scheme, 'reduce');
   const card = (id) => page.locator(`[data-book="${id}"]`);
@@ -77,10 +78,43 @@ for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   expect(await page.evaluate(() => document.activeElement.dataset.key) === 'b03:pages:0', 'focus did not go to the missing field');
   await card('b05').locator('#in-b05-pages').fill(lang === 'bn' ? '৩১২ পাতা' : '312 pages');
   await card('b07').locator('[data-key="b07:size:0"]').click();
-  await card('b11').locator('summary').click();
+  await card('b11').locator('[data-key="b11:sure"]').click();
   await page.evaluate(() => scrollTo(0, 0));
   await shot(page, `${name}-choosing`);
   expect(await card('b05').locator('#in-b05-pages').getAttribute('aria-invalid') === 'true', 'wrong typing was not marked');
+
+  const weightShown = (id) => card(id).locator('.weight-value').textContent();
+  expect(await page.locator('.card .weight').count() === 5, 'not every card shows the weight');
+  expect(await card('b09').locator('.weight-value.missing').count() === 1, 'a missing weight was not shown as missing');
+  expect(await card('b11').locator('.weight-note.off').textContent() !== '', 'a weight that does not fit was shown without the usual range');
+  expect(await card('b03').locator('.weight-note').textContent() === '', 'a weight that fits was given a note');
+  const withoutWeight = await text('#no-weight');
+  await card('b09').locator('[data-key="b09:weight"]').click();
+  await card('b09').locator('[data-key="b09:weight:type"]').fill(lang === 'bn' ? 'ভারী' : 'heavy');
+  expect(await card('b09').locator('[data-key="b09:weight:type"]').getAttribute('aria-invalid') === 'true', 'nonsense typed for a weight was not refused');
+  expect(await card('b09').locator('.weight-value.missing').count() === 1, 'nonsense became a weight');
+  await card('b03').locator('[data-key="b03:weight"]').click();
+  await card('b03').locator('[data-key="b03:weight:type"]').fill(lang === 'bn' ? 'দুইশো ষাট গ্রাম' : '0.26 kg');
+  expect((await weightShown('b03')).startsWith(lang === 'bn' ? '২৬০' : '260'), `a corrected weight was shown as ${await weightShown('b03')}`);
+  await page.evaluate(() => scrollTo(0, 0));
+  await shot(page, `${name}-weight`);
+  await card('b09').locator('[data-key="b09:weight:type"]').fill(lang === 'bn' ? '২১০' : '210');
+  expect((await weightShown('b09')).startsWith(lang === 'bn' ? '২১০' : '210'), 'a typed weight was not taken');
+  expect(await text('#no-weight') !== withoutWeight, 'the count of books without a weight did not change');
+  expect(await card('b09').locator('[data-key="b09:confirm"]').getAttribute('aria-disabled') === 'true', 'a weight completed a card');
+
+  // The book skipped at the light box was never measured: its size is typed in three boxes.
+  const sizeBox = (i) => card('b05').locator(`[data-key="b05:size:type${i ? `:${i}` : ''}"]`);
+  await sizeBox(0).fill('135');
+  await sizeBox(1).fill(lang === 'bn' ? '২১০' : '210');
+  expect(await sizeBox(0).getAttribute('aria-invalid') === 'false', 'a size was called wrong before its third number was typed');
+  await sizeBox(2).fill('240');
+  expect(await sizeBox(2).getAttribute('aria-invalid') === 'true', 'a thickness of 240 mm was taken');
+  await sizeBox(2).fill('24.5');
+  expect(await card('b05').locator('[data-field="size"].done .how').textContent() !== '', 'a typed size does not say that it was typed');
+  expect(await card('b05').locator('.weight-note.off').count() === 0, 'the weight of the book just sized does not fit it');
+  await card('b05').locator('[data-field="size"]').scrollIntoViewIfNeeded();
+  await shot(page, `${name}-size-typed`, false);
 
   expect(await card('b03').locator('[data-key="b03:price:fix"]').isChecked() === false, 'correcting the record was on for a price');
   await card('b03').locator('[data-key="b03:pages:0"]').click();
@@ -92,7 +126,7 @@ for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   await page.locator('#undo').click();
   await page.locator('#undo').click();
 
-  expect(await page.locator('[data-key$=":remeasure"]').count() === 1, 'measure again was not offered on exactly the one card with a size doubt');
+  expect(await page.locator('[data-key$=":remeasure"]').count() === 2, 'the light box was not offered on exactly the two cards with a size doubt');
   await card('b07').locator('[data-key="b07:remeasure"]').click();
   expect(await page.locator('.card').count() === 4, 'the book to measure again stayed in the cards');
   expect(await page.evaluate(() => document.activeElement.dataset.key) === 'b09:head', 'focus did not go to the next card');
@@ -122,7 +156,10 @@ for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
 
   await page.locator('#saved-link').click();
   await page.locator('[data-key="b11:saved"]').click();
-  await page.locator('[data-key="b11:saved"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-key="b04:saved"]').click();
+  await page.locator('[data-key="b04:weight"]').click();
+  expect((await page.locator('#saved-list li', { has: page.locator('[data-key="b04:saved"]') }).locator('.saved-how').textContent()).includes(lang === 'bn' ? 'ওজন নেই' : 'Weight missing'), 'a book saved without a weight does not say so');
+  await page.locator('[data-key="b04:saved"]').scrollIntoViewIfNeeded();
   await shot(page, `${name}-saved-books`);
 
   await card('b03').locator('[data-key="b03:pages:1"]').click();
