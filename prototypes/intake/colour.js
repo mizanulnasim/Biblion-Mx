@@ -757,9 +757,15 @@ function findBook(F, E, zone, floorLum) {
   for (let i = 0; i < 3 * n; i++) Q.d[i] = q.d[i] / k[i % 3];
   const out = { F, Q, k, none: !ps.length };
   if (ps.length) {
-    // A hard shadow's edge is sharply edged too, and runs out from the book as a thin line: anything thinner than
-    // about 3 mm is taken off the outline (a book's thinnest side is wider).
-    const thin = Math.max(2, Math.round(0.005 * Math.max(w, h))), mask = grow(shrink(filled(ps[0].px, w, h), w, h, thin), w, h, thin), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
+    // A hard shadow's edge is sharply edged too. Where the shadow lies against the book that edge shuts it in, between
+    // the book and itself: a hole in the piece that is only darker floor is shadow and is opened to the outside again.
+    // Then anything thinner than about 3 mm (the edge itself; a book's thinnest side is wider) is taken off, and what
+    // holes are left inside the book are filled.
+    const thin = Math.max(2, Math.round(0.005 * Math.max(w, h))), whole = filled(ps[0].px, w, h), piece = new Uint8Array(n);
+    for (const i of ps[0].px) piece[i] = 1;
+    for (const hole of pieces(whole.map((v, i) => (v && !piece[i] ? 1 : 0)), w, h)) if (median(hole.px.map((i) => Ls[i])) < -0.01) for (const i of hole.px) whole[i] = 0;
+    const kept = pieces(grow(shrink(whole, w, h, thin), w, h, thin), w, h).sort((a, b) => b.px.length - a.px.length)[0];
+    const mask = filled(kept ? kept.px : ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
     for (let i = 0; i < n; i++) if (zone[i] && !away[i]) {
       const t = Math.floor(i / w / S) * 65536 + Math.floor((i % w) / S);
       if (!tiles.has(t)) tiles.set(t, []);
