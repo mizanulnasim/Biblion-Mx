@@ -564,3 +564,10 @@ the square-root scale, ruler thickness, rulers assumed square).
   to stand and nothing is said. Replaces "no spine" being spoken. Not built: it is part of "one box from all
   placings".
 
+**Thin standing books, cause found and put right (11 Dec 2026).** `node dbg/P8.mjs` showed the first guess of a
+standing book's top 4 to 13 mm too wide (a lean of 1° alone moves the top 3 mm), so on a thin book half of the
+head-and-tail search ran beside the book. The head and tail are now looked for only between the long sides
+already found. `node dbg/P1.mjs`, standing height error on the eight books: −0.2, −0.5, −2.4, −0.2, −0.5, −0.4,
++0.7, −0.3 (at the start of the day: up to 10.7; after the first change: up to 6.0). The 5 mm book (−2.4) is
+the one left. Lying sizes unchanged (W up to +3.9, H up to +2.3, D up to +3.0). A full run with this is under way.
+
