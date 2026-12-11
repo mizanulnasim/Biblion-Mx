@@ -14,7 +14,7 @@
 // round the palm's centre are then walked: each crosses the arm once, and besides that only fingers, which are
 // narrow. A count is sure when two circles further out agree on it. A book in the hand makes the round place too
 // large, or the circles cross something far wider than a finger, or corners that end before the outer circle, or the
-// palm is of two colours: no hand.
+// palm is of two colours, or a "finger" is not of the palm's colour: no hand.
 // Nothing here knows what skin looks like, and nothing is learnt.
 //
 // Wrong commands are worse than none, so every doubt ends in null or in sure: false, and the worker shows the sign
@@ -115,40 +115,48 @@ function depth(shape, w, h) {
   return out;
 }
 
-// What a circle of radius r round (cx, cy) crosses: the stretch that holds the direction to the arm's entry, and the
-// widths of all the other stretches, measured along the circle. null when the circle never leaves the shape.
+// What a circle of radius r round (cx, cy) crosses: the stretch that holds the direction to the arm's entry (its
+// width along the circle), and every other stretch: { wide, x, y }, y and x its middle. null when the circle never
+// leaves the shape.
 function crossings(shape, w, h, cx, cy, r, toArm) {
   const n = Math.max(24, Math.ceil(2 * Math.PI * r)), unit = 2 * Math.PI * r / n, on = new Uint8Array(n), others = [];
+  const px = (k) => Math.round(cx + r * Math.cos(2 * Math.PI * k / n)), py = (k) => Math.round(cy + r * Math.sin(2 * Math.PI * k / n));
   let gap = -1, arm = 0;
-  for (let k = 0; k < n; k++) {
-    const x = Math.round(cx + r * Math.cos(2 * Math.PI * k / n)), y = Math.round(cy + r * Math.sin(2 * Math.PI * k / n));
-    if (x >= 0 && x < w && y >= 0 && y < h && shape[y * w + x]) on[k] = 1; else gap = k;
-  }
+  for (let k = 0; k < n; k++) { const x = px(k), y = py(k); if (x >= 0 && x < w && y >= 0 && y < h && shape[y * w + x]) on[k] = 1; else gap = k; }
   if (gap < 0) return null;
   const at = ((Math.round(toArm / (2 * Math.PI) * n) % n) + n) % n;
   for (let k = 1, len = 0, held = false; k <= n; k++) {
     const j = (gap + k) % n;
-    if (on[j]) { len++; held ||= j === at; } else if (len) { if (held) arm = len * unit; else others.push(len * unit); len = 0; held = false; }
+    if (on[j]) { len++; held ||= j === at; continue; }
+    if (held) arm = len * unit; else if (len) others.push({ wide: len * unit, x: px(j - 1 - (len >> 1)), y: py(j - 1 - (len >> 1)) });
+    len = 0; held = false;
   }
   return { arm, others };
 }
 
-// Is the palm of one colour? A bare or gloved palm is; a palm with a book under or over it is not. Looked at: the
-// squares of the shape within ROUND of the palm's centre, but for those towards the arm (a cuff, a watch). Each is
-// held against the middle brightness and the middle hue of them all; a filled hole counts as another colour.
-function plain(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm) {
-  const ax = Math.cos(toArm), ay = Math.sin(toArm), at = [], light = [], red = [], blue = [];
-  let holes = 0;
-  for (let y = Math.max(0, Math.floor(cy - ROUND * R)); y <= Math.min(h - 1, cy + ROUND * R); y++) for (let x = Math.max(0, Math.floor(cx - ROUND * R)); x <= Math.min(w - 1, cx + ROUND * R); x++) {
+// The palm's colour, if it has one. A bare or gloved palm is of one colour; a palm with a book under or over it is
+// not. Looked at: the squares of the shape within ROUND of the palm's centre, but for those towards the arm (a cuff,
+// a watch). Each is held against the middle brightness and the middle hue of them all; a filled hole counts as another
+// colour. Given back: null for a palm of mixed colours, else a test of whether the shape at (x, y), taken over three
+// squares by three, is of the palm's colour (a finger is, a book's title band is not).
+function palmColour(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm) {
+  const ax = Math.cos(toArm), ay = Math.sin(toArm), reach = Math.ceil(ROUND * R), light = [], red = [], blue = [];
+  let off = 0, holes = 0;
+  for (let y = Math.max(0, cy - reach); y <= Math.min(h - 1, cy + reach); y++) for (let x = Math.max(0, cx - reach); x <= Math.min(w - 1, cx + reach); x++) {
     if (!shape[y * w + x] || Math.hypot(x - cx, y - cy) > ROUND * R || (x - cx) * ax + (y - cy) * ay > 0.6 * R) continue;
-    const i = (y + y0 - 1) * gw + x + x0 - 1;
-    if (map[i] !== 2) { holes++; continue; }
-    const g = tone[i * 3 + 1] + 1e-6;
-    at.push(light.length); light.push(tone[i * 3] + g + tone[i * 3 + 2]); red.push(tone[i * 3] / g); blue.push(tone[i * 3 + 2] / g);
+    const i = ((y + y0 - 1) * gw + x + x0 - 1) * 3, g = tone[i + 1] + 1e-6;
+    if (map[i / 3] !== 2) { holes++; continue; }
+    light.push(tone[i] + g + tone[i + 2]); red.push(tone[i] / g); blue.push(tone[i + 2] / g);
   }
   const mid = (v) => Float32Array.from(v).sort()[v.length >> 1], ml = mid(light), mr = mid(red), mb = mid(blue);
-  const off = at.filter((k) => light[k] < SAME[0] * ml || light[k] > SAME[1] * ml || Math.abs(red[k] / mr - 1) > SAME[2] || Math.abs(blue[k] / mb - 1) > SAME[2]).length;
-  return off + holes <= MIXED * (at.length + holes);
+  const same = (l, r, b) => l >= SAME[0] * ml && l <= SAME[1] * ml && Math.abs(r / mr - 1) <= SAME[2] && Math.abs(b / mb - 1) <= SAME[2];
+  for (let k = 0; k < light.length; k++) if (!same(light[k], red[k], blue[k])) off++;
+  if (off + holes > MIXED * (light.length + holes)) return null;
+  return (x, y) => {
+    let r = 0, g = 1e-6, b = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = ((y + y0 - 1 + dy) * gw + x + x0 - 1 + dx) * 3; r += tone[i]; g += tone[i + 1]; b += tone[i + 2]; }
+    return same((r + g + b) / 9, r / g, b / g);
+  };
 }
 
 // A hand over the bare board: { fingers: 0..5, edge: the border the arm crosses, palm: [x, y] in pixels, sure }, or
@@ -214,10 +222,9 @@ export function handIn(p, empty) {
   const near = ring(NEAR), count = ring(COUNT), agree = ring(AGREE), far = ring(FAR);
   if (!near || !count || !agree || !far) return null;
   if (near.arm < ARM[0] * R || near.arm > ARM[1] * R || far.others.length) return null;
-  const finger = (v) => v >= FINGER[0] * R && v <= FINGER[1] * R;
-  if (!count.others.every(finger) || !agree.others.every(finger)) return null;
-  const fingers = count.others.length;
-  if (fingers > 5 || !plain(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm)) return null;
+  const fingers = count.others.length, same = fingers <= 5 && palmColour(tone, map, gw, shape, w, h, x0, y0, cx, cy, R, toArm);
+  const finger = (o) => o.wide >= FINGER[0] * R && o.wide <= FINGER[1] * R && same(o.x, o.y);
+  if (!same || !count.others.every(finger) || !agree.others.every(finger)) return null;
   // Sure: both circles count the same (a corner, wide where a finger is narrow, cannot pass both), and a fist is
   // bare all round and no larger than a fist.
   const sure = agree.others.length === fingers && (fingers > 0 || (!near.others.length && R * mm <= FIST));
