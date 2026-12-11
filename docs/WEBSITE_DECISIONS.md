@@ -277,8 +277,8 @@ choice, 11 Dec 2026), with a short default to start from. Not built.
 
 - Default share passage, editable in settings. English: "Order this book from Biblion: tap the link, or message or
   call us. Pick it up at the shop or have it delivered. Come and read with a coffee at Biblion. Everyone is
-  welcome." Bangla: "বইটি বিব্লিয়ন থেকে অর্ডার করুন: লিংকে চাপ দিন, অথবা আমাদের মেসেজ বা ফোন করুন। দোকান থেকে নিন বা
-  ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিব্লিয়নে বসে পড়ুন। সবাইকে স্বাগত।" Two sentences, since previews are cut short.
+  welcome." Bangla: "বইটি বিবলিওন থেকে অর্ডার করুন: লিংকে চাপ দিন, অথবা আমাদের মেসেজ বা ফোন করুন। দোকান থেকে নিন বা
+  ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিবলিওনে বসে পড়ুন। সবাইকে স্বাগত।" Two sentences, since previews are cut short.
 - "On order" with no days in search results; "we will confirm the date when you order" on the page; a usual
   delivery time per publisher later, shown on the page only.
 
@@ -290,8 +290,7 @@ Built in `prototypes/share-card/` (20 checks pass, run 11 Dec 2026): a 1200 x 63
 capped, https only, no markup). Example cards shown to the owner. Not built: making the card pictures when the site
 is built (now only drawn in a browser); a fixed Latin font.
 
-Open, to ask the owner one at a time: the Bangla spelling of the shop's name (the samples use two: বিবলিওন and
-বিব্লিয়ন); whether the still should sit on the shop's ground colour; whether a translator is named on the card.
+Open, to ask the owner one at a time: the Bangla spelling of the shop's name (answered: বিবলিওন); whether the still should sit on the shop's ground colour; whether a translator is named on the card.
 
 ## Share cards: social media sizes; the design is not accepted (owner, 11 Dec 2026)
 
@@ -304,3 +303,26 @@ will get back to the design."
 - **Design: not accepted.** The present look stays a placeholder only; nothing is designed further until the owner
   comes back with direction. The parts that do not depend on the look stay: the share words, the link, the preview
   tags, the safe settings.
+
+## The shop's name in Bangla (owner's choice, 11 Dec 2026)
+
+**বিবলিওন**, everywhere. The other spelling that had crept into the suggested share passage is corrected.
+
+## Posting to social media stories from the shop's side (owner, 11 Dec 2026)
+
+The owner: "We should also be able to upload to the social media story just like the website does." Read as: what
+goes onto the website (a new book, a set, an event) can also be put on the shop's own social media stories from the
+same place, without making the picture by hand. Not built.
+
+Suggested, not decided, two steps:
+
+1. **First, no accounts to connect:** in the staff's view of a book, set or event, a "Share to story" button opens
+   the phone's own share sheet with the story-size card (1080 x 1920) and the words, and the person picks the app.
+   Works with any network, costs nothing, needs no approval from the networks, no keys.
+2. **Later, if wanted, posting by itself:** the shop's business pages are connected once and a story is posted
+   when a book is published or at a set time. This needs each network's approval of an app and keys (kept only in
+   Script Properties), and each network has its own rules and may change them; so it is a replaceable part per
+   network, like the courier.
+
+To ask the owner: which networks; whether step 1 is enough to begin with; whether a story goes out for every new
+book or only for chosen ones.

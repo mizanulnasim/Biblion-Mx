@@ -17,7 +17,7 @@ export const DEFAULTS = {
   linkText: { en: 'See this book at Biblion', bn: 'বিবলিওনে বইটি দেখুন' },
   passage: {
     en: 'Order this book from Biblion: tap the link, or message or call us. Pick it up at the shop or have it delivered. Come and read with a coffee at Biblion. Everyone is welcome.',
-    bn: 'বইটি বিব্লিয়ন থেকে অর্ডার করুন: লিংকে চাপ দিন, অথবা আমাদের মেসেজ বা ফোন করুন। দোকান থেকে নিন বা ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিব্লিয়নে বসে পড়ুন। সবাইকে স্বাগত।',
+    bn: 'বইটি বিবলিওন থেকে অর্ডার করুন: লিংকে চাপ দিন, অথবা আমাদের মেসেজ বা ফোন করুন। দোকান থেকে নিন বা ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিবলিওনে বসে পড়ুন। সবাইকে স্বাগত।',
   },
 };
 // The longest each setting may be, counted in letters as a reader sees them (a Bangla letter with its signs is one).
