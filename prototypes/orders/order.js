@@ -174,13 +174,30 @@ const backOf = (order, back) => {
   };
 };
 
-const parcelsOf = (parcels) => {
+// A parcel as the order keeps it. estimatedSkus (as parcel.js gives them) are the books in it that have never
+// been on the scale: their expected weight was used, and they are to be weighed before the courier is booked.
+const parcelsOf = (order, parcels) => {
   if (!Array.isArray(parcels) || parcels.length < 1) fail('parcels', 'at least one parcel');
   return parcels.map((parcel, index) => {
     if (!isText(parcel?.packing, 1, 40)) fail(`parcels[${index}].packing`, 'the bag or box used');
     if (!isCount(parcel.weightG, 100000)) fail(`parcels[${index}].weightG`, 'the weight in whole grams');
-    return { packing: parcel.packing, weightG: parcel.weightG };
+    const estimatedSkus = parcel.estimatedSkus ?? [];
+    if (!Array.isArray(estimatedSkus) || !estimatedSkus.every((sku) => order.lines.some((line) => line.sku === sku))) {
+      fail(`parcels[${index}].estimatedSkus`, 'books of this order');
+    }
+    return { packing: parcel.packing, weightG: parcel.weightG, estimatedSkus: [...estimatedSkus] };
   });
+};
+
+// The books in these parcels that have never been weighed, each once, by title: ["Kite Season (bk-kite)"].
+export const unweighed = (parcels, lines) => [...new Set(parcels.flatMap((parcel) => parcel.estimatedSkus ?? []))]
+  .map((sku) => `${lines.find((line) => line.sku === sku)?.title ?? 'a book not on this order'} (${sku})`);
+
+// The courier charges by weight, so a parcel leaves only on weights from the scale.
+const weighedOnly = (parcels, lines) => {
+  const books = unweighed(parcels, lines);
+  if (books.length) fail('parcels', `weigh before the courier is booked: ${books.join(', ')}`);
+  return parcels;
 };
 
 const shipmentOf = (order, info) => {
@@ -202,10 +219,18 @@ const MOVES = {
     run: (order, info, stock) => { stock.hold(order.number, copiesOf(order)); return { state: 'confirmed' }; },
   },
   pick: { from: ['confirmed'], run: () => ({ state: 'picked' }) },
-  pack: { from: ['picked'], run: (order, info) => ({ state: 'packed', parcels: parcelsOf(info.parcels) }) },
+  // Packing is allowed on an expected weight, so that the order is not held up while a scale is found.
+  pack: { from: ['picked'], run: (order, info) => ({ state: 'packed', parcels: parcelsOf(order, info.parcels) }) },
+  // The books that were packed on an expected weight have been on the scale: the parcels are given again, now
+  // with every weight measured.
+  weigh: {
+    from: ['packed'],
+    run: (order, info) => ({ state: 'packed', parcels: weighedOnly(parcelsOf(order, info.parcels), order.lines) }),
+  },
   handOver: {
     from: ['packed'],
     run: (order, info, stock) => {
+      weighedOnly(order.parcels, order.lines);
       const shipment = shipmentOf(order, info);
       stock.leave(order.number, copiesOf(order));
       return { state: 'handed_over', shipment };
@@ -261,7 +286,8 @@ const MOVES = {
 };
 
 // Makes one move. `info` carries who and when ({ by, at }) and whatever the move needs:
-//   pack { parcels: [{ packing, weightG }] }   handOver { courier, refs }   partDeliver { delivered: [{ sku, qty }] }
+//   pack { parcels: [{ packing, weightG, estimatedSkus }] }   weigh { parcels, as for pack, none estimated }
+//   handOver { courier, refs }   partDeliver { delivered: [{ sku, qty }] }
 //   takeBack { back: [{ sku, qty, place }] }   pay { taka }
 export function move(order, action, info, stock) {
   const rule = Object.hasOwn(MOVES, action) ? MOVES[action] : null;

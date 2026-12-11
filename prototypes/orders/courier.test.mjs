@@ -120,3 +120,21 @@ test('both statements come out in one shape, in whole Taka', () => {
   const blank = fakeService({ payout: () => ({ rows: [{ consignment: 'X-1', merchant_order: 'B-1042', collected: 1250, fee: 13 }] }) });
   assert.throws(() => sampleA({ ...quiet, send: blank.send }).statement(period), /paid over is not whole Taka/);
 });
+
+test('a parcel with a book never weighed is priced, flagged, and not booked with any courier', () => {
+  const couriers = createRegistry();
+  couriers.add('sample-a', sampleA);
+  couriers.add('sample-b', sampleB);
+  const guessed = { ...PARCEL, estimatedSkus: ['bk-ferry'] };
+  for (const name of couriers.names()) {
+    const service = fakeService({ create: () => ({ consignment: 'SA-0001' }), 'shipments.new': () => ({ tracking_no: 'SB/77' }) });
+    const courier = couriers.use(name, { secret: fakeSecrets(KEYS).secret, send: service.send });
+    assert.deepEqual(courier.quote(guessed, SHOP, DHAKA), { ...courier.quote(PARCEL, SHOP, DHAKA), weightEstimated: true, estimatedSkus: ['bk-ferry'] });
+    assert.deepEqual(Object.keys(courier.quote({ ...PARCEL, estimatedSkus: [] }, SHOP, DHAKA)), ['courier', 'taka', 'zone', 'chargedG']);
+    assert.throws(() => courier.book(guessed, order), (error) => error instanceof CourierError
+      && error.message === 'weigh before the courier is booked: The Ferry That Waited (bk-ferry)');
+    assert.deepEqual(service.seen, []);
+    assert.ok(courier.book({ ...PARCEL, estimatedSkus: [] }, order).ref);
+    assert.equal(service.seen.length, 1);
+  }
+});

@@ -95,3 +95,27 @@ for (const courierName of ['sample-a', 'sample-b']) {
     assert.deepEqual(expectedFrom([order]), []);
   });
 }
+
+test('a book never weighed: the checkout is quoted on its expected weight, the courier is booked only after the scale', () => {
+  const service = services([], [])['sample-a'];
+  const stock = fakeStock({ 'bk-kite': 2, 'bk-ferry': 1 });
+  const courier = couriers.use('sample-a', { secret: fakeSecrets({ SAMPLE_A_KEY: 'key-for-a' }).secret, send: service.send });
+  const items = (ferry) => orderInput().lines.map((line) => ({ sku: line.sku, qty: line.qty, ...BOOKS[line.sku], ...(line.sku === 'bk-ferry' && ferry) }));
+  const guessed = planParcels(items({ weightG: undefined, expectedWeightG: 540 }), PACKINGS);
+  const checkout = courier.quote(guessed[0], SHOP, orderInput().address);
+  assert.deepEqual([checkout.taka, checkout.weightEstimated, checkout.estimatedSkus], [90, true, ['bk-ferry']]);
+
+  let order = takeOrder(orderInput(), by('Tuli', T(0)));
+  for (const [minute, action] of ['confirm', 'pick'].entries()) order = move(order, action, by('Tuli', T(minute + 1)), stock);
+  order = move(order, 'pack', { ...by('Tuli', T(3)), parcels: guessed }, stock);
+  assert.throws(() => courier.book({ ...guessed[0], collectTaka: toCollect(order) }, order), /weigh before the courier is booked: The Ferry That Waited \(bk-ferry\)/);
+  assert.throws(() => move(order, 'handOver', { ...by('Tuli', T(4)), courier: 'sample-a', refs: ['SA-0001'] }, stock), /weigh before the courier is booked/);
+  assert.deepEqual([service.seen, order.state], [[], 'packed']);
+
+  const weighed = planParcels(items({ weightG: 365 }), PACKINGS);
+  order = move(order, 'weigh', { ...by('Tuli', T(5)), parcels: weighed }, stock);
+  assert.equal(courier.quote(weighed[0], SHOP, order.address).weightEstimated, undefined);
+  const { ref } = courier.book({ ...weighed[0], collectTaka: toCollect(order) }, order);
+  order = move(order, 'handOver', { ...by('Tuli', T(6)), courier: 'sample-a', refs: [ref] }, stock);
+  assert.deepEqual([order.state, service.seen.map((sent) => sent.body.grams)], ['handed_over', [1105]]);
+});

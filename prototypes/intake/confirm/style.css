@@ -71,6 +71,7 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
 /* "1 to measure again": its own smaller line on a phone, the same line after a dot on a wide screen. */
 .summary .also { display: block; margin-top: 2px; font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
 .summary p { margin-top: 4px; color: var(--muted); }
+#no-weight { font-size: 15px; }
 .summary.all-saved { padding: 56px 0 24px; text-align: center; }
 .summary.all-saved h1::before {
   content: ""; display: block; width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%;
@@ -148,6 +149,13 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
 .help.wrong { font-weight: 600; }
 .help.wrong::before { content: "! "; }
 
+/* A size is typed in three boxes side by side; the small line above says how the chosen size was got. */
+.how { font-size: 14px; }
+.how:empty { display: none; }
+.size-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.size-boxes label { display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.size-boxes .type { margin-top: 0; padding-inline: 10px; }
+
 /* "Measure again": the third way out of a size doubt, after the offered values and the typing. */
 .again { width: 100%; margin-top: 14px; }
 
@@ -156,14 +164,28 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
 .fix input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--accent); outline: 2px solid var(--edge); outline-offset: -1px; border-radius: 4px; }
 .fix input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
+/* The weight: a quiet row on every card and saved book, with a folded box to type or correct it. */
+.weight { border-top: 1px solid var(--line); padding-top: 10px; }
+.weight-line { display: grid; grid-template-columns: 88px 1fr; gap: 10px; align-items: baseline; }
+.weight-value { font-weight: 600; }
+.weight-value.missing { font-weight: 400; color: var(--muted); }
+.weight small:empty { display: none; }
+.weight-note.off { color: var(--doubt-ink); }
+.weight-edit > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; list-style: none; }
+.weight-edit > summary::-webkit-details-marker { display: none; }
+.weight-edit .type { margin-top: 0; }
+.weight-edit[open] { padding-bottom: 4px; }
+.book-list .weight { margin-bottom: 8px; }
+.book-list .weight-line { grid-template-columns: 96px 1fr; }
+
 .sure { border-top: 1px solid var(--line); }
 summary { cursor: pointer; }
 .sure > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15.5px; list-style: none; }
 .sure > summary::-webkit-details-marker, .saved summary::-webkit-details-marker { display: none; }
-.sure > summary::before, .saved > summary::before {
+.sure > summary::before, .saved > summary::before, .weight-edit > summary::before {
   content: ""; width: 9px; height: 9px; margin-inline: 3px 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg);
 }
-.sure[open] > summary::before, .saved[open] > summary::before { transform: rotate(45deg); }
+.sure[open] > summary::before, .saved[open] > summary::before, .weight-edit[open] > summary::before { transform: rotate(45deg); }
 .sure li { display: grid; grid-template-columns: 88px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .row-name { color: var(--muted); font-size: 14.5px; }
 .row-value { overflow-wrap: anywhere; }

@@ -8,14 +8,17 @@
 //   cancel(ref)              -> { ref, cancelled }                    false when it is too late to stop
 //   statement(period)        -> [{ ref, orderNo, collected, charge, paidOver }]   cash on delivery, whole Taka
 //
-// parcel is { weightG, outerMm: { w, h, d }, collectTaka }; from and to are { area, district }; period is
-// { from, to } as dates. An adapter is made with two tools and holds nothing else:
+// parcel is { weightG, outerMm: { w, h, d }, collectTaka, estimatedSkus }; from and to are { area, district };
+// period is { from, to } as dates. estimatedSkus (as parcel.js gives them) are the books in the parcel that have
+// never been weighed. Whatever the courier, a courier taken from the registry prices such a parcel on its expected
+// weight and says so (weightEstimated and estimatedSkus on the quote), so the customer's checkout is not held up,
+// and refuses to book it until the books have been on the scale. An adapter is made with two tools and holds nothing else:
 //   secret(name)          gives a key by its name at the moment it is needed; keys are never written in this code
 //   send(call, body, key) carries one request to the courier's service and returns its answer. Here it is always
 //                         a stand-in: this prototype reaches no network.
 // The two adapters below are for made-up couriers with different prices, words and answer shapes.
 
-import { isTaka } from './order.js';
+import { isTaka, unweighed } from './order.js';
 
 export const COURIER_CALLS = Object.freeze(['quote', 'book', 'track', 'cancel', 'statement']);
 
@@ -37,7 +40,18 @@ export function createRegistry() {
       const adapter = makers.get(name)(tools);
       const lacking = COURIER_CALLS.filter((call) => typeof adapter[call] !== 'function');
       if (lacking.length) throw new CourierError(`courier ${name} lacks: ${lacking.join(', ')}`);
-      return adapter;
+      return {
+        ...adapter,
+        quote(parcel, from, to) {
+          const estimatedSkus = parcel?.estimatedSkus ?? [];
+          return { ...adapter.quote(parcel, from, to), ...(estimatedSkus.length > 0 && { weightEstimated: true, estimatedSkus }) };
+        },
+        book(parcel, order) {
+          const books = unweighed([parcel], order.lines);
+          if (books.length) throw new CourierError(`weigh before the courier is booked: ${books.join(', ')}`);
+          return adapter.book(parcel, order);
+        },
+      };
     },
   };
 }

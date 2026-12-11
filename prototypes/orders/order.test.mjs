@@ -220,3 +220,32 @@ test('bad input is rejected, with every problem named', () => {
   assert.deepEqual(fields(() => takeOrder(null, by('Tuli', T(0)))).slice(0, 2), ['number', 'source']);
   assert.deepEqual(fields(() => takeOrder(orderInput(), { by: 'Tuli' })), ['at']);
 });
+
+test('a book never weighed is packed on its expected weight, and must be weighed before hand-over', () => {
+  const stock = fakeStock({ 'bk-kite': 5, 'bk-ferry': 5 });
+  const picked = upTo(stock, 'confirm', 'pick');
+  const guessed = [{ packing: 'box-small', weightG: 1090, estimatedSkus: ['bk-ferry'] }];
+  const packed = move(picked, 'pack', { ...by('Tuli', T(5)), parcels: guessed }, stock);
+  assert.deepEqual(packed.parcels, [{ packing: 'box-small', weightG: 1090, estimatedSkus: ['bk-ferry'] }]);
+  const handOver = { ...by('Tuli', T(7)), courier: 'sample-a', refs: ['SA-0001'] };
+  assert.throws(() => move(packed, 'handOver', handOver, stock), (error) => error instanceof OrderError
+    && error.message === 'parcels: weigh before the courier is booked: The Ferry That Waited (bk-ferry)');
+  assert.deepEqual(stock.calls, [['hold', 'B-1042']]);
+  assert.deepEqual(fields(() => move(packed, 'weigh', { ...by('Tuli', T(6)), parcels: guessed }, stock)), ['parcels']);
+  const weighed = move(packed, 'weigh', { ...by('Tuli', T(6)), parcels: PARCELS }, stock);
+  assert.deepEqual(weighed.parcels, [{ packing: 'box-small', weightG: 1105, estimatedSkus: [] }]);
+  assert.deepEqual(weighed.steps.at(-1), { move: 'weigh', state: 'packed', by: 'Tuli', at: T(6) });
+  assert.equal(move(weighed, 'handOver', handOver, stock).state, 'handed_over');
+});
+
+test('several unweighed books are all named, each once; a book of another order is refused; only a packed order is weighed', () => {
+  const stock = fakeStock({ 'bk-kite': 5, 'bk-ferry': 5 });
+  const picked = upTo(stock, 'confirm', 'pick');
+  const parcels = [{ packing: 'bag-small', weightG: 600, estimatedSkus: ['bk-kite'] }, { packing: 'bag-small', weightG: 660, estimatedSkus: ['bk-kite', 'bk-ferry'] }];
+  const packed = move(picked, 'pack', { ...by('Tuli', T(5)), parcels }, stock);
+  assert.throws(() => move(packed, 'handOver', { ...by('Tuli', T(6)), courier: 'sample-a', refs: ['SA-1', 'SA-2'] }, stock),
+    /weigh before the courier is booked: Kite Season \(bk-kite\), The Ferry That Waited \(bk-ferry\)$/);
+  assert.deepEqual(fields(() => move(picked, 'pack', { ...by('Tuli', T(5)), parcels: [{ ...PARCELS[0], estimatedSkus: ['bk-atlas'] }] }, stock)), ['parcels[0].estimatedSkus']);
+  assert.deepEqual(fields(() => move(picked, 'pack', { ...by('Tuli', T(5)), parcels: [{ ...PARCELS[0], estimatedSkus: 'bk-kite' }] }, stock)), ['parcels[0].estimatedSkus']);
+  assert.deepEqual(fields(() => move(picked, 'weigh', { ...by('Tuli', T(5)), parcels: PARCELS }, stock)), ['state']);
+});

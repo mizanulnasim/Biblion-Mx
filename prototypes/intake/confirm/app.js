@@ -25,7 +25,13 @@
   const fieldNames = (fields) => fields.map((f) => t(`field.${f}`)).join(', ');
   const valueOf = (book, field) => (book.fields[field].doubt ? book.fields[field].chosen?.value : book.fields[field].value);
   const nameOf = (book) => valueOf(book, 'title') ?? t('titleUnread');
-  const sourceLine = (c) => (c.note ? `${t(`src.${c.source}`)} · ${t(`note.${c.note}`)}` : t(`src.${c.source}`));
+  // Where a value came from. A size says how it was got: measured free-hand, from the corner stop, or typed.
+  function sourceText(book, field, source) {
+    const how = field === 'size' && C.sizeBy(book, source);
+    return t(how ? `sizeBy.${how}` : `src.${source}`);
+  }
+  const sourceLine = (book, field, c) => (c.note ? `${sourceText(book, field, c.source)} · ${t(`note.${c.note}`)}` : sourceText(book, field, c.source));
+  const grams = (n) => `${num(n)}\u00a0${t('g')}`;
   const bookById = (id) => state.books.find((b) => b.id === id);
 
   // Building the page
@@ -72,8 +78,8 @@
       !small && book.cover.logo && drawing(LOGO, 'cover-logo', LOGO_BOX));
   }
 
-  // One doubted field: why it is doubted, the offered values as large buttons, and a place to type. A doubted size can
-  // also be sent to be measured again.
+  // One doubted field: why it is doubted, the offered values as large buttons, and a place to type. A size is typed in
+  // three boxes, kept as one text with × between them; a doubted size can also be sent to the light box.
   function fieldBox(book, field) {
     const f = book.fields[field], options = C.OPTIONS[field], base = `${book.id}:${field}`, helpId = `help-${book.id}-${field}`, againId = `again-${book.id}`;
     const offer = (value, source, pick, key) => h('button', { type: 'button', class: 'cand', 'data-key': key, 'data-value': value, 'data-source': source.key, on: { click: pick } },
@@ -83,19 +89,30 @@
       ? options.map((option, i) => {
         const at = f.candidates.findIndex((c) => c.value === option);
         return at >= 0
-          ? offer(option, { key: f.candidates[at].source, text: sourceLine(f.candidates[at]) }, () => act(C.choose(state, book.id, field, at)), `${base}:${i}`)
+          ? offer(option, { key: f.candidates[at].source, text: sourceLine(book, field, f.candidates[at]) }, () => act(C.choose(state, book.id, field, at)), `${base}:${i}`)
           : offer(option, { key: 'person', text: t('src.person') }, () => act(C.typeValue(state, book.id, field, option)), `${base}:${i}`);
       })
-      : f.candidates.map((c, i) => offer(c.value, { key: c.source, text: sourceLine(c) }, () => act(C.choose(state, book.id, field, i)), `${base}:${i}`));
-    const inputId = `in-${book.id}-${field}`;
+      : f.candidates.map((c, i) => offer(c.value, { key: c.source, text: sourceLine(book, field, c) }, () => act(C.choose(state, book.id, field, i)), `${base}:${i}`));
+    const inputId = `in-${book.id}-${field}`, isSize = field === 'size', parts = (f.typed || '').split('×');
+    const sizeTyped = (e) => {
+      const boxes = [...e.target.closest('.size-boxes').querySelectorAll('input')].map((box) => box.value.trim());
+      typed(book.id, field, boxes.some(Boolean) ? boxes.join('×') : '');
+    };
     return h('fieldset', { class: 'field', 'data-field': field },
       h('legend', {}, h('span', { class: 'field-name' }, t(`field.${field}`)), ' ', h('span', { class: 'field-state' })),
       h('p', { class: 'why' }, t(`why.${f.doubt}`)),
       f.doubt === 'logo' && h('p', { class: 'evidence' }, drawing(LOGO, 'logo-crop', LOGO_BOX), t('logoCaption')),
-      field === 'size' && h('p', { class: 'order' }, t('sizeOrder')),
+      isSize && h('p', { class: 'how' }),
+      isSize && f.candidates.length > 0 && h('p', { class: 'order' }, t('sizeOrder')),
       h('div', { class: 'cands' }, offers),
       !options && h('label', { class: 'type-label', for: inputId }, t(f.candidates.length ? 'orType' : 'type', { field: t(`fieldInSentence.${field}`) })),
-      !options && h('input', {
+      isSize && h('div', { class: 'size-boxes' }, ['w', 'h', 'd'].map((part, i) => h('label', {},
+        h('span', {}, t(`sizePart.${part}`)),
+        h('input', {
+          id: i ? null : inputId, class: 'type', type: 'text', 'data-key': i ? `${base}:type:${i}` : `${base}:type`, value: parts[i] || null, autocomplete: 'off',
+          enterkeyhint: i < 2 ? 'next' : 'done', inputmode: 'decimal', 'aria-describedby': helpId, on: { input: sizeTyped },
+        })))),
+      !options && !isSize && h('input', {
         id: inputId, class: 'type', type: 'text', 'data-key': `${base}:type`, value: f.typed || null, autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done',
         inputmode: field === 'price' || field === 'pages' ? 'numeric' : null, 'aria-describedby': helpId,
         on: { input: (e) => typed(book.id, field, e.target.value) },
@@ -104,10 +121,43 @@
       f.doubt === 'disagree' && h('label', { class: 'fix' },
         h('input', { type: 'checkbox', 'data-key': `${base}:fix`, on: { change: (e) => act(C.setRecordFix(state, book.id, field, e.target.checked)) } }),
         h('span', {}, t('fixRecord'))),
-      field === 'size' && [
-        h('button', { type: 'button', class: 'btn again', 'data-key': `${book.id}:remeasure`, 'aria-describedby': againId, on: { click: () => measureAgain(book.id) } }, t('remeasure')),
+      isSize && [
+        h('button', { type: 'button', class: 'btn again', 'data-key': `${book.id}:remeasure`, 'aria-describedby': againId, on: { click: () => measureAgain(book.id) } }, t(f.doubt === 'unmeasured' ? 'measure' : 'remeasure')),
         h('p', { class: 'again-note', id: againId }, t('remeasureHelp')),
       ]);
+  }
+
+  // The weight, on every card and saved book: as it was understood and where it came from, or "weight missing"; in
+  // small print what a book of this size usually weighs when the weight does not fit; and, folded, a box to type or
+  // correct it. It is a reminder only: nothing here keeps a book from being saved.
+  function weightBox(book) {
+    const key = `${book.id}:weight`, helpId = `help-${book.id}-weight`;
+    const el = h('div', { class: 'weight', 'data-weight': book.id },
+      h('p', { class: 'weight-line' },
+        h('span', { class: 'row-name' }, t('weight')),
+        h('span', { class: 'row-value' }, h('span', { class: 'weight-value' }), h('small', { class: 'weight-src' }), h('small', { class: 'weight-note' }))),
+      h('details', { class: 'weight-edit', open: opened.has(key), on: { toggle: (e) => (e.target.open ? opened.add(key) : opened.delete(key)) } },
+        h('summary', { 'data-key': key }),
+        h('input', {
+          class: 'type', type: 'text', 'data-key': `${key}:type`, value: book.weightTyped || null, autocomplete: 'off', enterkeyhint: 'done', inputmode: 'decimal',
+          'aria-label': t('weightType'), 'aria-describedby': helpId, on: { input: (e) => typedWeight(book.id, e.target.value) },
+        }),
+        h('p', { class: 'help', id: helpId })));
+    syncWeight(el, book);
+    return el;
+  }
+  function syncWeight(el, book) {
+    const w = C.weightOf(book), off = Boolean(w) && w.verdict !== 'ok', refused = C.weightRefused(book);
+    const value = el.querySelector('.weight-value'), note = el.querySelector('.weight-note'), help = el.querySelector('.help');
+    value.textContent = w ? grams(w.grams) : t('weightMissing');
+    value.classList.toggle('missing', !w);
+    el.querySelector('.weight-src').textContent = w ? t(`weightSrc.${w.source}`) : '';
+    note.textContent = !w ? t('weightMissingHelp') : off ? t('weightExpected', { low: w.expected.low, high: w.expected.high }) : '';
+    note.classList.toggle('off', off);
+    el.querySelector('summary').textContent = t(w ? 'weightCorrect' : 'weightType');
+    el.querySelector('.type').setAttribute('aria-invalid', String(refused));
+    help.textContent = refused ? `${t('weightInvalid')} ${t('weightHelp')}` : t('weightHelp');
+    help.classList.toggle('wrong', refused);
   }
 
   // The fields nobody doubts, folded away; each can be opened for changing.
@@ -117,7 +167,7 @@
       h('summary', { 'data-key': key }, t(sure.length < C.FIELDS.length ? 'sureCount' : 'sureAll', { n: sure.length })),
       h('ul', {}, sure.map((f) => h('li', {},
         h('span', { class: 'row-name' }, t(`field.${f}`)),
-        h('span', { class: 'row-value' }, show(f, book.fields[f].value), h('small', {}, t(`src.${book.fields[f].source}`))),
+        h('span', { class: 'row-value' }, show(f, book.fields[f].value), h('small', {}, sourceText(book, f, book.fields[f].source))),
         h('button', { type: 'button', class: 'btn small', 'data-key': `${book.id}:${f}:change`, 'aria-label': t('changeField', { field: t(`fieldInSentence.${f}`) }),
           on: { click: () => { act(C.reopenField(state, book.id, f)); focusKey(`${book.id}:${f}:type`) || focusKey(`${book.id}:${f}:0`); } } }, t('change'))))));
   }
@@ -134,6 +184,7 @@
             book.notCheckedOnline && h('li', {}, t('notCheckedOnline')),
             book.reopened && h('li', {}, t('reopenedBook'))))),
       C.doubted(book).map((f) => fieldBox(book, f)),
+      weightBox(book),
       sureFields(book),
       h('p', { class: 'needs', id: `needs-${book.id}` }),
       h('button', { type: 'button', class: 'btn primary wide', 'data-key': `${book.id}:confirm`, 'aria-describedby': `needs-${book.id}`, on: { click: () => confirmOne(book.id) } }, t('confirm')));
@@ -148,32 +199,38 @@
     head.classList.toggle('unread', !title);
     el.querySelector('.by').textContent = valueOf(book, 'writer') ?? '';
     for (const box of el.querySelectorAll('.field')) {
-      const field = box.dataset.field, f = book.fields[field], typedWrong = Boolean(f.typed) && !f.chosen;
+      const field = box.dataset.field, f = book.fields[field], how = box.querySelector('.how');
+      // A size is called wrong only once all three boxes have something in them.
+      const typedWrong = Boolean(f.typed) && !f.chosen && (field !== 'size' || f.typed.split('×').every(Boolean));
       for (const b of box.querySelectorAll('.cand')) {
         const on = Boolean(f.chosen) && f.chosen.value === b.dataset.value && f.chosen.source === b.dataset.source && (!f.typed || Boolean(C.OPTIONS[field]));
         b.setAttribute('aria-pressed', String(on));
       }
       box.classList.toggle('done', Boolean(f.chosen));
       box.querySelector('.field-state').textContent = f.chosen ? `${t('chosen')}: ${show(field, f.chosen.value)}` : t('needsYou');
+      if (how) how.textContent = f.chosen ? sourceText(book, field, f.chosen.source) : '';
       const fix = box.querySelector('.fix'), fixOn = C.recordFix(book, field);
       if (fix) {
         fix.hidden = fixOn === null;
         fix.querySelector('input').checked = fixOn === true;
       }
-      const input = box.querySelector('.type'), help = box.querySelector('.help');
-      if (input) {
+      const help = box.querySelector('.help');
+      if (help) {
         const hint = STRINGS[lang].help[field] ?? '';
-        input.setAttribute('aria-invalid', String(typedWrong));
+        for (const input of box.querySelectorAll('.type')) input.setAttribute('aria-invalid', String(typedWrong));
         help.textContent = typedWrong ? `${t('invalid')} ${hint}` : hint;
         help.classList.toggle('wrong', typedWrong);
       }
     }
+    syncWeight(el.querySelector('.weight'), book);
     const missing = C.missing(book), needs = el.querySelector('.needs');
     needs.textContent = missing.length ? t('needs', { fields: fieldNames(missing) }) : t('readyCard');
     needs.classList.toggle('ready', !missing.length);
     el.classList.toggle('ready', !missing.length);
     el.querySelector('.btn.wide').setAttribute('aria-disabled', String(missing.length > 0));
   }
+
+  const savedHow = (book) => [t(book.confirmed ? 'savedByYou' : 'savedAuto'), book.notCheckedOnline && t('notCheckedOnline'), !book.weight && t('weightMissing')].filter(Boolean).join(' · ');
 
   function savedRow(book) {
     const key = `${book.id}:saved`;
@@ -183,11 +240,12 @@
         h('span', { class: 'saved-id' },
           h('strong', {}, book.fields.title.value),
           h('span', {}, book.fields.writer.value),
-          h('span', { class: 'saved-how' }, [t(book.confirmed ? 'savedByYou' : 'savedAuto'), book.notCheckedOnline && t('notCheckedOnline')].filter(Boolean).join(' · ')))),
+          h('span', { class: 'saved-how' }, savedHow(book)))),
       h('dl', {}, C.FIELDS.map((f) => [
         h('dt', {}, t(`field.${f}`)),
-        h('dd', {}, show(f, book.fields[f].value), h('small', {}, [t(`src.${book.fields[f].source}`), book.fields[f].confirmed && t('confirmedMark'), book.fixRecord?.includes(f) && t('fixMark')].filter(Boolean).join(' · '))),
+        h('dd', {}, show(f, book.fields[f].value), h('small', {}, [sourceText(book, f, book.fields[f].source), book.fields[f].confirmed && t('confirmedMark'), book.fixRecord?.includes(f) && t('fixMark')].filter(Boolean).join(' · '))),
       ])),
+      weightBox(book),
       h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:back`, on: { click: () => backToCheck(book.id, C.reopenBook(state, book.id)) } }, t('sendBack'))));
   }
 
@@ -198,6 +256,13 @@
         cover(book, true),
         h('span', { class: 'saved-id' }, h('strong', {}, nameOf(book)), writer && h('span', {}, writer))),
       h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:here`, on: { click: () => backToCheck(book.id, C.cancelRemeasure(state, book.id)) } }, t('bringBack')));
+  }
+
+  // How many books have no weight: said quietly under the count, and gone when there are none.
+  function syncNoWeight() {
+    const n = C.report(state).weightMissing.length;
+    $('no-weight').textContent = n ? t('noWeight', { n }) : '';
+    $('no-weight').hidden = !n;
   }
 
   function syncBar() {
@@ -224,6 +289,7 @@
     $('count-help').textContent = t(toCheck.length ? 'countHelp' : again.length ? 'savedSomeHelp' : 'allSavedHelp');
     $('saved-link').textContent = t('savedLink', { n: saved.length });
     $('saved-link').hidden = !saved.length;
+    syncNoWeight();
     $('cards').setAttribute('aria-label', t('cards'));
     $('cards').replaceChildren(...toCheck.map(card));
     $('remeasure').hidden = !again.length;
@@ -256,6 +322,16 @@
   function typed(id, field, text) {
     state = C.typeValue(state, id, field, text);
     syncCard(document.querySelector(`[data-book="${id}"]`), bookById(id));
+    syncBar();
+  }
+
+  // A weight typed on a card or on a saved book: only that weight's own lines are redrawn.
+  function typedWeight(id, text) {
+    state = C.typeWeight(state, id, text);
+    const book = bookById(id), el = document.querySelector(`[data-weight="${id}"]`), row = el.closest('li');
+    syncWeight(el, book);
+    if (row) row.querySelector('.saved-how').textContent = savedHow(book);
+    syncNoWeight();
     syncBar();
   }
 
