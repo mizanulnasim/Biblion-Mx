@@ -638,3 +638,25 @@ cover lifts only its fore-edge (`sim.mjs`); `node dbg/P5.mjs` on new photos: hei
 facing the lens: narrowing that search from 6 to 2 pixels changed nothing, so not that either. Next: each found
 side set against where the top truly is in the picture (`dbg/P9.mjs`; the simulator now records it).
 
+## Tags with search by need, and the ladder for asking a model: prototypes (11 Dec 2026; made-up books only)
+
+**`prototypes/intake/tags.js`**, `node --test tags.test.mjs`: 27 pass. A fixed tag scheme per book (age from and
+to, level, 1 to 3 of 24 subjects, form, language, length from pages, mood), each value with English and Bangla
+names and other words for it; a check that refuses values outside it. A question in English or Bangla is turned
+into filters by rules ("for 5 years old", "৫ বছরের বাচ্চার জন্য", "beginner philosophy", "দর্শনের সহজ বই",
+"under 300 taka", "novels by <writer>"); the search is plain code and gives the reason for each book. What the
+rules cannot place comes back marked unknown with the left-over words (for a model or a person): meanings
+outside the lists ("books about loneliness"), "fiction", "cheap", page limits, negation ("no poetry"), school
+classes. Three readings are wrong without being marked ("ages 4+" as exactly 4, "light physics" as a light mood,
+"bangla medium" as medium length): to be put right.
+
+**`prototypes/intake/ask.js`**, `node --test ask.test.mjs`: 26 pass. The order the owner chose: the free service
+first; the paid one only if the free answer is missing, late or not good enough, and the setting is on, and the
+month's cap is not reached, and the input is not private (or consent was given). Private input without consent
+goes to nobody. It never waits past its time limit and never fails outward: what is not settled goes to a
+person. Each call is written down (when, what kind, which service, estimated cost, outcome), never the text. The
+cap can never be passed. The services here are stand-ins: no network, no key.
+
+Open, to be put to the owner one at a time: the subject list for this shop; a separate length scale for
+children's books; whether near misses show when nothing matches; a separate cap for the public search.
+

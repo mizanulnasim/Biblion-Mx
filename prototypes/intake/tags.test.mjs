@@ -116,7 +116,7 @@ const placed = (q, filters, known) => { const u = understand(q, known); assert.d
 
 test('an age, in English and Bangla wording, digits and words', () => {
   for (const q of ['for 5 years old', 'a book for a 5 year old', '5-year-old', 'five year olds', 'age 5', 'for my 5yo', '৫ বছরের বাচ্চার জন্য', 'পাঁচ বছর বয়সী শিশুর বই', '৫ বছর', 'বয়স ৫']) placed(q, { age: { from: 5, to: 5 } });
-  for (const q of ['ages 6-8', '6 to 8 years', 'six to eight year olds', '৬ থেকে ৮ বছর', '৬-৮ বছরের জন্য']) placed(q, { age: { from: 6, to: 8 } });
+  for (const q of ['ages 6-8', '6 to 8 years', 'six to eight year olds', 'between 6 and 8 years', '৬ থেকে ৮ বছর', '৬-৮ বছরের জন্য']) placed(q, { age: { from: 6, to: 8 } });
   placed('under 5 years', { age: { from: 0, to: 4 } });
   placed('for a 40 year old', { age: { from: 18, to: 'adult' } });
 });
@@ -149,11 +149,12 @@ test('length, and the word "short" inside the name of a subject', () => {
 });
 
 test('a price limit in taka', () => {
-  for (const q of ['under 300 taka', 'below 300 tk', 'less than 300 Taka', 'up to 300 BDT', '300 taka or less', '৩০০ টাকার নিচে', '৩০০ টাকার মধ্যে', '৩০০ টাকার কম', '৳300', '৳ ৩০০', 'tk 300', '300tk', 'within three hundred taka'].slice(0, 12)) placed(q, { maxPrice: 300 });
+  for (const q of ['under 300 taka', 'below 300 tk', 'less than 300 Taka', 'up to 300 BDT', '300 taka or less', '৩০০ টাকার নিচে', '৩০০ টাকার মধ্যে', '৩০০ টাকার কম', '৳300', '৳ ৩০০', 'tk 300', '300tk']) placed(q, { maxPrice: 300 });
   for (const q of ['over 500 taka', 'more than 500 tk', '৫০০ টাকার বেশি']) placed(q, { minPrice: 500 });
   for (const q of ['200 to 400 taka', 'between 200 and 400 taka', '২০০ থেকে ৪০০ টাকা', '200-400 tk']) placed(q, { minPrice: 200, maxPrice: 400 });
   placed('under 1,200 taka', { maxPrice: 1200 });
   placed('৩০০ টাকার মধ্যে কবিতার বই', { maxPrice: 300, subjects: ['poetry'] });
+  placed('সাত বছরের মেয়ের জন্য গল্পের বই ২০০ টাকার মধ্যে', { age: { from: 7, to: 7 }, maxPrice: 200, subjects: ['short-stories'] });
   placed('poetry for a 15 year old under 300 taka', { age: { from: 15, to: 15 }, maxPrice: 300, subjects: ['poetry'] });
 });
 
@@ -181,7 +182,7 @@ test('what the rules cannot place is handed back as unknown, with the words', ()
   assert.deepEqual([b.filters, b.unknown, b.left], [{}, true, ['like', 'warm', 'blanket']]);
   const c = understand('মন খারাপের দিনে পড়ার বই', KNOWN);
   assert.equal(c.unknown, true); assert.deepEqual(c.left, ['মন', 'খারাপের', 'দিনে']);
-  for (const q of ['under 200 pages', 'cheap books', 'fiction', 'পাঁচশো টাকার মধ্যে', 'under 5', 'English to Bangla dictionary']) assert.equal(understand(q, KNOWN).unknown, true, q);
+  for (const q of ['under 200 pages', 'cheap books', 'fiction', 'no poetry', 'not too sad novels', 'for class 5 students', '18 months old', 'পাঁচশো টাকার মধ্যে', 'under 5', 'English to Bangla dictionary']) assert.equal(understand(q, KNOWN).unknown, true, q);
 });
 
 test('without the catalogue\'s words the rules cannot tell a name from a meaning: both text and unknown', () => {
