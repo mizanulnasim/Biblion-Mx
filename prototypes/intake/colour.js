@@ -874,6 +874,14 @@ function topRect(lk, cam, z) {
 // Its four sides are then all the top's own edges: looked for where they are guessed, nearest first where the book's
 // side shows beyond the edge, outermost where the edge is the outline.
 const topSides = (guess, cam, z) => sidesFor(guess, cam, z, 14).map((o) => (o.at ? { lo: -8, hi: 8, at: [0, 0], slack: 8 } : o));
+// The standing spine's top: its long sides as found from the outline's own rectangle (most of each long side of the
+// outline is the top's edge or its foot), its head and tail as found from the top guessed above (the outline's short
+// sides are partly the book's upright corners, which are neither).
+function spineQuad(lk, cam, z) {
+  const a = findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 14)), top = topRect(lk, cam, z), b = findCorners(lk.Q, top, topSides(top, cam, z));
+  const meet = (p, q, r, t) => { const d1 = [q[0] - p[0], q[1] - p[1]], d2 = [t[0] - r[0], t[1] - r[1]], k = ((r[0] - p[0]) * d2[1] - (r[1] - p[1]) * d2[0]) / (d1[0] * d2[1] - d1[1] * d2[0]); return [p[0] + d1[0] * k, p[1] + d1[1] * k]; };
+  return [meet(a[0], a[3], b[0], b[1]), meet(a[1], a[2], b[0], b[1]), meet(a[1], a[2], b[3], b[2]), meet(a[0], a[3], b[3], b[2])];
+}
 // A quadrangle seen at height z, back in millimetres on the board: its width (first side) and height (second).
 function sizeOf(quad, cam, z) {
   const X = quad.map((p) => floorAt(cam, z, p)), d = (a, b) => Math.hypot(X[a][0] - X[b][0], X[a][1] - X[b][1]);
@@ -887,8 +895,7 @@ function solveBook(L, cam) {
   for (let it = 0; it < 3; it++) {
     for (const s of ['back', 'front']) q[s] = findCorners(L[s].Q, L[s].rect, sidesFor(L[s].rect, cam, D, 6));
     W = (sizeOf(q.back, cam, D)[0] + sizeOf(q.front, cam, D)[0]) / 2;
-    const top = topRect(L.spine, cam, W);
-    q.spine = findCorners(L.spine.Q, top, topSides(top, cam, W));
+    q.spine = spineQuad(L.spine, cam, W);
     D = sizeOf(q.spine, cam, W)[0];
   }
   return q;
@@ -963,7 +970,7 @@ export function recoverBook(sides, learned, Wo = 240) {
   const Ho = Math.round((Wo * size.H) / size.W), Do = Math.max(3, Math.round((Wo * size.D) / size.W));
   for (const s of ['back', 'front', 'spine']) {
     const z = s === 'spine' ? size.W : size.D;
-    const quads = L[s].map((lk, i) => { if (!i) return q[s]; const g = s === 'spine' ? topRect(lk, cam, z) : lk.rect; return findCorners(lk.Q, g, s === 'spine' ? topSides(g, cam, z) : sidesFor(g, cam, z, 6)); });
+    const quads = L[s].map((lk, i) => (i ? (s === 'spine' ? spineQuad(lk, cam, z) : findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 6))) : q[s]));
     const rhos = L[s].map((lk, i) => colours(lk, quads[i], box, z, phone.floor, s === 'spine' ? Do : Wo, Ho));
     let rho = rhos.length > 1 ? together(rhos[0], rhos[1]) : rhos[0], removed = 0;
     const g = glint(rho, s === 'spine' ? size.D : size.W);

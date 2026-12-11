@@ -509,3 +509,33 @@ has been tried on text really recognised from a photo.
   still caught by the rulers and the board in each photo (the chart, being of known size once read, also gives a
   size check: to be built). When a recheck is "needed" (the app asks, or the person chooses): open.
 
+## The code reviews of measuring and colour, and the standing height (11 Dec 2026; simulated photos only)
+
+**Run 7** (`out/run-v7-quick.txt`): the false "phone has moved" is gone (0, was 4). Still 0 of 10 books pass:
+"spine and covers measure differently" 8, "back and front measure differently" 8.
+
+**Standing height, cause found by the review and confirmed:** a standing book's outline is its foot, its top and
+the upright sides between; one rectangle was fitted to all of it, so the head and tail of the top were looked for
+in the wrong place, worse the further the book stood from under the lens. Changed: the top's head and tail are
+now found from where the outline ends when read as floor and as top (the nearer-in of the two); the long sides
+are found as before. `node dbg/P1.mjs`, eight books, standing height error:
+before 0.0, −10.7, −2.5, −0.2, +8.9, +9.3, +0.1, −0.4; after +5.1, +4.4, +2.6, −0.1, −0.3, −0.4, +0.4, +6.0.
+Thick books are now right; four thin books (5 to 13 mm) read 3 to 6 mm tall, two of them worse than before.
+Cause of that not yet found (a thin top's head and tail are only 10 to 25 pixels long in these small photos).
+A first try that used the new top for all four sides made thickness wrong on thin books (up to +10.7) and was
+dropped. Widths, heights and thicknesses from the lying photos are unchanged. No full run yet with this change.
+
+**Other findings, checked by me:**
+- The simulator raises all four edges of a curled cover, not only the fore-edge (confirmed in `sim.mjs`); this
+  adds to the +1 mm height reading. It is not the whole cause: flat covers still read about 1 mm tall. Open.
+- The 1 mm back-against-front check is tighter than the curl allows; to be replaced when sizes come from all
+  placings together.
+- Limits written in pixels of the 600 × 800 test photos (search windows, smallest piece, thin-part removal) must
+  become millimetres before full-size photos; thin-part removal takes off 6 mm, not the 3 the comment says.
+- Colour: no colour figure exists yet (every book fails a size check first). The simulated camera is simpler than
+  a phone (no colour boost, sharpening, noise smoothing, local contrast, inexact exposure steps), so its colour
+  results will flatter the method. The chart is the remedy for most; glare below white and haze without traps
+  need their own answers when the chart goes into the colour code.
+Not acted on yet: the reviewers' smaller points (edge choice among strong lines, the dark-side shift of edges on
+the square-root scale, ruler thickness, rulers assumed square).
+
