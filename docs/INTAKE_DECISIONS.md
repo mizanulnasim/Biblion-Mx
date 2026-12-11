@@ -236,3 +236,16 @@ How this is to be built (proposed, not built, nothing tested):
 - Because only the book changes, anything else changing (a ruler moved, a bulb dimmer) is noticed against the
   empty box and said at once.
 
+**Room for putting errors right (owner, 11 Dec 2026: "But there must be room for error adjustments").** Free-hand and
+uninterrupted must not mean unchangeable. Proposed, not built:
+- Nothing is saved until the book's card is confirmed, and every value on the card can be changed by hand: each
+  size, each detail, and which photo is kept for each side.
+- A doubtful value is marked on the card with what the places disagreed on, so the eye goes there first.
+- One thing can be done again without redoing the book: put the book back for another photo of one side, or say
+  the size or detail aloud.
+- While intake runs, "wrong" (or a set tone answer) throws away the last kept photo or the last book's card back
+  to unconfirmed; cards wait in a list and can be reopened later.
+- After saving, the title is corrected in Mx as any title is, and the change is logged.
+- Corrections teach: if people keep correcting sizes the same way, the app says the set-up needs redoing, and the
+  set-up can be redone at any time.
+
