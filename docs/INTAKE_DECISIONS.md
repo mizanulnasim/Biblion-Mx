@@ -894,3 +894,18 @@ together: "A and B and hand type also".
 
 Not built: the corner stop (in the simulated photos, the set-up, and the measuring); it also casts a small shadow of
 its own, which is fixed and so belongs to the empty-board picture.
+
+## Corner stop: the geometry built (11 Dec 2026; made-up numbers only, no picture yet)
+
+`prototypes/intake/corner.js` (16 checks pass, run 11 Dec 2026): the stop's two faces and corner from points
+measured at set-up; whether a book lies against both faces, one, or neither; the size measured from the stop, each
+far side given at both its ends (a hand-bound book is not a true rectangle) with the larger for the parcel; and a
+free check of the camera itself: how far the near sides as found stand from the stop's known faces.
+
+Limits found in building it, to allow for in making the stop: it must be square to within about 1 degree (one
+degree opens 3.5 mm over 200 mm, so a book would touch one face only); its faces must be measured along their whole
+length; a book whose own pushed-in corner is not square lies against one face only and is then measured free-hand.
+What it measures is the cover's size (the cover touches the stop), which is what a parcel needs.
+
+Not done: the stop in the simulated photos and in the set-up; its use in the measuring; the finder being told that
+a side against the stop borders the stop, not the bare board.
