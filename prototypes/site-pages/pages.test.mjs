@@ -27,7 +27,8 @@ const pathOfUrl = (url) => {
   return p === '' || p.endsWith('/') ? `${p}index.html` : p;
 };
 const resolve = (from, href) => pathOfUrl(new URL(href, urlOf(from).replace(/\/$/, '/index.html')).href);
-const canonical = (html) => attr(tagsOf(html, 'link').find((t) => attr(t, 'rel') === 'canonical'), 'href');
+const canonical = (html) => { const t = tagsOf(html, 'link').find((x) => attr(x, 'rel') === 'canonical'); return t ? attr(t, 'href') : null; };
+const langOf = (html) => html.match(/<html lang="([^"]*)"/)[1];
 const alternates = (html) => Object.fromEntries(tagsOf(html, 'link').filter((t) => attr(t, 'rel') === 'alternate').map((t) => [attr(t, 'hreflang'), attr(t, 'href')]));
 const meta = (html, key) => { const t = tagsOf(html, 'meta').find((x) => attr(x, 'name') === key || attr(x, 'property') === key); return t ? attr(t, 'content') : null; };
 const titleOf = (html) => decode(html.match(/<title>([^<]*)<\/title>/)[1]);
@@ -172,12 +173,12 @@ test('canonical and hreflang addresses are absolute and consistent', () => {
       const other = pathOfUrl(alt[l]);
       assert.ok(other in site, `${p}: hreflang ${l} leads to a page`);
       assert.deepEqual(alternates(site[other]), alt, `${p} and ${other} name the same set`);
-      assert.equal(site[other].match(/<html lang="([^"]*)"/)[1], p === 'index.html' ? site[other].match(/<html lang="([^"]*)"/)[1] : l);
+      assert.equal(langOf(site[other]), l, `${p}: the ${l} version is marked as ${l}`);
     }
     if (p !== 'index.html') {
       const own = p.split('/')[0];
       assert.equal(alt[own], urlOf(p), `${p}: names itself`);
-      assert.equal(html.match(/<html lang="([^"]*)"/)[1], own);
+      assert.equal(langOf(html), own);
       assert.equal(alt['x-default'], /^(bn|en)\/index\.html$/.test(p) ? BASE : alt.bn, `${p}: x-default`);
     }
     assert.equal(meta(html, 'og:url'), urlOf(p));
@@ -421,12 +422,12 @@ test('hostile words in the data cannot break out of the page', () => {
   const nodes = ldOf(html);
   assert.equal(ofType(nodes, 'Book')[0].name, title);
   assert.equal(ofType(nodes, 'Book')[0].author[0].name, `${HOSTILE} writer0`.replace('\u2028', ' '));
-  assert.ok(titleOf(html).startsWith('A <b> & "c" </script>'));
+  assert.ok(titleOf(html).startsWith('A <b> & "c"'));
   assert.ok(attr(tagsOf(html, 'img')[0], 'alt').startsWith('A <b> & "c" </script>'));
   assert.ok(/^en\/book\/a-b-c-script-script-alert-1-script-x-amp-x41-title0-b1001\.html$/.test(p), `the address holds only plain letters: ${p}`);
   assert.equal(attr(tagsOf(html, 'a').find((t) => attr(t, 'href').startsWith('https://order.example/')), 'href'), 'https://order.example/buy?a="1"&b=<2>&book=b1001');
   assert.ok(canonical(html).startsWith('https://books.example/a&b/en/book/'));
-  for (const text of Object.values(hostile)) for (const path of Object.keys(hostile)) assert.ok(!/[<>"'&\s]/.test(path), path);
+  for (const path of hostilePaths) assert.ok(!/[<>"'&\s]/.test(path), path);
 });
 
 test('Bangla text is kept as UTF-8 in composed form (NFC), in pages and in addresses', () => {

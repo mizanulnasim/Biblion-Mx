@@ -233,3 +233,15 @@ strongest result needs the shop's own domain on a host that serves plain pages; 
   they can be published anywhere (plain files); the options put to the owner were: own domain on a free host of
   plain pages (recommended), the free host's own address, or Apps Script only (weakest for search).
 
+
+### Page generator: prototype (11 Dec 2026; 12 made-up books)
+
+`prototypes/site-pages/` (`pages.mjs`, `build.mjs`, `node --test pages.test.mjs`: 29 pass, run by me).
+`node build.mjs out` writes 100 plain pages with no scripts: every book, writer, publisher, subject, age range
+and curated shelf in Bangla and English, each pair pointing to the other; book details in the form search
+engines read; a site map and robots file. An address keeps the book's id, and a kept record (`addresses.json`)
+holds the address when a title changes. Private fields are dropped; stock shows only as in the shop / on order /
+not available. Not checked against any search engine's validator, share-preview tool or real host (no internet
+for those here). To ask the owner, one at a time: Bangla-script or Latin addresses for Bangla pages; the default
+language; which contact details are public; whether "on order: 5–7 days" is a promise to publish; share pictures;
+pages for events; who writes each book's search line; numbered pages for long lists.

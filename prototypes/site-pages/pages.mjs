@@ -31,7 +31,7 @@ const clip = (s, max) => {
   if (len(s) <= max) return s;
   const cut = [...s].slice(0, Math.max(1, max - 1)).join('');
   const space = cut.lastIndexOf(' ');
-  return `${(space > cut.length / 2 ? cut.slice(0, space) : cut).replace(/[\s\p{P}]+$/u, '')}…`;
+  return `${(space > cut.length / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—।-]+$/, '')}…`;
 };
 
 // Bangla letters to Latin ones, roughly as the words are said. Used only when a person has given no spelling.
@@ -175,7 +175,7 @@ const CSS = ':root{--g:#f4f2ed;--p:#fff;--i:#262626;--m:#5b5b57;--a:#3f6b59;--l:
   + 'header,main,footer,.crumbs{max-width:60rem;margin:0 auto;padding:.5rem 1rem}header{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--l)}'
   + 'header nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem}.shop{font-size:1.25rem;font-weight:700;text-decoration:none}a{color:var(--a)}'
   + 'h1{font-size:1.6rem;line-height:1.25;margin:.25rem 0 .5rem}h2{font-size:1.15rem;margin:1.75rem 0 .5rem}h3{font-size:1rem;margin:0}p{margin:.5rem 0}'
-  + 'img{display:block;max-width:100%;height:auto;background:var(--p)}ul,ol{margin:0;padding:0;list-style:none}.crumbs{font-size:.9rem;color:var(--m)}.crumbs li{display:inline}.crumbs li+li::before{content:"› "}'
+  + 'img{display:block;max-width:100%;height:auto;background:var(--p)}ul,ol{margin:0;padding:0;list-style:none}.crumbs{font-size:.9rem;color:var(--m)}.crumbs li{display:inline}.crumbs li+li::before{content:" › "}'
   + '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:1.25rem 1rem}.grid a{display:block;font-weight:600;text-decoration:none}.grid img{width:100%;margin-bottom:.4rem}.grid span,.m{display:block;color:var(--m);font-size:.9rem}'
   + '.cover{width:min(100%,20rem);margin:0 auto 1rem}dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1rem;margin:0}dt{color:var(--m)}dd{margin:0}'
   + '.price{font-size:1.3rem;font-weight:700}.buy{display:inline-block;padding:.7rem 1.4rem;background:var(--a);color:#fff;border-radius:.3rem;font-weight:600;text-decoration:none}'
@@ -263,7 +263,7 @@ export const buildSite = (input) => {
   const closed = (text, l) => (/[.!?।…]$/.test(text) ? text : text + W[l].stop);
   const listLine = (l, lead, names, mark = '') => {
     const end = ` ${closed(`${shopName(l)} – ${say(shop.tagline, l)}`, l)}${mark}`;
-    return clip(closed(clip(`${lead}: ${names.join(', ')}`, Math.max(40, LINE_MAX - len(end) - 1)), l) + end, LINE_MAX);
+    return clip(closed(clip(`${lead} – ${names.join(', ')}`, Math.max(40, LINE_MAX - len(end) - 1)), l) + end, LINE_MAX);
   };
 
   // Structured data.
