@@ -73,9 +73,56 @@ font. Google OCR might be sufficient. In extreme cases, send to Gemini (like the
   price and ISBN. An ISBN's own check digit proves it was read right.
 - **Second reading, only when needed:** whatever the rules could not find or are not sure of is listed; only then is
   the page sent to Gemini, as papers are. The person confirms or corrects before anything is saved.
-- **Built so far (prototype, `prototypes/intake/imprint.mjs`):** the rules, with 7 checks on made-up pages
-  (`node --test imprint.test.mjs`: 7 pass). Not yet tried on real recognised text, which will be messier.
-- **Still open, the owner's to choose:** how sizes are measured. The ways laid out on 11 Dec: A keep the hand-written
-  photo measuring; B a corner stop with rulers; D sizes spoken aloud; E a small trained outline model on the phone
-  (would need an exception to "custom code only"), with the present code snapping to the true edge. A trial of E on
-  the eight test books was offered and not yet answered.
+- **Built so far (prototype, `prototypes/intake/imprint.mjs`):** the rules, with 13 checks on made-up pages
+  (`node --test imprint.test.mjs`: 13 pass). Not yet tried on real recognised text, which will be messier.
+
+## The whole intake, reviewed: one recommended way (proposed 11 Dec 2026, for the owner to accept or change)
+
+The owner asked for the best, fastest, feasible way, using everything, an outline model included ("Size of Model
+U²-Net full / IS-Net is okay i think"), and for the reading to "retrieve all necessary metadata accurately".
+Everything decided above stays (bulbs, voice and tones, white patches, light traps, four rulers, grey card, set-up
+photos at heights, spoken page count, "no spine" books, text recognition first).
+
+### The outline model was tried and is not adopted (trial, 11 Dec 2026)
+
+IS-Net (88 MB, 1024 px, 1.7 s a photo on the test computer) outlined all 24 simulated photos of the eight test
+books; its outline was used in place of the hand-written finder, with the true lens distance. Worst size errors:
+**model 135 / 229 / 196 mm** (width / height / thickness) against **5.7 / 14.5 / 19.0 mm** for the hand-written
+finder. Why, seen in the pictures: on a lying book it outlines the book cleanly and leaves the shadow out, but it
+also takes the see-through ruler under the book for part of the book; on the standing spine it marks a sliver of
+ruler and misses the spine. It knows "the main thing in a picture", not "a book among rulers". Only the 88 MB
+version was run, only on simulated photos. It could still serve as a second opinion on lying books once the ruler
+places are cut out of its answer; that is untried and not worth 44 to 88 MB on every phone until the hand-written
+finder is shown to fall short on real photos. The trial package was not kept in the project.
+
+### The recommended way, per book
+
+1. **Photos, as now:** front, back, spine (or "no spine"), details page, inner pages. No extra photo for reading.
+2. **Sizes: the hand-written finder,** with two changes that remove its weakest parts:
+   - the lens distance comes from the owner's own set-up photos at known heights (the 2 cm grid piece on blocks),
+     not learned from books (the learned value was 543.7 against a true 655.4);
+   - the spoken page count checks the thickness (pages and paper give a rough thickness; a measured thickness far
+     from it is asked again instead of saved). Three known errors remain to trace first (a height +14.5 mm, a
+     thickness +19 mm, standing heights up to +12 mm).
+3. **Details: every field from the place that prints it best, and two places must agree.**
+
+| Field | Read from | Made sure by |
+|---|---|---|
+| ISBN | the barcode on the back (the phone browser's own barcode reader, where it has one) | its check digit; and the ISBN printed on the details page |
+| Title, writer | details page (text recognition, rules) | the same words found in the front cover's recognised text |
+| Translator, editor, pictures by, cover by | details page labels | person's glance |
+| Publisher, printer | details page labels | person's glance |
+| First published, year, later printing | details page | a Bangla calendar year alone is turned into the common year and marked unsure |
+| Price (taka) | details page | the price on the back cover when printed there |
+| Pages | spoken (decided) | the page count on the details page when printed |
+| Language | the title's script | |
+
+   Whatever is missing, or where two places disagree, is listed as unsure; **only those fields** go to Gemini with
+   the page's picture, and the person confirms the whole card (by voice or a tap) before anything is saved.
+4. **Speed:** recognition runs while the next book is being photographed, so nobody waits; the card for a book is
+   ready to confirm a book later. Rules cost nothing; Gemini is called for a small share of books.
+
+Built for step 3 (prototype): the labels above, a label alone on its line, taka against foreign prices, later
+printings, Bangla calendar years, and `settle()` which applies the cover, barcode and back-cover checks. Not built:
+the barcode reading, the recognition calls in the background, the confirm card, the set-up-photo lens distance, the
+page-count thickness check. Not yet tried on real recognised text.

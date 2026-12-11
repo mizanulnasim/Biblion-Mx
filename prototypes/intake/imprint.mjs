@@ -5,13 +5,21 @@ const BN = '০১২৩৪৫৬৭৮৯';
 const western = (s) => s.replace(/[০-৯]/g, (d) => BN.indexOf(d));
 // The labels such pages use, in Bangla and English, each followed by a colon, a visarga, a dash or just a space.
 const LABELS = {
+  author: ['লেখক', 'রচনা', 'author', 'written by'],
+  translator: ['অনুবাদক', 'অনুবাদ', 'ভাষান্তর', 'translated by', 'translator', 'translation'],
+  editor: ['সম্পাদনা', 'সম্পাদক', 'edited by', 'editor'],
+  illustrator: ['অলংকরণ', 'অলঙ্করণ', 'illustrated by', 'illustrations', 'illustrator'],
   publisher: ['প্রকাশক', 'প্রকাশনা', 'প্রকাশনী', 'published by', 'publisher'],
   first: ['প্রথম প্রকাশ', 'প্রকাশকাল', 'first published', 'first edition'],
   cover: ['প্রচ্ছদ', 'cover design', 'cover'],
   printer: ['মুদ্রণ', 'মুদ্রক', 'printed by', 'printer', 'printed at'],
   price: ['মূল্য', 'দাম', 'price'],
+  pages: ['পৃষ্ঠা সংখ্যা', 'পৃষ্ঠাসংখ্যা', 'পৃষ্ঠা', 'pages'],
   rights: ['স্বত্ব', 'গ্রন্থস্বত্ব', 'copyright', '©'],
 };
+// A later printing or edition says so in its first words: "দ্বিতীয় মুদ্রণ", "Third edition", "2nd printing".
+const LATER = /^(?:(?:দ্বিতীয়|তৃতীয়|চতুর্থ|পঞ্চম|ষষ্ঠ|সপ্তম|অষ্টম|নবম|দশম|পুনর্মুদ্রণ|পরিমার্জিত|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|revised|\d+(?:st|nd|rd|th)|[০-৯]+(?:য়|র্থ|ম))\s+(?:প্রকাশ|মুদ্রণ|সংস্করণ|edition|printing|impression)|reprint(?:ed)?\b|পুনর্মুদ্রণ)/i;
+const ALONE = new Map(Object.entries(LABELS).flatMap(([k, names]) => names.map((n) => [n, k])));
 const labelled = (line) => {
   const low = line.toLowerCase();
   for (const [k, names] of Object.entries(LABELS)) for (const n of names) if (low.startsWith(n)) {
@@ -30,20 +38,50 @@ const isbnIn = (text) => {
   const raw = m[1].replace(/[ \-–]/g, '').toUpperCase(), fixed = raw.replace(/O/g, '0');
   return isbnOk(raw) ? { isbn: raw, sure: true } : isbnOk(fixed) ? { isbn: fixed, sure: true } : { isbn: fixed, sure: false };
 };
+// A printed year: the common one as it stands; a Bangla calendar year (14xx) turned into the common one, give or take one.
+const yearIn = (t) => {
+  const w = western(t), y = w.match(/(?:19|20)\d\d/), b = w.match(/1[34]\d\d/);
+  return y ? { year: +y[0], sure: true } : b ? { year: +b[0] + 593, sure: false } : null;
+};
+// The price in taka: the number beside the taka word or sign when the line has one, else the line's first number.
+const takaIn = (t) => {
+  const w = western(t).replace(/,/g, ''), n = '(\\d+(?:\\.\\d+)?)', near = w.match(new RegExp('(?:৳|টাকা|tk\\.?|taka|bdt)\\s*' + n, 'i')) || w.match(new RegExp(n + '\\s*(?:৳|টাকা|tk\\b|taka|bdt|/[-=])', 'i')), any = near || w.match(new RegExp(n));
+  return any ? Math.round(+any[1]) : null;
+};
+const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 export function readImprint(text) {
   const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean), out = {}, free = [], unsure = [];
+  let open = null, seen = false;
   for (const line of lines) {
-    if (/ISBN/i.test(line)) continue;
-    const hit = labelled(line);
-    if (hit) { if (!(hit[0] in out) && hit[1]) out[hit[0]] = hit[1]; } else free.push(line);
+    if (/ISBN/i.test(line)) { open = null; continue; }
+    if (LATER.test(line)) { out.latest = line; open = null; seen = true; continue; }
+    const bare = ALONE.get(line.toLowerCase().replace(/\s*[:ঃ：]$/, '')), hit = labelled(line) || (bare ? [bare, ''] : null);
+    // A label alone on its line has its words on the next line.
+    if (hit) { seen = true; open = !(hit[0] in out) && !hit[1] ? hit[0] : null; if (!(hit[0] in out) && hit[1]) out[hit[0]] = hit[1]; }
+    else if (open) { out[open] = line; open = null; }
+    else if (!seen) free.push(line);
   }
   // The lines above the labelled ones that carry no label: the title first, then who wrote it.
-  if (free[0]) out.title = free[0]; if (free[1]) out.author = free[1];
+  if (free[0]) out.title = free[0];
+  const named = 'author' in out; if (!named && free[1]) out.author = free[1];
   const isbn = isbnIn(text); if (isbn) { out.isbn = isbn.isbn; if (!isbn.sure) unsure.push('isbn'); }
-  if (out.price) { const n = western(out.price).replace(/,/g, '').match(/\d+(?:\.\d+)?/); if (n) out.price = Math.round(+n[0]); else { delete out.price; } }
-  if (out.first) { const y = western(out.first).match(/(?:19|20)\d\d/); if (y) out.year = +y[0]; }
+  if (out.price) { const n = takaIn(out.price); if (n) out.price = n; else delete out.price; }
+  if (out.pages) { const n = western(out.pages).match(/\d+/); if (n) out.pages = +n[0]; else delete out.pages; }
+  const y = yearIn(out.first || '') || yearIn(out.rights || ''); if (y) { out.year = y.year; if (!y.sure) unsure.push('year'); }
+  if (out.title) out.language = /[\u0980-\u09FF]/.test(out.title) ? 'bn' : 'en';
   for (const k of ['title', 'author', 'publisher', 'price']) if (!(k in out)) unsure.push(k);
-  // Title and author are told only by their place on the page, so they are sure only when the page has just those two.
-  if (free.length > 2) for (const k of ['title', 'author']) if (!unsure.includes(k)) unsure.push(k);
+  // Title and author told only by their place on the page are sure only when the page has just those two lines.
+  if (free.length > (named ? 1 : 2)) for (const k of named ? ['title'] : ['title', 'author']) if (!unsure.includes(k)) unsure.push(k);
   return { ...out, unsure };
+}
+// A second look from the book's other photos settles what one page alone cannot: a title or writer that is also
+// printed on the front cover is right; the barcode on the back, whose check digit agrees, is the ISBN; a price
+// printed on the back that matches is right. What two places disagree on goes back on the unsure list.
+export function settle(read, other = {}) {
+  const out = { ...read }, unsure = new Set(read.unsure), cover = plain(other.coverText || '');
+  for (const k of ['title', 'author']) if (out[k] && cover) { if (cover.includes(plain(out[k]))) unsure.delete(k); else unsure.add(k); }
+  const code = (other.barcode || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (code && isbnOk(code)) { if (out.isbn && unsure.has('isbn') === false && out.isbn !== code) unsure.add('isbn'); else { out.isbn = code; unsure.delete('isbn'); } }
+  if (other.backText) { const p = takaIn((other.backText.split(/\r?\n/).find((l) => labelled(l.trim())?.[0] === 'price') || '')); if (p && out.price && p !== out.price) unsure.add('price'); else if (p) { out.price = p; unsure.delete('price'); } }
+  return { ...out, unsure: [...unsure] };
 }
