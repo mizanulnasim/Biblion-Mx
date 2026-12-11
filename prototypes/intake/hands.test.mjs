@@ -11,11 +11,13 @@ const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * 
 const pick = (r, xs) => xs[Math.floor(r() * xs.length)];
 const between = (r, lo, hi) => lo + (hi - lo) * r();
 
-// ---- The board: mid grey under warm bulbs, darker towards the corners, a pale ruler along the top and the left. ----
+// ---- The board: mid grey under warm bulbs, darker towards the corners, a pale ruler along the top and the left, a
+// black light trap near one corner. ----
 const LAMP = [1.15, 1, 0.8];
 function boardAt(x, y, c) {
   const fall = 1 - 0.25 * (((x - W / 2) / W) ** 2 + ((y - H / 2) / H) ** 2) * 2;
   const ruler = (y >= 18 && y < 40) || (x >= 18 && x < 40), tick = ruler && ((y < 40 ? x : y) % 14 < 2);
+  if (x >= 520 && x < 548 && y >= 700 && y < 728) return 0.004;
   return (tick ? 0.04 : ruler ? 0.55 : 0.2) * LAMP[c] * fall;
 }
 const BOARD = new Float32Array(W * H * 3);
@@ -145,6 +147,22 @@ test('fingers are counted for every skin, size, edge and angle; never a wrong co
   assert.equal(edgeWrong, 0);
   assert.ok(palmOff < 20, `palm ${palmOff} mm off`);
   assert.ok(ms / shots < 40, `${ms / shots} ms per frame`);
+});
+
+test('dimmer, brighter or redder bulbs and a noisier camera lose signs at worst, and never change one', (t) => {
+  const lines = [];
+  for (const [what, gain, red, noise] of [['a fifth dimmer', 0.8, 1, NOISE], ['a fifth brighter', 1.2, 1, NOISE], ['a tenth redder', 1, 1.1, NOISE], ['three times the noise', 1, 1, 3 * NOISE]]) {
+    const r = rng(37); let right = 0;
+    for (let k = 0; k < 24; k++) {
+      const s = handScene(k % 6, r), p = photo(s.layers, s.shadows, 1500 + k, gain, noise);
+      for (let i = 0; i < p.d.length; i += 3) p.d[i] *= red;
+      const got = handIn(p, EMPTY);
+      if (got?.sure) { assert.equal(got.fingers, k % 6, what); right++; }
+    }
+    lines.push(`${what}: ${right}/24`);
+    assert.ok(right >= 21, `${what}: only ${right}/24`);
+  }
+  t.diagnostic(lines.join('; '));
 });
 
 test('gloves and sleeves of any colour count the same', (t) => {

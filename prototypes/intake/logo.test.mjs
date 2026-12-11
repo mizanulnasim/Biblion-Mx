@@ -100,15 +100,15 @@ function photo(w, h, ground, things, { turn = 0, blur = 0.7, noise = 0, light = 
   }
   if (blur > 0) {
     const R = Math.ceil(3 * blur), ker = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * blur * blur))), ks = ker.reduce((a, b) => a + b, 0);
-    const pass = (n, m, idx) => {
+    const pass = (n, m, along, across) => {
       const src = p.d.slice();
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
         let a = 0;
-        for (let t = -R; t <= R; t++) a += ker[t + R] * src[idx(Math.max(0, Math.min(n - 1, i + t)), j) * 3 + k];
-        p.d[idx(i, j) * 3 + k] = a / ks;
+        for (let t = -R; t <= R; t++) a += ker[t + R] * src[(j * across + Math.max(0, Math.min(n - 1, i + t)) * along) * 3 + k];
+        p.d[(j * across + i * along) * 3 + k] = a / ks;
       }
     };
-    pass(w, h, (i, j) => j * w + i); pass(h, w, (i, j) => i * w + j);
+    pass(w, h, 1, w); pass(h, w, w, 1);
   }
   for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) for (let k = 0; k < 3; k++) {
     const i = (v * w + u) * 3 + k, lit = 1 + light * ((u / w + v / h) - 1), g = noise ? noise * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()) : 0;

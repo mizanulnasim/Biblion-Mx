@@ -1,4 +1,4 @@
-// Hand signs shown to the camera over the bare board, read by shape alone.
+// Hand signs shown to the camera over the bare board, read by shape: no model, and no idea of what skin looks like.
 //
 // The worker's hands are busy with books, so commands are spoken or shown (owner's decision). A sign is an open hand
 // with one to five fingers raised and spread, or a fist, brought in over the bare board from any edge, laid flat or
@@ -7,7 +7,8 @@
 //
 // How a picture is read. Whatever differs from the picture of the empty board is a thing on the board. A shadow
 // differs too, but only by being darker, all three colours alike; skin of any tone, cloth and gloves change the colour
-// or are much darker or lighter. (A glove or sleeve of the board's own grey is not seen, and then no hand is found.)
+// or are much darker or lighter. (A glove or sleeve of the board's own grey is not seen, and then no hand is found;
+// a book of that grey is not seen either, and a fist over it is a fist.)
 // A hand is one thing that reaches the picture's border at one place, the arm, with nothing else on the board.
 // Going from its far end back towards the border, the widest round place met before the thing narrows again is the
 // palm (the wrist is the narrowing); R is the radius of the largest circle that fits there. Circles of a few sizes
@@ -15,7 +16,6 @@
 // narrow. A count is sure when two circles further out agree on it. A book in the hand makes the round place too
 // large, or the circles cross something far wider than a finger, or corners that end before the outer circle, or the
 // palm is of two colours, or a "finger" is not of the palm's colour: no hand.
-// Nothing here knows what skin looks like, and nothing is learnt.
 //
 // Wrong commands are worse than none, so every doubt ends in null or in sure: false, and the worker shows the sign
 // again or says it.
@@ -62,7 +62,7 @@ function things(p, empty, gw, gh, tone) {
     for (let c = 0; c < 3; c++) {
       const e = b[i + c] + b[i + 3 + c] + b[i + row + c] + b[i + row + 3 + c];
       tone[j + c] = e < BLACK * 4 ? NaN : (a[i + c] + a[i + 3 + c] + a[i + row + c] + a[i + row + 3 + c]) / e;
-      if (j % 21 === 0 && e >= BLACK * 4) some[c].push(tone[j + c]);
+      if (j % 93 === 0 && e >= BLACK * 4) some[c].push(tone[j + c]);
     }
   }
   const drift = some.map((v) => Float32Array.from(v).sort()[v.length >> 1] || 1);

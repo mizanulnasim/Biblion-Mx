@@ -27,7 +27,7 @@ const SPOKES = 48;    // places round each ring
 const FINE = 4;       // turns are tried in steps of a quarter of a place, 1.9°
 const REACH = 2.4;    // the outermost ring, in units of the mark's spread (a disc's rim is at 1.41, a thin stick's ends at 1.73)
 const CRISP = 2;      // a soft edge is made this many times steeper about its half-way line, which blur does not move
-const LIMIT = 0.955;  // two descriptions must agree this well to be the same mark
+const LIMIT = 0.97;   // two descriptions must agree this well to be the same mark
 const MARGIN = 0.03;  // and the best mark of another name must be this far behind
 const TINY = 13;      // a mark narrower than this many pixels is never sure: its rings are finer than the pixels
 const FAINT = 0.05;   // a mark must stand this far from its ground, where 1 is white
@@ -42,7 +42,7 @@ const NEAR = 2;       // things belong together when the space between them is l
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
 const SLIM = 3;       // a mark is at most this many times as long as wide, and at most one of its parts is longer than that
 const WHOLE = 0.6;    // the mark read in a found place must be this much of the thing found there, or it is several things
-const ROOM = 0.3;     // room left round a found mark, as a share of its width
+const ROOM = 0.3;     // room left round a found mark, as a share of its width, where there is that much
 
 // The mean over a (2r+1)-square window, shrunk at the border.
 function box(a, w, h, r) {
@@ -293,11 +293,14 @@ export function match(desc, library) {
 // it and missed: crop such a mark by hand.
 export function findMarks(p) {
   const step = Math.ceil(Math.max(p.w, p.h) / LONG), w = Math.floor(p.w / step), h = Math.floor(p.h / step);
-  const c = planes(p, 0, 0, w, h, step).map((ch) => box(ch.map((v) => Math.sqrt(Math.max(0, v))), w, h, 1)), g = new Float32Array(w * h), some = [];
+  // Outlines are looked for in square-root light: there a step from dark to less dark counts about as the eye sees
+  // it, and the sensor's noise is nearly the same in shadow and in light.
+  const c = planes(p, 0, 0, w, h, step), g = new Float32Array(w * h), some = [];
+  for (const ch of c) for (let i = 0; i < ch.length; i++) ch[i] = Math.sqrt(Math.max(0, ch[i]));
+  const [red, green, blue] = c.map((ch) => box(ch, w, h, 1));
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x; let s = 0;
-    for (const ch of c) s += (ch[i + 1] - ch[i - 1]) ** 2 + (ch[i + w] - ch[i - w]) ** 2;
-    g[i] = Math.sqrt(s);
+    const i = y * w + x;
+    g[i] = Math.sqrt((red[i + 1] - red[i - 1]) ** 2 + (red[i + w] - red[i - w]) ** 2 + (green[i + 1] - green[i - 1]) ** 2 + (green[i + w] - green[i - w]) ** 2 + (blue[i + 1] - blue[i - 1]) ** 2 + (blue[i + w] - blue[i - w]) ** 2);
     if (i % 7 === 0) some.push(g[i]);
   }
   // Most of a photo is plain, so its middle steepness is the noise's; an outline is well above that.
@@ -322,11 +325,23 @@ export function findMarks(p) {
     for (const key of ['n', 'sx', 'sy', 'sxx', 'syy', 'sxy']) t[key] += b[key];
     t.parts++; t.x0 = Math.min(t.x0, b.x0); t.y0 = Math.min(t.y0, b.y0); t.x1 = Math.max(t.x1, b.x1); t.y1 = Math.max(t.y1, b.y1);
   });
+  // How far it is from a thing's box to the nearest outline that is not its own, up to `most`: the room there is for
+  // the ground to show round it before the crop takes in a neighbour, such as the edge of a narrow spine.
+  const clear = (t, key, most) => {
+    for (let q = 1; q < most; q++) for (let y = Math.max(0, t.y0 - q); y <= Math.min(h - 1, t.y1 + q); y++) {
+      const rim = y === t.y0 - q || y === t.y1 + q;
+      for (let x = t.x0 - q; x <= t.x1 + q; x += rim ? 1 : t.x1 - t.x0 + 2 * q) {
+        const i = y * w + x;
+        if (x >= 0 && x < w && on[i] && !(label[i] && find(label[i] - 1) === key)) return q;
+      }
+    }
+    return most;
+  };
   const found = [];
-  for (const t of things.values()) {
-    const wide = size(t), room = Math.max(3, ROOM * wide), all = rod(t);
+  for (const [key, t] of things) {
+    const wide = size(t), all = rod(t);
     if (wide < SMALL || wide > most || t.parts > 2 * PARTS || all.long > 2 * SLIM * all.thick || t.x0 < 2 || t.y0 < 2 || t.x1 > w - 3 || t.y1 > h - 3) continue;
-    const x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
+    const room = Math.max(3, clear(t, key, Math.ceil(ROOM * wide))), x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
     const place = { x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step }, desc = describe(p, place);
     if (desc && desc.across >= WHOLE * wide * step && desc.parts <= PARTS && desc.slim <= SLIM && desc.bars < 2) found.push({ ...place, desc });
   }
