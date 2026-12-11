@@ -1,7 +1,8 @@
 // node --test capture.test.mjs : scripted runs of what the camera would report, a frame every 100 ms, with commands
 // and reading results dropped in between. No pictures: the observations are written by hand.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { capture, CONFIG } from './capture.js';
+import { capture, CONFIG, TONES, SAYS } from './capture.js';
+import { signOver, SIGNS } from './hands.js';
 
 const STEP = 100;
 // A bench: one machine, a clock, and short words for what the worker does. Each word returns the actions it caused.
@@ -21,11 +22,15 @@ function bench(config) {
     stay: (lie, ms = STEP) => b.see({ board: 'book', ...lie }, ms),
     // The hand takes the book off and the board is empty for ms.
     clear: (ms = 1200) => [...b.see({ board: 'hand', still: false }, 200), ...b.see({ board: 'empty' }, ms)],
+    // A hand alone over the board, read as n raised fingers, for so many frames (five make a sign).
+    show: (n, frames = 5, more) => b.see({ board: 'hand', still: false, hand: hand(n), ...more }, frames * STEP),
     order: (name) => m.command(name, t),
     read: (r) => m.reading(r),
   };
   return b;
 }
+// What handIn gives for a hand with n fingers raised: made up here, no picture is read.
+const hand = (n, sure = true, x = 300) => ({ fingers: n, edge: 'bottom', palm: [x, 500], sure });
 const lying = (face, i, more) => ({ view: 'lying', face, place: [100 + 80 * i, 100, 0], same: 0.9, ...more });
 const standing = (i, more) => ({ view: 'standing', face: 'spine', place: [100 + 80 * i, 300, 0], ...more });
 const open = (page, more) => ({ view: 'open', face: page, place: [200, 200, 0], ...more });
@@ -417,4 +422,169 @@ test('the numbers sit in one place and can be changed', () => {
   assert.deepEqual(b.m.missing().map((x) => x.more), [3, 3, 1, 1]);
   b.put(lying('front', 0));
   assert.deepEqual(tones(b.clear(400)), ['end-proposed']);
+});
+
+// ---- Hand signs. ----
+
+test('the signs carry the commands by the names the machine knows', () => {
+  assert.deepEqual(SIGNS, ['pause', 'next', 'done', 'previous', 'retake', 'do-over']);
+});
+
+test('a sign held over the empty board does what the same word does', () => {
+  const b = bench(), v = bench();
+  for (const x of [b, v]) { x.put(lying('front', 0)); x.put(lying('front', 1)); x.clear(300); }
+  assert.deepEqual(b.show(4, 4), [], 'not yet held long enough');
+  assert.deepEqual(b.show(4, 1), [{ do: 'drop', book: 1, view: 'lying', face: 'front', placing: 2, frame: 1300 }, { do: 'tone', name: 'retake', book: 1 }]);
+  v.see({ board: 'hand', still: false }, 500);
+  assert.deepEqual(v.order('retake'), [{ do: 'drop', book: 1, view: 'lying', face: 'front', placing: 2, frame: 1300 }, { do: 'tone', name: 'retake', book: 1 }]);
+  assert.deepEqual(b.show(4, 10), [], 'one visit of the hand, one command');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(1)), ['closed', 'closed'], 'one finger: next book');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(3)), ['reopened', 'previous'], 'three: previous entry');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(5)), ['drop', 'do-over'], 'five: do over');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(2)), ['closed', 'ended', 'ended'], 'two: done');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(b.show(1), [], 'after the end signs do nothing');
+});
+
+test('the fist pauses and, shown again, goes on; during the pause only the fist is heeded', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.clear(300);
+  assert.deepEqual(kinds(b.show(0)), ['paused']);
+  assert.deepEqual([...b.put(lying('front', 1)), ...b.clear(300)], [], 'frames are not heeded');
+  assert.deepEqual(kinds(b.show(1)), ['paused'], 'another sign is answered with the pause tone');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(0)), ['resumed']);
+  assert.deepEqual([b.m.state().mode, b.m.state().kept.length], ['book', 1]);
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(0)), ['paused'], 'and pauses again');
+});
+
+test('no sign from an unsure hand, a hand that wanders, or a hand with a book in sight', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.clear(300);
+  assert.deepEqual(b.see({ board: 'hand', still: false, hand: hand(1, false) }, 1000), [], 'fingers not counted beyond doubt');
+  b.see({ board: 'empty' }, 300);
+  let a = [];
+  for (let i = 0; i < 10; i++) a.push(...b.see({ board: 'hand', still: false, hand: hand(1, true, 100 + 30 * i) }));
+  assert.deepEqual(a, [], 'still coming in');
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(b.see({ board: 'hand+book', still: false, hand: hand(1), ...lying('front', 1) }, 1000), [], 'a book is in sight');
+  assert.deepEqual(b.see({ board: 'book', hand: hand(1), ...lying('front', 0, { sharp: 0.1 }) }, 1000), []);
+  assert.equal(b.m.state().book, 1);
+  b.see({ board: 'empty' }, 300);
+  assert.deepEqual(kinds(b.show(1)), ['closed', 'closed']);
+});
+
+test('signs are given at the very frames where hands.js gives them, however long the session', () => {
+  const m = capture(), list = [], given = [], heard = [];
+  const visit = (n, k) => [null, null, null, hand(n, false), ...Array.from({ length: k }, () => hand(n))];
+  const frames = [...visit(1, 5), ...visit(4, 9), hand(3), null, ...Array.from({ length: 5 }, () => hand(3)), ...visit(5, 4), ...visit(3, 6),
+    ...Array(40).fill(null), ...Array.from({ length: 30 }, (_, i) => hand(1 + (i % 2))), ...Array.from({ length: 5 }, () => hand(4))];
+  for (const [i, h] of frames.entries()) {
+    list.push(h);
+    const sign = signOver(list); if (sign) given.push([i, sign.sign]);
+    const a = m.frame({ t: (i + 1) * STEP, board: h ? 'hand' : 'empty', still: false, hand: h });
+    if (a.length) heard.push([i, ...tones(a)]);
+  }
+  assert.deepEqual(given.map((g) => g[1]), ['next', 'retake', 'previous', 'retake']);
+  assert.deepEqual(heard, given.map(([i]) => [i, 'nothing']), 'on an empty session each of these has nothing to act on');
+});
+
+// ---- Unsure about the book in hand. ----
+
+test('details not read are told at once, while the book is in hand, and only once', () => {
+  const b = bench();
+  assert.deepEqual(b.read({ book: 1, sure: false, unsure: ['title'] }), [], 'nothing is kept yet: there is nothing it could be about');
+  b.put(lying('front', 0));
+  assert.deepEqual(b.read({ book: 1, sure: true }), [], 'all well is not news');
+  assert.deepEqual(b.read({ book: 1, sure: false, unsure: ['title'] }), [{ do: 'tone', name: 'unsure', book: 1 }, { do: 'say', key: 'unsure.title', book: 1 }]);
+  assert.deepEqual(b.read({ book: 1, sure: false, unsure: ['title'] }), [], 'told once');
+  assert.deepEqual(kinds(b.read({ book: 1, sure: false, unsure: ['title', 'price'] })), ['unsure', 'unsure.price'], 'only what is new');
+  assert.deepEqual([b.m.state().book, b.m.state().unsure, b.m.state().books], [1, ['title', 'price'], []]);
+  assert.ok(TONES.includes('refused') && SAYS.includes('again'));
+});
+
+test('"next" is refused with the reason while the book is unsure; said again it closes the book as it is', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: false, unsure: ['title'] });
+  assert.deepEqual(b.order('next'), [{ do: 'tone', name: 'refused', book: 1 }, { do: 'say', key: 'unsure.title', book: 1 }]);
+  assert.deepEqual([b.m.state().book, b.m.state().books.length], [1, 0]);
+  const a = b.order('next');
+  assert.deepEqual(kinds(a), ['closed', 'closed']);
+  assert.equal(b.m.state().books[0].reading, 'waiting', 'its card is marked by the reading that follows the closing');
+
+  const c = bench();
+  c.put(lying('front', 0)); c.read({ book: 1, sure: false, unsure: ['title'] }); c.order('next');
+  assert.deepEqual(tones(c.put(lying('front', 1))), ['kept']);
+  assert.deepEqual(kinds(c.order('next')), ['refused', 'unsure.title'], 'something was kept since: refused afresh');
+  assert.deepEqual(kinds(c.read({ book: 1, sure: true })), ['sure'], 'the reading that clears it has its tone');
+  assert.deepEqual(kinds(c.order('next')), ['closed', 'closed']);
+});
+
+test('a placing whose measure disagrees is asked for again, and laid again it replaces the old one', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.put(lying('front', 1));
+  assert.deepEqual(b.read({ book: 1, sure: false, again: [1, 7] }), [{ do: 'tone', name: 'unsure', book: 1 },
+    { do: 'say', key: 'again', book: 1, view: 'lying', face: 'front', placing: 1 }]);
+  assert.deepEqual(b.stay(lying('front', 1), 500), [], 'the book goes on lying where it lay');
+  assert.deepEqual(kinds(b.order('next')), ['refused', 'again']);
+  assert.deepEqual(b.put(lying('front', 0)), [{ do: 'keep', book: 1, view: 'lying', face: 'front', placing: 1, frame: 2500, replaces: 600 },
+    { do: 'tone', name: 'kept', book: 1 }], 'no sharper, and yet it takes the place of the doubted frame');
+  assert.deepEqual(b.stay(lying('front', 0), 500), []);
+  assert.deepEqual(kinds(b.order('next')), ['closed', 'closed'], 'given: nothing stands in the way');
+});
+
+test('a doubted placing is not retaken from the book as it lies, and a new placing of that view takes its place', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.put(lying('front', 1));
+  assert.deepEqual(kinds(b.read({ book: 1, sure: false, again: [2] })), ['unsure', 'again']);
+  assert.deepEqual(b.stay(lying('front', 1), 1000), [], 'no hand has touched it');
+  assert.deepEqual(b.put(lying('back', 0)).map((x) => x.do), ['keep', 'tone'], 'the other cover does not answer for it');
+  assert.equal(b.m.state().kept.filter((k) => k.again).length, 1);
+  const a = b.put(lying('front', 2));
+  assert.deepEqual(a.slice(0, 2), [{ do: 'drop', book: 1, view: 'lying', face: 'front', placing: 2, frame: 1300 },
+    { do: 'keep', book: 1, view: 'lying', face: 'front', placing: 4, frame: a[1].frame }]);
+  assert.deepEqual(tones(a), ['kept']);
+  assert.deepEqual(kinds(b.order('next')), ['closed', 'closed']);
+});
+
+test('"retake" still redoes only the last placing; "do over" clears every doubt', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.put(lying('front', 1)); b.put(lying('front', 2));
+  b.read({ book: 1, sure: false, unsure: ['title'], again: [1, 3] });
+  assert.deepEqual(b.order('retake').map((x) => x.placing ?? x.name), [3, 'retake']);
+  assert.deepEqual(kinds(b.order('next')), ['refused', 'again', 'unsure.title'], 'the first placing and the title are still asked for');
+  assert.deepEqual(kinds(b.order('do-over')), ['drop', 'drop', 'do-over']);
+  assert.deepEqual(b.m.state().unsure, []);
+  b.clear(300); b.put(lying('front', 0));
+  assert.deepEqual(kinds(b.order('next')), ['closed', 'closed']);
+});
+
+test('another book laid down while this one is unsure is refused with the reason, once, and not kept', () => {
+  const b = bench(), other = lying('front', 2, { same: 0.1 });
+  b.put(lying('front', 0)); b.read({ book: 1, sure: false, unsure: ['isbn'] });
+  assert.deepEqual(b.put(other, 400), [{ do: 'tone', name: 'refused', book: 1 }, { do: 'say', key: 'unsure.isbn', book: 1 }]);
+  assert.deepEqual(b.stay(other, 2000), [], 'said once, and nothing of the other book is kept');
+  assert.deepEqual([b.m.state().book, b.m.state().kept.length], [1, 1]);
+  assert.deepEqual(kinds(b.put(lying('front', 1))), ['keep', 'kept'], 'the book itself is taken back');
+  assert.deepEqual(kinds(b.clear()), ['end-proposed', 'need.lying.front', 'need.lying.back', 'need.standing', 'need.open', 'unsure.isbn']);
+  assert.deepEqual(kinds(b.put(other, 400)), ['refused', 'unsure.isbn'], 'after a proposed end too');
+  assert.equal(b.m.state().mode, 'proposed');
+  assert.deepEqual(kinds(b.order('next')), ['closed', 'closed'], 'the reason was heard: "next" now closes it');
+  assert.equal(keeps(b.put(lying('front', 0, { same: 0.1 })))[0].book, 2);
+});
+
+test('a book taken up again with its reading still out: the answer marks the card and asks for the placing', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.order('next'); b.clear(300);
+  b.order('previous');
+  assert.deepEqual(kinds(b.read({ book: 1, ask: 1, sure: false, unsure: ['price'], again: [1] })), ['read', 'unsure', 'unsure.price', 'again']);
+  assert.deepEqual(kinds(b.order('next')), ['refused', 'again', 'unsure.price']);
+  b.order('pause');
+  assert.deepEqual(b.read({ book: 1, sure: true }), []);
+  assert.deepEqual(kinds(b.order('go-on')), ['resumed', 'sure'], 'what came during a pause is told when work goes on');
 });

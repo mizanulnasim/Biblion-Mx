@@ -694,3 +694,14 @@ Owner: the empty scene, the rulers and their shadows are fixed, so the calculati
 does: every photo is divided by the empty board's photo, so they cancel. What moves is the shadow each book casts.
 Idea, not built: learn where the lamps are from the set-up blocks' shadows and predict each book's shadow (the
 safeguard for a black or grey cover, where colour cannot tell cover from shadow).
+
+## Hand signs and "unsure, right away" built into the sequencing prototype (11 Dec 2026)
+
+`capture.js`, `node --test capture.test.mjs`: 46 pass (run by me); `hands.test.mjs` still 13. Each frame may carry
+the hand reading; a sign runs through the same command as the spoken word (fist pauses, and during a pause goes
+on). A reading for the book still in hand may say it is unsure: a tone and "lay it again" or "title not read" at
+once; "next" is then refused with the reason and the book stays open; laying it again replaces the doubted
+placing. Choices the helper made, to put to the owner: "next" said a second time closes the book as it is (the
+skip); "done" closes an unsure book without refusing; a fist over a proposed end only pauses. Still open: whether
+"next" should wait when no reading has come yet; readings made before a retake; whether "title not read" may be
+said before the cover has been shown.

@@ -15,7 +15,8 @@ const build = (over = {}) => buildSite({ shop, books, shelves, tags, base: BASE,
 const site = build();
 const paths = Object.keys(site);
 const htmlPaths = paths.filter((p) => p.endsWith('.html'));
-const indexed = htmlPaths.filter((p) => p !== '404.html');
+// The pages a search engine is to list: not the 404 page, and not the root page, which only sends on to English.
+const indexed = htmlPaths.filter((p) => p !== '404.html' && p !== 'index.html');
 
 const decode = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
 const tagsOf = (html, name) => html.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) ?? [];
@@ -175,17 +176,29 @@ test('canonical and hreflang addresses are absolute and consistent', () => {
       assert.deepEqual(alternates(site[other]), alt, `${p} and ${other} name the same set`);
       assert.equal(langOf(site[other]), l, `${p}: the ${l} version is marked as ${l}`);
     }
-    if (p !== 'index.html') {
-      const own = p.split('/')[0];
-      assert.equal(alt[own], urlOf(p), `${p}: names itself`);
-      assert.equal(langOf(html), own);
-      assert.equal(alt['x-default'], /^(bn|en)\/index\.html$/.test(p) ? BASE : alt.bn, `${p}: x-default`);
-    }
+    const own = p.split('/')[0];
+    assert.equal(alt[own], urlOf(p), `${p}: names itself`);
+    assert.equal(langOf(html), own);
+    assert.equal(alt['x-default'], alt.en, `${p}: a visitor with neither language gets English`);
     assert.equal(meta(html, 'og:url'), urlOf(p));
   }
-  assert.equal(alternates(site['index.html'])['x-default'], BASE);
   assert.equal(canonical(site['404.html']), null);
   assert.equal(meta(site['404.html'], 'robots'), 'noindex');
+});
+
+test('the root page sends a visitor on to English, with a Bangla switch in sight', () => {
+  const html = site['index.html'];
+  assert.equal(langOf(html), 'en');
+  const refresh = tagsOf(html, 'meta').find((t) => attr(t, 'http-equiv') === 'refresh');
+  assert.equal(attr(refresh, 'content'), '0; url=en/');
+  assert.equal(canonical(html), `${BASE}en/`, 'search engines are pointed at the English home page');
+  assert.deepEqual(alternates(html), {});
+  const links = tagsOf(html, 'a');
+  assert.deepEqual(links.map((t) => [attr(t, 'href'), attr(t, 'hreflang'), attr(t, 'lang')]), [['en/', 'en', 'en'], ['bn/', 'bn', 'bn']]);
+  assert.ok(textOf(html).includes('বাংলায় পড়ুন'.normalize('NFC')) && textOf(html).includes('Read in English'));
+  assert.equal(langOf(site['404.html']), 'en');
+  const pl = build({ languages: ['bn'] });
+  assert.equal(attr(tagsOf(pl['index.html'], 'meta').find((t) => attr(t, 'http-equiv') === 'refresh'), 'content'), '0; url=bn/', 'with Bangla only, the root sends to Bangla');
 });
 
 test('the base address may be given with or without its last slash, and must be a web address', () => {
@@ -205,7 +218,7 @@ test('share tags: Open Graph and Twitter card on every page, with an absolute pi
   }
   const page = site[bookPaths('b1004').en[0]];
   assert.equal(meta(page, 'og:type'), 'book');
-  assert.equal(meta(page, 'book:isbn'), '9789849003410');
+  assert.equal(meta(page, 'book:isbn'), '9789849003415');
   assert.equal(meta(page, 'og:image'), `${BASE}covers/cat-stars.webp`);
   assert.equal(meta(page, 'og:locale'), 'en_GB');
   assert.equal(meta(site[bookPaths('b1004').bn[0]], 'og:locale'), 'bn_BD');
@@ -340,7 +353,7 @@ test('titles and description lines are unique and of a sensible length', () => {
 });
 
 test('two books with the same title and writer still get different titles and description lines', () => {
-  const twin = { ...books[0], id: 'b2001', isbn: '9789849000013', binding: 'hardcover' };
+  const twin = { ...books[0], id: 'b2001', isbn: '9789849000018', binding: 'hardcover' };
   const out = build({ books: [...books, twin] });
   for (const l of LANGS) {
     const [a, b] = [bookPaths('b1001', Object.keys(out))[l][0], bookPaths('b2001', Object.keys(out))[l][0]];
@@ -443,13 +456,30 @@ test('Bangla text is kept as UTF-8 in composed form (NFC), in pages and in addre
   assert.ok(site['bn/index.html'].includes('বিবলিওন'));
 });
 
-test('addresses are readable: the title in them, Latin letters for English, the stable id last', () => {
+test('addresses are readable and in plain Latin letters in both languages: the name in them, the stable id last', () => {
   assert.equal(bookPaths('b1004').en[0], 'en/book/the-cat-who-counted-stars-b1004.html');
-  assert.equal(bookPaths('b1004').bn[0], 'bn/book/যে-বিড়াল-তারা-গুনত-b1004.html'.normalize('NFC'));
+  assert.equal(bookPaths('b1004').bn[0], 'bn/book/je-biral-tara-gunto-b1004.html', 'the Bangla page uses the usual Latin spelling of the Bangla title');
+  assert.equal(bookPaths('b1001').bn[0], 'bn/book/golir-shesher-chayer-dokan-b1001.html');
+  assert.ok('bn/writer/rumana-haque-bithi-w04.html' in site && 'bn/publisher/ghuri-kids-p4.html' in site);
+  assert.ok('bn/subject/poetry.html' in site && 'bn/age/ages-3-5.html' in site && 'bn/shelf/first-chapter-books.html' in site);
   assert.equal(bookPaths('b1005').en[0], 'en/book/the-lighthouse-keepers-almanac-b1005.html');
   assert.ok('en/writer/rumana-haque-bithi-w04.html' in site && 'en/publisher/ghuri-kids-p4.html' in site);
-  assert.equal(canonical(site[bookPaths('b1004').bn[0]]), `${BASE}bn/book/${encodeURIComponent('যে-বিড়াল-তারা-গুনত-b1004.html'.normalize('NFC'))}`);
-  for (const p of paths) assert.ok(p.length < 120 && !/[A-Z\s]/.test(p.replace(/^404|\.html$|\.xml$|\.txt$/g, '')), p);
+  assert.equal(canonical(site[bookPaths('b1004').bn[0]]), `${BASE}bn/book/je-biral-tara-gunto-b1004.html`);
+  assert.equal(langOf(site[bookPaths('b1004').bn[0]]), 'bn', 'the page itself stays in Bangla');
+  for (const p of paths) assert.ok(p.length < 100 && /^[a-z0-9/.-]+$/.test(p), `only plain letters in ${p}`);
+  for (const [p, text] of Object.entries(site)) {
+    const addresses = [...text.matchAll(/(?:href|src|content)="([^"]*)"|<loc>([^<]*)<\/loc>|"(?:url|item|@id|image)":"([^"]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]).filter((a) => /^(https?:|\.|[a-z0-9-]+[/.])/.test(a) && !a.includes(' '));
+    for (const a of addresses) assert.ok(!/%[0-9a-f]{2}/i.test(a) && /^[\x21-\x7e]+$/.test(a), `${p}: an address that is not plain letters: ${a}`);
+  }
+  for (const [key, stems] of Object.entries(planAddresses({ books, languages: LANGS }))) for (const l of LANGS) assert.ok(/^[a-z0-9-]+$/.test(stems[l]), `${key}: ${stems[l]}`);
+});
+
+test('the sample ISBNs are deliberately not valid, so that none can be a real book\'s', () => {
+  for (const b of books) {
+    assert.ok(/^\d{13}$/.test(b.isbn), b.id);
+    const sum = [...b.isbn].reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0);
+    assert.notEqual(sum % 10, 0, `${b.id}: ${b.isbn} has a right check digit`);
+  }
 });
 
 test('a book with only a Bangla title gets an English address and name from its usual spelling, or by transliteration', () => {
@@ -457,6 +487,9 @@ test('a book with only a Bangla title gets an English address and name from its 
   const bare = { ...books[0], title: { bn: books[0].title.bn }, otherNames: [], searchLine: undefined, writers: [{ id: 'w01', name: { bn: 'তানভীর আশরাফ মৃধা' }, role: 'author' }] };
   const out = build({ books: [spelled, bare] });
   assert.ok('en/book/je-biral-tara-gunto-b1004.html' in out);
+  assert.ok('bn/book/golir-shesher-chayer-dokan-b1001.html' in out && 'bn/writer/tanbhir-ashraph-mridha-w01.html' in out, 'the Bangla addresses are transliterated too');
+  const english = build({ books: [{ ...books[7], title: { en: books[7].title.en }, otherNames: [] }] });
+  assert.ok('bn/book/monsoon-ledger-b1008.html' in english, 'a book with only an English title uses it in both addresses');
   assert.equal(ofType(ldOf(out['en/book/je-biral-tara-gunto-b1004.html']), 'Book')[0].name, 'Je Biral Tara Gunto');
   assert.ok('en/book/golir-shesher-chayer-dokan-b1001.html' in out);
   const book = ofType(ldOf(out['en/book/golir-shesher-chayer-dokan-b1001.html']), 'Book')[0];

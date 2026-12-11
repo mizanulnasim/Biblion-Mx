@@ -10,15 +10,18 @@
 //                  'standing'|'open'|null, face (which cover, side or page is up, if known), place: [x mm, y mm,
 //                  angle °], same (likeness to the covers of the book now being taken, 0..1, or null), glare,
 //                  problems: [names], and optionally id (names the frame; else t) and of (the number of the book
-//                  `same` was measured against; a likeness to any book but the present one is not used) }
+//                  `same` was measured against; a likeness to any book but the present one is not used) and hand
+//                  (what handIn of hands.js gave for this frame, or null: the signs are read from these) }
 //   command(name, t)   'next' | 'do-over' | 'retake' | 'previous' | 'done' | 'pause' | 'go-on'
-//   reading(r)     r = { book, sure, unsure: [fields] } or { book, timeout: true }; optionally ask, the number the
-//                  'closed' action carried, so that an answer about a book changed since is passed over
+//   reading(r)     r = { book, sure, unsure: [fields], again: [placings whose measure disagrees with the rest] } or
+//                  { book, timeout: true }; optionally ask, the number the 'closed' action carried, so that an answer
+//                  about a book changed since is passed over. It may come at any time for the book in hand, read
+//                  from the frames kept so far, and once for each closing of a book
 // Each returns a list of actions:
 //   { do: 'keep', book, view, face, placing, frame, replaces? }   keep this frame (in place of an earlier one)
 //   { do: 'drop', book, view, face, placing, frame }              a kept frame is no longer wanted
 //   { do: 'tone', name, book }                                    TONES below
-//   { do: 'say', key, ... }                                       SAYS below
+//   { do: 'say', key, ... }                                       SAYS below; said after the tone before it
 //   { do: 'closed', book, ask, changed, frames, missing }         send the book to be read (when changed)
 //   { do: 'reopened', book }
 //   { do: 'read', book, result: 'sure'|'unsure'|'unread', unsure, late }   what to mark on the book's card
@@ -32,6 +35,18 @@
 // on. A different book laid down with no empty board between closes the book too, but only if a hand was seen since.
 // After 'retake', 'do over', 'next' and 'previous entry' the book lying on the board is not kept as it lies: it must
 // be moved or lifted off first. 'Previous entry' sets the book in hand aside whole and takes it up again afterwards.
+//
+// A hand sign is a command like a spoken one: the fist pauses and, during a pause, goes on. Signs are heeded only
+// with no book in sight.
+//
+// Unsure about the book in hand (owner's decision): it is told at once, with the 'unsure' tone and what is wrong, and
+// the book stays open. A placing whose measure disagrees is asked for again: once a hand has been at the book, the
+// next fit frame of that placing replaces it, or a new placing of the same view and face takes its place. Details
+// not read stay asked for until a reading of the book no longer names them. Until then 'next' and a different book
+// laid down are refused with the reason; 'next' given again after that closes the book as it is, and 'do over'
+// clears the doubts with the frames. 'Done' closes it as it is.
+
+import { signOver } from './hands.js';
 
 export const CONFIG = {
   stillFor: 300,        // ms the book must lie still, alone on the board, before a frame of it may be kept
@@ -45,6 +60,7 @@ export const CONFIG = {
   otherMax: 0.3,        // likeness up to which it is taken for a different one; between the two it is not known
   complainAfter: 1500,  // ms a settled book may go on being unfit to keep before the reason is said
   readWait: 8000,       // ms after closing with no reading back before the book is marked "not yet read"
+  handFrames: 30,       // after this many frames in a row without a hand, the hand readings before them are forgotten
   need: {               // how many placings each book needs; the two covers each need their own
     lying: { faces: ['front', 'back'], placings: 3 },
     standing: { placings: 3 },
@@ -62,6 +78,7 @@ export const TONES = [
   'which-book',    // a book is back and it cannot be told whether it is the same
   'closed',        // the book is closed
   'sure', 'unsure', 'unread',  // the reading: all sure; something unsure (said after it); not read in time
+  'refused',       // the book in hand is unsure and cannot be left yet; the reason is said after it
   'retake', 'do-over', 'previous', 'paused', 'resumed', 'ended',  // the answer to each command
   'nothing',       // the command had nothing to act on
 ];
@@ -75,7 +92,8 @@ export const SAYS = [
   'problem.view',      // it cannot be told how the book lies
   'problem.*',         // whatever else the frame names in `problems`
   'ask.same-or-next',  // is this the same book? say "go on" or "next"
-  'unsure.*',          // this field of the card is unsure ('unsure.price'); carries the book's number
+  'unsure.*',          // this field of the card is unsure or not read ('unsure.title'); carries the book's number
+  'again',             // lay it again: this placing's measure disagrees; carries book, view, face and placing
 ];
 
 const turned = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
@@ -84,7 +102,7 @@ const near = (p, q, mm, deg) => Math.hypot(p[0] - q[0], p[1] - q[1]) < mm && tur
 // One intake session. config changes any of CONFIG's numbers; `need` is changed one view at a time.
 export function capture(config = {}) {
   const c = { ...CONFIG, ...config, need: { ...CONFIG.need, ...config.need } };
-  const blank = (id) => ({ id, kept: [], count: 0, asks: 0, asked: 0, sent: null, reading: null, unsure: [] });
+  const blank = (id) => ({ id, kept: [], count: 0, asks: 0, asked: 0, sent: null, reading: null, unsure: [], warned: false });
   const books = [];        // the books closed so far, in order; one of them may be reopened
   let fresh = blank(1);    // the book not yet closed
   let cur = fresh;         // the book frames go to: the fresh one, or a reopened one while the fresh one is set aside
@@ -98,10 +116,17 @@ export function capture(config = {}) {
   let hold = null;         // a lie that is not to be kept until the book is moved from it
   let asked = false;       // "is this the same book?" has been asked in this proposed end
   const held = [];         // what readings would have sounded during a pause, for when work goes on
+  const hands = [];        // the frames' hand readings, oldest first, back to the last long stretch without a hand
+  let handless = 0;        // how many frames in a row have had no hand reading
 
   const tone = (name, book = cur.id) => ({ do: 'tone', name, book });
   const say = (key, more) => ({ do: 'say', key, ...more });
   const drop = (b, k) => ({ do: 'drop', book: b.id, view: k.view, face: k.face, placing: k.placing, frame: k.frame });
+  // What makes book b unsure, ready to be said: the placings to lay again, then the details not read. A kept frame's
+  // `again` is 'asked' from when its placing is asked for again, and 'lifted' once a hand has been at the book since.
+  const doubts = (b = cur) => [
+    ...b.kept.filter((k) => k.again).map((k) => say('again', { book: b.id, view: k.view, face: k.face, placing: k.placing })),
+    ...b.unsure.map((f) => say('unsure.' + f, { book: b.id }))];
   // Whether a frame shows the book lying as a kept frame or a remembered lie has it.
   const alike = (k, o) => k.view === o.view && k.face === (o.face ?? null) && near(k.place, o.place, c.moveMin, c.turnMin);
 
@@ -120,6 +145,7 @@ export function capture(config = {}) {
   function shut(b, out) {
     const frames = b.kept.map((k) => k.frame), changed = frames.join() !== b.sent;
     if (changed) Object.assign(b, { sent: frames.join(), asks: b.asks + 1, asked: now, reading: frames.length ? 'waiting' : null, unsure: [] });
+    b.warned = false;
     out.push({ do: 'closed', book: b.id, ask: b.asks, changed, frames, missing: missing(b) });
     if (b === fresh) { books.push(b); fresh = blank(b.id + 1); }
     cur = fresh;
@@ -140,8 +166,9 @@ export function capture(config = {}) {
     for (const b of books) if (b.reading === 'waiting' && now - b.asked >= c.readWait) mark(b, 'unread', [], out);
   }
 
-  // A book lies settled and alone. Decide whose it is, then keep the frame if it is a new placing or a better
-  // picture of a kept one.
+  // A book lies settled and alone. Decide whose it is, then keep the frame if it is a new placing, a better
+  // picture of a kept one, or a placing asked for again. A different book is refused while the present one is
+  // unsure: the reason is said once for each time it is laid down, and whose the next frame is is judged afresh.
   function settled(o, out) {
     const lie = o.view && o.place;
     if (hold) { if (!lie || alike(hold, o)) return; hold = null; }
@@ -149,6 +176,11 @@ export function capture(config = {}) {
     touched = false;
     if (cur.kept.length && (mode === 'proposed' || moved)) {
       const other = same != null && same <= c.otherMax, known = other || (same != null && same >= c.sameMin);
+      if (other && doubts().length) {
+        touched = true;
+        if (!still.told) { still.told = cur.warned = true; out.push(tone('refused'), ...doubts()); }
+        return;
+      }
       if (mode === 'proposed' && !known) {
         if (!asked) out.push(tone('which-book'), say('ask.same-or-next'));
         asked = true;
@@ -173,29 +205,34 @@ export function capture(config = {}) {
     const frame = o.id ?? o.t, glare = !!o.glare, was = cur.kept.find((k) => alike(k, o));
     still.kept = true;
     if (!was) {
-      const short = missing().length;
-      cur.kept.push({ view: o.view, face: o.face ?? null, place: o.place, placing: ++cur.count, frame, sharp: o.sharp, glare });
+      const short = missing().length, old = cur.kept.findIndex((k) => k.again && k.view === o.view && k.face === (o.face ?? null));
+      if (old >= 0) out.push(drop(cur, cur.kept.splice(old, 1)[0]));
+      cur.kept.push({ view: o.view, face: o.face ?? null, place: o.place, placing: ++cur.count, frame, sharp: o.sharp, glare, again: null });
       out.push({ do: 'keep', book: cur.id, view: o.view, face: o.face ?? null, placing: cur.count, frame }, tone(short && !missing().length ? 'complete' : 'kept'));
-    } else if ((was.glare && !glare) || (was.glare === glare && o.sharp >= was.sharp * c.betterBy)) {
+    } else if (was.again === 'lifted' || (was.glare && !glare) || (was.glare === glare && o.sharp >= was.sharp * c.betterBy)) {
       out.push({ do: 'keep', book: cur.id, view: was.view, face: was.face, placing: was.placing, frame, replaces: was.frame });
-      Object.assign(was, { frame, sharp: o.sharp, glare });
-    }
+      if (was.again) out.push(tone('kept'));
+      Object.assign(was, { frame, sharp: o.sharp, glare, again: null });
+    } else return;
+    cur.warned = false;
   }
 
-  // One frame's observation. Nothing is done during a pause; after the end only late readings are still timed.
-  function frame(o) {
+  // One frame's observation of the board. Nothing is done during a pause; after the end only late readings are
+  // still timed.
+  function look(o) {
     const out = [];
     if (mode === 'paused') return out;
     clock(o.t, out);
     if (mode === 'ended' || o.board === 'unknown') return out;
     if (o.board !== 'book') {
       still = null; touched = true;
+      for (const k of cur.kept) if (k.again) k.again = 'lifted';
       if (o.board !== 'hand+book') rest = hold = null;
       if (o.board !== 'empty') { emptySince = null; return out; }
       emptySince ??= o.t;
       if (mode === 'book' && cur.kept.length && o.t - emptySince >= c.emptyFor) {
         mode = 'proposed'; asked = false;
-        out.push(tone('end-proposed'), ...missing().map((x) => say(x.key, { n: x.more })));
+        out.push(tone('end-proposed'), ...missing().map((x) => say(x.key, { n: x.more })), ...doubts());
       }
       return out;
     }
@@ -206,19 +243,33 @@ export function capture(config = {}) {
     return out;
   }
 
+  // One frame: what the board shows, then the hand. The frame's hand reading joins the earlier ones (none while a
+  // book is in sight), and a sign just given is carried out as the command it stands for, during a pause too.
+  function frame(o) {
+    const out = look(o);
+    hands.push(o.board === 'book' || o.board === 'hand+book' ? null : o.hand ?? null);
+    handless = hands.at(-1) ? 0 : handless + 1;
+    if (handless >= c.handFrames) hands.splice(0, hands.length - c.handFrames);
+    const sign = signOver(hands)?.sign;
+    if (sign) out.push(...command(sign === 'pause' && mode === 'paused' ? 'go-on' : sign, o.t));
+    return out;
+  }
+
   // What each command does when work is not paused. Each answers with its own tone, or 'nothing' when there was
   // nothing for it to act on. After the first four the book on the board must be moved before it is kept again.
   const orders = {
-    // Close the present book as it stands.
+    // Close the present book as it stands. An unsure book is not closed the first time: the reason is said.
     next(out) {
       if (!cur.kept.length) return out.push(tone('nothing'));
+      if (doubts().length && !cur.warned) { cur.warned = true; return out.push(tone('refused'), ...doubts()); }
       shut(cur, out); out.push(tone('closed', out.at(-1).book));
       mode = 'book'; hold = rest;
     },
-    // This book from the start: every kept frame of it is dropped; its number stays.
+    // This book from the start: every kept frame of it is dropped, and its doubts with them; its number stays.
     'do-over'(out) {
       if (!cur.kept.length) return out.push(tone('nothing'));
       out.push(...cur.kept.splice(0).map((k) => drop(cur, k)), tone('do-over'));
+      cur.unsure = [];
       mode = 'book'; hold = rest;
     },
     // Drop the placing kept last; given again it drops the one before. A proposed end stands while frames are left.
@@ -272,18 +323,35 @@ export function capture(config = {}) {
     return out;
   }
 
-  // A reading has come back, or was given up on. Only a book waiting for it, or marked "not yet read", takes it.
+  // A reading has come back, or was given up on. A closed book takes it only when waiting for it or marked "not
+  // yet read", and its card is marked. The book in hand takes one at any time once it has a frame: what is newly
+  // unsure is told at once, and so is its being sure after all; the placings to lay again are asked for.
   function reading(r) {
-    const out = [], b = books.find((x) => x.id === r.book);
-    if (!b || (r.ask != null && r.ask !== b.asks) || (b.reading !== 'waiting' && (r.timeout || b.reading !== 'unread'))) return out;
-    if (r.timeout) mark(b, 'unread', [], out); else mark(b, r.sure ? 'sure' : 'unsure', r.sure ? [] : r.unsure ?? [], out);
+    const out = [], b = r.book === cur.id ? cur : books.find((x) => x.id === r.book);
+    const due = b && (b.reading === 'waiting' || (b.reading === 'unread' && !r.timeout));
+    const inHand = b === cur && mode !== 'ended' && !r.timeout && cur.kept.length > 0;
+    if (!b || (r.ask != null && r.ask !== b.asks) || !(due || inHand)) return out;
+    if (r.timeout) mark(b, 'unread', [], out);
+    else {
+      const unsure = r.sure ? [] : r.unsure ?? [], had = doubts(b).length;
+      const lay = inHand && !r.sure ? b.kept.filter((k) => r.again?.includes(k.placing)) : [], newly = lay.filter((k) => !k.again);
+      const news = due ? [] : unsure.filter((f) => !b.unsure.includes(f)).map((f) => say('unsure.' + f, { book: b.id }));
+      if (inHand) for (const k of b.kept) k.again = lay.includes(k) ? k.again ?? 'asked' : null;
+      if (due) mark(b, r.sure ? 'sure' : 'unsure', unsure, out); else b.unsure = unsure;
+      news.unshift(...newly.map((k) => say('again', { book: b.id, view: k.view, face: k.face, placing: k.placing })));
+      if (news.length) b.warned = false;
+      if (!due && news.length) out.push(tone('unsure', b.id));
+      out.push(...news);
+      if (!due && had && !doubts(b).length) out.push(tone('sure', b.id));
+    }
     return mode === 'paused' ? (held.push(...out), []) : out;
   }
 
-  // Where things stand: the mode, the present book and its kept frames, and every closed book with its reading
-  // (null: nothing to read, 'waiting', 'sure', 'unsure', 'unread').
+  // Where things stand: the mode, the present book, its kept frames (`again` set on those asked for again) and its
+  // details not read, and every closed book with its reading (null: nothing to read, 'waiting', 'sure', 'unsure',
+  // 'unread').
   const state = () => ({
-    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })),
+    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })), unsure: cur.unsure,
     books: books.map((b) => ({ id: b.id, reading: b.reading, unsure: b.unsure, frames: b.kept.map((k) => k.frame) })),
   });
 

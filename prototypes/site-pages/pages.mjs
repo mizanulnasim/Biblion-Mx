@@ -4,7 +4,6 @@
 // published on any host under any base address. Nothing under a "private" key in the input is ever written out.
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const STEM = /^[\p{L}\p{M}\p{N}]+(-[\p{L}\p{M}\p{N}]+)*$/u;
 const TITLE_MAX = 70;
 const LINE_MAX = 160;
 const WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -64,13 +63,12 @@ const romanise = (text) => {
 };
 const capitals = (s) => s.replace(/(^|[\s-])(\p{L})/gu, (m, gap, letter) => gap + letter.toUpperCase());
 
-// The readable part of an address: Bangla letters stay for a Bangla page, plain Latin letters for an English one.
-const slug = (text, lang) => {
-  const s = lang === 'bn' ? text.replace(/[\u200c\u200d]/g, '').toLowerCase()
-    : romanise(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '');
-  const words = s.replace(lang === 'bn' ? /[^\p{L}\p{M}\p{N}]+/gu : /[^a-z0-9]+/g, ' ').trim().split(' ');
+// The readable part of an address, in plain Latin letters whatever the language of the page: Bangla letters are
+// spelled out, accents dropped.
+const slug = (text) => {
+  const words = romanise(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
   const kept = [];
-  for (const w of words) { if (len([...kept, w].join('-')) > 60) break; kept.push(w); }
+  for (const w of words) { if ([...kept, w].join('-').length > 60) break; kept.push(w); }
   return kept.join('-');
 };
 
@@ -147,21 +145,25 @@ const daysLine = (days, lang) => {
 // A name in the page's language. A Bangla-only name is shown in Latin letters on an English page.
 const say = (names, lang) => names[lang] ?? (lang === 'en' && names.bn ? capitals(romanise(names.bn)) : names.bn ?? names.en);
 const bookName = (b, lang) => b.title[lang] ?? (lang === 'en' ? b.otherNames?.[0] : undefined) ?? say(b.title, lang);
+// The words that go in an address. A Bangla page takes the Bangla name in Latin letters: the spelling a person
+// gave when there is one, otherwise the Bangla name itself, which slug() spells out.
+const bookWords = (b, lang) => (lang === 'bn' ? b.otherNames?.[0] ?? b.title.bn ?? b.title.en : bookName(b, lang));
+const nameWords = (names) => names.en ?? names.bn;
 
 const plan = (books, languages, saved) => {
   const record = {};
   const add = (key, id, name) => {
     if (!ID.test(id)) throw new Error(`the id "${id}" must be small letters and digits, with single hyphens between`);
     record[key] = Object.fromEntries(languages.map((l) => {
-      const stem = saved[key]?.[l] ?? [slug(name(l), l), id].filter(Boolean).join('-');
-      if (!STEM.test(stem)) throw new Error(`the saved address "${stem}" for ${key} is not a plain address`);
+      const stem = saved[key]?.[l] ?? [slug(name(l)), id].filter(Boolean).join('-');
+      if (!ID.test(stem)) throw new Error(`the saved address "${stem}" for ${key} is not a plain address`);
       return [l, stem];
     }));
   };
   for (const b of books) {
-    add(`book/${b.id}`, b.id, (l) => bookName(b, l));
-    for (const w of b.writers) if (!record[`writer/${w.id}`]) add(`writer/${w.id}`, w.id, (l) => say(w.name, l));
-    if (!record[`publisher/${b.publisher.id}`]) add(`publisher/${b.publisher.id}`, b.publisher.id, (l) => say(b.publisher.name, l));
+    add(`book/${b.id}`, b.id, (l) => bookWords(b, l));
+    for (const w of b.writers) if (!record[`writer/${w.id}`]) add(`writer/${w.id}`, w.id, () => nameWords(w.name));
+    if (!record[`publisher/${b.publisher.id}`]) add(`publisher/${b.publisher.id}`, b.publisher.id, () => nameWords(b.publisher.name));
   }
   return record;
 };
@@ -196,7 +198,9 @@ export const buildSite = (input) => {
   const shelves = tidy(input.shelves);
   const books = input.books.map((b) => ({ ...tidy(b), stock: b.private?.stockCount > 0 ? 'in' : b.toOrder ? 'order' : 'out' }));
   const base = input.base.endsWith('/') ? input.base : `${input.base}/`;
-  const first = languages[0];
+  // A visitor with neither language is given English.
+  const fallback = languages.includes('en') ? 'en' : languages[0];
+  const fallbackFirst = [fallback, ...languages.filter((l) => l !== fallback)];
 
   const seen = new Set();
   for (const b of books) {
@@ -364,7 +368,7 @@ ${chips(ages, l, link, at.age)}</section>${coming.length ? `
   // Every page to make. "head" gives a page's own title and description lines; "mark" is true when another
   // page would otherwise have the same line, and adds what tells the two apart.
   const entries = [];
-  const entry = (paths, lastmod, make, xDefault = paths[first]) => entries.push({ paths, lastmod, make, xDefault });
+  const entry = (paths, lastmod, make) => entries.push({ paths, lastmod, make });
   const perLang = (path) => Object.fromEntries(languages.map((l) => [l, path(l)]));
   const listing = (x, path, back, lead) => {
     entry(perLang(path), newest(x.books), (l, mark) => {
@@ -394,7 +398,7 @@ ${grid(list, l, link)}
   entry(perLang(at.home), newest(books, shop.updated), (l) => ({
     title: clip(`${shopName(l)} – ${say(shop.tagline, l)}`, TITLE_MAX), description: clip(say(shop.about, l), LINE_MAX), crumbs: [], image: fresh[0], data: shopData(l),
     main: (link) => homeMain(l, link),
-  }), at.root);
+  }));
   entry(perLang(at.books), newest(books, shop.updated), (l) => {
     const list = byTitle(books, l);
     return {
@@ -441,7 +445,7 @@ ${body}
 </body>
 </html>
 `;
-  const alternatesOf = (e) => [...languages.map((l) => [l, abs(e.paths[l])]), ['x-default', abs(e.xDefault)]];
+  const alternatesOf = (e) => [...languages.map((l) => [l, abs(e.paths[l])]), ['x-default', abs(e.paths[fallback])]];
   const seoHead = ({ l, path, title, description, image, type = 'website', data, isbn }, e) => {
     const m = (key, value, attr = 'property') => `<meta ${attr}="${key}" content="${esc(value)}">`;
     return [
@@ -460,16 +464,16 @@ ${body}
   const count = (key) => made.reduce((n, x) => n.set(`${x.l} ${x.page[key]}`, (n.get(`${x.l} ${x.page[key]}`) ?? 0) + 1), new Map());
   const titles = count('title'); const lines = count('description');
   const files = {};
-  const home = entries[0];
-  const chooser = languages.map((l) => `<li lang="${l}"><a href="${esc(tail(at.home(l)))}" hreflang="${l}">${esc(W[l].enter)}</a> · ${esc(say(shop.tagline, l))}</li>`).join('');
-  const names = [...new Set(languages.map(shopName))].join(' · ');
+  // The root page: plain files cannot answer by language, so it sends on to the fallback language at once and
+  // shows a link to each language for anyone the browser does not send on.
+  const names = [...new Set(fallbackFirst.map(shopName))].join(' · ');
   files[at.root] = shell({
-    l: first, title: names,
-    head: seoHead({ l: first, path: at.root, title: names, description: clip(languages.map((l) => say(shop.tagline, l)).join(' · '), LINE_MAX), image: fresh[0],
-      data: [{ '@type': 'WebSite', '@id': `${base}#site`, name: shopName(first), alternateName: languages.slice(1).map(shopName), url: base }] }, home),
+    l: fallback, title: names,
+    head: `<meta http-equiv="refresh" content="0; url=${esc(tail(at.home(fallback)))}">
+<link rel="canonical" href="${esc(abs(at.home(fallback)))}">`,
     body: `<main>
 <h1>${esc(names)}</h1>
-<ul class="rows">${chooser}</ul>
+<ul class="rows">${fallbackFirst.map((l) => `<li><a href="${esc(tail(at.home(l)))}" hreflang="${l}" lang="${l}">${esc(W[l].enter)}</a></li>`).join('')}</ul>
 </main>`,
   });
   for (const { e, l, page } of made) {
@@ -489,16 +493,16 @@ ${p.main(link)}
 </main>`,
     });
   }
-  const lost = languages.map((l) => W[l].notFound).join(' · ');
+  const lost = fallbackFirst.map((l) => W[l].notFound).join(' · ');
   files['404.html'] = shell({
-    l: first, title: lost, head: '<meta name="robots" content="noindex">',
+    l: fallback, title: lost, head: '<meta name="robots" content="noindex">',
     body: `<main>
 <h1>${esc(lost)}</h1>
-${languages.map((l) => `<p lang="${l}">${esc(W[l].notFoundText)} <a href="${esc(abs(at.home(l)))}">${esc(shopName(l))}</a></p>`).join('\n')}
+${fallbackFirst.map((l) => `<p lang="${l}">${esc(W[l].notFoundText)} <a href="${esc(abs(at.home(l)))}">${esc(shopName(l))}</a></p>`).join('\n')}
 </main>`,
   });
 
-  const mapped = [{ path: at.root, e: home }, ...entries.flatMap((e) => languages.map((l) => ({ path: e.paths[l], e })))];
+  const mapped = entries.flatMap((e) => languages.map((l) => ({ path: e.paths[l], e })));
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${mapped.map(({ path, e }) => `<url><loc>${esc(abs(path))}</loc><lastmod>${e.lastmod}</lastmod>${alternatesOf(e).map(([code, url]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${esc(url)}"/>`).join('')}</url>`).join('\n')}

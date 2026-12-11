@@ -573,7 +573,6 @@ export function findCorners(p, guess, sides = []) {
       }
       return out;
     };
-    const outermost = (S, least) => { const strong = S.filter((x) => x.m >= least), out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
     let scored = score(grads);
     const best = Math.max(0, ...scored.map((x) => x.m));
     if (!(best > 0.003)) {
@@ -584,24 +583,23 @@ export function findCorners(p, guess, sides = []) {
     }
     // The chosen line, taken uphill to the crest of its own edge (never across the dip to the next); then moved, a tenth
     // of a pixel at a time, to where it is sharpest on average (all along the side, so the sensor's noise counts little).
+    // The outermost strong line, or on a side with an aim the strong line nearest to it.
     const miss = (x) => Math.abs(x.i0 - aim[0]) + Math.abs(x.i1 - aim[1]);
-    let pick;
-    if (aim) pick = scored.filter((x) => x.m >= best / 3).reduce((a, x) => (miss(x) < miss(a) ? x : a));
-    else {
-      pick = outermost(scored, best / 3);
-      // A dark cover's own shadow beside it is as dark as the cover, so the sharpest change in brightness is the
-      // shadow's far rim. Where the colour changes clearly further in, and the strip between is darker than the bare
-      // board (1 here: a shadow, not a pale margin of the cover), the side is where the colour changes.
-      const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
-      if (most > 0.04) {
-        const c = outermost(tinted, most / 3);
-        let strip = 0, ns = 0;
-        for (let k = 0; k < NS; k++) {
-          const g = k / (NS - 1), from = c.i0 + (c.i1 - c.i0) * g, to = pick.i0 + (pick.i1 - pick.i0) * g;
-          for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; ns++; }
-        }
-        if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92) { pick = c; grads = hues; scored = tinted; }
+    const choose = (S, top) => { const strong = S.filter((x) => x.m >= top / 3); if (aim) return strong.reduce((a, x) => (miss(x) < miss(a) ? x : a)); const out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
+    let pick = choose(scored, best);
+    // A dark cover's own shadow beside it is as dark as the cover, and so may be the book's side below it: the sharpest
+    // change in brightness is then the shadow's far rim or the book's foot. Where the colour (which a shadow leaves as
+    // it was) changes clearly further in, and the strip between is darker than the bare board (1 here: a shadow or a
+    // side, not a pale margin of the cover), the side is where the colour changes.
+    const tinted = score(hues), most = Math.max(0, ...tinted.map((x) => x.m));
+    if (most > 0.04) {
+      const c = choose(tinted, most);
+      let strip = 0, ns = 0;
+      for (let k = 0; k < NS; k++) {
+        const g = k / (NS - 1), from = c.i0 + (c.i1 - c.i0) * g, to = pick.i0 + (pick.i1 - pick.i0) * g;
+        for (let i = Math.ceil(from + 1); i <= to - 1; i++) { strip += lum[k][i]; ns++; }
       }
+      if (pick.i0 + pick.i1 - c.i0 - c.i1 > 3 && ns && strip / ns < 0.92) { pick = c; grads = hues; scored = tinted; }
     }
     const M = new Map(scored.map((x) => [x.i0 * NT + x.i1, x]));
     for (let up = true; up; ) {

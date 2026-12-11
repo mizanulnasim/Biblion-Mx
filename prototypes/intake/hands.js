@@ -26,8 +26,8 @@
 // What each count of raised fingers means, fist first: pause or go on, next book, done, previous entry, retake the
 // picture, do the book over. Four and five differ only by the thumb, the finger most easily missed, so they carry
 // the two commands that cost least when mistaken for each other; the fist, which a small round thing in the hand can
-// pass for, only pauses.
-export const SIGNS = ['pause', 'next', 'done', 'back', 'retake', 'again'];
+// pass for, only pauses. The names are the commands of capture.js; 'pause' shown during a pause means 'go on'.
+export const SIGNS = ['pause', 'next', 'done', 'previous', 'retake', 'do-over'];
 
 const BOARD = 420;      // mm across the picture's width
 const STEP = 2;         // the picture is read in squares of this many pixels

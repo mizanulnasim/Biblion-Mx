@@ -247,10 +247,13 @@ language; which contact details are public; whether "on order: 5–7 days" is a 
 pages for events; who writes each book's search line; numbered pages for long lists.
 
 **Bangla pages have addresses in Latin spelling** (owner's choice, 11 Dec 2026), e.g.
-`/bn/book/golir-shesher-chayer-dokan-b1004`; the page itself is in Bangla. The prototype still writes Bangla-script
-addresses: being changed.
+`/bn/book/golir-shesher-chayer-dokan-b1004`; the page itself is in Bangla. Built in the prototype (31 checks pass, run by me): no Bangla script
+or %-codes in any address; sample ISBNs deliberately invalid; a visitor with neither language is sent to English.
+Addresses still end in `.html` until a host is chosen.
 
 **A visitor with neither language gets English** (owner's choice, 11 Dec 2026); Bangla is one tap away.
 
 **Public contact details** (owner's choice, 11 Dec 2026): address and opening hours, the shop's phone number,
 the shop's email and its social media pages are all shown and given to search engines.
+
+"On order" wording (with or without days): the owner will be asked later (11 Dec 2026).

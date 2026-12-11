@@ -1,5 +1,6 @@
 // A made-up catalogue for the sample site: the books, writers, publishers, prices, ISBNs, address and events are
-// all invented (the same made-up books as the website mock-up). The "private" parts stand for what the shop
+// all invented (the same made-up books as the website mock-up). Every ISBN has a wrong check digit on purpose, so
+// that none can be a real book's. The "private" parts stand for what the shop
 // knows but must never publish.
 
 const W = (id, en, bn, role = 'author') => ({ id, name: { en, bn }, role });
@@ -22,7 +23,7 @@ const book = (id, still, o) => {
 export const books = [
   book('b1001', 'tea-stall', {
     title: { en: 'The Tea Stall at the End of the Lane', bn: 'গলির শেষের চায়ের দোকান' }, otherNames: ['Golir Shesher Chayer Dokan'],
-    writers: [W('w01', 'Tanvir Ashraf Mridha', 'তানভীর আশরাফ মৃধা')], publisher: 'kak', isbn: '9789849001126',
+    writers: [W('w01', 'Tanvir Ashraf Mridha', 'তানভীর আশরাফ মৃধা')], publisher: 'kak', isbn: '9789849001121',
     pages: 208, language: 'bn', binding: 'paperback', size: { width: 140, height: 210 }, price: 420, toOrder: true,
     description: {
       en: 'One winter, one lane in old Mirpur, and the tea stall where everybody’s story ends up sooner or later. A warm, funny first novel.',
@@ -37,7 +38,7 @@ export const books = [
   }),
   book('b1002', 'seventeen', {
     title: { en: 'Seventeen Ways to Say Evening', bn: 'সন্ধ্যা বলার সতেরো উপায়' }, otherNames: ['Sondhya Bolar Sotero Upay'],
-    writers: [W('w02', 'Rudro Anwar', 'রুদ্র আনোয়ার')], publisher: 'dui', isbn: '9789849101376',
+    writers: [W('w02', 'Rudro Anwar', 'রুদ্র আনোয়ার')], publisher: 'dui', isbn: '9789849101371',
     pages: 96, language: 'bn', binding: 'paperback', size: { width: 128, height: 192 }, price: 250, toOrder: true,
     description: {
       en: 'Short poems about rooftops, load-shedding and the hour when the city changes its mind.',
@@ -48,7 +49,7 @@ export const books = [
   }),
   book('b1003', 'night-train', {
     title: { en: 'Notes from a Night Train', bn: 'রাতের ট্রেনের নোট' }, otherNames: ['Rater Trainer Note'],
-    writers: [W('w03', 'Sabbir Mahtab Joy', 'সাব্বির মাহতাব জয়')], publisher: 'chil', isbn: '9789849102748',
+    writers: [W('w03', 'Sabbir Mahtab Joy', 'সাব্বির মাহতাব জয়')], publisher: 'chil', isbn: '9789849102743',
     pages: 184, language: 'bn', binding: 'hardcover', size: { width: 140, height: 210 }, price: 400, toOrder: true,
     description: {
       en: 'Twelve journeys across the country by the slowest trains, written in a notebook between stations.',
@@ -59,7 +60,7 @@ export const books = [
   }),
   book('b1004', 'cat-stars', {
     title: { en: 'The Cat Who Counted Stars', bn: 'যে বিড়াল তারা গুনত' }, otherNames: ['Je Biral Tara Gunto'],
-    writers: [W('w04', 'Rumana Haque Bithi', 'রুমানা হক বীথি')], publisher: 'ghu', isbn: '9789849003410',
+    writers: [W('w04', 'Rumana Haque Bithi', 'রুমানা হক বীথি')], publisher: 'ghu', isbn: '9789849003415',
     pages: 40, language: 'bn', binding: 'hardcover', size: { width: 200, height: 300 }, price: 300, toOrder: true,
     description: {
       en: 'Mini the cat cannot sleep until she has counted every star. A picture book for ages 3 to 7.',
@@ -71,7 +72,7 @@ export const books = [
   book('b1005', 'lighthouse', {
     title: { en: 'The Lighthouse Keeper’s Almanac', bn: 'বাতিঘরের দিনপঞ্জি' }, otherNames: ['Batighorer Dinponji'],
     writers: [W('w05', 'Elin Marovar', 'এলিন মারোভার'), W('w06', 'Shafkat Reza Pavel', 'শাফকাত রেজা পাভেল', 'translator')],
-    publisher: 'dui', isbn: '9789849105480',
+    publisher: 'dui', isbn: '9789849105485',
     pages: 264, language: 'bn', binding: 'hardcover', size: { width: 140, height: 210 }, price: 550, toOrder: true,
     description: {
       en: 'A year on a small northern island, told month by month by the last keeper of its light. Translated into Bangla.',
@@ -82,7 +83,7 @@ export const books = [
   }),
   book('b1006', 'nine-windows', {
     title: { en: 'A House with Nine Windows', bn: 'নয় জানালার বাড়ি' }, otherNames: ['Noy Janalar Bari'],
-    writers: [W('w07', 'Shaila Parvin Dipa', 'শায়লা পারভীন দীপা')], publisher: 'chil', isbn: '9789849106852',
+    writers: [W('w07', 'Shaila Parvin Dipa', 'শায়লা পারভীন দীপা')], publisher: 'chil', isbn: '9789849106857',
     pages: 312, language: 'bn', binding: 'hardcover', size: { width: 140, height: 210 }, price: 520, toOrder: true,
     description: {
       en: 'Three generations in one house, and what each of them sees from a different window.',
@@ -93,7 +94,7 @@ export const books = [
   }),
   book('b1007', 'last-bus', {
     title: { en: 'The Last Bus to Gabtoli', bn: 'গাবতলীর শেষ বাস' }, otherNames: ['Gabtolir Shesh Bus'],
-    writers: [W('w08', 'Imran Kabir Sohag', 'ইমরান কবির সোহাগ')], publisher: 'kak', isbn: '9789849108221',
+    writers: [W('w08', 'Imran Kabir Sohag', 'ইমরান কবির সোহাগ')], publisher: 'kak', isbn: '9789849108226',
     pages: 176, language: 'bn', binding: 'hardcover', size: { width: 140, height: 210 }, price: 380, toOrder: false,
     description: {
       en: 'Nine strangers, one late bus and a night that will not end. Linked short stories.',
@@ -104,7 +105,7 @@ export const books = [
   }),
   book('b1008', 'monsoon-ledger', {
     title: { en: 'Monsoon Ledger', bn: 'বর্ষার হিসাবখাতা' }, otherNames: ['Borshar Hisabkhata'],
-    writers: [W('w09', 'Nusaiba Rahman Toma', 'নুসাইবা রহমান তমা')], publisher: 'dui', isbn: '9789849004578',
+    writers: [W('w09', 'Nusaiba Rahman Toma', 'নুসাইবা রহমান তমা')], publisher: 'dui', isbn: '9789849004573',
     pages: 240, language: 'en', binding: 'paperback', size: { width: 135, height: 203 }, price: 450, toOrder: true,
     description: {
       en: 'A young accountant returns to her family’s rice mill in the rainy season and finds the books do not add up. Written in English.',
@@ -115,7 +116,7 @@ export const books = [
   }),
   book('b1009', 'letters', {
     title: { en: 'Letters Not Sent', bn: 'না-পাঠানো চিঠি' }, otherNames: ['Na-Pathano Chithi'],
-    writers: [W('w10', 'Mehnaz Sultana Oishi', 'মেহনাজ সুলতানা ঐশী')], publisher: 'kak', isbn: '9789849110965',
+    writers: [W('w10', 'Mehnaz Sultana Oishi', 'মেহনাজ সুলতানা ঐশী')], publisher: 'kak', isbn: '9789849110960',
     pages: 80, language: 'bn', binding: 'paperback', size: { width: 128, height: 192 }, price: 220, toOrder: true,
     description: {
       en: 'Forty poems written as letters to people who will never read them.',
@@ -126,7 +127,7 @@ export const books = [
   }),
   book('b1010', 'dhaka-wait', {
     title: { en: 'How Dhaka Learned to Wait', bn: 'ঢাকা যেভাবে অপেক্ষা করতে শিখল' }, otherNames: ['Dhaka Jebhabe Opekkha Korte Shikhlo'],
-    writers: [W('w11', 'Zubair Hasnat Ripon', 'জুবায়ের হাসনাত রিপন')], publisher: 'dui', isbn: '9789849113706',
+    writers: [W('w11', 'Zubair Hasnat Ripon', 'জুবায়ের হাসনাত রিপন')], publisher: 'dui', isbn: '9789849113701',
     pages: 336, language: 'bn', binding: 'hardcover', size: { width: 140, height: 210 }, price: 650, toOrder: true,
     description: {
       en: 'Queues, traffic signals and ferry ghats: a city’s history told through the places where it stands still.',
@@ -137,7 +138,7 @@ export const books = [
   }),
   book('b1011', 'paper-boat', {
     title: { en: 'Pipli and the Paper Boat', bn: 'পিপলি আর কাগজের নৌকা' }, otherNames: ['Pipli Ar Kagojer Nouka'],
-    writers: [W('w12', 'Ashik Mostafa Rana', 'আশিক মোস্তফা রানা')], publisher: 'ghu', isbn: '9789849116448',
+    writers: [W('w12', 'Ashik Mostafa Rana', 'আশিক মোস্তফা রানা')], publisher: 'ghu', isbn: '9789849116443',
     pages: 36, language: 'bn', binding: 'hardcover', size: { width: 180, height: 270 }, price: 280, toOrder: true,
     description: {
       en: 'It rains for three days, the lane becomes a river, and Pipli sets sail. Ages 4 to 8.',
@@ -148,7 +149,7 @@ export const books = [
   }),
   book('b1012', 'moon-rickshaw', {
     title: { en: 'Why the Moon Follows Our Rickshaw', bn: 'চাঁদ কেন আমাদের রিকশার পিছু নেয়' }, otherNames: ['Chand Keno Amader Rikshar Pichu Ney'],
-    writers: [W('w13', 'Laboni Sarker Mou', 'লাবণী সরকার মৌ')], publisher: 'ghu', isbn: '9789849117810',
+    writers: [W('w13', 'Laboni Sarker Mou', 'লাবণী সরকার মৌ')], publisher: 'ghu', isbn: '9789849117815',
     pages: 44, language: 'bn', binding: 'hardcover', size: { width: 180, height: 270 }, price: 320, toOrder: true,
     description: {
       en: 'A bedtime question, and a grandfather’s seven different answers, one short chapter each. Ages 5 to 9.',
