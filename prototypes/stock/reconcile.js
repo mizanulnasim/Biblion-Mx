@@ -10,16 +10,17 @@
 //
 // What cannot be told: a copy found here that the record puts on another shelf is proposed as a move from there,
 // but whether it really left that shelf is known only when that shelf is counted too. A copy missing here may be
-// standing on a shelf not yet counted; this looks at one place at a time.
+// standing on a shelf not yet counted; this looks at one place at a time. cycle.js sets the counts of many places
+// against one another and proposes the further kinds of change that approve and apply take below.
 
 import { change, comparePlaces, parsePlace, stockAt } from './places.js';
 
 const when = (time) => (typeof time === 'number' ? time : Date.parse(time));
 
 // The copies an entry of the log put on (+) or took off (-) a place. An approved count change corrects the
-// record without any book being carried, so it puts on and takes off nothing.
+// record without any book being carried, and a write-off is money only, so they put on and take off nothing.
 const effect = (event, book, place) => {
-  if (event.type === 'count') return 0;
+  if (event.type === 'count' || event.type === 'write-off') return 0;
   if (event.type !== 'sale' && event.type !== 'move') throw new Error(`Not a known log entry: ${event.type}`);
   if (event.book !== book) return 0;
   if (event.type === 'sale') return event.place === place ? -event.copies : 0;
@@ -79,27 +80,48 @@ export const reconcile = ({ place, shelf, records, events = [], started, ended }
   return result;
 };
 
+// What a log entry keeps of the change it approves, beside its kind. `from` is the place a wrong-place copy came
+// from; `extra` (book, place, was) and `sale` belong to a swap; `into` to a merge; `value`, `owner` and
+// `publisher` say what the copies cost and whose they are.
+const KEPT = ['book', 'place', 'copies', 'was', 'from', 'extra', 'sale', 'into', 'value', 'owner', 'publisher'];
+
 // A person approves one proposed change -> the log entry. For a wrong-place change with several candidates the
-// change is passed with `from` filled in: approve({ ...change, from: 'A-1-1' }, who, reason).
+// change is passed with `from` filled in: approve({ ...change, from: 'A-1-1' }, who, reason). A swap may be passed
+// with the `sale` it corrects, chosen from its `sales`. A write-off is approved like any other change and is its
+// own entry (type 'write-off'): approving a copy as missing does not write it off.
 export const approve = (proposed, who, reason, at = new Date().toISOString()) => {
   if (typeof who !== 'string' || !who.trim() || typeof reason !== 'string' || !reason.trim()) {
     throw new Error('An approval needs who approves and the reason.');
   }
-  const { kind, book, place, copies, was, from } = proposed;
+  const { kind, copies, from } = proposed;
   if (kind === 'wrong-place' && !proposed.candidates.some((c) => c.place === from && c.copies >= copies)) {
     throw new Error('Say which place the copies came from.');
   }
-  return { type: 'count', kind, book, place, copies, was, ...(kind === 'wrong-place' && { from }), who: who.trim(), reason: reason.trim(), at };
+  const kept = Object.fromEntries(KEPT.filter((key) => proposed[key] !== undefined).map((key) => [key, proposed[key]]));
+  return { type: kind === 'write-off' ? 'write-off' : 'count', kind, ...kept, who: who.trim(), reason: reason.trim(), at };
 };
 
 // An approval's log entry carried out on the record. Refused when the record at that place is no longer what it
 // was when the change was proposed (a sale, a move, or another approval came between).
+//   missing            the copies are taken off the place
+//   extra, unnamed     the copies are put on the place (an unnamed copy under the book UNNAMED)
+//   wrong-place        the copies go from `from` to the place
+//   swap               the missing edition's copies are taken off its place and the extra edition's put on its own
+//   merge              every copy recorded under the book is recorded under `into`, where it stands
 export const apply = (records, entry) => {
   const { kind, book, place, copies } = entry;
-  if ((stockAt(records).byPlace.get(place)?.get(book) ?? 0) !== entry.was) {
-    throw new Error('The record has changed since this was proposed; reconcile again.');
+  if (entry.type === 'write-off') throw new Error('A write-off is for the accounts; the stock record was put right when the copy was approved as missing.');
+  const stock = stockAt(records);
+  const now = (title, code) => stock.byPlace.get(code)?.get(title) ?? 0;
+  const changed = () => new Error('The record has changed since this was proposed; reconcile again.');
+  if (kind === 'merge') {
+    const rows = [...(stock.byBook.get(book) ?? [])];
+    if (rows.reduce((sum, [, there]) => sum + there, 0) !== entry.was) throw changed();
+    return rows.reduce((list, [code, there]) => change(change(list, book, code, -there), entry.into, code, there), records);
   }
+  if (now(book, place) !== entry.was || (kind === 'swap' && now(entry.extra.book, entry.extra.place) !== entry.extra.was)) throw changed();
   if (kind === 'missing') return change(records, book, place, -copies);
-  if (kind === 'extra') return change(records, book, place, copies);
+  if (kind === 'extra' || kind === 'unnamed') return change(records, book, place, copies);
+  if (kind === 'swap') return change(change(records, book, place, -copies), entry.extra.book, entry.extra.place, copies);
   return change(change(records, book, entry.from, -copies), book, place, copies);
 };

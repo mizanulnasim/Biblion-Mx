@@ -213,3 +213,34 @@ test('an answer must be to an open question, and be a book or none; stretches ar
   assert.throws(() => answer(shelf, unrecognised, {}), /a book, or with none/);
   assert.throws(() => answer(shelf, unrecognised, { id: 'kite-season', none: true }), /a book, or with none/);
 });
+
+test('a look-alike is always asked about, however sure both passes are, with the editions it could be', () => {
+  const lookalikes = [['salt-road', 'salt-road-2']];
+  const passes = [{ sightings: row(0, ...SHELF) }, { sightings: shaky(row(0, ...SHELF), 2) }];
+  const shelf = mergeShelf({ length: LENGTH, passes, lookalikes });
+  assert.equal(shelf.books[1].sure, 0.99);
+  assert.deepEqual(shelf.ask, [{ kind: 'lookalike', n: 2, x0: 28, x1: 62, width: 34, among: ['salt-road', 'salt-road-2'] }]);
+  assert.deepEqual(mergeShelf({ length: LENGTH, passes }).ask, []);
+  assert.deepEqual(mergeShelf({ length: LENGTH, passes, lookalikes: [['slow-tide', 'slow-tide-2']] }).ask, []);
+});
+
+test('a look-alike whose barcode was read is not asked about; one pulled out and named stays answered', () => {
+  const lookalikes = [['salt-road', 'salt-road-2']];
+  const scanned = row(0, ...SHELF).map((s) => (s.id === 'salt-road' ? { ...s, barcode: '0000000000017' } : s));
+  assert.deepEqual(mergeShelf({ length: LENGTH, passes: [{ sightings: scanned }, { sightings: row(0, ...SHELF) }], lookalikes }).ask, []);
+  const shelf = mergeShelf({ length: LENGTH, passes: [{ sightings: row(0, ...SHELF) }, { sightings: row(0, ...SHELF) }], lookalikes });
+  const shown = answer(shelf, shelf.ask[0], { id: 'salt-road-2' });
+  assert.deepEqual([shown.books[1].id, shown.books[1].checked, shown.ask], ['salt-road-2', true, []]);
+  const gap = row(0, ...SHELF.filter(([id]) => id !== 'paper-boats').slice(0, 2), ['night-ferry', 41]).map((s) => (s.id === 'night-ferry' ? { ...s, x0: 81, x1: 122 } : s));
+  const filled = mergeShelf({ length: 122, passes: [{ sightings: gap }, { sightings: gap }], lookalikes });
+  assert.deepEqual(filled.ask.map((question) => question.kind), ['lookalike', 'gap']);
+  assert.deepEqual(answer(filled, filled.ask[1], { id: 'salt-road' }).ask.map((question) => question.kind), ['lookalike']);
+});
+
+test('a barcode read as another edition does not settle a look-alike read from the spine', () => {
+  const lookalikes = [['salt-road', 'salt-road-2']];
+  const one = [{ id: 'salt-road', sure: 0.9, x0: 0, x1: 34 }];
+  const other = [{ id: 'salt-road-2', sure: 0.4, x0: 0, x1: 34 }];
+  const shelf = mergeShelf({ length: 34, passes: [{ sightings: [...one, { ...one[0] }] }, { sightings: one }, { sightings: other }], lookalikes });
+  assert.deepEqual(shelf.ask.map((question) => question.kind), ['lookalike']);
+});

@@ -43,6 +43,7 @@
 // - `sure` treats the passes as independent witnesses. They are not (same spine, same reader), so it is
 //   somewhat too high; it is for ordering the questions, not a probability to rely on.
 // - Books lying flat, behind others, or in a second row are not seen at all.
+// - A look-alike is asked about only when the look-alike groups are handed in and the edition is in one of them.
 
 const centre = (spot) => (spot.x0 + spot.x1) / 2;
 const byCentre = (a, b) => centre(a) - centre(b);
@@ -141,7 +142,7 @@ const sameBook = (book, spot) => {
 };
 
 // The shelf with its books numbered left to right and the list of things to ask the person.
-const describe = ({ length, slack, least, spans, empty, books: raw }) => {
+const describe = ({ length, slack, least, spans, empty, lookalikes, books: raw }) => {
   const lookedAt = (x) => spans.filter(([from, to]) => from <= x && x <= to).length;
   const books = [...raw].sort(byCentre).map((book, i) => {
     const id = book.checked ? book.id : bestId(book.reads);
@@ -166,7 +167,10 @@ const describe = ({ length, slack, least, spans, empty, books: raw }) => {
   const stretch = (x0, x1) => ({ x0, x1, width: tenth(x1 - x0) });
   const about = (kind, book, more) => ask.push({ kind, n: book.n, ...stretch(book.x0, book.x1), ...more });
   for (const book of books.filter((b) => !b.checked)) {
+    const among = lookalikes.find((group) => group.includes(book.id));
     if (book.id === null) about('unrecognised', book);
+    // A look-alike is never decided from its spine, however many passes agree: only its own barcode settles it.
+    else if (among && !book.reads.some((read) => read.barcode && read.id === book.id)) about('lookalike', book, { among });
     else if (new Set(book.reads.filter((read) => read.id !== null).map((read) => read.id)).size > 1) about('conflict', book, { reads: book.reads });
     else if (book.seen === 1 && book.looked > 1 && !book.reads.some((read) => read.barcode)) about('once', book);
     else if (book.sure < least) about('unsure', book);
@@ -192,7 +196,7 @@ const describe = ({ length, slack, least, spans, empty, books: raw }) => {
     if (from - reached > slack) ask.push({ kind: 'unseen', ...stretch(tenth(reached), tenth(from)) });
     reached = Math.max(reached, to);
   }
-  return { length, slack, least, spans, empty, books, ask: ask.sort((a, b) => a.x0 - b.x0) };
+  return { length, slack, least, spans, empty, lookalikes, books, ask: ask.sort((a, b) => a.x0 - b.x0) };
 };
 
 // The passes over one shelf -> the merged shelf:
@@ -200,6 +204,8 @@ const describe = ({ length, slack, least, spans, empty, books: raw }) => {
 //          whose photos showed its place), sure, reads (every reading: pass, id, sure, barcode) }
 //   ask:   what the person is asked, left to right, each with x0, x1 and width:
 //          unrecognised  a book was seen and not recognised
+//          lookalike     read as an edition that has look-alikes (`among` lists them) and no barcode was read:
+//                        pull it out and show the barcode or title page
 //          conflict      the readings of one book disagree (reads lists them)
 //          once          several passes looked here and only one saw this book
 //          unsure        recognised, but weakly (sure below `least`)
@@ -209,8 +215,9 @@ const describe = ({ length, slack, least, spans, empty, books: raw }) => {
 //          unseen        no pass showed this stretch
 // Empty room at either end of a stretch that was looked at is taken as empty and not asked about.
 // reach: how far (mm) a pass's positions may be out before step 2. slack: gaps and overlaps up to this many mm
-// are not asked about.
-export const mergeShelf = ({ length, passes, reach = 80, slack = 3, least = 0.6 }) => {
+// are not asked about. lookalikes: the look-alike groups (lookalike.js groups), each a list of edition ids;
+// without them no book is asked about as a look-alike.
+export const mergeShelf = ({ length, passes, reach = 80, slack = 3, least = 0.6, lookalikes = [] }) => {
   if (!(length > 0)) throw new Error('The shelf needs a length.');
   if (!Array.isArray(passes) || !passes.length) throw new Error('A count needs at least one pass.');
   const [first, ...rest] = passes.map((pass, i) => spotsOf(pass, i + 1, length)).sort((a, b) => b.spots.length - a.spots.length);
@@ -228,7 +235,7 @@ export const mergeShelf = ({ length, passes, reach = 80, slack = 3, least = 0.6 
     ].sort(byCentre);
     if (span) spans.push(span.map(onShelf));
   }
-  return describe({ length, slack, least, spans, empty: [], books });
+  return describe({ length, slack, least, spans, empty: [], lookalikes, books });
 };
 
 // The person's answer to one question -> the shelf again, with the questions that remain.

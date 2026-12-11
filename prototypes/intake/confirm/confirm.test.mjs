@@ -1,6 +1,6 @@
 // node --test confirm.test.mjs : the confirm card's rules, on small made-up books and on the sample file.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import './confirm.js'; import './data.js';
+import '../weight.plain.js'; import './confirm.js'; import './data.js';
 
 const C = globalThis.BiblionConfirm, SAMPLE = globalThis.BiblionSample;
 
@@ -287,8 +287,9 @@ test('measure again can be undone, or the book brought back with what was chosen
 
 test('the session reports which books are saved, still to check, and to measure again', () => {
   const s = withSizeDoubt();
-  assert.deepEqual(C.report(s), { saved: ['b'], toCheck: ['a', 'c', 'e'], remeasure: [] });
-  assert.deepEqual(C.report(C.remeasure(s, 'e')), { saved: ['b'], toCheck: ['a', 'c'], remeasure: ['e'] });
+  const lists = ({ saved, toCheck, remeasure }) => ({ saved, toCheck, remeasure });
+  assert.deepEqual(lists(C.report(s)), { saved: ['b'], toCheck: ['a', 'c', 'e'], remeasure: [] });
+  assert.deepEqual(lists(C.report(C.remeasure(s, 'e'))), { saved: ['b'], toCheck: ['a', 'c'], remeasure: ['e'] });
 });
 
 // The sample file: made-up books that show each kind of doubt.
@@ -307,9 +308,9 @@ test('the sample has 12 books, 5 of them for a person, with every kind of doubt'
   assert.ok(C.toCheck(s).some((b) => C.doubted(b).some((f) => b.fields[f].candidates.length === 0)));
 });
 
-test('in the sample one book can be measured again, which leaves 4 of 12 for a person and 1 to measure again', () => {
+test('in the sample two books can go to the light box; sending one leaves 4 of 12 for a person and 1 to measure again', () => {
   const s0 = C.startSession(SAMPLE), canBe = ids(C.toCheck(s0)).filter((id) => C.remeasure(s0, id) !== s0);
-  assert.deepEqual(canBe, ['b07']);
+  assert.deepEqual(canBe, ['b05', 'b07'], 'the book skipped at the light box, never measured, and the one whose photos disagree');
   const s = C.remeasure(s0, 'b07');
   assert.deepEqual([C.toCheck(s).length, s.books.length, C.toRemeasure(s).length, C.saved(s).length], [4, 12, 1, 7]);
 });
@@ -330,4 +331,147 @@ test('every sample book has every field, well formed, and an ISBN that could not
       assert.equal(isbn13Ok(v.value), false, `${b.id} ISBN ${v.value} must have a wrong check digit`);
     }
   }
+});
+
+// ---- The weight: shown as understood, typed or corrected, never in the way ----
+
+// A made-up paperback, 140 × 215 × 16 mm, 212 pages: weight.plain.js foretells 146 to 538 g for it, the paper unknown.
+const paperback = (over = {}) => fields({ size: sure('140×215×16', 'measure'), pages: sure('212'), ...over });
+const weighed = (id, grams, source = 'voice', more = {}) => ({ id, placed: 'freehand', weight: { grams, source }, fields: paperback(), ...more });
+const scales = () => C.startSession([
+  weighed('w', 251), weighed('x', 700), { id: 'y', placed: 'corner', fields: paperback() },
+  weighed('z', 251, 'screen', { fields: paperback({ price: disagree }) }),
+]);
+
+test('a card shows the weight as it was understood, with where it came from and whether it fits the book', () => {
+  const s = scales(), w = C.weightOf(book(s, 'w'));
+  assert.deepEqual([w.grams, w.source, w.verdict], [251, 'voice', 'ok']);
+  assert.deepEqual([w.expected.low, w.expected.high], [146, 538]);
+  assert.equal(C.weightOf(book(s, 'x')).verdict, 'ask-again', 'outside the foretold range: the card shows the range');
+  assert.equal(C.weightOf(book(s, 'z')).source, 'screen');
+  assert.equal(C.weightOf({ id: 'q', weight: { grams: 7000, source: 'voice' }, fields: paperback() }).verdict, 'far');
+});
+
+test('a missing weight keeps no book from being saved, on its own or by a confirm', () => {
+  let s = scales();
+  assert.equal(C.weightOf(book(s, 'y')), null);
+  assert.deepEqual(ids(C.saved(s)), ['w', 'x', 'y'], 'neither a missing weight nor a doubtful one brings a book to a person');
+  s = C.startSession([{ id: 'n', fields: paperback({ price: disagree }) }]);
+  assert.deepEqual(C.missing(book(s, 'n')), ['price'], 'the weight is never among what is still needed');
+  s = C.confirm(C.choose(s, 'n', 'price', 0), 'n');
+  assert.deepEqual(ids(C.saved(s)), ['n']);
+  assert.deepEqual(C.report(s).weightMissing, ['n']);
+});
+
+test('a weight can be typed on a card or on a saved book, in grams or kilos, English or Bangla', () => {
+  let s = C.typeWeight(scales(), 'y', '340');
+  assert.deepEqual(book(s, 'y').weight, { grams: 340, source: 'person' });
+  assert.equal(book(s, 'y').weightTyped, '340');
+  assert.deepEqual(ids(C.saved(s)), ['w', 'x', 'y'], 'a saved book stays saved');
+  for (const [text, grams] of [['1.2', 1200], ['১ কেজি ২০০ গ্রাম', 1200], ['three forty', 340], ['সাড়ে তিনশো', 350], ['0.34 kg', 340]]) {
+    assert.equal(book(C.typeWeight(s, 'z', text), 'z').weight.grams, grams, text);
+  }
+  assert.equal(C.typeWeight(s, 'nobody', '340'), s);
+  assert.equal(C.typeWeight(s, 'y', '340'), s, 'the same text again changes nothing');
+});
+
+test('a corrected weight replaces the one heard and is the person\'s; it is judged afresh', () => {
+  const s = C.typeWeight(scales(), 'x', '270 g'), w = C.weightOf(book(s, 'x'));
+  assert.deepEqual([w.grams, w.source, w.verdict], [270, 'person', 'ok']);
+  assert.equal(C.weightOf(book(C.typeWeight(s, 'x', '2700'), 'x')).verdict, 'far', 'a slip of the finger is marked, not refused');
+});
+
+test('nonsense typed for a weight is refused, and the weight the book had stands', () => {
+  let s = scales();
+  for (const text of ['heavy', '12 12 12 12', 'one kilo two', '3', '20000']) {
+    s = C.typeWeight(s, 'w', text);
+    assert.equal(C.weightRefused(book(s, 'w')), true, text);
+    assert.deepEqual(book(s, 'w').weight, { grams: 251, source: 'voice' }, text);
+  }
+  s = C.typeWeight(s, 'w', '');
+  assert.equal(C.weightRefused(book(s, 'w')), false, 'an emptied box is no complaint');
+  assert.deepEqual(book(s, 'w').weight, { grams: 251, source: 'voice' });
+  s = C.typeWeight(s, 'y', 'heavy');
+  assert.equal(C.weightOf(book(s, 'y')), null, 'still missing');
+});
+
+test('typing a weight is one step to undo, and changes nothing in the state it came from', () => {
+  const s0 = scales(), before = JSON.stringify(s0);
+  let s = s0;
+  for (const text of ['3', '34', '340']) s = C.typeWeight(s, 'y', text);
+  assert.equal(JSON.stringify(s0), before);
+  assert.equal(s.history.length, 1);
+  assert.equal(C.undo(s).books, s0.books);
+  assert.equal(C.typeWeight(C.typeWeight(s, 'w', '260'), 'y', '341').history.length, 3, 'another book, another step');
+});
+
+test('the weight is judged against the size and pages the card has now', () => {
+  let s = C.startSession([{ id: 'u', weight: { grams: 251, source: 'voice' }, fields: paperback({ size: { doubt: 'unmeasured', candidates: [] } }) }]);
+  assert.deepEqual([C.weightOf(book(s, 'u')).verdict, C.weightOf(book(s, 'u')).expected], ['ok', null], 'no size yet: nothing to judge it by');
+  s = C.typeValue(s, 'u', 'size', '140 215 16');
+  assert.equal(C.weightOf(book(s, 'u')).verdict, 'ok');
+  s = C.typeValue(s, 'u', 'size', '210 297 16');
+  assert.deepEqual([C.weightOf(book(s, 'u')).verdict, C.weightOf(book(s, 'u')).expected.low], ['ask-again', 303]);
+});
+
+// ---- The size: typed by hand, and how it was got ----
+
+test('a size may be typed as three numbers in mm, whole or with one decimal, within what a book can be', () => {
+  const ok = (text, value) => assert.deepEqual(C.parseTyped('size', text), { ok: true, value }, text);
+  const no = (text) => assert.deepEqual(C.parseTyped('size', text), { ok: false, why: 'size' }, text);
+  ok('140 215 18', '140×215×18'); ok('140.5×215×18.5', '140.5×215×18.5'); ok('১৪০.৫ ২১৫ ৩', '140.5×215×3');
+  ok('215 140 18', '215×140×18'); ok('20 600 1', '20×600×1'); ok('600×20×150 mm', '600×20×150'); ok('140×215×18.0', '140×215×18');
+  no('19.9 215 18'); no('140 601 18'); no('140 215 0.9'); no('140 215 151'); no('140 215 0');
+  no('140.25 215 18'); no('140. 215 18'); no('.5 215 18'); no('140 215 1e1'); no('140 215 -18');
+  no('140 215'); no('140 215 18 3'); no('140××'); no('wide tall thin');
+});
+
+test('a book with no measuring photo has its size typed here, or goes to the light box; nothing else is asked of it', () => {
+  const none = () => C.startSession([{ id: 'u', fields: paperback({ size: { doubt: 'unmeasured', candidates: [] } }) }]);
+  let s = none();
+  assert.deepEqual(C.missing(book(s, 'u')), ['size']);
+  assert.equal(C.sizeBy(book(s, 'u')), null);
+  s = C.typeValue(s, 'u', 'size', '140 215');
+  assert.equal(C.isComplete(book(s, 'u')), false, 'two numbers are not a size');
+  s = C.confirm(C.typeValue(s, 'u', 'size', '140 215 16.5'), 'u');
+  assert.deepEqual(book(s, 'u').fields.size, { value: '140×215×16.5', source: 'person', confirmed: true });
+  assert.equal(C.sizeBy(book(s, 'u')), 'typed');
+  assert.deepEqual(ids(C.toRemeasure(C.remeasure(none(), 'u'))), ['u']);
+});
+
+test('a measured size, sure or doubted, can be typed over; the card then says it was typed', () => {
+  let s = C.startSession([{ id: 'm', placed: 'corner', fields: paperback({ price: disagree }) }, { id: 'e', placed: 'freehand', fields: fields({ size: sizeDoubt }) }]);
+  assert.deepEqual([C.sizeBy(book(s, 'm')), C.sizeBy(book(s, 'e'))], ['corner', null], 'a doubted size is not got until one is chosen');
+  s = C.typeValue(C.reopenField(s, 'm', 'size'), 'm', 'size', '141 216 16');
+  assert.equal(C.sizeBy(book(s, 'm')), 'typed');
+  s = C.choose(s, 'm', 'size', 0);
+  assert.equal(C.sizeBy(book(s, 'm')), 'corner', 'the measure chosen again: measured from the corner stop');
+  s = C.choose(s, 'e', 'size', 1);
+  assert.equal(C.sizeBy(book(s, 'e')), 'freehand');
+  assert.equal(C.sizeBy(book(s, 'e'), 'person'), 'typed', 'asked for a source, it answers for that source');
+  assert.equal(C.sizeBy({ id: 'r', fields: fields({ size: sure('120×180×9', 'record') }) }), null, 'a size that was neither measured nor typed here');
+});
+
+test('the session reports every book\'s weight and how its size was got', () => {
+  let s = scales();
+  s = C.typeValue(C.reopenField(s, 'z', 'size'), 'z', 'size', '140 215 17');
+  assert.deepEqual(C.report(s), {
+    saved: ['w', 'x', 'y'], toCheck: ['z'], remeasure: [], weightMissing: ['y'],
+    books: [
+      { id: 'w', weight: { grams: 251, source: 'voice', verdict: 'ok' }, sizeBy: 'freehand' },
+      { id: 'x', weight: { grams: 700, source: 'voice', verdict: 'ask-again' }, sizeBy: 'freehand' },
+      { id: 'y', weight: null, sizeBy: 'corner' },
+      { id: 'z', weight: { grams: 251, source: 'screen', verdict: 'ok' }, sizeBy: 'typed' },
+    ],
+  });
+});
+
+test('the sample shows a weight said, typed at the scale, doubtful and missing, both ways of placing, and a book never measured', () => {
+  const r = C.report(C.startSession(SAMPLE));
+  assert.deepEqual(r.weightMissing, ['b04', 'b09'], 'one saved without asking, one on a card');
+  assert.deepEqual(r.books.filter((b) => b.weight && b.weight.verdict !== 'ok').map((b) => [b.id, b.weight.verdict]), [['b11', 'ask-again']]);
+  assert.deepEqual([...new Set(r.books.map((b) => b.weight && b.weight.source))].sort(), [null, 'screen', 'voice']);
+  assert.deepEqual([...new Set(r.books.map((b) => b.sizeBy))].sort(), ['corner', 'freehand', null]);
+  assert.deepEqual(r.books.filter((b) => !b.sizeBy).map((b) => b.id), ['b05', 'b07'], 'no size settled yet');
+  assert.equal(SAMPLE.find((b) => b.id === 'b05').fields.size.doubt, 'unmeasured');
 });

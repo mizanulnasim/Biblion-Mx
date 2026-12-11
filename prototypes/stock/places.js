@@ -14,6 +14,9 @@ export const KINDS = {
   event: { words: 'At an event', pick: null },
   cafe: { words: 'Café', pick: null },
 };
+// The book a copy is recorded under when it was found on a shelf and is in no catalogue entry: it is kept in the
+// record at its place so that it is not lost, waits for intake, and is never sold (pick.js refuses it).
+export const UNNAMED = 'UNNAMED';
 const SITE = '(?:([A-Z][A-Z0-9]*)\\.)?';
 const SHELF = new RegExp(`^${SITE}([A-Z]+)-([1-9]\\d*)-([1-9]\\d*)(?:-([1-9]\\d*))?$`);
 const OTHER = new RegExp(`^${SITE}(DISPLAY|DAMAGED|HELD|EVENT|CAFE)-([1-9]\\d*)$`);

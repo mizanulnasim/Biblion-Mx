@@ -2,8 +2,9 @@
 // is not changed: a held copy is still on its shelf until someone picks it), and the pick list comes back in
 // walking order. Shop-floor shelves are used first and display copies only when the shelves have none; copies
 // that are damaged, held, at an event or at the café are never picked, and neither is a copy another order holds.
+// An unnamed copy (found at a count, in no catalogue entry) cannot be on an order at all until it has been taken in.
 
-import { KINDS, comparePlaces, parsePlace, stockAt } from './places.js';
+import { KINDS, UNNAMED, comparePlaces, parsePlace, stockAt } from './places.js';
 
 // order: the order's id. lines: [{ book, copies }]. records: the stock record. holds: the holds already made,
 // [{ order, book, place, copies }].
@@ -19,6 +20,7 @@ export const pick = ({ order, lines, records, holds = [] }) => {
   const wanted = new Map();
   for (const { book, copies } of lines) {
     if (!Number.isInteger(copies) || copies < 1) throw new Error(`Not a number of copies: ${copies}`);
+    if (book === UNNAMED) throw new Error('An unnamed copy cannot be sold until it has been taken in.');
     wanted.set(book, (wanted.get(book) ?? 0) + copies);
   }
   const stock = stockAt(records);

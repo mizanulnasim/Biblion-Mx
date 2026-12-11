@@ -975,3 +975,12 @@ where the other copies already are; the person scans the shelf label; the place 
 
 What is checked on a known book at each delivery (recognition only; plus the price-and-printing photo; plus the
 weight); how copies are counted; whether a delivery note is always there.
+
+## A known book arriving again: recognise, the price photo, and the edition number (owner's choice, 11 Dec 2026)
+
+Asked how much is checked before the copies of a known book are added to stock, the owner chose: **recognise it,
+plus one photo of the price and printing, plus the edition number where the book has one.** So once per title per
+delivery the person shows one copy and photographs where the price and the printing or edition are; the price, the
+printing and the edition number read from it are compared with the record; any difference opens the "something
+changed" card (path B). Where no edition number is printed, none is asked for. Weighing a copy at each delivery
+was not chosen: weight is taken at first intake, and again only when something changed.

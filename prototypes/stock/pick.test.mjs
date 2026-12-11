@@ -1,6 +1,7 @@
 // node --test pick.test.mjs : which copies an order takes, from where, in what order, and what it cannot have.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { pick } from './pick.js';
+import { UNNAMED } from './places.js';
 
 const RECORDS = Object.freeze([
   { book: 'kite-season', place: 'B-1-4', copies: 1 },
@@ -95,4 +96,11 @@ test('a pick without its order, with a bad number of copies, or made twice for o
   assert.throws(() => pick({ order: '', lines: [], records: RECORDS }), /needs the order/);
   assert.throws(() => order([{ book: 'kite-season', copies: 0 }]), /Not a number of copies/);
   assert.throws(() => order([{ book: 'kite-season', copies: 1 }], [{ order: 'order-41', place: 'A-3-2', book: 'kite-season', copies: 1 }]), /already holds/);
+});
+
+test('an unnamed copy found at a count is never put on an order', () => {
+  const records = [...RECORDS, { book: UNNAMED, place: 'A-3-2', copies: 1 }];
+  assert.throws(() => pick({ order: 'order-43', lines: [{ book: UNNAMED, copies: 1 }], records }), /cannot be sold until it has been taken in/);
+  const result = pick({ order: 'order-43', lines: [{ book: 'kite-season', copies: 1 }], records });
+  assert.deepEqual(result.picks, [{ place: 'A-3-2', book: 'kite-season', copies: 1 }]);
 });
