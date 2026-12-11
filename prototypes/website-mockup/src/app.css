@@ -189,29 +189,28 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 /* A book's photos: the one shown large, the others small beneath it to choose from. */
 .plate.big.gal { display: block; place-items: normal; padding: 0; background: none; }
 .gal-main { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
-.gal-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
 /* A photo in its box: turned by taps and swipes, zoomed and moved by fingers (the picture is moved, the box stays). */
-.pic-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pic-open { -webkit-tap-highlight-color: transparent; position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .pic-open img { display: block; width: 100%; height: 100%; }
 /* A picture full screen, on its own backdrop colour. */
 .fullon { overflow: hidden; }
 .full { position: fixed; inset: 0; z-index: 80; overscroll-behavior: contain; }
-.zin { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zin { -webkit-tap-highlight-color: transparent; position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .zin img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .zin.on { cursor: grab; }
 /* The photo's own backdrop is a shade off the plain colour round it: the edges that do not reach the screen's fade into it. */
-.zin:not(.on) img { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
-@media (min-aspect-ratio: 4 / 5) { .zin:not(.on) img { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); } }
+.zin.gap-v:not(.on) img { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
+.zin.gap-h:not(.on) img { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
 /* Where you are among the pictures: short bars along the top, as in a story. */
 .zseg { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
 .zseg i { flex: 1; height: 3px; border-radius: 2px; background: rgb(38 38 38 / 22%); } .zseg i.on { background: var(--green-deep); }
 .full-x, .full-go { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); color: var(--ink); cursor: pointer; display: grid; place-items: center; font: 1.8rem/1 var(--body); padding-bottom: 4px; }
 .full-x { top: calc(22px + env(safe-area-inset-top)); right: 12px; }
 .full-go { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; } .full-go.prev { left: 20px; } .full-go.next { right: 20px; } .full-go:disabled { opacity: 0; pointer-events: none; }
+/* Arrows are for a mouse; fingers tap and swipe the picture itself. */
+.full:not(.mousy) .full-go { display: none; }
 .full-cap { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; pointer-events: none; }
 .full-cap span { display: inline-block; padding: 5px 14px; border-radius: 999px; background: rgb(255 255 255 / 82%); color: var(--ink); font-size: .9rem; font-variant-numeric: tabular-nums; }
-/* Buttons are for a mouse; fingers tap, swipe and pinch the picture itself, as in a story. */
-@media (hover: none), (pointer: coarse) { .gal-go, .turn-go, .full-go { display: none; } }
 /* The first-time hand. The picture dims, most where the finger is not wanted; a white hand comes down on the spot,
    presses, and a soft ring spreads from its fingertip, over and over until the move is made. */
 .coach { position: absolute; inset: 0; pointer-events: none; color: #fff; animation: coach-in .35s ease-out both; }
@@ -234,7 +233,6 @@ html.bn .pick p { font-size: 1rem; line-height: 1.5; }
 @keyframes coach-ring2 { 0%, 24% { transform: scale(.18); opacity: 0; } 28% { transform: scale(.3); opacity: 1; } 43% { transform: scale(.7); opacity: 0; } 44% { transform: scale(.18); opacity: 0; } 49% { transform: scale(.3); opacity: 1; } 85%, 100% { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .coach, .coach-hand svg, .coach-hand i { animation: none; } .coach-hand i { opacity: .9; transform: scale(.45); } .coach-hand i + i { display: none; } }
 .zhint { margin-top: 8px; text-align: center; }
-.gal-go.prev { left: 12px; } .gal-go.next { right: 12px; } .gal-go:disabled { opacity: 0; pointer-events: none; }
 .gal-row { display: flex; gap: 8px; margin-top: 10px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .gal-t { flex: none; width: 52px; height: 65px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .72; transition: opacity .15s; }
 .gal-t img { display: block; width: 100%; height: 100%; object-fit: cover; } .gal-t:hover { opacity: .9; }

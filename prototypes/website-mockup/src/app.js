@@ -194,56 +194,71 @@ const stepper = (act, id, val, max) => `<div class="count"><button type="button"
 // A book's photos: the cover, then each inner page on its own (one page to a photo, never two), then the back, each
 // in the same frame. Arrows or the small pictures turn them.
 const pageNo = (v) => +v[1] * 2 + +v[2] + 1;
-const viewName = (v) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : t(`A page inside (${pageNo(v)})`, `ভেতরের পাতা (${bnNum(pageNo(v))})`));
-// A book's picture box stays as it is on the page: one picture, the small ones under it (and arrows for a mouse).
+const viewName = (v) => (v === 'front' ? t('Front cover', 'সামনের মলাট') : v === 'back' ? t('Back cover', 'পেছনের মলাট') : v[0] === 's' ? t(`Pages inside (${+v[1] * 2 + 1} and ${+v[1] * 2 + 2})`, `ভেতরের পাতা (${bnNum(+v[1] * 2 + 1)} ও ${bnNum(+v[1] * 2 + 2)})`) : t(`A page inside (${pageNo(v)})`, `ভেতরের পাতা (${bnNum(pageNo(v))})`));
+// A book's picture box on the page: one picture and the small ones under it to choose from; no other controls on it.
 // A tap on the picture opens it full screen, and there it behaves as a "My Day" story does, with no clock: a tap on
 // the right goes to the next picture, on the left to the one before, a sideways swipe does the same, short bars along
 // the top show where you are, and a swipe down (or Back) leaves. Zooming is as in a photo album: a double tap goes
 // straight to the comfortable place for reading (the cover, or a page's print, from side to side) and back out, two
 // fingers zoom in and out and move the picture freely, a drag moves it. Zoomed stays zoomed from picture to picture.
-let full = null, zoomed = false;
+let full = null, zoomed = false, lastPointer = '';
 const Z = { s: 1, x: 0, y: 0 };
 const picBox = (id, v, i, more) => `<button type="button" class="pic-open" data-act="full" data-id="${id}" data-i="${i}" aria-label="${t('See the pictures full screen', 'ছবিগুলো পুরো পর্দায় দেখুন')}"><img ${more || ''} src="${STILL[id].v[v]}" alt="${esc(s(book(id).title))}: ${viewName(v)}" width="1000" height="1250" draggable="false"></button>`;
 const zbox = () => document.querySelector('.full .zin');
 // The picture is as large as fits the screen whole; zoomed, it is held to the screen's edges (or its middle, while
 // it is still the narrower of the two).
-const zsize = (b) => { const iw = Math.min(b.clientWidth, b.clientHeight * 0.8); return [iw, iw * 1.25]; };
+const zsize = (b) => { const ar = b.dataset.k[0] === 's' ? 1.5 : 0.8, iw = Math.min(b.clientWidth, b.clientHeight * ar); return [iw, iw / ar]; };
 const zdraw = (smooth) => {
   const b = zbox(); if (!b) return;
   const W = b.clientWidth, H = b.clientHeight, img = b.firstElementChild, [iw, ih] = zsize(b);
   Z.s = Math.min(8, Math.max(1, Z.s)); const w = iw * Z.s, h = ih * Z.s;
   Z.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, Z.x)); Z.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, Z.y)); zoomed = Z.s > 1.01;
   img.style.width = iw + 'px'; img.style.height = ih + 'px'; img.style.transition = smooth ? 'transform .22s ease-out' : 'none'; img.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
-  b.classList.toggle('on', zoomed);
+  b.classList.toggle('on', zoomed); b.classList.toggle('gap-v', ih < H - 1); b.classList.toggle('gap-h', iw < W - 1);
 };
-// The comfortable place: the part of the picture marked for it, from side to side of the screen (of a column no
-// wider than a page is read at, on a wide screen), from its top.
-const zland = () => { const b = zbox(), W = b.clientWidth, [iw, ih] = zsize(b), [x0, y0, x1] = b.dataset.z.split(',').map(Number), zw = Math.min(W, 820); Z.s = Math.max(1.25, zw / ((x1 - x0) * iw)); Z.x = (W - zw) / 2 - x0 * iw * Z.s; Z.y = -y0 * ih * Z.s; };
+// The comfortable place: the part of the picture marked for it, from side to side of the screen (on a wide screen, of
+// a column no wider than a page is read at, or two for an open book), from its top.
+const zland = () => { const b = zbox(), W = b.clientWidth, [iw, ih] = zsize(b), [x0, y0, x1] = b.dataset.z.split(',').map(Number), zw = Math.min(W, b.dataset.k[0] === 's' ? 1500 : 820); Z.s = Math.max(1.25, zw / ((x1 - x0) * iw)); Z.x = (W - zw) / 2 - x0 * iw * Z.s; Z.y = -y0 * ih * Z.s; };
 const zoomTo = (on) => { if (on) zland(); else Z.s = 1; zdraw(true); if (on) coachDid('in'); };
-const fullShow = () => {
-  const { id, keys, at } = full, v = keys[at], el = document.querySelector('.full'), b = zbox(), img = b.firstElementChild;
-  img.src = STILL[id].v[v]; img.alt = `${s(book(id).title)}: ${viewName(v)}`; b.dataset.k = v; b.dataset.z = STILL[id].z[v];
+// A turned picture slides in from the side it comes from while the one before slides out; the one before stays in
+// place until the new one is ready to draw, so the backdrop never flashes through.
+const slide = (b, img, old, d) => {
+  b.querySelectorAll('.zold').forEach((x) => x.remove()); img.getAnimations().forEach((x) => x.cancel());
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  old.className = 'zold'; old.alt = ''; b.append(old); img.style.visibility = 'hidden';
+  const W = b.clientWidth, to = img.style.transform, from = old.style.transform, how = { duration: 260, easing: 'cubic-bezier(.3, .7, .3, 1)' };
+  img.decode().catch(() => {}).then(() => {
+    img.style.visibility = ''; if (!old.isConnected) return;
+    img.animate([{ transform: `translateX(${d * W}px) ${to}` }, { transform: to }], how);
+    old.animate([{ transform: from }, { transform: `translateX(${-d * W}px) ${from}` }], how).onfinish = () => old.remove();
+  });
+};
+const fullShow = (d) => {
+  const { id, keys, at } = full, v = keys[at], el = document.querySelector('.full'), b = zbox(), img = b.firstElementChild, old = d ? img.cloneNode() : null;
+  img.src = STILL[id].v[v] || STILL[id].w[v]; img.alt = `${s(book(id).title)}: ${viewName(v)}`; b.dataset.k = v; b.dataset.z = STILL[id].z[v];
   el.querySelectorAll('.zseg i').forEach((x, k) => x.classList.toggle('on', k === at));
   el.querySelector('.full-cap span').textContent = `${viewName(v)} · ${n(at + 1)} / ${n(keys.length)}`;
   el.querySelector('.full-go.prev').disabled = !at; el.querySelector('.full-go.next').disabled = at === keys.length - 1;
-  if (zoomed) zland(); else Z.s = 1; zdraw(false); coachDraw();
+  if (zoomed) zland(); else Z.s = 1; zdraw(false); coachDraw(); if (old) slide(b, img, old, d);
 };
-const zturn = (d) => { const at = full.at + d; if (at < 0 || at >= full.keys.length) return false; full.at = at; fullShow(); return true; };
-// Opening adds a step to the phone's history, so the Back gesture (or button) leaves the full screen and nothing more.
+const zturn = (d) => { const at = full.at + d; if (at < 0 || at >= full.keys.length) return false; full.at = at; fullShow(d); return true; };
+// On a screen wider than it is tall, the inner pages are shown as the open book, both pages together (owner's choice,
+// 11 Dec 2026); on a phone held upright, one page to a photo. Opening adds a step to the phone's history, so the Back gesture (or button) leaves the full screen and nothing more.
 const fullOpen = (id, i) => {
-  const st = STILL[id]; full = { id, keys: Object.keys(st.v), at: i, hist: false }; zoomed = false;
-  document.body.insertAdjacentHTML('beforeend', `<div class="full" role="dialog" aria-modal="true" aria-label="${esc(s(book(id).title))}" style="background:${st.bg}"><div class="zin"><img alt="" width="1000" height="1250" draggable="false"></div>
+  const st = STILL[id], one = Object.keys(st.v), wide = innerWidth > innerHeight && Object.keys(st.w).length, keys = wide ? one.filter((k) => k[0] !== 'p').flatMap((k) => (k === 'front' ? [k, ...Object.keys(st.w)] : [k])) : one;
+  full = { id, keys, at: Math.max(0, keys.indexOf(wide && one[i][0] === 'p' ? 's' + one[i][1] : one[i])), hist: false, touch: lastPointer === 'touch' }; zoomed = false;
+  document.body.insertAdjacentHTML('beforeend', `<div class="full${lastPointer === 'mouse' ? ' mousy' : ''}" role="dialog" aria-modal="true" aria-label="${esc(s(book(id).title))}" style="background:${st.bg}"><div class="zin"><img alt="" width="1000" height="1250" draggable="false"></div>
 <div class="zseg" aria-hidden="true">${full.keys.map(() => '<i></i>').join('')}</div>
 <button type="button" class="full-x" data-act="fullx" aria-label="${t('Close', 'বন্ধ করুন')}">×</button>
 <button type="button" class="full-go prev" data-act="fullgo" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}">‹</button><button type="button" class="full-go next" data-act="fullgo" data-d="1" aria-label="${t('Next', 'পরের ছবি')}">›</button>
 <p class="full-cap" aria-live="polite"><span></span></p></div>`);
   document.documentElement.classList.add('fullon');
   try { history.pushState({ full: 1 }, ''); full.hist = true; } catch (e) { /* no history here: the close button and a swipe down still leave */ }
-  fullShow(); document.querySelector('.full-x').focus({ preventScroll: true });
+  fullShow(0); document.querySelector('.full-x').focus({ preventScroll: true });
 };
 // Leaving puts the page's own picture box on the picture last seen.
 const fullShut = () => {
-  const at = full.at; full = null; zoomed = false; fingers.clear(); move = null; clearTimeout(tapTimer);
+  const k = full.keys[full.at], at = Object.keys(STILL[full.id].v).indexOf(k[0] === 's' ? `p${k[1]}0` : k); full = null; zoomed = false; fingers.clear(); move = null; clearTimeout(tapTimer);
   document.querySelector('.full').remove(); document.documentElement.classList.remove('fullon');
   const small = document.querySelectorAll('.gal-t, .turn-t')[at]; if (small) small.click();
   const box = document.querySelector('.pic-open'); if (box) box.focus({ preventScroll: true });
@@ -252,25 +267,26 @@ const fullExit = () => { if (full.hist) history.back(); else fullShut(); };
 window.addEventListener('popstate', () => { if (full) fullShut(); });
 window.addEventListener('resize', () => { if (full) { if (zoomed) zland(); zdraw(false); } });
 document.addEventListener('keydown', (e) => { if (!full) return; if (e.key === 'Escape') fullExit(); else if (e.key === 'ArrowRight') zturn(1); else if (e.key === 'ArrowLeft') zturn(-1); });
-// The first time someone opens a picture on a touch screen, a hand shows the two moves worth teaching, one after the
+// The first time someone opens a picture with a finger (known from the tap itself, not from what the phone says of
+// itself), a hand shows the two moves worth teaching, one after the
 // other: a tap on the right for the next picture, then a double tap to zoom. It keeps showing the move until they
 // make that very move, and nothing else works in the picture until then (Back still leaves). Once both are done it
 // is remembered on the phone and never shown again.
 const COACH = { next: ['Tap this side for the next page', 'পরের পাতার জন্য এই পাশে চাপ দিন'], in: ['Double-tap to zoom in and read', 'বড় করে পড়তে দুবার চাপ দিন'] };
 const HAND = '<svg viewBox="0 0 52 56" aria-hidden="true"><path d="M17 32V9a4.5 4.5 0 0 1 9 0v12a4 4 0 0 1 7.5 1.2 4 4 0 0 1 7 1.6 3.8 3.8 0 0 1 6.5 2.7V37a14 14 0 0 1-14 14h-5a12 12 0 0 1-9.6-4.8L5.5 36.5a3.5 3.5 0 0 1 5.3-4.5l6.2 5.5z"/></svg>';
 let toLearn = ['next', 'in'];
-try { if (!matchMedia('(hover: none), (pointer: coarse)').matches || localStorage.getItem('biblion-taught')) toLearn = []; } catch (e) { /* not remembered: shown once each visit */ }
-const coachStep = () => (full ? toLearn.find((k) => k !== 'next' || full.at < full.keys.length - 1) : undefined);
+try { if (localStorage.getItem('biblion-hand')) toLearn = []; } catch (e) { /* not remembered: shown once each visit */ }
+const coachStep = () => (full && full.touch ? toLearn.find((k) => k !== 'next' || full.at < full.keys.length - 1) : undefined);
 const coachDraw = () => {
   const old = document.querySelector('.coach'), k = coachStep();
   if (old && old.dataset.k === k) return; if (old) old.remove(); if (!k) return;
   document.querySelector('.full').insertAdjacentHTML('beforeend', `<div class="coach c-${k}" data-k="${k}" role="status"><div class="coach-at"><span class="coach-hand"><i></i><i></i>${HAND}</span><p>${t(...COACH[k])}</p><span class="coach-n" aria-hidden="true">${Object.keys(COACH).map((x) => `<b class="${x === k ? 'on' : ''}"></b>`).join('')}</span></div></div>`);
 };
-const coachDid = (what) => { if (coachStep() !== what) return; toLearn = toLearn.filter((k) => k !== what); if (!toLearn.length) { try { localStorage.setItem('biblion-taught', '1'); } catch (e) { /* fine */ } } coachDraw(); };
+const coachDid = (what) => { if (coachStep() !== what) return; toLearn = toLearn.filter((k) => k !== what); if (!toLearn.length) { try { localStorage.setItem('biblion-hand', '1'); } catch (e) { /* fine */ } } coachDraw(); };
 const fingers = new Map(); let move = null, tapTimer = 0, tapAt = 0;
 const twoOf = (b) => { const [p, q] = [...fingers.values()], r = b.getBoundingClientRect(); return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), mx: (p[0] + q[0]) / 2 - r.left, my: (p[1] + q[1]) / 2 - r.top }; };
 document.addEventListener('pointerdown', (e) => {
-  const b = e.target.closest('.zin'); if (!b) return;
+  lastPointer = e.pointerType; const b = e.target.closest('.zin'); if (!b) return;
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   move = fingers.size === 2 ? { two: twoOf(b), s: Z.s, x: Z.x, y: Z.y } : { x0: e.clientX, y0: e.clientY, x: Z.x, y: Z.y, was: zoomed, far: false };
 });
@@ -315,8 +331,7 @@ document.addEventListener('wheel', (e) => {
 const gallery = (b) => {
   const st = STILL[b.id]; if (!st) return `<div class="plate big">${coverOf(b, L)}</div>`;
   const keys = Object.keys(st.v);
-  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}">${picBox(b.id, 'front', 0, 'id="galimg"')}
-<button type="button" class="gal-go prev" data-act="gal" data-id="${b.id}" data-d="-1" aria-label="${t('Back', 'আগের ছবি')}" disabled>‹</button><button type="button" class="gal-go next" data-act="gal" data-id="${b.id}" data-d="1" aria-label="${t('Next', 'পরের ছবি')}" ${keys.length > 1 ? '' : 'disabled'}>›</button></div>
+  return `<div class="plate big gal"><div class="gal-main" style="background:${st.bg}">${picBox(b.id, 'front', 0, 'id="galimg"')}</div>
 <div class="gal-row" role="group" aria-label="${t('Photos of this book', 'বইটির ছবি')}">${keys.map((v, i) => `<button type="button" class="gal-t${i ? '' : ' on'}" style="background:${st.bg}" data-act="gal" data-id="${b.id}" data-k="${v}" aria-pressed="${!i}" aria-label="${viewName(v)}"><img src="${st.v[v]}" alt=""></button>`).join('')}</div>
 <p class="fine zhint">${t('Tap the picture to see it full screen and read the pages.', 'পুরো পর্দায় দেখতে ও পাতা পড়তে ছবিতে চাপ দিন।')}</p></div>`;
 };
@@ -592,10 +607,9 @@ document.addEventListener('click', (ev0) => {
   else if (a === 'skip') { document.getElementById('main').focus(); }
   else if (a === 'ext') { toast(t(...EXT[el.dataset.what])); }
   else if (a === 'gal') {
-    const all = [...document.querySelectorAll('.gal-t')], at = el.dataset.d ? all.findIndex((x) => x.classList.contains('on')) + +el.dataset.d : all.indexOf(el), now = all[at]; if (!now) return;
+    const all = [...document.querySelectorAll('.gal-t')], at = all.indexOf(el), now = el;
     const img = document.getElementById('galimg'); img.src = STILL[id].v[now.dataset.k]; img.parentElement.dataset.i = at; img.alt = `${s(book(id).title)}: ${now.getAttribute('aria-label')}`;
     all.forEach((x) => { x.classList.toggle('on', x === now); x.setAttribute('aria-pressed', String(x === now)); });
-    document.querySelector('.gal-go.prev').disabled = !at; document.querySelector('.gal-go.next').disabled = at === all.length - 1;
   }
   else if (a === 'full') { fullOpen(id, +el.dataset.i); }
   else if (a === 'fullx') { fullExit(); }

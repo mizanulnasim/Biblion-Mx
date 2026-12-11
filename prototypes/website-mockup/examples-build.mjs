@@ -13,5 +13,9 @@ const at = html.lastIndexOf('\nrender();\n');
 if (at < 0) throw new Error('the mock-up no longer ends where the examples go in');
 html = html.slice(0, at) + '\n' + js.replace(/<\/script/g, '<\\/script') + html.slice(at);
 html = html.replace('</style>', css + '</style>');
+// Only the books in the example sets keep their photos here, so the file stays quick to make, check and open; the
+// other books show their drawn covers.
+const keep = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(E, 'places.json'), 'utf8'))).flatMap((x) => x.books.map((k) => k.id)));
+html = html.replace(/^const STILL = (\{.*\});$/m, (_, all) => 'const STILL = ' + JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(all)).filter(([id]) => keep.has(id)))) + ';');
 fs.writeFileSync(path.join(here, 'biblion-website-examples.html'), html);
 console.log('wrote', (Buffer.byteLength(html) / 1024).toFixed(0), 'KB');

@@ -61,8 +61,6 @@ body:has(.setbar) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 
 
 .turn-main { position: relative; border-radius: 8px; overflow: hidden; }
-.turn-go { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); font: 2rem/1 var(--body); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
-.turn-go.prev { left: 14px; } .turn-go.next { right: 14px; } .turn-go:disabled { opacity: 0; pointer-events: none; }
 .turn-cap { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .turn-row { display: flex; gap: 8px; margin-top: 10px; }
 .turn-t { flex: 0 1 120px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .7; }

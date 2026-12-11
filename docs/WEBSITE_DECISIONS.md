@@ -161,3 +161,31 @@ Four example screens were shown, not yet built: the list of saved scenes with ea
   the side that is not to be tapped is dimmed more; two small dots show which of the two steps this is. Shown to the
   owner; not yet approved.
 
+### Corrections after the owner's first try on a phone (11 Dec 2026)
+
+- **No controls on the picture box on the page** (owner's choice, 11 Dec 2026: "The control on the frame on the book
+  page should not work. It seems redundant"). The arrows are gone from the box on a book's page and in a set's panel,
+  for a mouse as well; the box is the picture to tap and the small pictures under it. Arrows remain only full screen,
+  and only for a mouse. *My reading of "the control on the frame" is the arrows; to be confirmed.*
+- **A turned picture slides in** (owner's choice, 11 Dec 2026: "There should be a slide in transition between images").
+  The next picture slides in from the right while the one before slides out to the left (the other way going back).
+  The blue flash the owner saw is dealt with twice over: the picture before stays in place until the new one is ready
+  to draw (so the backdrop cannot show through), and the phone's own blue tap highlight is turned off on pictures.
+  Not yet confirmed on the owner's phone.
+- **The hand did not show on the owner's phone.** Two causes were possible and both are removed: the phone had already
+  finished the earlier four-step try-out, which was remembered under the same name (the new hand is remembered under a
+  new one); and the hand trusted what the phone says of itself ("touch screen, no mouse"), which some phones answer
+  wrongly. It now goes by the tap itself: opened with a finger, the hand shows; opened with a mouse, the arrows show.
+  Not yet confirmed on the owner's phone.
+- **On a computer, the open book with both pages** (owner's choice, 11 Dec 2026: "On computers these can be both left
+  right open pages. Like this book"). This narrows "one page to a photo always": full screen on a screen wider than it
+  is tall shows cover, each opening with its left and right page together, back cover; a double tap brings the open
+  book across the screen. A phone held upright, and the picture box on every page, keep one page to a photo.
+- **A set chosen from the list opens at the top of its page** (fault found by the owner, 11 Dec 2026: it opened at the
+  bottom). Cause: the rule that keeps the page still when a book's panel closes also matched the list's own address
+  ("#/x/sets" begins like "#/x/set"). Shown with the old and new file side by side: 1387 px down before, 0 after.
+- **Two books to a set while this is a prototype** (owner's choice, 11 Dec 2026: "Reduce the test to two books each
+  set only as prototype. So that you can reiterate fast"). Five sets of two; one picture each (no separate phone
+  picture needed for two books); the examples file carries photos only for those ten books and the others show their
+  drawn covers. The set price is a made-up tenth off. Bigger sets come back when the page is settled.
+

@@ -1,28 +1,22 @@
 // ---------- Examples for the owner to choose from: sets of books in one picture ----------
 const X = __EXAMPLES__, PLACES = __PLACES__;
+// Two books to a set while the page is being worked out (owner, 11 Dec 2026), so each try is quick to make and check.
 const SETS = [
-  { id: 'rain', en: 'Rain and rivers', bn: 'বৃষ্টি আর নদী', pic: 'rain-loose', phone: 'rain-tall', bg: '#e4c8ba', price: 1890,
-    books: ['paper-boat', 'ferry-ghat', 'monsoon-ledger', 'lighthouse', 'small-rivers'],
-    den: 'Five books with water in them: songs from a ferry ghat, a monsoon ledger, a paper boat, a lighthouse keeper’s year and a map of small rivers.',
-    dbn: 'পাঁচটি বই, সবগুলোতেই জল: খেয়াঘাটের গান, বর্ষার হিসাবখাতা, কাগজের নৌকা, বাতিঘরের এক বছর আর ছোট নদীর মানচিত্র।' },
-  { id: 'city', en: 'City nights', bn: 'শহরের রাত', pic: 'city-row', phone: 'city-quad', bg: '#cfdbe4', price: 1750,
-    books: ['night-train', 'last-bus', 'nine-windows', 'dhaka-wait'],
-    den: 'Four books for reading late: a night train, the last bus to Gabtoli, a house with nine windows and a city that learned to wait.',
-    dbn: 'রাত জেগে পড়ার চারটি বই: রাতের ট্রেন, গাবতলীর শেষ বাস, নয় জানালার বাড়ি আর অপেক্ষা করতে শেখা এক শহর।' },
-  { id: 'bed', en: 'Bedtime stories', bn: 'ঘুমের আগের গল্প', pic: 'bed-arc', phone: 'bed-tall', bg: '#d9d1ea', price: 810,
-    books: ['moon-rickshaw', 'cat-stars', 'paper-boat'],
-    den: 'Three picture books to read aloud before the lights go out.',
-    dbn: 'বাতি নেভানোর আগে জোরে পড়ে শোনানোর তিনটি ছবির বই।' },
-  { id: 'pair', en: 'Tea and letters', bn: 'চা আর চিঠি', pic: 'tea-pair', bg: '#c5d3bf', price: 580,
-    books: ['tea-stall', 'letters'],
+  { id: 'rain', en: 'Rain and rivers', bn: 'বৃষ্টি আর নদী', pic: 'rain-pair', bg: '#e4c8ba', books: ['paper-boat', 'lighthouse'],
+    den: 'Two books with water in them: a paper boat and a lighthouse keeper’s year.', dbn: 'দুটি বই, দুটিতেই জল: কাগজের নৌকা আর বাতিঘরের এক বছর।' },
+  { id: 'city', en: 'City nights', bn: 'শহরের রাত', pic: 'city-pair', bg: '#cfdbe4', books: ['night-train', 'last-bus'],
+    den: 'Two books for reading late: a night train and the last bus to Gabtoli.', dbn: 'রাত জেগে পড়ার দুটি বই: রাতের ট্রেন আর গাবতলীর শেষ বাস।' },
+  { id: 'bed', en: 'Bedtime stories', bn: 'ঘুমের আগের গল্প', pic: 'bed-pair', bg: '#d9d1ea', books: ['moon-rickshaw', 'cat-stars'],
+    den: 'Two picture books to read aloud before the lights go out.', dbn: 'বাতি নেভানোর আগে জোরে পড়ে শোনানোর দুটি ছবির বই।' },
+  { id: 'pair', en: 'Tea and letters', bn: 'চা আর চিঠি', pic: 'tea-pair', bg: '#c5d3bf', books: ['tea-stall', 'letters'],
     den: 'Two short books for one slow afternoon: a tea stall at the end of a lane, and the letters nobody posted.',
     dbn: 'এক অলস বিকেলের জন্য দুটি ছোট বই: গলির শেষের চায়ের দোকান আর না-পাঠানো চিঠি।' },
-  { id: 'shelf', en: 'A first shelf', bn: 'প্রথম তাক', pic: 'shelf-seven', phone: 'shelf-tall', bg: '#c4d6d4', price: 3690,
-    books: ['delta', 'courtyard', 'collected', 'rickshaw-bell', 'borrowed-coat', 'rooftop', 'seventeen'],
-    den: 'Seven books to start a shelf with: a family history, essays, collected poems, a little history and three slim ones for the bag.',
-    dbn: 'তাক শুরু করার সাতটি বই: এক পরিবারের উপাখ্যান, প্রবন্ধ, কবিতাসমগ্র, একটুখানি ইতিহাস আর ব্যাগে রাখার মতো তিনটি পাতলা বই।' },
+  { id: 'shelf', en: 'A first shelf', bn: 'প্রথম তাক', pic: 'shelf-pair', bg: '#c4d6d4', books: ['delta', 'collected'],
+    den: 'Two books to start a shelf with: a family chronicle and a volume of collected stories.', dbn: 'তাক শুরু করার দুটি বই: এক পরিবারের উপাখ্যান আর গল্পসমগ্রের এক খণ্ড।' },
 ];
 const oneByOne = (st) => st.books.reduce((a, id) => a + book(id).price, 0);
+// A set costs a tenth less than its books one by one (a made-up rule for the examples).
+SETS.forEach((st) => { st.price = Math.round(oneByOne(st) * 0.09) * 10; });
 const XBAR = [['sets', 'The sets', 'সেটের তালিকা'], ['set', 'One set', 'একটি সেট']];
 const xnote = (en, bn) => { const here = location.hash.replace(/^#\/x\//, ''); return `<nav class="cats x-tabs" aria-label="${t('Examples', 'নমুনা')}">${XBAR.map(([k, a, b]) => `<a class="chip${here === k || (k === 'set' && /^set(\?|$)/.test(here)) ? ' on' : ''}" href="#/x/${k}">${t(a, b)}</a>`).join('')}</nav><p class="x-note">${t('Example', 'নমুনা')} · ${t(en, bn)}</p>`; };
 const setPic = (st) => `<picture>${st.phone ? `<source media="(max-width: 599px)" srcset="${X[st.phone]}">` : ''}<img src="${X[st.pic]}" alt="${esc(t(st.en, st.bn))}: ${st.books.map((id) => esc(s(book(id).title))).join(', ')}"></picture>`;
@@ -42,8 +36,7 @@ const sheet = (st, id) => {
   return `<a class="sheet-veil" href="${setAt(st)}" data-act="xclose" aria-label="${t('Back to the set', 'সেটে ফিরে যান')}"></a>
 <aside class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s(b.title))}">
 <div class="sheet-top"><a class="sheet-back" href="${setAt(st)}" data-act="xclose">← ${t(st.en, st.bn)}</a><span class="sheet-n">${go(-1, t('Previous book', 'আগের বই'), '‹')}${n(i + 1)} / ${n(st.books.length)}${go(1, t('Next book', 'পরের বই'), '›')}</span><a class="sheet-x" href="${setAt(st)}" data-act="xclose" aria-label="${t('Close', 'বন্ধ করুন')}">×</a></div>
-<div class="sheet-body"><div class="turn"><div class="turn-main" style="background:${sv.bg}"><button type="button" class="turn-go prev" data-act="xsheet" data-d="-1" aria-label="${t('Back', 'আগের পাতা')}" ${at ? '' : 'disabled'}>‹</button>
-${picBox(id, V[at], at)}<button type="button" class="turn-go next" data-act="xsheet" data-d="1" aria-label="${t('Next', 'পরের পাতা')}" ${at < V.length - 1 ? '' : 'disabled'}>›</button></div>
+<div class="sheet-body"><div class="turn"><div class="turn-main" style="background:${sv.bg}">${picBox(id, V[at], at)}</div>
 <p class="turn-cap"><span>${viewName(V[at])}</span><span>${n(at + 1)} / ${n(V.length)}</span></p>
 <div class="turn-row">${V.map((v, k) => `<button type="button" class="turn-t${k === at ? ' on' : ''}" style="background:${sv.bg}" data-act="xsheet" data-i="${k}" aria-label="${viewName(v)}"><img src="${sv.v[v]}" alt=""></button>`).join('')}</div></div>
 <h2 class="d">${esc(s(b.title))}</h2><p class="by">${esc(s(b.author))}</p><p class="stock ${sc}"><i></i>${sx}</p>
@@ -87,9 +80,9 @@ document.addEventListener('click', (e) => {
     e.preventDefault(); const q = route().q, to = setAt(SETS.find((x) => x.id === q.s) || SETS[0], { b: a === 'xopen' ? el.dataset.id : '' });
     if (a === 'xopen' && !route().q.b) history.pushState(null, '', to); else history.replaceState(null, '', to);
     sheetAt = 0; lastKey = location.hash; render(true);
-  } else if (a === 'xsheet') { sheetAt = 'i' in el.dataset ? +el.dataset.i : Math.max(0, sheetAt + +el.dataset.d); render(true); }
+  } else if (a === 'xsheet') { sheetAt = +el.dataset.i; render(true); }
   else if (el.dataset.act === 'xset') toast(t('Example only: in the real shop this puts the whole set in your cart at the set price.', 'শুধু নমুনা: আসল দোকানে এতে পুরো সেটটি সেটের দামে কার্টে যাবে।'));
 });
 // Back from a book's panel returns to the set where the reader was.
-window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set/.test(lastKey || '')) lastKey = location.hash; });
+window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set(\?|$)/.test(lastKey || '')) lastKey = location.hash; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !full && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });

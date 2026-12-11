@@ -11,8 +11,9 @@ const photos = {}; for (const k of ['film', 'launch', 'story']) photos[k] = 'dat
 const SD = path.join(here, 'src', 'stills'), stills = {};
 if (fs.existsSync(path.join(SD, 'stills.json'))) for (const [id, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(SD, 'stills.json'), 'utf8')))) {
   const pic = (f) => 'data:image/webp;base64,' + fs.readFileSync(path.join(SD, f)).toString('base64');
-  // v: the photos, in showing order; z: where zooming in lands on each (left, top, right, in shares of the picture).
-  stills[id] = { bg: x.bg, v: Object.fromEntries(x.views.map((v) => [v, pic(`${id}-${v}.webp`)])), z: x.zoom };
+  // v: the photos, in showing order; w: the open book with both pages, for wide screens; z: where zooming in lands on
+  // each (left, top, right, in shares of the picture).
+  stills[id] = { bg: x.bg, v: Object.fromEntries(x.views.map((v) => [v, pic(`${id}-${v}.webp`)])), w: Object.fromEntries(x.wide.map((v) => [v, pic(`${id}-${v}.webp`)])), z: x.zoom };
 }
 const js = [rd('data.js'), rd('art.js'), rd('app.js').replace("'__LOGO__'", JSON.stringify('data:image/png;base64,' + b64('biblion-logo.png'))).replace('__PHOTOS__', JSON.stringify(photos)).replace('__STILLS__', JSON.stringify(stills))].join('\n');
 const html = `<!doctype html>
