@@ -27,6 +27,7 @@ const REACH = 2.4;    // the outermost ring, in units of the mark's spread (a di
 const CRISP = 2;      // a soft edge is made this many times steeper about its half-way line, which blur does not move
 const LIMIT = 0.955;  // two descriptions must agree this well to be the same mark
 const MARGIN = 0.03;  // and the best mark of another name must be this far behind
+const TINY = 13;       // a mark narrower than this many pixels is never sure: its rings are finer than the pixels
 const FAINT = 0.05;   // a mark must stand this far from its ground (in square-root light, where 1 is white)
 const SPECK = 0.02;   // parts smaller than this share of the largest part are dirt
 const LONG_SIDE = 1000; // a photo is searched at no more than this many pixels on its longer side
@@ -36,7 +37,8 @@ const LARGE = 0.25;   // and one wider than this share of the picture's shorter 
 const HOLLOW = 0.3;   // a clump with less than this share of its rod filled is hollow
 const NEAR = 2;       // clumps with less clear space between them than this many times the thinner one's half-thickness belong together
 const PARTS = 5;      // a mark has at most this many separate parts; print has more
-const SLIM = 3;       // a mark is at most this many times as long as wide; a word of four letters is longer
+const SLIM = 3;       // a mark is at most this many times as long as wide, and at most one of its parts is; a word of five letters is longer
+const WHOLE = 0.6;    // the mark read in a found place must be this much of the place's width, or the place holds several things
 const ROOM = 0.3;     // room left round a found mark, as a share of its width
 
 // The mean over a (2r+1)-square window, shrunk at the border.
@@ -65,12 +67,13 @@ function planes(p, x0, y0, w, h, step = 1) {
 }
 
 // The touching groups of set pixels (corners count): label[i] is 0 or the group's number from 1, and for each group
-// its size, the sums that give its middle and spread, and the box it fills.
+// its number, its size, the sums that give its middle and spread, and the box it fills.
 function blobs(on, w, h) {
   const label = new Int32Array(w * h), list = [], stack = new Int32Array(w * h);
   for (let start = 0; start < on.length; start++) {
     if (!on[start] || label[start]) continue;
-    const b = { n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, x0: w, y0: h, x1: 0, y1: 0 }, id = list.push(b);
+    const id = list.length + 1, b = { id, n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, x0: w, y0: h, x1: 0, y1: 0 };
+    list.push(b);
     let top = 0; stack[top++] = start; label[start] = id;
     while (top) {
       const i = stack[--top], x = i % w, y = (i - x) / w;
@@ -158,9 +161,11 @@ function at(a, w, h, x, y) {
   return (v(x0, y0) * (1 - fx) + v(x0 + 1, y0) * fx) * (1 - fy) + (v(x0, y0 + 1) * (1 - fx) + v(x0 + 1, y0 + 1) * fx) * fy;
 }
 
-// The description of the one mark in a picture, or in the place `region` of it: { rings, across }. rings holds, for
-// each of RINGS rings round the mark's middle and SPOKES places round each, how much of that spot the mark covers
-// (0..255); across is the mark's width in pixels, roughly. null where no mark stands clear of the ground.
+// The description of the one mark in a picture, or in the place `region` of it: { rings, across, parts, slim, bars }.
+// rings holds, for each of RINGS rings round the mark's middle and SPOKES places round each, how much of that spot
+// the mark covers (0..255): match() uses nothing else. across is the mark's width in pixels, as a disc of the same spread; parts how many
+// separate pieces it has, slim how many times longer than wide it is, and bars how many of its pieces are long and
+// thin: findMarks() tells print by these. null where no mark stands clear of the ground.
 // The crop should show the mark whole with some ground all round; whatever touches the crop's edge is left out.
 export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
   const x0 = Math.max(0, Math.round(region.x)), y0 = Math.max(0, Math.round(region.y));
@@ -179,18 +184,27 @@ export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
     if (!more) break;
   }
   const largest = groups.list.reduce((m, b, k) => (outside[k] ? m : Math.max(m, b.n)), 0);
-  const part = groups.list.map((b, k) => !outside[k] && b.n >= Math.max(2, SPECK * largest)), ink = [];
-  for (let i = 0; i < d.length; i++) { on[i] = groups.label[i] && part[groups.label[i] - 1] ? 1 : 0; if (on[i]) ink.push(d[i]); }
+  const pieces = groups.list.filter((b, k) => !outside[k] && b.n >= Math.max(2, SPECK * largest)).map((b) => ({ ...b, rod: rod(b) }));
+  if (!pieces.length) return null;
+  // The mark is the piece nearest the middle of the crop and whatever stands close to it, by the measure findMarks()
+  // uses: a letter of the publisher's name that the crop happens to hold is not part of it.
+  const middle = { cx: w / 2 - 0.5, cy: h / 2 - 0.5, ux: 1, uy: 0, long: 0, thick: 0 }, parts = [pieces.reduce((a, b) => (between(middle, b.rod) < between(middle, a.rod) ? b : a))];
+  for (let k = 0; k < parts.length; k++) for (const b of pieces) if (!parts.includes(b) && between(b.rod, parts[k].rod) < NEAR * Math.min(b.rod.thick, parts[k].rod.thick)) parts.push(b);
+  const whole = { n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0 }, ink = [];
+  for (const b of parts) for (const k in whole) whole[k] += b[k];
+  for (let i = 0; i < d.length; i++) { on[i] = groups.label[i] && parts.some((b) => b.id === groups.label[i]) ? 1 : 0; if (on[i]) ink.push(d[i]); }
   const full = Float32Array.from(ink).sort()[Math.floor(0.9 * ink.length)], low = 2.5 * noise;
   if (ink.length < 6 || full < Math.max(FAINT, 2 * low)) return null;
   // How much of each pixel the mark covers: all of it at the mark's own distance from the ground, none at the
-  // ground's noise, and only on the mark and the one pixel round it, where its edge fades out.
+  // ground's noise, and only on the mark and the one pixel round it, where its edge fades out. Light adds up, so a
+  // pixel half on the mark is half-way between the two colours, and blur leaves that half-way line where it was:
+  // the soft edge is made steeper about it, and a mark seen soft reads as the same mark seen sharp.
   const near = box(Float32Array.from(on), w, h, 1); let cover = new Float32Array(w * h), m = 0, mx = 0, my = 0, mr = 0;
   for (let i = 0; i < d.length; i++) if (near[i] > 0) cover[i] = Math.min(1, Math.max(0, 0.5 + CRISP * ((d[i] - low) / (full - low) - 0.5)));
   for (let i = 0; i < d.length; i++) { m += cover[i]; mx += cover[i] * (i % w + 0.5); my += cover[i] * (Math.floor(i / w) + 0.5); }
   mx /= m; my /= m;
   for (let i = 0; i < d.length; i++) mr += cover[i] * ((i % w + 0.5 - mx) ** 2 + (Math.floor(i / w) + 0.5 - my) ** 2);
-  const spread = Math.sqrt(mr / m), ringWide = REACH * spread / RINGS;
+  const spread = Math.sqrt(mr / m), ringWide = REACH * spread / RINGS, slim = (r) => r.long / r.thick;
   // A large mark is softened to the fineness of the rings, so that it reads as the same mark seen small.
   if (ringWide >= 3) cover = box(cover, w, h, Math.floor((ringWide - 1) / 2));
   const rings = new Uint8Array(RINGS * SPOKES);
@@ -202,7 +216,7 @@ export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
     }
     rings[r * SPOKES + s] = Math.round(255 * sum / 4);
   }
-  return { rings, across: 2 * Math.SQRT2 * spread, parts: part.filter(Boolean).length };
+  return { rings, across: 2 * Math.SQRT2 * spread, parts: parts.length, slim: slim(rod(whole)), bars: parts.filter((b) => slim(b.rod) > SLIM).length };
 }
 
 // How well two descriptions agree at their best turn, and that turn in degrees: 1 when the two cover the same spots,
@@ -236,12 +250,13 @@ export function match(desc, library) {
     if (best && kept.name === best.name) { if (o.score > best.score) best = { name: kept.name, ...o }; continue; }
     if (!best || o.score > best.score) { other = best ? best.score : 0; best = { name: kept.name, ...o }; } else if (o.score > other) other = o.score;
   }
-  return best && { ...best, sure: best.score >= LIMIT && best.score - other >= MARGIN };
+  return best && { ...best, sure: best.score >= LIMIT && best.score - other >= MARGIN && desc.across >= TINY };
 }
 
 // ---- Marks in a whole photo. ----
 // The places { x, y, w, h } in a photo where a mark may be, largest first: each a clump of outlines that stands alone
-// on plain ground, is neither tiny nor a large part of the picture, is not much longer than wide and has few parts.
+// on plain ground, is neither tiny nor a large part of the picture nor cut by its edge, is not much longer than wide
+// and has few parts.
 // Give each to describe(). A mark nearer to print, or to an edge, than about a letter's height is taken with it and
 // missed.
 export function findMarks(p) {
@@ -278,10 +293,10 @@ export function findMarks(p) {
   const found = [];
   for (const t of things.values()) {
     const wide = size(t), room = Math.max(3, ROOM * wide), all = rod(t);
-    if (wide < SMALL || wide > most || t.parts > 2 * PARTS || all.long > SLIM * all.thick) continue;
+    if (wide < SMALL || wide > most || t.parts > 2 * PARTS || all.long > 2 * SLIM * all.thick || t.x0 < 2 || t.y0 < 2 || t.x1 > w - 3 || t.y1 > h - 3) continue;
     const x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
     const place = { x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step }, desc = describe(p, place);
-    if (desc && desc.parts <= PARTS) found.push({ ...place, desc });
+    if (desc && desc.across >= WHOLE * wide * step && desc.parts <= PARTS && desc.slim <= SLIM && desc.bars < 2) found.push({ ...place, desc });
   }
   return found.sort((a, b) => b.w * b.h - a.w * a.h);
 }

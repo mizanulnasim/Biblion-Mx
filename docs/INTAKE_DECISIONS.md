@@ -18,7 +18,7 @@ which holds. Last brought up to date 11 Dec 2026.
 | Lens distance | From the set-up photos at block heights the owner measures once with a ruler and types in, each asked twice (owner's choice, 11 Dec 2026) | learnt from books that can stand (kept only as fallback) |
 | Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
 | Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
-| Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; Gemini only for what stays unsure | reading from the details page alone; the Mx record as the most trusted |
+| Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; free Gemini for what stays unsure, then a paid model if the owner's setting is on | reading from the details page alone; the Mx record as the most trusted |
 | Page count | Read from the book; spoken only when not found | always spoken |
 | Thin books | Thickness from the lying photos over several placings, checked against the page count; nothing said | "no spine" spoken |
 | Integration with Mx | Planned only; the owner will bring "all things books" together later | |
@@ -603,4 +603,24 @@ random bars gave no false reading; about 50 ms a 600 × 800 picture. A price add
 for it. Limits: dark bars on light only; needs some white each side; bars wider than 12 pixels are refused (large
 photos to be made smaller first); no real photo, glare, curved cover or slanted view has been tried.
 The ISBN from the barcode is what the details reader's check and the Mx match by ISBN wait for.
+
+## A paid model, only when needed, behind a setting (owner's choice, 11 Dec 2026)
+
+Owner: "Plan it now. But let me ensure in the settings whether to use it or not. The Claude subscription might
+not be renewed once in a while or discontinued. Nothing should wait for it to work. The trial will run later.
+First use free. Then use paid. Do not compromise on quality."
+- **Order for anything a model is asked:** the rules and the Mx record first; then the free service (Gemini);
+  the paid model only for what is still unsure, and only when the setting is on.
+- **A setting turns the paid model on or off.** Off, or the credit used up, or the service not answering:
+  everything still works; what stays unsure goes to the person as it does today. Nothing waits for it.
+- **Uses planned:** unsure details at intake; tags (age range, level, subjects) and short descriptions once per
+  book, confirmed by a person; turning an unusual website search into filters (everyday search is plain code over
+  the saved tags); in the app, a bill the rules cannot read and a question in plain words.
+- **Quality is not traded for cost:** the model best at the task is used, not the cheapest; which that is comes
+  from the trial on about 50 real books, to be run later.
+- Also to be built with it: a monthly cap, limits on the public page, the key only in Script Properties, and the
+  consent rule for private papers, which holds for any model.
+- Estimate given (list prices, assumed volumes, nothing measured): about 8 dollars a month at 300 new books, about
+  25 at 1,000; existing stock once, about 35 to 70 for 5,000 books.
+This changes "free services only" to: free first; a paid model as an option the owner can switch off. Not built.
 

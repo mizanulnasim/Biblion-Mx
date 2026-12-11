@@ -20,6 +20,8 @@ function boardAt(x, y, c) {
 }
 const BOARD = new Float32Array(W * H * 3);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) BOARD[(y * W + x) * 3 + c] = boardAt(x, y, c);
+// Sensor noise: bell-shaped numbers drawn once, then picked from at random.
+const BELL = Float32Array.from({ length: 65536 }, ((r) => () => gauss(r))(rng(5)));
 // A shape's distance at every pixel, worked out once: exactly near its outline, by blocks of 8 far from it.
 const FIELDS = new WeakMap();
 function field(sdf) {
@@ -35,8 +37,9 @@ function field(sdf) {
 // A photo of a scene: layers painted in order over the board, shadows first, then the sensor's noise. gain: the bulbs
 // brighter or dimmer than when the empty board was taken.
 function photo(layers = [], shadows = [], seed = 1, gain = 1, noise = NOISE) {
-  const p = picture(W, H), r = rng(seed), col = [0, 0, 0], L = layers.map((l) => ({ ...l, f: field(l.sdf) })), S = shadows.map((s) => ({ ...s, f: field(s.sdf), dx: Math.round(s.dx), dy: Math.round(s.dy) }));
+  const p = picture(W, H), col = [0, 0, 0], L = layers.map((l) => ({ ...l, f: field(l.sdf) })), S = shadows.map((s) => ({ ...s, f: field(s.sdf), dx: Math.round(s.dx), dy: Math.round(s.dy) }));
   const clamp = (v, n) => Math.min(n - 1, Math.max(0, v));
+  let at = Math.imul(seed, 2654435761) | 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
     let dark = 1;
@@ -46,10 +49,7 @@ function photo(layers = [], shadows = [], seed = 1, gain = 1, noise = NOISE) {
       const a = Math.min(1, Math.max(0, 0.5 - l.f[i] / 1.5));
       if (a > 0) { const k = l.shade ? l.shade(x, y) : 1; for (let c = 0; c < 3; c++) col[c] += a * (l.col[c] * LAMP[c] * k - col[c]); }
     }
-    const n = noise * Math.sqrt(-2 * Math.log(1 - r())), turn = 2 * Math.PI * r();
-    p.d[i * 3] = Math.min(1, Math.max(0, gain * col[0] + n * Math.cos(turn)));
-    p.d[i * 3 + 1] = Math.min(1, Math.max(0, gain * col[1] + n * Math.sin(turn)));
-    p.d[i * 3 + 2] = Math.min(1, Math.max(0, gain * col[2] + noise * gauss(r)));
+    for (let c = 0; c < 3; c++) { at = (Math.imul(at, 1664525) + 1013904223) | 0; p.d[i * 3 + c] = Math.min(1, Math.max(0, gain * col[c] + noise * BELL[at >>> 16])); }
   }
   return p;
 }
@@ -68,7 +68,9 @@ const KNUCKLE = [-31, -10.5, 10.5, 31], FAN = [-13, -4, 5, 15], LENGTH = [72, 80
 function handShape(up, r, { spread = 1, fist = false, thick = 0 } = {}) {
   const parts = [], jit = () => between(r, -3, 3);
   if (fist) {
-    parts.push((x, y) => roundBox(x, y - 4, 44, 40, 24), (x, y) => capsule(x, y, -38, 2, -41, 20, 9));
+    // As long as the open palm (the back of the hand is all there), the knuckles a bumpy far end, the thumb a lump at the side.
+    parts.push((x, y) => roundBox(x, y - 2, 44, 46, 22), (x, y) => capsule(x, y, -38, 2, -41, 20, 9));
+    for (const kx of KNUCKLE) parts.push((x, y) => capsule(x, y, kx, 38, kx, 41, 9));
   } else {
     parts.push((x, y) => roundBox(x, y, 42.5, 47.5, 18));
     for (let i = 0; i < 4; i++) {
@@ -259,7 +261,7 @@ test('whole sequences: a held sign is given, a book being put down gives none', 
   const r = rng(31), given = [];
   // The hand slides in over six frames, rests for six, and leaves.
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    const o = { edge: 'bottom', tilt: between(r, -15, 15), size: between(r, 0.9, 1.1), up: RAISED[n][0], tone: pick(r, Object.keys(SKINS)), mirror: false, spread: 1.1, sleeve: n % 2 === 0, shadow: true }, rest = between(r, 180, 240);
+    const o = { edge: 'bottom', tilt: between(r, -15, 15), size: between(r, 0.9, 1.1), up: n ? RAISED[n][0] : undefined, tone: pick(r, Object.keys(SKINS)), mirror: false, spread: 1.1, sleeve: n % 2 === 0, shadow: true }, rest = between(r, 180, 240);
     const reads = [null, null, null];
     for (let f = 0; f < 15; f++) {
       const reach = f < 6 ? rest - (6 - f) * 28 : f < 12 ? rest + (f % 2) : rest - (f - 11) * 40, s = handScene(n, rng(1000 + n), { ...o, reach });

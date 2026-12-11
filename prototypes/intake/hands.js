@@ -42,7 +42,7 @@ const FIST = 55;        // mm: a fist's R at most; a larger round thing is somet
 const WRIST = 0.88;     // the thing has narrowed to this share of its widest: the palm is behind us
 const ARM = [0.6, 3];   // the arm's width where it leaves the palm, in R
 const FINGER = [0.2, 0.65]; // a finger's width, in R
-const NEAR = 1.5, COUNT = 1.7, AGREE = 1.95, FAR = 3.6; // the circles, in R: a fist's rim, two counts, beyond any fingertip
+const NEAR = 1.55, COUNT = 1.7, AGREE = 1.95, FAR = 3.6; // the circles, in R: a fist's rim, two counts, beyond any fingertip
 const CORE = 0.9;       // the palm's centre is the middle of all places at least this deep, in R
 const ROUND = 1.25;     // the palm and the fingers' roots lie within this of the centre, in R
 const SAME = [0.6, 1.6, 0.25]; // one colour: this much darker or lighter than the middle value, or this much off in hue
