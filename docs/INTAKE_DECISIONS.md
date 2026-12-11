@@ -334,3 +334,15 @@ So (proposed handling; a first focus-stacking prototype is being written; nothin
   browser lets one be held, is not known from here: it must be tried on the owner's phone.
 - **Text pages** are stacked too where a page curves towards the gutter, so every word is sharp for reading.
 
+## The full simulated run after the day's fixes (11 Dec 2026, `out/run-v6-quick.txt`)
+
+One phone, ten books, small pictures (one pixel is 0.7 mm on the board), lens distance from measured set-up heights
+(found 655.4, true 655.4). **Still 0 of 10 books pass the app's own checks**, though the sizes are much nearer:
+- size errors: eight books within 1.0 mm in width, 4.4 mm in height and 2.9 mm in thickness; three bad readings
+  remain (delta's height +25.6 mm, rooftop's width +7.5 mm, cat-stars' height +5.8 mm);
+- why books fail: "the spine and the covers measure differently" 8 times (the height read from the standing book is
+  up to 33 mm out); "the back and the front measure differently" 7 times (that check allows 1 mm, about a pixel and
+  a half here); "the phone has moved" raised wrongly 4 times; a glint twice; "something else on the floor" once.
+Next to trace: the three bad readings, the standing height, the false "phone has moved", and whether the 1 mm
+check suits pictures this small. Colours are not reported while a book fails.
+
