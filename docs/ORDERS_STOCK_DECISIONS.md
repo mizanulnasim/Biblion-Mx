@@ -83,9 +83,30 @@ packing, whose weights are a short list in settings.
 - Customers who refuse parcels often are flagged for payment in advance.
 - Packing materials counted as stock.
 
+## Weight: a kitchen scale (owner's choice, 11 Dec 2026)
+
+The owner chose way A, and asked where the scale should go, since a scale in view is "one more thing to worry
+about. Its shadows and everything. Which will make the app more prone to error."
+
+Suggested, not decided: **the scale goes under the board, not on it.** The board with its rulers rests on the
+scale's plate; only the scale's small number window shows, at the front edge of the picture, below the board and
+outside where books lie. Then:
+
+- nothing new stands on the board, so there is no new shadow and nothing new for the measuring to mistake;
+- the person does nothing extra: the book is weighed while it is photographed;
+- every placing of the book gives the weight again, so a wrong reading shows up by itself;
+- the weight changing tells the app the moment a book is put down or lifted, which helps free-hand intake;
+- the scale is switched on with the empty board on it, so it shows the book alone.
+
+To allow for: the light box's walls must not rest on the board; the scale must not switch itself off after a
+minute or two (choose one that stays on, or the app asks for a tap when the window goes blank); the scale's
+limit (most take 5 kg) must cover board and heaviest book; a hand resting on the book changes the number, so the
+weight is taken only when it stands still. If the window cannot be brought into the picture, the fall-back is the
+scale beside the box and the number spoken or typed.
+
 ## To ask the owner, one at a time
 
-1. How the weight is taken (A, B or C above).
+1. (Answered 11 Dec 2026: a kitchen scale.) Where the scale goes: under the board is suggested.
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
 4. Whether stock is held when the order is taken or when it is paid.
