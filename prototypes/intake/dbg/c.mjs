@@ -785,7 +785,7 @@ function findBook(F, E, zone, floorLum) {
     }
     const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);
     globalThis.__rip = rip;
-    Object.assign(out, { mask, rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? median(rip) : 0 });
+    Object.assign(out, { mask, hull: hullOf(mask, w, h), rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? median(rip) : 0 });
   }
   return out;
 }
@@ -826,7 +826,7 @@ function rectOf(mask, w, h) {
   }
   return R;
 }
-function hullRect(mask, w, h) {
+function hullOf(mask, w, h) {
   const pts = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
@@ -836,7 +836,10 @@ function hullRect(mask, w, h) {
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
   for (const p of pts) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
   for (const p of pts.reverse()) { while (hi.length >= 2 && cr(hi.at(-2), hi.at(-1), p) <= 0) hi.pop(); hi.push(p); }
-  const hull = [...lo.slice(0, -1), ...hi.slice(0, -1)];
+  return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+}
+function hullRect(mask, w, h) {
+  const hull = hullOf(mask, w, h);
   let best = null;
   for (let i = 0; i < hull.length; i++) {
     const a = hull[i], b = hull[(i + 1) % hull.length], th = Math.atan2(b[1] - a[1], b[0] - a[0]), t = th - (Math.PI / 2) * Math.round(th / (Math.PI / 2)), u = [Math.cos(t), Math.sin(t)], v = [-u[1], u[0]];
@@ -862,6 +865,19 @@ function sidesFor(rect, cam, z, slack) {
     return { lo: Math.max(Math.min(...at) - slack, 4 - across), hi: Math.max(...at) + slack, at, slack };
   });
 }
+// A standing book's top (z mm up) from its whole outline, which is its foot, its top and the sides between. Along each
+// of the book's two directions on the board, the outline's end is the foot where that end faces the spot under the
+// lens and the top where it faces away; read as floor, a top point lies too far out, and read as top, a foot point
+// does: so each end is the nearer-in of the two readings. The top is that rectangle seen at z.
+function topRect(lk, cam, z) {
+  const R = lk.rect, a = floorAt(cam, 0, R[0]), b = floorAt(cam, 0, R[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], d = floorAt(cam, 0, R[3]), sg = (d[0] - a[0]) * -u[1] + (d[1] - a[1]) * u[0] < 0 ? -1 : 1, v = [-sg * u[1], sg * u[0]];
+  const ends = [0, z].map((zz) => { const e = [Infinity, -Infinity, Infinity, -Infinity]; for (const p of lk.hull) { const X = floorAt(cam, zz, p), pu = X[0] * u[0] + X[1] * u[1], pv = X[0] * v[0] + X[1] * v[1]; e[0] = Math.min(e[0], pu); e[1] = Math.max(e[1], pu); e[2] = Math.min(e[2], pv); e[3] = Math.max(e[3], pv); } return e; });
+  const u0 = Math.max(ends[0][0], ends[1][0]), u1 = Math.min(ends[0][1], ends[1][1]), v0 = Math.max(ends[0][2], ends[1][2]), v1 = Math.min(ends[0][3], ends[1][3]);
+  return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([p, q]) => imageAt(cam, z, [p * u[0] + q * v[0], p * u[1] + q * v[1]]));
+}
+// Its four sides are then all the top's own edges: looked for where they are guessed, nearest first where the book's
+// side shows beyond the edge, outermost where the edge is the outline.
+const topSides = (guess, cam, z) => sidesFor(guess, cam, z, 14).map((o) => (o.at ? { lo: -8, hi: 8, at: [0, 0], slack: 8 } : o));
 // A quadrangle seen at height z, back in millimetres on the board: its width (first side) and height (second).
 function sizeOf(quad, cam, z) {
   const X = quad.map((p) => floorAt(cam, z, p)), d = (a, b) => Math.hypot(X[a][0] - X[b][0], X[a][1] - X[b][1]);
@@ -875,7 +891,8 @@ function solveBook(L, cam) {
   for (let it = 0; it < 3; it++) {
     for (const s of ['back', 'front']) q[s] = findCorners(L[s].Q, L[s].rect, sidesFor(L[s].rect, cam, D, 6));
     W = (sizeOf(q.back, cam, D)[0] + sizeOf(q.front, cam, D)[0]) / 2;
-    q.spine = findCorners(L.spine.Q, L.spine.rect, sidesFor(L.spine.rect, cam, W, 14));
+    const top = topRect(L.spine, cam, W);
+    q.spine = findCorners(L.spine.Q, top, topSides(top, cam, W));
     D = sizeOf(q.spine, cam, W)[0];
   }
   return q;
@@ -950,7 +967,7 @@ export function recoverBook(sides, learned, Wo = 240) {
   const Ho = Math.round((Wo * size.H) / size.W), Do = Math.max(3, Math.round((Wo * size.D) / size.W));
   for (const s of ['back', 'front', 'spine']) {
     const z = s === 'spine' ? size.W : size.D;
-    const quads = L[s].map((lk, i) => (i ? findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, s === 'spine' ? 14 : 6)) : q[s]));
+    const quads = L[s].map((lk, i) => { if (!i) return q[s]; const g = s === 'spine' ? topRect(lk, cam, z) : lk.rect; return findCorners(lk.Q, g, s === 'spine' ? topSides(g, cam, z) : sidesFor(g, cam, z, 6)); });
     const rhos = L[s].map((lk, i) => colours(lk, quads[i], box, z, phone.floor, s === 'spine' ? Do : Wo, Ho));
     let rho = rhos.length > 1 ? together(rhos[0], rhos[1]) : rhos[0], removed = 0;
     const g = glint(rho, s === 'spine' ? size.D : size.W);
