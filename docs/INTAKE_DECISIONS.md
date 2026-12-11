@@ -865,3 +865,18 @@ hand-bound books: **7 of 10 books pass** (run 9: 3; run 8: 0). Four of the seven
 Still wrong, in order of weight: the glare-and-slide path (two books fail in it, and one reads 11.9 mm tall there);
 "letters" seen as two things when standing; rooftop 4.8 mm wide and the standing height 4 mm out on two books
 (these pass only because the person is asked to confirm). Next: trace the glare path on "delta".
+
+## Is the camera measuring reliable enough? (owner's question, 11 Dec 2026)
+
+The owner asked whether the measuring is that unreliable and whether it should be done by hand. Answered plainly:
+it is unproven, since nothing has been tried on a real phone. In simulated run 10 no badly wrong size was accepted
+silently (four books accepted within 1.7 mm; three accepted with a size to confirm, up to 4.8 mm out; three
+refused), but three retakes and three confirmations in ten is too many for daily use.
+
+Held to from now: **the camera proposes a size and the person can always type it instead** (already on the confirm
+card); nothing waits for the camera measuring to be perfect; a ruler (about 1 mm, 20 to 30 seconds) is the
+fall-back that never fails. Sizes serve the parcel, the website and recognising spines; 2 to 3 mm is enough.
+
+Suggested, not decided: a fixed corner on the board that the book is pushed into, so that two sides are known
+exactly and only two are found. It would make the measuring much surer but goes against free-hand placing (owner's
+direction, 11 Dec 2026), so it is the owner's to choose.
