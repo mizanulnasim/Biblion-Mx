@@ -731,6 +731,7 @@ with something missing cannot be confirmed and says what; "confirm all complete"
 opened and sent back. English and Bangla, light and dark; I looked at the phone pictures. Nothing is stored or
 wired to the app. Not tried on a real phone or with a screen reader; the Bangla wording needs a native reader.
 **A model's guess is a tappable choice, clearly labelled** (owner's choice, 11 Dec 2026), as the prototype does.
-To ask the owner, one at a time: whether picking
-the book's value corrects the shop's record; "measure again" on a size doubt; who may change a sure detail or send
+**Picking the book's value over the shop's record: the card asks** (owner's choice, 11 Dec 2026) with a tick box
+"also correct the shop's record", ticked by default except for price. Not built.
+To ask the owner, one at a time: "measure again" on a size doubt; who may change a sure detail or send
 a saved book back; whether an agreed book not checked online still comes to a person.
