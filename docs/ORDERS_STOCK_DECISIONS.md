@@ -118,6 +118,17 @@ changes inside the box. So:
 
 Not built. Still to settle: the words for saying a weight, and whether the weight is said before or after the photos.
 
+## Packing weight is added at checkout (owner, 11 Dec 2026)
+
+The owner: "Packaging weight should be added if necessary for the final checkout."
+
+So the weight a delivery charge is worked out from, at the customer's checkout and again when the parcel is booked,
+is the books' weights **plus the packing** the order would go in (bag or box, wrapping, filling), wherever the
+courier charges by weight. The packing's weights are a short list in settings. The customer sees one delivery
+charge, not the arithmetic. Where a book has no measured weight yet, its foretold weight is used and the order is
+flagged, so the charge is not left blank. Being prototyped in `prototypes/orders/` (parcel) and
+`prototypes/intake/weight.js`.
+
 ## To ask the owner, one at a time
 
 1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
