@@ -1,0 +1,265 @@
+// A publisher's mark that has no words: kept once a person has named it, and known again on later books.
+//
+// Some books show their publisher only as a small mark on the spine, the back cover or the title page. The owner
+// decided that the app keeps each mark once a person has named it and compares later marks with the kept ones, on the
+// phone. Nothing here is trained: a mark is turned into a short description of its shape, and two descriptions are
+// laid over each other.
+// A mark is printed in one colour on a plain ground, so what counts is how far each pixel's colour is from the
+// ground's, whichever is the lighter: that is the same for a dark mark on light and a light one on dark, for any pair
+// of colours and any brightness. The ground is read from the rim of the crop, with its slope, so uneven light across
+// the crop is taken off with it.
+// The shape is then read on rings round the mark's own middle, out to a set multiple of its own spread: that takes out
+// where it is and how large. A turned mark gives the same rings slid round, so two descriptions are compared at every
+// turn and the best one counts. A mirrored mark is another mark.
+// A wrong name is worse than none: match() says it is sure only when the best kept mark overlaps well and the best
+// mark of any other name is clearly behind. Otherwise a person is asked.
+// findMarks() looks through a whole photo for things that could be a mark: a small clump of outlines standing alone
+// on plain ground, roughly as wide as tall, made of few parts. Letters stand in rows, so a line of print is a long
+// clump of many parts and is passed over. What it offers is only a place to look: describe() and match() decide.
+//
+// Pictures are { w, h, d: Float32Array(w * h * 3) }, linear light 0..1, as in colour.js. A place is { x, y, w, h } in
+// pixels. A kept mark is { name, desc }, desc as describe() gave it; one name may be kept several times.
+
+const GAIN = +(process.env.GAIN ?? 1), SUB = +(process.env.SUB ?? 4);
+const RINGS = +(process.env.RINGS ?? 10);     // rings the shape is read on
+const SPOKES = +(process.env.SPOKES ?? 48);    // places round each ring: turns are tried in steps of 7.5°
+const REACH = +(process.env.REACH ?? 2.4);    // the outermost ring, in units of the mark's spread (a disc's rim is at 1.41, a thin stick's ends at 1.73)
+const LIMIT = 0.7;    // two descriptions must overlap this much to be the same mark
+const MARGIN = 0.1;   // and the best mark of another name must be this far behind
+const FAINT = 0.05;   // a mark must stand this far from its ground (in square-root light, where 1 is white)
+const SPECK = 0.02;   // parts smaller than this share of the largest part are dirt
+const LONG_SIDE = 1000; // a photo is searched at no more than this many pixels on its longer side
+const EDGE = 0.03;    // an outline is a change of at least this much from one pixel to the next but one
+const SMALL = 12;     // a clump narrower than this (in the searched picture) is too small to read
+const LARGE = 0.25;   // and one wider than this share of the picture's shorter side is not a mark
+const NEAR = 1;       // clumps closer than this many times the smaller one's half-width belong together
+const PARTS = 5;      // a mark has at most this many separate parts; print has more
+const SLIM = 2.2;     // a mark is at most this many times as long as wide
+const ROOM = 0.3;     // room left round a found mark, as a share of its width
+
+// The mean over a (2r+1)-square window, shrunk at the border.
+function box(a, w, h, r) {
+  const out = new Float32Array(a.length), acc = new Float64Array(Math.max(w, h) + 1);
+  const run = (src, n, start, step) => {
+    for (let i = 0; i < n; i++) acc[i + 1] = acc[i] + src[start + i * step];
+    for (let i = 0; i < n; i++) { const lo = Math.max(0, i - r), hi = Math.min(n, i + r + 1); out[start + i * step] = (acc[hi] - acc[lo]) / (hi - lo); }
+  };
+  for (let y = 0; y < h; y++) run(a, w, y * w, 1);
+  const rows = out.slice();
+  for (let x = 0; x < w; x++) run(rows, h, x, w);
+  return out;
+}
+const median = (xs) => (xs.length ? Float32Array.from(xs).sort()[xs.length >> 1] : 0);
+
+// Part of a picture, each `step` pixels made one, as three planes.
+function planes(p, x0, y0, w, h, step = 1) {
+  const c = [0, 1, 2].map(() => new Float32Array(w * h));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
+    let s = 0;
+    for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) s += p.d[((y0 + y * step + j) * p.w + x0 + x * step + i) * 3 + k];
+    c[k][y * w + x] = s / (step * step);
+  }
+  return c;
+}
+
+// The touching groups of set pixels (corners count): label[i] is 0 or the group's number from 1, and for each group
+// its size, the sums that give its middle and spread, and the box it fills.
+function blobs(on, w, h) {
+  const label = new Int32Array(w * h), list = [], stack = new Int32Array(w * h);
+  for (let start = 0; start < on.length; start++) {
+    if (!on[start] || label[start]) continue;
+    const b = { n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, x0: w, y0: h, x1: 0, y1: 0 }, id = list.push(b);
+    let top = 0; stack[top++] = start; label[start] = id;
+    while (top) {
+      const i = stack[--top], x = i % w, y = (i - x) / w;
+      b.n++; b.sx += x; b.sy += y; b.sxx += x * x; b.syy += y * y; b.sxy += x * y;
+      b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y);
+      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
+        const j = v * w + u;
+        if (on[j] && !label[j]) { label[j] = id; stack[top++] = j; }
+      }
+    }
+  }
+  return { label, list };
+}
+// How many times longer than wide a group of pixels is, from its spread along its longest and shortest directions.
+function slimness(b) {
+  const mx = b.sx / b.n, my = b.sy / b.n, a = b.sxx / b.n - mx * mx, c = b.syy / b.n - my * my, o = b.sxy / b.n - mx * my;
+  const mid = (a + c) / 2, off = Math.hypot((a - c) / 2, o);
+  return Math.sqrt((mid + off) / Math.max(mid - off, 0.25));
+}
+
+// ---- The mark in a crop. ----
+// Three unknowns, by cofactors; null where there is nothing to fit.
+function solve3(m, b) {
+  const [a, bb, c, d, e, f, g, hh, i] = m, A = e * i - f * hh, B = f * g - d * i, C = d * hh - e * g, det = a * A + bb * B + c * C;
+  if (!(Math.abs(det) > 1e-9)) return null;
+  return [
+    (A * b[0] + (c * hh - bb * i) * b[1] + (bb * f - c * e) * b[2]) / det,
+    (B * b[0] + (a * i - c * g) * b[1] + (c * d - a * f) * b[2]) / det,
+    (C * b[0] + (bb * g - a * hh) * b[1] + (a * e - bb * d) * b[2]) / det,
+  ];
+}
+// How far each pixel's colour is from the ground's, and how far the ground's own pixels wander (its noise). The
+// ground is what most of the crop's rim shows: its middle colour first, then a sloping plane through the rim pixels
+// that agree with it, so a neighbouring colour that reaches into the rim (the edge of a spine) does not pull it.
+function apart(c, w, h) {
+  const rim = [], t = Math.max(1, Math.round(0.05 * Math.min(w, h)));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < t || y < t || x >= w - t || y >= h - t) rim.push(y * w + x);
+  const mid = c.map((ch) => median(rim.map((i) => ch[i]))), off = (i, at) => Math.hypot(c[0][i] - at(0, i), c[1][i] - at(1, i), c[2][i] - at(2, i));
+  const flat = (k) => mid[k], rimOff = rim.map((i) => off(i, flat)), tol = 3 * median(rimOff) + EDGE, own = rim.filter((_, n) => rimOff[n] < tol);
+  const m = new Float64Array(9), rhs = c.map(() => [0, 0, 0]);
+  for (const i of own) {
+    const x = i % w - w / 2, y = Math.floor(i / w) - h / 2, row = [1, x, y];
+    for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) m[a * 3 + b] += row[a] * row[b]; for (let k = 0; k < 3; k++) rhs[k][a] += row[a] * c[k][i]; }
+  }
+  const fit = rhs.map((r, k) => solve3(m, r) ?? [mid[k], 0, 0]), plane = (k, i) => fit[k][0] + fit[k][1] * (i % w - w / 2) + fit[k][2] * (Math.floor(i / w) - h / 2);
+  const d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = off(i, plane);
+  return { d, noise: median(own.map((i) => d[i])) };
+}
+// The level that best parts the values into a low and a high group (Otsu), leaving out the pixels marked in skip.
+function parting(d, skip) {
+  const BINS = 64, hist = new Float64Array(BINS); let top = 0, n = 0, sum = 0;
+  for (let i = 0; i < d.length; i++) if (!skip[i] && d[i] > top) top = d[i];
+  if (!(top > 0)) return Infinity;
+  for (let i = 0; i < d.length; i++) if (!skip[i]) { const b = Math.min(BINS - 1, Math.floor(d[i] / top * BINS)); hist[b]++; n++; sum += b; }
+  let best = -1, at = 0, n0 = 0, s0 = 0;
+  for (let b = 0; b < BINS - 1; b++) {
+    n0 += hist[b]; s0 += hist[b] * b;
+    if (!n0 || n0 === n) continue;
+    const gap = s0 / n0 - (sum - s0) / (n - n0), score = n0 * (n - n0) * gap * gap;
+    if (score > best) { best = score; at = b; }
+  }
+  return (at + 1) / BINS * top;
+}
+// Bilinear, on a one-channel map with pixel centres at half-integers; nothing outside it.
+function at(a, w, h, x, y) {
+  x -= 0.5; y -= 0.5;
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const v = (u, t) => (u < 0 || t < 0 || u >= w || t >= h ? 0 : a[t * w + u]);
+  return (v(x0, y0) * (1 - fx) + v(x0 + 1, y0) * fx) * (1 - fy) + (v(x0, y0 + 1) * (1 - fx) + v(x0 + 1, y0 + 1) * fx) * fy;
+}
+
+// The description of the one mark in a picture, or in the place `region` of it: { rings, across }. rings holds, for
+// each of RINGS rings round the mark's middle and SPOKES places round each, how much of that spot the mark covers
+// (0..255); across is the mark's width in pixels, roughly. null where no mark stands clear of the ground.
+// The crop should show the mark whole with some ground all round; whatever touches the crop's edge is left out.
+export function describe(p, region = { x: 0, y: 0, w: p.w, h: p.h }) {
+  const x0 = Math.max(0, Math.round(region.x)), y0 = Math.max(0, Math.round(region.y));
+  const w = Math.min(p.w, Math.round(region.x + region.w)) - x0, h = Math.min(p.h, Math.round(region.y + region.h)) - y0;
+  if (w < 8 || h < 8) return null;
+  const { d, noise } = apart(planes(p, x0, y0, w, h), w, h), skip = new Uint8Array(w * h), on = new Uint8Array(w * h);
+  // Whatever touches the edge is not the mark. If something did, the level is set again without it: a strong
+  // neighbour would otherwise leave a fainter mark on the ground's side of the parting.
+  let groups, outside;
+  for (let pass = 0; pass < 2; pass++) {
+    const level = parting(d, skip); let more = false;
+    for (let i = 0; i < d.length; i++) on[i] = d[i] > level ? 1 : 0;
+    groups = blobs(on, w, h);
+    outside = groups.list.map((b) => b.x0 === 0 || b.y0 === 0 || b.x1 === w - 1 || b.y1 === h - 1);
+    for (let i = 0; i < d.length; i++) if (groups.label[i] && outside[groups.label[i] - 1] && !skip[i]) { skip[i] = 1; more = true; }
+    if (!more) break;
+  }
+  const largest = groups.list.reduce((m, b, k) => (outside[k] ? m : Math.max(m, b.n)), 0);
+  const part = groups.list.map((b, k) => !outside[k] && b.n >= Math.max(2, SPECK * largest)), ink = [];
+  for (let i = 0; i < d.length; i++) { on[i] = groups.label[i] && part[groups.label[i] - 1] ? 1 : 0; if (on[i]) ink.push(d[i]); }
+  const full = Float32Array.from(ink).sort()[Math.floor(0.9 * ink.length)], low = 2.5 * noise;
+  if (ink.length < 6 || full < Math.max(FAINT, 2 * low)) return null;
+  // How much of each pixel the mark covers: all of it at the mark's own distance from the ground, none at the
+  // ground's noise, and only on the mark and the one pixel round it, where its edge fades out.
+  const near = box(Float32Array.from(on), w, h, 1); let cover = new Float32Array(w * h), m = 0, mx = 0, my = 0, mr = 0;
+  for (let i = 0; i < d.length; i++) if (near[i] > 0) cover[i] = Math.min(1, Math.max(0, 0.5 + GAIN * ((d[i] - low) / (full - low) - 0.5)));
+  for (let i = 0; i < d.length; i++) { m += cover[i]; mx += cover[i] * (i % w + 0.5); my += cover[i] * (Math.floor(i / w) + 0.5); }
+  mx /= m; my /= m;
+  for (let i = 0; i < d.length; i++) mr += cover[i] * ((i % w + 0.5 - mx) ** 2 + (Math.floor(i / w) + 0.5 - my) ** 2);
+  const spread = Math.sqrt(mr / m), ringWide = REACH * spread / RINGS;
+  // A large mark is softened to the fineness of the rings, so that it reads as the same mark seen small.
+  if (ringWide >= 3) cover = box(cover, w, h, Math.floor((ringWide - 1) / 2));
+  const rings = new Uint8Array(RINGS * SPOKES);
+  for (let r = 0; r < RINGS; r++) for (let s = 0; s < SPOKES; s++) {
+    let sum = 0;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const rho = (r + 0.25 + 0.5 * i) * ringWide, th = (s + 0.25 + 0.5 * j) * 2 * Math.PI / SPOKES;
+      sum += at(cover, w, h, mx + rho * Math.cos(th), my + rho * Math.sin(th));
+    }
+    rings[r * SPOKES + s] = Math.round(255 * sum / 4);
+  }
+  return { rings, across: 2 * Math.SQRT2 * spread };
+}
+
+// How much two descriptions overlap at their best turn, 0..1 (what both cover over what either covers, each spot
+// counted by its ring's size), and that turn: how far, in degrees, a is turned from b.
+function overlap(a, b) {
+  const n = RINGS * SPOKES, slid = new Float32Array(n); let best = 0, turn = 0;
+  for (let k = 0; k < SPOKES * SUB; k++) {
+    const whole = Math.floor(k / SUB), f = k / SUB - whole; let both = 0, either = 0;
+    for (let r = 0; r < RINGS; r++) for (let s = 0, o = r * SPOKES; s < SPOKES; s++) {
+      const u = a[o + (s + whole) % SPOKES] * (1 - f) + a[o + (s + whole + 1) % SPOKES] * f, v = b[o + s];
+      both += (r + 0.5) * (u < v ? u : v); either += (r + 0.5) * (u > v ? u : v);
+    }
+    if (both > best * either) { best = both / either; turn = k * 360 / (SPOKES * SUB); }
+  }
+  return { score: best, turn };
+}
+
+// The kept mark a description fits best: { name, score, turn, sure }, or null when there is nothing to compare.
+// score is the overlap 0..1; turn is how far the mark seen is turned from the kept one, in degrees, the way the
+// picture's x axis turns towards its y axis. sure only when the overlap passes LIMIT and the best mark of any other
+// name is MARGIN behind: when not sure, ask a person and do not use the name.
+export function match(desc, library) {
+  if (!desc) return null;
+  let best = null, other = 0;
+  for (const kept of library) {
+    if (!kept.desc) continue;
+    const o = overlap(desc.rings, kept.desc.rings);
+    if (best && kept.name === best.name) { if (o.score > best.score) best = { name: kept.name, ...o }; continue; }
+    if (!best || o.score > best.score) { other = best ? best.score : 0; best = { name: kept.name, ...o }; } else if (o.score > other) other = o.score;
+  }
+  return best && { ...best, sure: best.score >= LIMIT && best.score - other >= MARGIN };
+}
+
+// ---- Marks in a whole photo. ----
+// The places { x, y, w, h } in a photo where a mark may be, largest first: each a clump of outlines that stands alone
+// on plain ground, is neither tiny nor a large part of the picture, is not much longer than wide and has few parts.
+// Give each to describe(). A mark nearer to print, or to an edge, than about a letter's height is taken with it and
+// missed.
+export function findMarks(p) {
+  const step = Math.ceil(Math.max(p.w, p.h) / LONG_SIDE), w = Math.floor(p.w / step), h = Math.floor(p.h / step);
+  const c = planes(p, 0, 0, w, h, step).map((ch) => box(ch.map((v) => Math.sqrt(Math.max(0, v))), w, h, 1)), g = new Float32Array(w * h), some = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; let s = 0;
+    for (const ch of c) s += (ch[i + 1] - ch[i - 1]) ** 2 + (ch[i + w] - ch[i - w]) ** 2;
+    g[i] = Math.sqrt(s);
+    if (i % 7 === 0) some.push(g[i]);
+  }
+  // Most of a photo is plain, so its middle steepness is the noise's; an outline is well above that.
+  const steep = Math.max(EDGE, 3 * median(some)), on = new Uint8Array(w * h);
+  for (let i = 0; i < g.length; i++) on[i] = g[i] > steep ? 1 : 0;
+  // Each clump with its middle and half-width. The long edges of books and shelves are set aside first: a mark
+  // beside the edge of a spine is still alone.
+  const clumps = blobs(on, w, h).list.map((b) => ({ ...b, cx: b.sx / b.n, cy: b.sy / b.n, r: (Math.max(b.x1 - b.x0, b.y1 - b.y0) + 1) / 2, parts: 1 }))
+    .filter((b) => b.n >= 4 && 2 * b.r <= LARGE * Math.min(w, h));
+  // Clumps close to each other, measured by the smaller one, are one thing: the parts of a mark, or the letters of a
+  // line.
+  const head = clumps.map((_, i) => i), find = (i) => { while (head[i] !== i) i = head[i] = head[head[i]]; return i; };
+  for (let i = 0; i < clumps.length; i++) for (let j = i + 1; j < clumps.length; j++) {
+    const a = clumps[i], b = clumps[j];
+    if (Math.hypot(a.cx - b.cx, a.cy - b.cy) - a.r - b.r < NEAR * Math.min(a.r, b.r)) head[find(i)] = find(j);
+  }
+  const things = new Map();
+  clumps.forEach((b, i) => {
+    const t = things.get(find(i));
+    if (!t) { things.set(find(i), { ...b }); return; }
+    for (const k of ['n', 'sx', 'sy', 'sxx', 'syy', 'sxy', 'parts']) t[k] += b[k];
+    t.x0 = Math.min(t.x0, b.x0); t.y0 = Math.min(t.y0, b.y0); t.x1 = Math.max(t.x1, b.x1); t.y1 = Math.max(t.y1, b.y1);
+  });
+  const found = [];
+  for (const t of things.values()) {
+    const wide = Math.max(t.x1 - t.x0, t.y1 - t.y0) + 1, room = Math.max(3, ROOM * wide);
+    if (wide < SMALL || wide > LARGE * Math.min(w, h) || t.parts > PARTS || slimness(t) > SLIM) continue;
+    const x = Math.max(0, t.x0 - room), y = Math.max(0, t.y0 - room);
+    found.push({ x: x * step, y: y * step, w: (Math.min(w, t.x1 + 1 + room) - x) * step, h: (Math.min(h, t.y1 + 1 + room) - y) * step });
+  }
+  return found.sort((a, b) => b.w * b.h - a.w * a.h);
+}
