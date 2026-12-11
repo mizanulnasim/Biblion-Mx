@@ -346,3 +346,21 @@ One phone, ten books, small pictures (one pixel is 0.7 mm on the board), lens di
 Next to trace: the three bad readings, the standing height, the false "phone has moved", and whether the 1 mm
 check suits pictures this small. Colours are not reported while a book fails.
 
+## Prototypes for the chart and for focus (11 Dec 2026; made-up pictures only, no real photo or chart yet)
+
+**Any colour chart** (`prototypes/intake/chart.js`, `node --test chart.test.mjs`: 12 pass):
+- finds any grid of flat squares from 2 × 3 to 10 × 14, turned and in slight perspective, with a ruler in view, and
+  reads every square; gives nothing when only a ruler is in view; works out which way round the chart lies;
+- fits the correction to the chart's size: 6 squares get a simple gain (error 0.20 → 0.05), 24 and 140 squares get a
+  colour mix with a tone curve (0.17 → 0.001–0.002); a look that pushes one hue is followed with 24 or more squares;
+- measures whether the same square reads differently in different placings (a phone adjusting parts of the picture).
+- Known limits: squares must be at least about 12 pixels apart; a chart cut by the picture's edge, a chart that is
+  not a plain grid, glossy glare and two charts in view fail or are untried; anything that really is a grid of flat
+  patches (a keyboard, a tiled cover) would be taken for a chart; clipped squares are not yet left out; readings
+  are expected already divided by the empty-board picture.
+
+**Focus stacking** (`prototypes/intake/stack.js`, `node --test stack.test.mjs`: 6 pass): lines up two frames that
+differ in scale and place (a 1.5% change found to 0.03%), then takes each place from the sharper frame (error
+against the all-sharp truth 0.019, against 0.091 and 0.118 for the single frames). Known limits: two frames only,
+small pictures; about 6 pixels of board beside a book's edge stay soft; a bad line-up is not yet detected.
+
