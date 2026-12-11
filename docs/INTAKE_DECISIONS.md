@@ -679,7 +679,7 @@ two-colour marks untried; the limits were set on drawings and need real photos a
 `prototypes/intake/hands.js`, `node --test hands.test.mjs`: 13 pass (run by me). An open hand or a fist brought in
 over the bare board from any edge and held still for half a second; the number of fingers held out is the sign.
 `handIn(picture, empty board)` gives the finger count, the edge and the palm, or nothing; `signOver(readings)`
-gives one sign per visit of the hand. Proposed signs (not yet the owner's choice): fist pause / go on, 1 next
+gives one sign per visit of the hand. Signs (owner's choice, 11 Dec 2026): fist pause / go on, 1 next
 book, 2 done, 3 previous entry, 4 retake, 5 do over. Anything else on the board blocks all signs, so a hand
 putting a book down is not a sign. The helper's own measures on drawn hands (not re-run by me): 1,440 hands, none
 read as a wrong count, about 1% not read; gloves and changed light read; 3 false "pause" in 1,000 hands carrying
