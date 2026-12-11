@@ -984,3 +984,17 @@ delivery the person shows one copy and photographs where the price and the print
 printing and the edition number read from it are compared with the record; any difference opens the "something
 changed" card (path B). Where no edition number is printed, none is asked for. Weighing a copy at each delivery
 was not chosen: weight is taken at first intake, and again only when something changed.
+
+## Weight, a typed size and "how the size was got" in the capture and confirm prototypes (11 Dec 2026)
+
+Built and checked (run 11 Dec 2026: capture 65, confirm 40, weight 36 checks pass). A weight may be said or typed at
+any moment while a book is open; it is told back at once; a number somewhat off is kept only when repeated, one far
+off is not kept; a missing or doubted weight never holds a book up. The card shows the weight with where it came
+from, the usual range when it does not fit, a box to type or correct it, and a quiet "weight missing"; the size can
+be typed in three boxes with no photo; every size says "measured free-hand", "measured from the corner stop" or
+"typed". `weight.js` is now a thin wrapper over `weight.plain.js` so the card opens straight from a folder.
+The Bangla wording needs a native reader.
+
+To ask the owner: the weight said on the way in to the box (suggested, so a number always belongs to the open
+book); a bare number after the app asks for the pages is the page count, otherwise a weight (suggested); a doubted
+weight kept and marked instead of dropped (suggested); a small "no weight" button on the card (suggested).

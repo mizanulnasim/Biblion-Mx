@@ -90,10 +90,11 @@ export const answerLine = (list, number, edition) => {
   return { ...list, lines: list.lines.map((line) => (line === asked ? settled : line)) };
 };
 
-// With no note: the line a title makes for itself as it passes.
+// With no note: the line a title makes for itself as it passes. A new book whose price was not read has none yet.
 export const builtLine = (list, { title, quantity, unitPrice, terms = null, discount = 0, edition }) => ({
   ...list,
   lines: [...list.lines, {
-    line: list.lines.length + 1, title, quantity, unitPrice, discount, terms, cost: lineCost({ unitPrice, discount }, quantity), match: 'exact', edition, candidates: [], built: true,
+    line: list.lines.length + 1, title, quantity, unitPrice, discount, terms, match: 'exact', edition, candidates: [], built: true,
+    cost: whole(unitPrice) ? lineCost({ unitPrice, discount }, quantity) : null,
   }],
 });

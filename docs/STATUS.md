@@ -94,8 +94,7 @@ ended; whatever they had written is in the last commit as work in progress and *
 1. Root cause of the glare-and-slide failures ("delta" 11.9 mm tall, "collected") — investigation only; its scratch
    files are in the git-ignored `prototypes/intake/dbg/out/delta/` and are lost with the session. Redo.
 2. Root cause of "letters" seen as two things when standing — same, in `dbg/out/letters/`. Redo.
-3. Weight, typed size and "how the size was got" in `prototypes/intake/capture.js` and `confirm/` — files may be
-   half-changed: run `node --test capture.test.mjs` (50 passed before) and the confirm tests (28 before) first.
+3. (Finished and checked after this note was first written: capture 65, confirm 40 checks pass.)
 4. The receiving workflow in `prototypes/receive/` (recognise first; delivery note; three paths) — may be
    incomplete: run `node --test` there first.
 
