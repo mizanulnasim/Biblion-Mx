@@ -1,5 +1,5 @@
 // A made-up catalogue for the sample site: the books, writers, publishers, prices, ISBNs, address and events are
-// all invented (the same made-up books as the website mock-up). Every ISBN has a wrong check digit on purpose, so
+// all invented (the same made-up books as the website mock-up), and so are the phone number and the social pages. Every ISBN has a wrong check digit on purpose, so
 // that none can be a real book's. The "private" parts stand for what the shop
 // knows but must never publish.
 
@@ -11,8 +11,8 @@ const PUBLISHERS = {
   ghu: { id: 'p4', name: { en: 'Ghuri Kids', bn: 'ঘুড়ি কিডস' } },
 };
 
-// The mock-up's picture of each front cover, by the name it has in website-mockup/src/stills.
-export const stills = {};
+// The mock-up's picture for each front cover and each event picture, by the name it has in website-mockup/src/stills.
+export const stills = { 'events/tea-stall-evening.webp': 'tea-stall-s1.webp' };
 
 const book = (id, still, o) => {
   const cover = `covers/${still}.webp`;
@@ -226,22 +226,34 @@ export const shop = {
     { days: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'], opens: '10:00', closes: '21:00' },
     { days: ['Friday'], opens: '15:00', closes: '21:00' },
   ],
+  // The shop's public pages elsewhere. The names are plain words, not brands.
+  social: [
+    { name: { en: 'Photo page', bn: 'ছবির পাতা' }, url: 'https://photos.example/biblion' },
+    { name: { en: 'Video channel', bn: 'ভিডিও চ্যানেল' }, url: 'https://videos.example/biblion' },
+    { name: { en: 'Community page', bn: 'কমিউনিটি পাতা' }, url: 'https://community.example/biblion' },
+  ],
+  // An event names the books and writers it involves by their ids. "price" is left out when no ticket price is
+  // told (0 means free); "spelling" is the usual Latin spelling of the Bangla name, for the Bangla page's address.
   events: [
     { id: 'story-november', kind: { en: 'Story hour', bn: 'ছোটদের জন্য' }, name: { en: 'Stories for a Rainy Morning', bn: 'বৃষ্টির সকালের গল্প' },
-      about: { en: 'An hour of stories read aloud. This one is over, so it is not shown.', bn: 'এক ঘণ্টা গল্প পড়ে শোনানো। এটি হয়ে গেছে, তাই দেখানো হয় না।' },
-      start: '2026-11-21T11:00', end: '2026-11-21T12:00', price: 0, soldOut: false },
+      about: { en: 'An hour of stories read aloud for small children, starting with the cat who cannot sleep until she has counted every star.', bn: 'ছোটদের জন্য এক ঘণ্টা গল্প পড়ে শোনানো। শুরুতে সেই বিড়ালের গল্প, সব তারা না গুনে যার ঘুম আসে না।' },
+      start: '2026-11-21T11:00', end: '2026-11-21T12:00', price: 0, books: ['b1004'], updated: '2026-11-10' },
     { id: 'film', kind: { en: 'Film night', bn: 'মুভি নাইট' }, name: { en: 'Winter Film Night', bn: 'শীতের রাতে সিনেমা' },
       about: { en: 'A classic on the big wall upstairs, with tea and a winter snack.', bn: 'দোতলার বড় দেয়ালে ক্লাসিক সিনেমা। সঙ্গে চা আর নাস্তা।' },
-      start: '2026-12-12T18:30', end: '2026-12-12T21:00', price: 300, soldOut: false },
+      start: '2026-12-12T18:30', end: '2026-12-12T21:00', price: 300, updated: '2026-12-01' },
     { id: 'poetry', kind: { en: 'Poetry evening', bn: 'কবিতার সন্ধ্যা' }, name: { en: 'New Poets on a Winter Evening', bn: 'শীতের সন্ধ্যায় নতুন কবিদের কবিতা' },
-      about: { en: 'Six new poets read from their first notebooks.', bn: 'ছয়জন নতুন কবি নিজেদের কবিতা পড়ে শোনাবেন।' },
-      start: '2026-12-18T17:00', end: '2026-12-18T19:00', price: 0, soldOut: false },
-    { id: 'launch', kind: { en: 'Book launch', bn: 'মোড়ক উন্মোচন' }, name: { en: 'The River Remembers', bn: 'নদী মনে রাখে' },
-      about: { en: 'The first evening for a new novel about a river town.', bn: 'নদীপাড়ের এক শহর নিয়ে লেখা নতুন উপন্যাসের প্রথম অনুষ্ঠান।' },
-      start: '2026-12-26T16:00', end: '2026-12-26T18:00', price: 100, soldOut: true },
+      spelling: 'Shiter Sondhyay Notun Kobider Kobita',
+      about: { en: 'Rudro Anwar and Mehnaz Sultana Oishi read from their books, and four new poets read from their first notebooks.', bn: 'রুদ্র আনোয়ার ও মেহনাজ সুলতানা ঐশী নিজেদের বই থেকে পড়বেন। সঙ্গে চারজন নতুন কবি পড়বেন তাঁদের প্রথম খাতা থেকে।' },
+      start: '2026-12-18T17:00', end: '2026-12-18T19:00', price: 0, books: ['b1002', 'b1009'], writers: ['w02', 'w10'], updated: '2026-12-02' },
+    { id: 'launch', kind: { en: 'Book launch', bn: 'মোড়ক উন্মোচন' }, name: { en: 'An Evening at the Tea Stall', bn: 'চায়ের দোকানে এক সন্ধ্যা' },
+      spelling: 'Chayer Dokane Ek Sondhya',
+      about: { en: 'Tanvir Ashraf Mridha reads from his first novel, answers questions and signs copies. Tea is on the house.', bn: 'তানভীর আশরাফ মৃধা তাঁর প্রথম উপন্যাস থেকে পড়বেন, প্রশ্নের উত্তর দেবেন আর বইয়ে সই করবেন। চা আমাদের পক্ষ থেকে।' },
+      start: '2026-12-26T16:00', end: '2026-12-26T18:00', price: 100, soldOut: true, books: ['b1001'], writers: ['w01'],
+      image: { path: 'events/tea-stall-evening.webp', width: 1500, height: 1000, alt: { en: 'The novel lying open at its first chapter', bn: 'প্রথম অধ্যায়ে খোলা উপন্যাসটি' } },
+      updated: '2026-12-09' },
     { id: 'story', kind: { en: 'Story hour', bn: 'ছোটদের জন্য' }, name: { en: 'Stories for Small Listeners', bn: 'ছোটদের গল্পের আসর' },
-      about: { en: 'An hour of stories read aloud for children of four to eight.', bn: 'চার থেকে আট বছরের বাচ্চাদের জন্য এক ঘণ্টা গল্প পড়ে শোনানো।' },
-      start: '2027-01-16T11:00', end: '2027-01-16T12:00', price: 0, soldOut: false },
+      about: { en: 'An hour of stories read aloud for children of four to eight, with a paper boat to fold at the end.', bn: 'চার থেকে আট বছরের বাচ্চাদের জন্য এক ঘণ্টা গল্প পড়ে শোনানো। শেষে সবাই মিলে কাগজের নৌকা বানানো।' },
+      start: '2027-01-16T11:00', end: '2027-01-16T12:00', books: ['b1011'], updated: '2026-12-03' },
   ],
   updated: '2026-12-10',
   private: { ownerPhone: '+880 1800-000000', paymentNumber: '01700-000000', seatsLeft: { film: 6 } },

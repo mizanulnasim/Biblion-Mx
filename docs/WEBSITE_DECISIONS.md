@@ -267,4 +267,5 @@ the page prototype.
 **The share picture of a book** (owner's choice, 11 Dec 2026): a made share card that uses the 3D still of the book
 where one exists (else the cover) on the shop's background, with the title, writer and the shop's name; the
 shared text carries the page's link and a fixed passage, the same for every book, on how to buy books and an
-invitation to Biblion. The passage's wording is to be agreed with the owner. Not built.
+invitation to Biblion. The passage (how to buy, and the invitation) is edited in the app's settings, in English and Bangla (owner's
+choice, 11 Dec 2026), with a short default to start from. Not built.

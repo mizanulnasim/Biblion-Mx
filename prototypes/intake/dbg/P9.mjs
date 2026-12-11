@@ -11,7 +11,8 @@ const want = (process.env.BOOKS || '').split(',').filter(Boolean);
 for (const b of firsts) {
   if (want.length && !want.includes(b.id)) continue;
   const L = { back: C.look(b.back, box, T), front: C.look(b.front, box, T), spine: C.look(b.spine, box, T) }, q = C.solveBook(L, cam);
-  for (const s of ['back', 'front']) {
+  for (const s of ['back', 'front', 'spine']) {
+    if (!b.poses[s].top) continue;
     const tr = b.poses[s].top, ft = b.poses[s].foot, c = [0, 1].map((k) => (tr[0][k] + tr[1][k] + tr[2][k] + tr[3][k]) / 4), out = [];
     for (let i = 0; i < 4; i++) {
       const m = [0, 1].map((k) => (q[s][i][k] + q[s][(i + 1) % 4][k]) / 2);
