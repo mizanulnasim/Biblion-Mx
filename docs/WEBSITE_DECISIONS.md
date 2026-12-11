@@ -261,8 +261,11 @@ the shop's email and its social media pages are all shown and given to search en
 **Each book's search line is made automatically and can be rewritten by a person** (owner's choice, 11 Dec 2026),
 as the page prototype does.
 
-**Every event gets a page of its own** (owner's choice, 11 Dec 2026), kept afterwards as a record. Being added to
-the page prototype.
+**Every event gets a page of its own** (owner's choice, 11 Dec 2026), kept afterwards as a record. Built in the page
+prototype (39 checks pass, run by me; 112 pages, 110 addresses in the site map): event pages in both languages
+linked both ways with their books and writers, an all-events page, the shop's social pages shown and given to
+search engines. A past event says so only after the pages are built again on a later day. Not checked with any
+search engine's validator.
 
 **The share picture of a book** (owner's choice, 11 Dec 2026): a made share card that uses the 3D still of the book
 where one exists (else the cover) on the shop's background, with the title, writer and the shop's name; the

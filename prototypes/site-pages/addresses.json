@@ -114,5 +114,25 @@
  "writer/w13": {
   "bn": "laboni-sarker-mou-w13",
   "en": "laboni-sarker-mou-w13"
+ },
+ "event/story-november": {
+  "bn": "brishtir-sokaler-golp-story-november",
+  "en": "stories-for-a-rainy-morning-story-november"
+ },
+ "event/film": {
+  "bn": "shiter-rate-sinema-film",
+  "en": "winter-film-night-film"
+ },
+ "event/poetry": {
+  "bn": "shiter-sondhyay-notun-kobider-kobita-poetry",
+  "en": "new-poets-on-a-winter-evening-poetry"
+ },
+ "event/launch": {
+  "bn": "chayer-dokane-ek-sondhya-launch",
+  "en": "an-evening-at-the-tea-stall-launch"
+ },
+ "event/story": {
+  "bn": "chhotder-golper-asor-story",
+  "en": "stories-for-small-listeners-story"
  }
 }

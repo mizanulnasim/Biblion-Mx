@@ -1,0 +1,2 @@
+{"phone":0,"f":[655.4,655.4],"lens":[457.2,457.3],"heights":[[38.1,99.4,163.8,218],[38.1,99.3,163.6,217.9]],"rulerMiss":0.091,"learnedFrom":{"frames":87,"books":8}}
+{"id":"cat-stars","ok":false,"tries":3,"size":{"W":0.59,"H":2.13,"D":0.15,"Hs":-0.31},"dE":[null,null,null],"why":["the back and the front measure differently"]}

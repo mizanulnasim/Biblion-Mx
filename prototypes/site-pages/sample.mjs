@@ -1,7 +1,7 @@
 // A made-up catalogue for the sample site: the books, writers, publishers, prices, ISBNs, address and events are
-// all invented (the same made-up books as the website mock-up), and so are the phone number and the social pages. Every ISBN has a wrong check digit on purpose, so
-// that none can be a real book's. The "private" parts stand for what the shop
-// knows but must never publish.
+// all invented (the same made-up books as the website mock-up), and so are the phone number, the email address
+// and the social pages, which are on the reserved example domain. Every ISBN has a wrong check digit on purpose,
+// so that none can be a real book's. The "private" parts stand for what the shop knows but must never publish.
 
 const W = (id, en, bn, role = 'author') => ({ id, name: { en, bn }, role });
 const PUBLISHERS = {

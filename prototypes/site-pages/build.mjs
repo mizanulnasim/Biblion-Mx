@@ -1,5 +1,6 @@
 // node build.mjs <out dir> [base address]
-// Writes the sample site (a made-up catalogue of twelve books) as plain files, with the cover pictures beside them.
+// Writes the sample site (a made-up catalogue of twelve books and five events) as plain files, with the pictures
+// beside them.
 // The addresses given out are kept in addresses.json next to this file, so a later build keeps them.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,7 @@ if (!out) {
 const record = path.join(here, 'addresses.json');
 const languages = ['bn', 'en'];
 const saved = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : {};
-const addresses = planAddresses({ books, languages, addresses: saved });
+const addresses = planAddresses({ books, events: shop.events, languages, addresses: saved });
 const site = buildSite({
   shop, books, shelves, tags, base, languages, addresses,
   buy: 'https://order.biblion.example/book?id={id}&lang={lang}',
@@ -36,4 +37,4 @@ for (const [cover, still] of Object.entries(stills)) {
 fs.writeFileSync(record, `${JSON.stringify(addresses, null, 1)}\n`);
 
 const pages = Object.keys(site).filter((f) => f.endsWith('.html')).length;
-console.log(`${pages} pages, sitemap.xml, robots.txt and ${Object.keys(stills).length} cover pictures written to ${out} for ${base}`);
+console.log(`${pages} pages, sitemap.xml, robots.txt and ${Object.keys(stills).length} pictures written to ${out} for ${base}`);
