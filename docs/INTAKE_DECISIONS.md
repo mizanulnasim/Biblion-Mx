@@ -813,3 +813,23 @@ best measurements. Also, each book's weight should be measured. Because of the c
   box from all placings", still to build. For a parcel the larger of the two measures is the one to use.
 - **Weight:** needed for every book, for the courier. A phone cannot weigh. How it is taken is not decided; the ways
   are in `docs/ORDERS_STOCK_DECISIONS.md` with a recommendation.
+
+## Thin standing books: what was tried on the fold, and where it stays (11 Dec 2026; simulated, true lens distance)
+
+The fold between spine and cover is not looked for directly; its ends are placed from the cover's upright edges.
+Thickness error in mm on the eight books, by version:
+
+| Version | Worst | Notes |
+| --- | --- | --- |
+| Fold looked for directly (before) | +3.4 | two one-colour books wrong (+2.1, +3.4) |
+| Upright edges, search 5 px, outermost line (kept) | +3.4 | seven books within 0.5; one ("monsoon-ledger") +3.4 |
+| The same, kept as looked for where the upright runs along the fold | +2.1 | mended that book, undid another |
+| Search widened to 9 px | +5.3 | that book worse |
+| Search 9 px, sharpest line | -2.1 | that book -1.1, another -2.1 |
+
+**Cause on the one bad book, seen in its picture:** beside the cover's upright edge runs the rim of the book's own
+soft shadow, starting from the same foot; of the two lines the finder takes the outer, which is the shadow. A pale
+cover has no colour to tell them apart by, and "sharpest" fails on other books. Each rule that mends this book
+harms another, so no further rule is tried: the cure is to know where the shadow falls (the lamp and shadow module,
+`shadow.js`), which is the next piece of measuring work. Until then the second version is kept. Thin books'
+thickness comes from the lying photos in any case (owner's choice, 10 Dec 2026).
