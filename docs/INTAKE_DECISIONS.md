@@ -126,3 +126,38 @@ Built for step 3 (prototype): the labels above, a label alone on its line, taka 
 printings, Bangla calendar years, and `settle()` which applies the cover, barcode and back-cover checks. Not built:
 the barcode reading, the recognition calls in the background, the confirm card, the set-up-photo lens distance, the
 page-count thickness check. Not yet tried on real recognised text.
+
+## Every detail checked everywhere, in three rings (owner's choice, 11 Dec 2026)
+
+The owner: "All details should be checked everywhere in the book. For example Suppose sometimes the price is in the
+inner flaps. A third check should be from internet. And the most reliable place to check is the mx apps book
+requisition delivery and check." And: "I will integrate all things books later. But keep this in your plans now."
+
+So no field has one fixed home (this replaces the "Read from" column above as a rule; the table stays as the usual
+case). Every photo of the book is recognised (front, back, spine, flaps, title page, details page, inner pages), and
+each field is looked for in all of that text. Then, in order of trust:
+
+1. **The shop's own record in Mx (most trusted).** What Mx already holds about a title, found on 11 Dec 2026:
+   - **Books:** title, author, ISBN, publisher, printed price, other names (aliases), Loyverse name;
+   - **Requisitions:** the titles and copies ordered from each publisher;
+   - **Deliveries:** per line the title, printed price, copies, cost, the name and ISBN as read from the challan, and
+     the checks made when it was entered (a title or ISBN that isn't the chosen title's, a price off the usual rule);
+   - **Stock:** copies kept by title and printed price (so a new printing at a new price is a real case, not an error).
+   The book in hand is matched by ISBN, else by name or alias; when intake is done for a delivery being received,
+   only that delivery's titles are candidates. Mx agreeing settles a field; Mx fills what the book did not give;
+   where they differ both are shown and the person chooses (and Mx can be corrected from the book).
+2. **The rest of the book.** A title or writer also printed elsewhere is right; a price or ISBN printed anywhere
+   (a flap, the back) fills or checks the details page; the barcode's check digit proves the ISBN.
+3. **The internet (least trusted).** Mx already asks Open Library, then Google Books, by title (`web-lookup.js`);
+   intake would ask by ISBN first. It can agree, which settles a field, or fill an empty one, which stays unsure. It
+   never overrules the book or the shop.
+
+Gemini is asked only for what is still unsure after all three; the person confirms the card.
+
+**Built (prototype only, nothing in the Mx app):** `settle()` in `prototypes/intake/imprint.mjs` takes the text of
+every photo, the barcode, an Mx record and an internet answer, and returns the details, what is still unsure and
+what differs between places; `mxBook()` finds the Mx title by ISBN, name or alias. 16 checks pass on made-up data.
+**Planned, for when the owner brings all things books together:** the match against real Mx tables (narrowed to the
+delivery being received), the internet question by ISBN, correcting Mx from the book, and what a confirmed card
+writes into Books.
+

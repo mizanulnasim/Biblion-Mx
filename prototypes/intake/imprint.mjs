@@ -74,14 +74,36 @@ export function readImprint(text) {
   if (free.length > (named ? 1 : 2)) for (const k of named ? ['title'] : ['title', 'author']) if (!unsure.includes(k)) unsure.push(k);
   return { ...out, unsure };
 }
-// A second look from the book's other photos settles what one page alone cannot: a title or writer that is also
-// printed on the front cover is right; the barcode on the back, whose check digit agrees, is the ISBN; a price
-// printed on the back that matches is right. What two places disagree on goes back on the unsure list.
-export function settle(read, other = {}) {
-  const out = { ...read }, unsure = new Set(read.unsure), cover = plain(other.coverText || '');
-  for (const k of ['title', 'author']) if (out[k] && cover) { if (cover.includes(plain(out[k]))) unsure.delete(k); else unsure.add(k); }
-  const code = (other.barcode || '').replace(/[^0-9Xx]/g, '').toUpperCase();
-  if (code && isbnOk(code)) { if (out.isbn && unsure.has('isbn') === false && out.isbn !== code) unsure.add('isbn'); else { out.isbn = code; unsure.delete('isbn'); } }
-  if (other.backText) { const p = takaIn((other.backText.split(/\r?\n/).find((l) => labelled(l.trim())?.[0] === 'price') || '')); if (p && out.price && p !== out.price) unsure.add('price'); else if (p) { out.price = p; unsure.delete('price'); } }
-  return { ...out, unsure: [...unsure] };
+// The shop's own record of the title (from its requisitions, deliveries and their checks): by ISBN, else by name.
+export function mxBook(read, books) {
+  const t = plain(read.title || '');
+  return books.find((b) => b.isbn && b.isbn === read.isbn) || books.find((b) => t && [b.title, ...(b.aliases || '').split(',')].some((n) => plain(n) === t)) || null;
+}
+// Every detail is checked in every place that can know it, and each place is trusted as far as it deserves:
+// 1. the shop's own record (`mx`: title, author, publisher, isbn, price) settles a field it agrees with, fills one
+//    the book did not give, and where it differs both are kept for the person to choose;
+// 2. the rest of the book (`texts`: recognised text of the cover, back, spine, flaps and other pages; `barcode`):
+//    a title or writer printed there too is right, a price or ISBN printed there fills or checks the page's;
+// 3. the internet (`web`: title, author, publisher, isbn) can agree, which settles, or fill an empty field, which
+//    stays unsure; it never overrules the book or the shop.
+export function settle(read, { texts = [], barcode = '', mx = null, web = null } = {}) {
+  const out = { ...read }, unsure = new Set(read.unsure), differs = {}, all = plain(texts.join(' '));
+  const same = (k, a, b) => (k === 'price' || k === 'isbn' ? String(a) === String(b) : plain(a) === plain(b) || (plain(a).length > 3 && plain(b).length > 3 && (plain(a).includes(plain(b)) || plain(b).includes(plain(a)))));
+  const check = (k, v, from, fills) => {
+    if (v === undefined || v === null || v === '') return;
+    if (out[k] === undefined) { out[k] = v; if (fills) unsure.delete(k); else unsure.add(k); }
+    else if (same(k, out[k], v)) unsure.delete(k);
+    else if (from !== 'web') { unsure.add(k); (differs[k] ||= {})[from] = v; }
+  };
+  for (const k of ['title', 'author']) if (out[k] && all && all.includes(plain(out[k]))) unsure.delete(k);
+  const code = barcode.replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (code && isbnOk(code)) { if (unsure.has('isbn')) { delete out.isbn; unsure.delete('isbn'); } check('isbn', code, 'barcode', true); }
+  for (const t of texts) {
+    const i = isbnIn(t); if (i && i.sure) { if (unsure.has('isbn') && !differs.isbn) delete out.isbn; check('isbn', i.isbn, 'book', true); }
+    for (const l of t.split(/\r?\n/)) { const h = labelled(l.trim()); if (h && h[0] === 'price') check('price', takaIn(h[1]), 'book', true); }
+  }
+  const fields = ['title', 'author', 'publisher', 'isbn', 'price'];
+  if (web) for (const k of fields) check(k, web[k], 'web', false);
+  if (mx) for (const k of fields) check(k, mx[k], 'mx', true);
+  return { ...out, unsure: [...unsure], differs };
 }

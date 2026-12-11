@@ -1,6 +1,6 @@
 // node --test imprint.test.mjs : made-up details pages, as text recognition might give them.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { readImprint, settle } from './imprint.mjs';
+import { readImprint, settle, mxBook } from './imprint.mjs';
 test('a Bangla details page reads whole, with nothing unsure', () => {
   const r = readImprint('গলির শেষের চায়ের দোকান\nতানভীর আশরাফ মৃধা\n\nপ্রথম প্রকাশ: ফাল্গুন ১৪৩২, ফেব্রুয়ারি ২০২৬\nপ্রকাশক: কাকচক্ষু প্রকাশন, ঢাকা\nপ্রচ্ছদ: বিবলিওন নকশা দল\nমুদ্রণ: নমুনা প্রিন্টার্স, ঢাকা\nমূল্য: ৪২০ টাকা\nISBN 9789849001126');
   assert.deepEqual(r, { title: 'গলির শেষের চায়ের দোকান', author: 'তানভীর আশরাফ মৃধা', first: 'ফাল্গুন ১৪৩২, ফেব্রুয়ারি ২০২৬', publisher: 'কাকচক্ষু প্রকাশন, ঢাকা', cover: 'বিবলিওন নকশা দল', printer: 'নমুনা প্রিন্টার্স, ঢাকা', price: 420, isbn: '9789849001126', year: 2026, language: 'bn', unsure: [] });
@@ -38,15 +38,29 @@ test('only a Bangla calendar year: turned into the common year and marked unsure
 test('a writer named by a label is sure even with other loose lines', () => {
   const r = readImprint('একটি বই\nলেখক: একজন লেখক\nপ্রকাশক: গ\nমূল্য: ৫০'); assert.equal(r.author, 'একজন লেখক'); assert.deepEqual(r.unsure, []);
 });
-test('the front cover settles an unsure title and writer; a different one unsettles it', () => {
-  const r = readImprint('উৎসর্গ: মাকে\nএকটি বই\nএকজন লেখক\nপ্রকাশক: গ\nমূল্য: ৫০');
-  assert.ok(r.unsure.includes('title'));
-  const wrong = settle(r, { coverText: 'একটি বই\nএকজন লেখক' }); assert.ok(wrong.unsure.includes('title'));
-  const ok = settle(readImprint('একটি বই\nএকজন লেখক\nসর্বস্বত্ব সংরক্ষিত\nপ্রকাশক: গ\nমূল্য: ৫০'), { coverText: 'একটি  বই\nএকজন লেখক\nগ' }); assert.deepEqual(ok.unsure, []);
+const loose = 'একটি বই\nএকজন লেখক\nসর্বস্বত্ব সংরক্ষিত\nপ্রকাশক: গ\nমূল্য: ৫০';
+test('words printed elsewhere on the book settle an unsure title and writer; a dedication read as title stays unsure', () => {
+  assert.deepEqual(settle(readImprint(loose), { texts: ['একটি  বই\nএকজন লেখক', 'গ'] }).unsure, []);
+  assert.ok(settle(readImprint('উৎসর্গ: মাকে\n' + loose), { texts: ['একটি বই\nএকজন লেখক'] }).unsure.includes('title'));
 });
-test('the barcode gives or corrects the ISBN; a bad barcode is ignored; prices that differ are flagged', () => {
+test('the barcode gives or corrects the ISBN; a bad barcode is ignored', () => {
   const r = readImprint('ক\nখ\nপ্রকাশক: গ\nমূল্য: ১০০ টাকা\nISBN 9789849001127');
-  assert.deepEqual(settle(r, { barcode: '9789849001126' }), { ...r, isbn: '9789849001126', unsure: [] });
+  const ok = settle(r, { barcode: '9789849001126' }); assert.equal(ok.isbn, '9789849001126'); assert.deepEqual(ok.unsure, []);
   assert.deepEqual(settle(r, { barcode: '9789849001125' }).unsure, ['isbn']);
-  assert.deepEqual(settle(r, { barcode: '9789849001126', backText: 'মূল্য: ১২০ টাকা' }).unsure, ['price']);
+});
+test('a price printed only on a flap is found; one that differs from the page is shown for the person', () => {
+  const none = settle(readImprint('ক\nখ\nপ্রকাশক: গ'), { texts: ['লেখক পরিচিতি\nমূল্য: ২৫০ টাকা'] }); assert.equal(none.price, 250); assert.deepEqual(none.unsure, []);
+  const two = settle(readImprint('ক\nখ\nপ্রকাশক: গ\nমূল্য: ১০০'), { texts: ['মূল্য: ১২০ টাকা'] }); assert.deepEqual(two.unsure, ['price']); assert.deepEqual(two.differs, { price: { book: 120 } });
+});
+test('the shop record settles what agrees, fills what is missing, and shows what differs', () => {
+  const books = [{ title: 'অন্য বই', isbn: '9789849001126' }, { title: 'Ekti Boi', aliases: 'একটি বই', author: 'একজন লেখক', publisher: 'গ', price: 60 }];
+  const r = readImprint(loose), mx = mxBook(r, books); assert.equal(mx.title, 'Ekti Boi');
+  const s = settle(r, { mx: { author: mx.author, publisher: mx.publisher, price: mx.price } });
+  assert.deepEqual(s.unsure.sort(), ['price', 'title']); assert.deepEqual(s.differs, { price: { mx: 60 } });
+  assert.equal(settle(readImprint('ক\nখ\nমূল্য: ৫০'), { mx: { publisher: 'গ' } }).publisher, 'গ');
+});
+test('the internet can agree or fill, never overrule', () => {
+  const r = readImprint(loose);
+  assert.deepEqual(settle(r, { web: { title: 'একটি বই', author: 'একজন লেখক' } }).unsure, []);
+  const off = settle(r, { web: { title: 'আরেকটি বই', isbn: '9789849001126' } }); assert.equal(off.title, 'একটি বই'); assert.deepEqual(off.differs, {}); assert.ok(off.unsure.includes('isbn') && off.unsure.includes('title'));
 });
