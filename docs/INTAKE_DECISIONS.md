@@ -161,3 +161,38 @@ what differs between places; `mxBook()` finds the Mx title by ISBN, name or alia
 delivery being received), the internet question by ISBN, correcting Mx from the book, and what a confirmed card
 writes into Books.
 
+## A pointed outline model on a computer: tried, not adopted as it stands (trial, 11 Dec 2026)
+
+The owner asked whether a more reliable model could run on a computer beside the intake (a laptop with a Ryzen
+5650U, 16 GB memory, built-in graphics), also to show the details card and run background work. Segment Anything 2
+(Apache-2.0) was tried on the 24 simulated photos of the eight test books, pointed at the middle of where the
+hand-written finder sees the book, its outline then measured with the same code and the true lens distance.
+
+| Way | Worst error W / H / D (mm) | Seconds a photo (4-core test computer, no graphics card) |
+|---|---|---|
+| Hand-written finder | 5.7 / 14.5 / 19.0 | |
+| SA2 small, one point | 45.4 / 65.1 / 32.3 | 1.7 |
+| SA2.1 middle, one point | 24.4 / 45.8 / 50.5 | 3.4 |
+| either, pointed with a box round the book | over 100 | |
+| either, with eight "not the book" points round it | empty outlines on 5 or 6 of 24 photos | |
+
+- It is not reliable alone: on some books it takes the picture printed on the cover for the whole thing (night-train
+  height −46 to −65 mm), on others it adds to the outline.
+- Where it is right it is very right, and on exactly the two books the hand-written finder gets wrong: collected's
+  height +14.5 → +1.5 (middle model), monsoon-ledger's thickness +19.0 → −0.7 (small model).
+- As a second opinion ("save only when both agree within 5 mm") the middle model would have passed three books, all
+  truly within 5.6 mm, and stopped five: two real faults of the hand-written finder and three false alarms. Too
+  many false alarms to use as it stands.
+- Limits of the trial: simulated photos only (the model was trained on real ones); three ways of pointing; the
+  trial tools (AGPL) were used in a temporary folder only and are not in the project.
+
+So the plan is unchanged: the hand-written finder measures; its own checks guard it (shape, front against back,
+outline against rectangle, thickness against page count). The model's two good answers say the finder's two big
+errors are outline errors, which is where to look next. A computer at the light box is still useful for the details
+card and background work; the model question can be reopened on real photos.
+
+Damaged books (owner's question, 11 Dec 2026): the size wanted is the book's as made. Each side is to be fitted as a
+straight line through most of that side, so a bent corner or tear does not move it; how far the outline strays from
+the rectangle is both a guard on the size and a sign of damage. The test books are all undamaged: damaged ones are
+to be added to the simulated test before anything is claimed.
+
