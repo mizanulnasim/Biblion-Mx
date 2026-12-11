@@ -587,7 +587,7 @@ export function findCorners(p, guess, sides = []) {
     // of a pixel at a time, to where it is sharpest on average (all along the side, so the sensor's noise counts little).
     // The outermost strong line, or on a side with an aim the strong line nearest to it.
     const miss = (x) => Math.abs(x.i0 - aim[0]) + Math.abs(x.i1 - aim[1]);
-    const choose = (S, top) => { const strong = S.filter((x) => x.m >= top / 3); if (aim) return strong.reduce((a, x) => (miss(x) < miss(a) ? x : a)); const out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
+    const choose = (S, top) => { const strong = S.filter((x) => x.m >= top / 3); if (o.plain) return strong.reduce((a, x) => (x.m > a.m ? x : a)); if (aim) return strong.reduce((a, x) => (miss(x) < miss(a) ? x : a)); const out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
     let pick = choose(scored, best);
     // A dark cover's own shadow beside it is as dark as the cover, and so may be the book's side below it: the sharpest
     // change in brightness is then the shadow's far rim or the book's foot. Where the colour (which a shadow leaves as
@@ -930,7 +930,6 @@ function spineQuad(lk, cam, z) {
     let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
     if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
     const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -9, hi: 9, plain: true }]);
-    if (process.env.TR) console.log('TRACE', JSON.stringify({ end, T0, F0, g, e0, e1 }));
     return { T0, T: meet(g[0], g[1], e0, e1) };
   });
   const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));

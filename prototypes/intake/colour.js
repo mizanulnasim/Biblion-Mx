@@ -586,7 +586,7 @@ export function findCorners(p, guess, sides = []) {
     // of a pixel at a time, to where it is sharpest on average (all along the side, so the sensor's noise counts little).
     // The outermost strong line, or on a side with an aim the strong line nearest to it.
     const miss = (x) => Math.abs(x.i0 - aim[0]) + Math.abs(x.i1 - aim[1]);
-    const choose = (S, top) => { const strong = S.filter((x) => x.m >= top / 3); if (aim) return strong.reduce((a, x) => (miss(x) < miss(a) ? x : a)); const out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
+    const choose = (S, top) => { const strong = S.filter((x) => x.m >= top / 3); if (o.plain) return strong.reduce((a, x) => (x.m > a.m ? x : a)); if (aim) return strong.reduce((a, x) => (miss(x) < miss(a) ? x : a)); const out = Math.max(...strong.map((x) => x.i0 + x.i1)); return strong.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a)); };
     let pick = choose(scored, best);
     // A dark cover's own shadow beside it is as dark as the cover, and so may be the book's side below it: the sharpest
     // change in brightness is then the shadow's far rim or the book's foot. Where the colour (which a shadow leaves as
