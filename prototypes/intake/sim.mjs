@@ -359,7 +359,7 @@ for (let pi = 0; pi < PHONES; pi++) {
       row[s] = { mean: de.reduce((a, v) => a + v, 0) / de.length, p95: pct(de, 0.95), max: Math.max(...de), dL: dL.reduce((a, v) => a + v, 0) / dL.length };
       if (pi === 0 && (b.id === 'tea-stall' || b.id === 'delta')) for (const [name, p] of [['truth', truth], ['recovered', rec.sides[s]]]) writePNG(`${OUT}${b.id}-${s}-${name}.png`, toPNG(p));
     }
-    console.log(JSON.stringify({ id: b.id, ok: rec.ok, tries, size: row.size, dE: ['back', 'front', 'spine'].map((s) => (row[s] ? +row[s].mean.toFixed(2) : null)), why: rec.why.slice(0, 3) }));
+    console.log(JSON.stringify({ id: b.id, ok: rec.ok, ask: rec.ask, tries, size: row.size, dE: ['back', 'front', 'spine'].map((s) => (row[s] ? +row[s].mean.toFixed(2) : null)), why: rec.why.slice(0, 3) }));
     res.push(row);
   }
   all.push(...res);

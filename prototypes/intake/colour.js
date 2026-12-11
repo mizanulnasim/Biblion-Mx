@@ -1046,10 +1046,15 @@ export function recoverBook(sides, learned, Wo = 240) {
       if (quads[i].weak) why.push(`${s}: an edge of the book is not clear`);
     });
   }
-  // The covers and the spine measure the same book.
-  if (!(Math.abs(size.back[0] - size.front[0]) <= 1 && Math.abs(size.back[1] - size.front[1]) <= 1)) why.push('the back and the front measure differently');
-  if (!(Math.abs(size.H - size.Hs) <= 0.01 * size.H)) why.push('the spine and the covers measure differently');
-  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs }, quads: q, checks, ok: !why.length, why, slide };
+  // The covers and the spine measure the same book. A book bound by hand is not the same on both covers (several
+  // millimetres, owner, 11 Dec 2026): up to 2.5 mm apart the measures agree; up to 8 mm the book is kept and the
+  // person is asked to confirm the size; beyond that something was measured wrong.
+  const apart = Math.max(Math.abs(size.back[0] - size.front[0]), Math.abs(size.back[1] - size.front[1])), tall = Math.abs(size.H - size.Hs), ask = [];
+  if (!(apart <= 8)) why.push('the back and the front measure differently');
+  else if (apart > 2.5) ask.push('the back and the front differ: confirm the size');
+  if (!(tall <= 8)) why.push('the spine and the covers measure differently');
+  else if (tall > Math.max(2.5, 0.01 * size.H)) ask.push('the spine and the covers differ: confirm the size');
+  return { sides: why.length ? {} : got, size: { W: size.W, H: size.H, D: size.D, Hs: size.Hs, back: size.back, front: size.front }, quads: q, checks, ok: !why.length, why, ask, slide };
 }
 // ---- Glare: a bulb shining back from the cover. ----
 // Print cannot be brighter than white paper, so a place brighter than that (by more than the noise) is a glint, and

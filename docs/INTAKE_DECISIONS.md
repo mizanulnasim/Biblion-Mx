@@ -797,3 +797,19 @@ second measure independent of the photos' edges. The helper's own trials (not re
 and half a millimetre of noise the lamp is placed to a few millimetres and the rim to under 1 mm; each half
 millimetre of error in the measured rim adds about 0.45 mm to the thickness. Assumes a flat board, upright sides
 and a level top. Not yet used by the edge finder: the set-up does not yet find the blocks' shadow tips.
+
+## Hand-bound books differ from side to side; every book is weighed (owner, 11 Dec 2026)
+
+The owner: "As books are hand bound, even 5-8 mm can change. Take that into consideration. But always strive for the
+best measurements. Also, each book's weight should be measured. Because of the courier service requirements."
+
+- **The two cross-checks no longer throw a right book out.** Back against front, and spine against covers: up to
+  2.5 mm apart they agree (that is what the measuring itself can meet); from there to 8 mm the book is kept and the
+  confirm card asks the person to confirm the size (choose, type, or measure again, as already decided); beyond 8 mm
+  something was measured wrong and the book is taken again. Before, 1 mm and 1% rejected books whose sizes were
+  right. Built in `colour.js` (`recoverBook` gives `ask`); to be shown by run 10.
+- **Not yet told apart:** a real difference of the book and an error of the measuring look the same from one lying
+  photo of each cover. With several placings a real difference repeats and an error does not: that belongs to "one
+  box from all placings", still to build. For a parcel the larger of the two measures is the one to use.
+- **Weight:** needed for every book, for the courier. A phone cannot weigh. How it is taken is not decided; the ways
+  are in `docs/ORDERS_STOCK_DECISIONS.md` with a recommendation.

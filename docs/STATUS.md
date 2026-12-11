@@ -1,6 +1,6 @@
 # Where everything stands
 
-Updated 10 Dec 2026. One page that says what is done, what is half done, what waits for the owner, and where each
+Updated 11 Dec 2026. One page that says what is done, what is half done, what waits for the owner, and where each
 decision is written. Update this page at the end of every piece of work.
 
 ## How we work
@@ -10,6 +10,8 @@ decision is written. Update this page at the end of every piece of work.
 - Work is done in small pieces; each piece is committed and pushed before the next begins, so nothing has to be redone.
 - Design changes are shown as example pictures first. Questions to the owner are asked one at a time.
 - Nothing is called working unless it was run and checked.
+- **Permanent rule (owner, 11 Dec 2026): always think from the customer's and the user's point of view.** Every
+  screen, message, step and measure is judged by what the person using it, and the customer it serves, needs.
 
 ## Where decisions live
 
@@ -19,6 +21,7 @@ decision is written. Update this page at the end of every piece of work.
 | The public website, the 3D book, stills, sets, "Look inside" | `docs/WEBSITE_DECISIONS.md` |
 | How the 3D book and stills are made to look real | `docs/BOOK3D_REALISM.md` |
 | Book intake with the phone and the light box | `docs/INTAKE_DECISIONS.md` |
+| Orders, courier, stock places and shelf counting | `docs/ORDERS_STOCK_DECISIONS.md` |
 | Audits and sign-off of the app | `docs/AUDIT_PHASE1.md`, `docs/AUDIT_USERS.md`, `docs/SIGNOFF_PHASE3.md` |
 | Trying the app on real Google | `docs/TRY_ON_GOOGLE.md` |
 
