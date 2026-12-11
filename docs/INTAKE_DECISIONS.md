@@ -13,7 +13,7 @@ which holds. Last brought up to date 11 Dec 2026.
 |---|---|---|
 | How a book is shown | Free-hand, uninterrupted: the book is put down in several places and turns, lying and standing; the camera keeps running and keeps what is needed; only the book changes | fixed steps "front, back, spine"; "a third spine picture is sufficient" |
 | Putting errors right | Nothing saved until the card is confirmed; every value changeable; one thing redone without redoing the book | |
-| Colour reference | A colour chart shown only at set-up (which chart: undecided) | PTFE white patches and light traps in every photo; "no colour chart" |
+| Colour reference | A colour chart shown at set-up and at the start of every session, with a quick recheck in a session if needed (which chart: undecided) | PTFE white patches and light traps in every photo; "no colour chart" |
 | Rulers | Four transparent rulers as a frame, in every photo, angles measured | two rulers at 90° (still what the prototype and simulation use) |
 | Lens distance | From the set-up photos at block heights the owner measures once with a ruler and types in, each asked twice (owner's choice, 11 Dec 2026) | learnt from books that can stand (kept only as fallback) |
 | Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
@@ -503,5 +503,9 @@ has been tried on text really recognised from a photo.
   named and matches later ones on the phone (owner's choice, 11 Dec 2026). Not built; small or foil-printed logos
   may not match, to be tried.
 - **Mx integration waits** (owner: "a bigger job. Should wait now"): where a card saves, delivery lines and
-  copies are not asked about now.
+  copies are not asked about now.- **A check each session:** the colour chart is shown at the start of every session, and again as a quick
+  recheck during a session if needed (owner's choice, 11 Dec 2026: "C. If needed, in session quick recheck").
+  This replaces "the chart only at set-up". It catches a change of colour; a change of size or a nudged phone is
+  still caught by the rulers and the board in each photo (the chart, being of known size once read, also gives a
+  size check: to be built). When a recheck is "needed" (the app asks, or the person chooses): open.
 
