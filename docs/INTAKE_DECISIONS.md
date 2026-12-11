@@ -785,3 +785,15 @@ took the cover's artwork 5 to 7 pixels away. Now the fold's ends are taken where
 meet the cover's upright edges (guessed from the foot as if the book stood straight, then found, so a lean is
 followed). First check, eight books: thickness within 0.3 mm on seven (was up to 3.4); one book worse (+3.4),
 traced to the colour rule misreading the shaded cover; rule switched off for that fit, check running.
+
+## Lamps from the set-up blocks, and each book's shadow foretold: module built (11 Dec 2026; geometry only)
+
+`prototypes/intake/shadow.js`, `node --test shadow.test.mjs`: 15 pass (run by me). The owner's idea as a separate
+module in board millimetres: `lampFrom` and `twoLampsFrom` find each lamp from the blocks' top corners and where
+their shadows fall (refusing too few points, near-parallel rays or a poor fit); `shadowOf` gives a book's shadow
+outline; `rimBeside` gives, for one side, how far out each lamp's shadow rim lies and where its soft part begins
+and ends for a bulb of a given size; `thicknessFromShadow` reads a thin book's thickness back from its shadow, a
+second measure independent of the photos' edges. The helper's own trials (not re-run by me): with 3 or 4 blocks
+and half a millimetre of noise the lamp is placed to a few millimetres and the rim to under 1 mm; each half
+millimetre of error in the measured rim adds about 0.45 mm to the thickness. Assumes a flat board, upright sides
+and a level top. Not yet used by the edge finder: the set-up does not yet find the blocks' shadow tips.
