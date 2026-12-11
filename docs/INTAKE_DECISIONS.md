@@ -249,3 +249,34 @@ uninterrupted must not mean unchangeable. Proposed, not built:
 - Corrections teach: if people keep correcting sizes the same way, the app says the set-up needs redoing, and the
   set-up can be redone at any time.
 
+## A colour chart at set-up replaces the white patches and light traps (owner's choice, 11 Dec 2026)
+
+The owner: "I have decided to replace the white patch and black dark box. I want to use a color calibration chart
+instead. But which one i will use is still unsure. It will be placed in the scene only for calibration." And: "So,
+local adjustments, selective color manipulation etc can be accounted for. I my use a very basic one or a very
+advance one. I don't know the patch numbers or what they cover yet."
+
+This replaces, above: "White reference: PTFE white patches" and "Light traps" (both owner's choices of 10 Dec
+2026), and with them the "no colour chart" basis of the colour work. The grey board, rulers, bulbs and set-up
+photos at heights stay.
+
+Proposed handling (not built, nothing tested):
+- **Any chart is found:** a chart is a regular grid of flat coloured squares; the app finds the grid, counts rows
+  and columns, and reads each square's middle. No chart is assumed.
+- **Its true colours must come with it.** A chart corrects colour only when each square's true colour is known. So
+  the app holds the published values of common charts and picks the one whose layout and colours fit; for any
+  other, the owner loads the chart's own data file, or types its values once. A chart with no known values can
+  only show that a phone is steady from day to day, not that its colours are true.
+- **The correction grows with the chart:** few squares give a simple overall correction; many squares also correct
+  single hues (a phone's selective colour changes). The app chooses how fine to go by leaving squares out in turn
+  and checking they are still predicted, so a small chart is never over-fitted.
+- **Local adjustments are measured, not assumed away:** at set-up the chart is photographed in a few places and
+  with something bright and something dark beside it. If the same square reads differently, the phone is changing
+  parts of the picture on its own; the app says so and by how much, and that camera setting is not used.
+- **What the patches and traps did in every photo must now come from the board:** the bare grey board round the
+  book still follows the bulbs' changes; the board's colour is tied to the chart's white and greys once at set-up.
+  Lens haze, which the traps measured in each photo and which rises when a pale book is in view, will have to be
+  worked out from the picture's own brightness with a figure learnt at set-up from the chart's black square. This
+  is weaker than a trap in every photo; how much weaker is to be measured.
+- The prototype's colour code and simulated box still use patches and traps and are to be changed.
+
