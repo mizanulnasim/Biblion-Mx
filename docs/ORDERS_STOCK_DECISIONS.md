@@ -104,9 +104,23 @@ limit (most take 5 kg) must cover board and heaviest book; a hand resting on the
 weight is taken only when it stands still. If the window cannot be brought into the picture, the fall-back is the
 scale beside the box and the number spoken or typed.
 
+## The scale stands beside the box (owner's choice, 11 Dec 2026)
+
+Asked where the scale should go (under the board was recommended), the owner chose **beside the box**. Nothing
+changes inside the box. So:
+
+- the book is put on the scale on its way into or out of the box, and the number is said, or typed where voice is
+  off; the confirm card shows the weight and lets it be put right;
+- the number said is checked against the weight foretold from size, pages and paper, and asked again when far off
+  (this catches a misheard number);
+- a book whose weight was not given is not held up: it is saved and listed as "weight missing", since the weight
+  is needed only when the book is sent.
+
+Not built. Still to settle: the words for saying a weight, and whether the weight is said before or after the photos.
+
 ## To ask the owner, one at a time
 
-1. (Answered 11 Dec 2026: a kitchen scale.) Where the scale goes: under the board is suggested.
+1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
 4. Whether stock is held when the order is taken or when it is paid.
