@@ -129,9 +129,41 @@ charge, not the arithmetic. Where a book has no measured weight yet, its foretol
 flagged, so the charge is not left blank. Being prototyped in `prototypes/orders/` (parcel) and
 `prototypes/intake/weight.js`.
 
+## A book never weighed is weighed before the courier is booked (owner's choice, 11 Dec 2026)
+
+The customer's checkout uses the foretold weight, so the customer is never held up; the courier cannot be booked
+until the book has been on the scale.
+
+## Prototypes built (11 Dec 2026; logic only, hand-written data, nothing wired to the app or to any network)
+
+- `prototypes/orders/` (44 checks pass): the order's twelve states and guarded moves with who and when; input
+  checked; stock held at confirm and released at cancel; cancelling after hand-over becomes a return; part
+  delivery; parcels chosen from a packing list by size and weight, split when nothing fits, packing weight added;
+  the courier as a replaceable part (five calls, two sample couriers with different prices and status words; the
+  same order code runs with either); cash-on-delivery matching (matched, short, over, missing, unknown); customer
+  messages in English and Bangla that fit one text message.
+- `prototypes/stock/` (59 checks pass): place codes and labels; moving copies with a log; merging several passes
+  over one shelf (reversed, partial, overlapping photos, identical copies side by side) into one entry per book
+  with a list of things to ask; reconciliation that allows for sales and moves during the count and changes
+  nothing until approved; picking an order's copies in walking order.
+- `prototypes/intake/weight.js` (36 checks pass): see `docs/INTAKE_DECISIONS.md`.
+
+Limits stated plainly: no picture recognition has been tried (the shelf counting is fed hand-written sightings and
+its tolerances are guesses until real photos exist); a book no pass saw is not counted and only shows as missing;
+identical copies are told apart by position only; packing uses one flat stack; walking order is the order of the
+place codes, not the shop's floor.
+
 ## To ask the owner, one at a time
 
 1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
 4. Whether stock is held when the order is taken or when it is paid.
+5. Shelf names: room letter, case number, shelf number (A-3-2) is suggested.
+6. Two passes for every shelf (suggested), or one with a second only where unsure.
+7. Whether a display copy may be sold to fill an order (suggested: yes, marked on the pick list).
+8. Who approves count differences (suggested: staff for moves, the owner for missing and extra).
+9. A refused parcel: the delivery charge recorded as a loss and the customer flagged for payment in advance (suggested).
+10. Courier charges with paisa: round to whole Taka and show the rounding (suggested).
+11. "On the way" message says the amount to keep ready for cash on delivery (suggested).
+12. A prepaid order is marked paid by itself on delivery (suggested).

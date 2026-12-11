@@ -79,6 +79,13 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
   traps), four rulers, lens distortion, the paid-model setting, anything in the Mx app.
 - **Never tried:** a real phone, a real photo, real recognised text, a real chart.
 
+## 4. Orders, courier, stock places, shelf counting (prototypes, outside the app)
+
+See `docs/ORDERS_STOCK_DECISIONS.md`. Asked for by the owner on 11 Dec 2026. Logic-only prototypes with checks that
+pass on hand-written data: orders and courier (`prototypes/orders/`, 44), places, shelf counting, reconciliation and
+picking (`prototypes/stock/`, 59), weight (`prototypes/intake/weight.js`, 36). Nothing recognises a real shelf photo
+yet; nothing is wired to the app, a courier or a network.
+
 ## Waiting for the owner
 
 1. The buy bar on a set page: chosen (always there); the owner will say later what to improve.
