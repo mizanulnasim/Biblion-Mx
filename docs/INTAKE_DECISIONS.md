@@ -15,7 +15,7 @@ which holds. Last brought up to date 11 Dec 2026.
 | Putting errors right | Nothing saved until the card is confirmed; every value changeable; one thing redone without redoing the book | |
 | Colour reference | A colour chart shown only at set-up (which chart: undecided) | PTFE white patches and light traps in every photo; "no colour chart" |
 | Rulers | Four transparent rulers as a frame, in every photo, angles measured | two rulers at 90° (still what the prototype and simulation use) |
-| Lens distance | From the set-up photos at measured block heights (the owner still to agree to measure the blocks) | learnt from books that can stand (kept only as fallback) |
+| Lens distance | From the set-up photos at block heights the owner measures once with a ruler and types in, each asked twice (owner's choice, 11 Dec 2026) | learnt from books that can stand (kept only as fallback) |
 | Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
 | Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
 | Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; Gemini only for what stays unsure | reading from the details page alone; the Mx record as the most trusted |
@@ -492,4 +492,16 @@ photo tried; the limits are guesses until then.
 Still limited: "প্রকাশক" alone on a line takes the next line, which may be a person and not the press; title and
 writer by position are guesses on pages with a series name or a dedication; writers are split at commas; nothing
 has been tried on text really recognised from a photo.
+
+## Owner's choices, 11 Dec 2026 (asked one at a time)
+
+- **Set-up blocks:** measured once with a ruler and typed in (owner's choice, 11 Dec 2026). The app asks each
+  height twice, since 2 mm wrong puts the lens distance 8 out.
+- **A publisher shown only as a logo** (the text reading sees no words): the ISBN's first digits, learnt from
+  books already confirmed, fill the publisher (unsure until confirmed); with neither words nor ISBN the card asks
+  the person to pick from the Mx list; **and the app also learns logos**: it keeps a picture of each logo once
+  named and matches later ones on the phone (owner's choice, 11 Dec 2026). Not built; small or foil-printed logos
+  may not match, to be tried.
+- **Mx integration waits** (owner: "a bigger job. Should wait now"): where a card saves, delivery lines and
+  copies are not asked about now.
 

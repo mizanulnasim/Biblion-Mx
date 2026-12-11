@@ -75,7 +75,7 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
 1. The buy bar on a set page: chosen (always there); the owner will say later what to improve.
 2. Set names, set prices and the gift-note line in the examples are made up: keep, change or drop.
 3. The trial on real Google.
-4. Intake: agree to measure the set-up blocks once with a ruler (the lens distance depends on it).
+4. (Answered 11 Dec 2026: the owner measures the set-up blocks once with a ruler and types the heights in.)
 5. Intake: accept or change the reviewed process and the handling proposed for free-hand capture, the chart and focus.
 
 ## Next pieces of work, in order
