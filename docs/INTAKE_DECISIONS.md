@@ -687,3 +687,10 @@ read as a wrong count, about 1% not read; gloves and changed light read; 3 false
 a book (a fist on a book of exactly the board's grey). Limits: a thumb laid along the hand makes five read as
 four; fingers pressed together are not read; things of the board's grey are invisible. Drawn hands are flat
 shapes: real hands, shadows, cuffs and watches are untried, and the ring sizes and colour limits are guesses.
+
+## Fixed things in the scene, and the book's own shadow (owner's point, 11 Dec 2026)
+
+Owner: the empty scene, the rulers and their shadows are fixed, so the calculation should allow for them. It
+does: every photo is divided by the empty board's photo, so they cancel. What moves is the shadow each book casts.
+Idea, not built: learn where the lamps are from the set-up blocks' shadows and predict each book's shadow (the
+safeguard for a black or grey cover, where colour cannot tell cover from shadow).
