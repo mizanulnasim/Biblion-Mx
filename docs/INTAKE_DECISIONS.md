@@ -60,3 +60,22 @@ Agreed ("Yes, this plan"), with the owner's addition:
   height); thin ones add nothing to it and are left out.
 - **Lying flat:** a leaflet curls. A clear sheet over it (the same one used for open pages) keeps it flat for the photos.
 
+
+## Reading a book's details: Google's text recognition first (owner's choice, 11 Dec 2026)
+
+The owner: "The inner Pages of a book or in other places, the book name and details is usually written in a standard
+font. Google OCR might be sufficient. In extreme cases, send to Gemini (like the documents do) might be enough."
+
+- **Where the details are read from:** the book's printed details page (first edition, publisher, price, ISBN), which
+  is photographed anyway for the site's inner pages. Not the cover, whose lettering is often drawn.
+- **First reading:** Google Drive's text recognition (the same free reading the app already uses for papers, set to
+  Bangla), then plain rules that pick out title, author, publisher, first edition and year, cover artist, printer,
+  price and ISBN. An ISBN's own check digit proves it was read right.
+- **Second reading, only when needed:** whatever the rules could not find or are not sure of is listed; only then is
+  the page sent to Gemini, as papers are. The person confirms or corrects before anything is saved.
+- **Built so far (prototype, `prototypes/intake/imprint.mjs`):** the rules, with 7 checks on made-up pages
+  (`node --test imprint.test.mjs`: 7 pass). Not yet tried on real recognised text, which will be messier.
+- **Still open, the owner's to choose:** how sizes are measured. The ways laid out on 11 Dec: A keep the hand-written
+  photo measuring; B a corner stop with rulers; D sizes spoken aloud; E a small trained outline model on the phone
+  (would need an exception to "custom code only"), with the present code snapping to the true edge. A trial of E on
+  the eight test books was offered and not yet answered.
