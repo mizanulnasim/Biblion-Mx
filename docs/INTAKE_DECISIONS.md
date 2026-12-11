@@ -18,7 +18,7 @@ which holds. Last brought up to date 11 Dec 2026.
 | Lens distance | From the set-up photos at measured block heights (the owner still to agree to measure the blocks) | learnt from books that can stand (kept only as fallback) |
 | Focus | Frames at several focuses, lined up and put together; sizes from the board-sharp frame | one locked focus |
 | Sizes | Hand-written finder; each side fitted through most of its outline; damage allowed for, not recognised | an outline model (tried twice, not adopted) |
-| Details | Every photo recognised by Google; each field checked in three rings: Mx records, the rest of the book, the internet; Gemini only for what stays unsure | reading from the details page alone |
+| Details | Every photo recognised by Google; the book's own text and the Mx record weigh the same (they differ: the person chooses); the internet a third, weaker check; Gemini only for what stays unsure | reading from the details page alone; the Mx record as the most trusted |
 | Page count | Spoken (when, in a free-hand flow: open) | |
 | Thin books | "No spine" (how it is said in a free-hand flow: open) | |
 | Integration with Mx | Planned only; the owner will bring "all things books" together later | |
@@ -444,4 +444,14 @@ The prototype and its simulated test still take one standing photo.
 Still limited: a faint veil of glare over thin gaps is not seen (correction then about 6% off and still accepted);
 the "believable" limit is a guess to be set on real photos; a paint sample card would pass until its values fail
 to fit; a grey square close to the rim's colour at a row's end is missed. No real photo or chart has been tried.
+
+## The Mx record and the book's own text weigh the same (owner's choice, 11 Dec 2026)
+
+Owner: "the mx and ocr both metadata should have same weighting." This replaces the earlier order in "every detail
+checked everywhere" where the Mx record was the most trusted ring.
+- For each detail the text read from the book and the matched Mx record are two equal sources; neither overrides.
+- Both give the same: sure. They differ: the card shows both and the person chooses. Only one gives a value: it is
+  used, and is sure only when something else agrees (elsewhere in the book, the barcode, the internet).
+- The internet stays a third, weaker check: it can agree, never outvote.
+- Which Mx record counts is still guarded (a match by name alone is shown as such).
 
