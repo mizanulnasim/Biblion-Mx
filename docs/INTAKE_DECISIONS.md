@@ -590,8 +590,9 @@ whether a placing kept only with glare counts; how front is told from back; a li
 
 - **Retake drops the last placing only** (owner's choice, 11 Dec 2026); given again, the one before. "Do over"
   starts the book again. This is what the sequencing prototype does.
-- How an unsure book comes back (reopens by itself when the next has not begun, or by "previous entry"): asked,
-  not yet answered.
+- **An unsure book is told right away, the book still in hand** (owner's choice, 11 Dec 2026): a tone and a
+  short spoken line ("lay it again", "title not read") before the next book is taken; it does not wait for the
+  end of the session.
 
 ## Barcode reading built as a prototype (11 Dec 2026; drawn barcodes only)
 
