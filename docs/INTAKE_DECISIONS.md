@@ -762,3 +762,26 @@ when (owner's choice, 11 Dec 2026). The logging is part of the Mx app, which wai
 check disagrees. A book with the text as its only source still gets a card.
 
 Suggested, not decided (11 Dec 2026): one small bought 24-patch chart, which the chart reader already expects.
+
+## Run 9, and what still fails (11 Dec 2026; simulated)
+
+`out/run-v9-quick.txt`: 3 of 10 books pass (run 8: none) with the lying-side fix alone. Sizes are within about
+2 mm on most books; "letters" is still 5.4 mm wide. Most of the other failures are the two cross-checks (back
+against front within 1 mm; spine against covers within 1%), which are tighter than honest measures agree: to be
+set from what the measures show.
+
+A limit of the colour rule, found by tracing: a cover with a dark grey or black border round a coloured picture
+looks like "colour edge, then a dark strip of the board's colour", the same as a shadow, so the side could be put
+at the picture's edge. The same happened on a standing book's cover, which is in its own shade, so the rule is
+not used there. The safeguard is the owner's idea above: learn the lamps from the set-up blocks' shadows and know
+where each book's shadow rim must lie (`shadow.js`, being built as a separate module).
+
+## Thin standing books: the fold cannot be seen, so it is not looked for (11 Dec 2026; being checked)
+
+Every found side of the standing book against the truth (`dbg/P9.mjs` with a cache from the current `dbg/B.mjs`)
+put the thickness error on one side only: the long edge facing the lens, which is the fold between spine and
+cover. Where both are one colour there is no edge there (brightness 24 against 15 on one book), and the finder
+took the cover's artwork 5 to 7 pixels away. Now the fold's ends are taken where the top's head and tail edges
+meet the cover's upright edges (guessed from the foot as if the book stood straight, then found, so a lean is
+followed). First check, eight books: thickness within 0.3 mm on seven (was up to 3.4); one book worse (+3.4),
+traced to the colour rule misreading the shaded cover; rule switched off for that fit, check running.

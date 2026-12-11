@@ -593,8 +593,9 @@ export function findCorners(p, guess, sides = []) {
     // it was) changes clearly further in (the outermost of its sharpest changes), and the strip between is darker than
     // the bare board (1 here) and of the board's colour (a shadow or the pages' edge, not a margin of the cover), the
     // side is where the colour changes.
+    // (Not on a side marked plain: a standing book's cover, in its own shade, is dark all over.)
     const tinted = score(hues, 0.5), most = Math.max(0, ...tinted.map((x) => x.m));
-    if (most > 0.04) {
+    if (most > 0.04 && !o.plain) {
       const sharpest = tinted.filter((x) => x.m >= 0.7 * most), out = Math.max(...sharpest.map((x) => x.i0 + x.i1)), c = sharpest.filter((x) => x.i0 + x.i1 === out).reduce((a, x) => (x.m > a.m ? x : a));
       let strip = 0, off = 0, ns = 0;
       for (let k = 0; k < NS; k++) {
@@ -923,7 +924,7 @@ function spineQuad(lk, cam, z) {
     if (S[end].at || L < 4) return { T0 };
     let P0 = T0, P1 = F0, n = [(P1[1] - P0[1]) / L, -(P1[0] - P0[0]) / L];
     if (n[0] * (T0[0] - c[0]) + n[1] * (T0[1] - c[1]) < 0) { P0 = F0; P1 = T0; n = [-n[0], -n[1]]; }
-    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5 }]);
+    const g = findCorners(lk.Q, [P0, P1, [P1[0] - 6 * n[0], P1[1] - 6 * n[1]], [P0[0] - 6 * n[0], P0[1] - 6 * n[1]]], [{ lo: -5, hi: 5, plain: true }]);
     return { T0, T: meet(g[0], g[1], e0, e1) };
   });
   const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));
