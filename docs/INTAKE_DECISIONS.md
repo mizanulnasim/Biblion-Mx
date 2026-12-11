@@ -384,3 +384,19 @@ test photo, and the limit was a fixed 0.1, in the middle of that. A real move (`
 pixel gives 0.13, half a pixel 0.21, one pixel 0.37 to 0.43. The limit is now the unmoved ripple learnt from the
 first books plus 0.07, about a third of a pixel. A full run to confirm is under way.
 
+## The standing (spine) view too: several pictures from several placings (owner's choice, 11 Dec 2026)
+
+The owner: "The spine views should also be several pictures from several placement". This widens "A third spine
+picture is sufficient" (10 Dec 2026): the standing book is photographed in several places and turns, like the
+lying book.
+
+What it is to give (not built):
+- the thickness from every standing placing, agreed between them (a shadow or a stray bit only ever adds, so
+  placings that differ show which is wrong);
+- the standing height, today up to 33 mm out from one photo, from how the spine's top shifts between placings,
+  which also shows how far the book leans;
+- with the lying placings, one box (width, height, thickness, each top edge's own height) that explains every
+  photo, which is also the remedy for curling covers;
+- the spine's colours and lettering free of glare, by putting placings together.
+The prototype and its simulated test still take one standing photo.
+
