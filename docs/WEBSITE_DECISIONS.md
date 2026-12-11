@@ -281,3 +281,14 @@ choice, 11 Dec 2026), with a short default to start from. Not built.
   ডেলিভারিতে পান। এক কাপ কফি নিয়ে বিব্লিয়নে বসে পড়ুন। সবাইকে স্বাগত।" Two sentences, since previews are cut short.
 - "On order" with no days in search results; "we will confirm the date when you order" on the page; a usual
   delivery time per publisher later, shown on the page only.
+
+## Share card: prototype (11 Dec 2026; made-up books)
+
+Built in `prototypes/share-card/` (20 checks pass, run 11 Dec 2026): a 1200 x 630 card drawn in the browser with the
+3D still where there is one, else the flat cover, else title only; title, writer and shop name; the share words
+(title, writer, the passage from settings, the link); the preview tags for the page; settings made safe (lengths
+capped, https only, no markup). Example cards shown to the owner. Not built: making the card pictures when the site
+is built (now only drawn in a browser); a fixed Latin font.
+
+Open, to ask the owner one at a time: the Bangla spelling of the shop's name (the samples use two: বিবলিওন and
+বিব্লিয়ন); whether the still should sit on the shop's ground colour; whether a translator is named on the card.
