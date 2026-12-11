@@ -51,6 +51,7 @@ Nothing here is part of the app until the owner decides. The prototype files are
 | Set pictures: room round the books, own backdrop colour per set, any shape, never cut | Corrected on the owner's word (10 Dec 2026); five example sets of 2 to 7 books shown |
 | Up to 10 inner pages per book | Only 2 openings per book are rendered so far |
 | Final set pictures traced as one scene | Not started (examples are put together from single-book stills) |
+| Pages for search engines: one per book, writer, publisher, subject, age, shelf and event, in both languages, with a sitemap | Prototype in `prototypes/site-pages/` (39 checks pass; 112 pages from made-up books) |
 
 ## 3. Book intake with the phone (prototype, outside the app)
 
@@ -60,14 +61,19 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
   errors right; a colour chart only at set-up (which chart undecided); four rulers; focus by several focuses put
   together; details checked in three rings (Mx records, the rest of the book, the internet); damage allowed for in
   measuring only.
-- **Prototypes with checks that pass, on made-up data only:** reading details (`imprint.mjs`, 16), reading any
-  colour chart (`chart.js`, being extended), focus stacking (`stack.js`, 6).
-- **Measuring, on simulated photos:** with the true lens distance the worst error over eight books is 3.9 / 2.3 /
-  3.0 mm (width / height / thickness). The full run still passes **0 of 10 books** on the app's own checks. Known
-  causes still open: curling covers (+0.5 to 1 mm), an unexplained +0.7 to 1 mm in height, single readings 6 to
-  25 mm out, the height read from a standing book.
-- **Not built:** free-hand capture, several placings in the measuring, the chart in the colour code (it still uses
-  patches and traps), four rulers, lens distortion, barcode reading, the confirm card, anything in the Mx app.
+- **Prototypes with checks that pass, on made-up data only** (all in `prototypes/intake/`): reading details
+  (`imprint.mjs`, 36), any colour chart (`chart.js`, 24), focus stacking (`stack.js`, 12), barcode (20), publisher
+  logos (14), tags (31), asking a model (26), hand signs (`hands.js`, 13), free-hand capture with voice, hand and
+  screen commands (`capture.js`, 50), the confirm card on a phone screen (`confirm/`, 28), lamps and shadows
+  (`shadow.js`, 15; not yet used by the measuring).
+- **Measuring, on simulated photos:** run 9 (11 Dec 2026) passes **3 of 10 books** on the app's own checks (run 8:
+  0). Two causes found and fixed that day: a dark cover's own shadow taken for the cover's side (lying books; found
+  sides now within 1.8 px, mostly 0.2), and the fold between spine and cover of a thin standing book not being seen
+  (thickness now within 0.5 mm on seven of eight books at the true lens distance; the last pair is being settled).
+  Still open: the two cross-checks are tighter than the measuring can meet (1 mm, 1%), one book 5 mm wide
+  ("letters"), covers with a dark neutral border or no colour at all (needs the shadow prediction).
+- **Not built:** several placings solved as one box, the chart in the colour code (it still uses patches and
+  traps), four rulers, lens distortion, the paid-model setting, anything in the Mx app.
 - **Never tried:** a real phone, a real photo, real recognised text, a real chart.
 
 ## Waiting for the owner
@@ -80,19 +86,25 @@ See `docs/INTAKE_DECISIONS.md`; its first section, "What holds now", is the shor
    and the book's text weigh the same; logo-only publishers by ISBN start, asking, and learnt logos; the chart every
    session with a quick recheck; commands by voice and hand signs; a book ends by empty board then confirm; unsure
    cards put right at once; no internet: keep going and mark; page count read, else spoken; thin books' thickness
-   from the lying photos. Mx integration waits (owner). Still to ask: which chart; the words and signs for each
-   command; when a quick recheck is needed; the focus handling.
+   from the lying photos. Mx integration waits (owner). Answered later on 11 Dec 2026: the hand signs, telling an
+   unsure reading at once, a second "next" to skip, "done" refused once, settings to turn voice and hand signs off,
+   the chart rechecked only when the light changes, and the confirm card's behaviour.
+6. Suggested by me, not decided: the default share passage (English and Bangla), a bought 24-patch chart, "on order"
+   shown without a number of days. Still to ask: the words for each voice command; whether a placing with glare
+   counts; subject list and reading levels; the open points of free-hand capture.
+7. Website, answered 11 Dec 2026 (see `docs/WEBSITE_DECISIONS.md`): Latin addresses for Bangla pages, English as
+   the default, the four public contacts, an automatic editable search line, a page per event, the share card with
+   link and a passage editable in settings.
 
 ## Next pieces of work, in order
 
-1. Intake: one box solved from all placings, lying and standing (also gives thin books' thickness and replaces the
-   1 mm back-against-front check); before it, why thin standing books read 3 to 6 mm tall. Checks now: details
-   reader 36, frame stacking 12, chart reader 24 (all on made-up material). The history is in
-   `docs/INTAKE_DECISIONS.md`.
+1. Intake measuring: settle the thin standing book's fold; loosen the two cross-checks to what the measuring can
+   meet; run 10; then use the lamp and shadow module at set-up and in finding sides; then one box solved from all
+   placings. The history is in `docs/INTAKE_DECISIONS.md`.
 2. Build the chosen set page into the main mock-up; test; record.
-3. Intake: find why sizes are wrong (one cause at a time, with a test that shows it), then the four-ruler frame, the
-   grid piece, lens distortion.
-4. Render the remaining inner pages; trace set pictures as one scene.
+3. Intake: the four-ruler frame, lens distortion, the chart in the colour code.
+4. Website: the share card; the page generator (`prototypes/site-pages/`, 39 checks) waits for a host.
+5. Render the remaining inner pages; trace set pictures as one scene.
 
 ## Risks
 
