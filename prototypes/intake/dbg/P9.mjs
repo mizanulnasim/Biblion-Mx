@@ -28,6 +28,7 @@ for (const b of firsts) {
       all[best.facing ? 'facing' : 'away'].push(best.d);
     }
     console.log(b.id.padEnd(15), s.padEnd(5), out.join(' | '));
+    if (process.env.TRUTH) console.log('  true top', tr.map((p) => p.map((v) => +v.toFixed(1))), 'foot', ft.map((p) => p.map((v) => +v.toFixed(1))));
   }
 }
 for (const k of ['facing', 'away']) { const v = all[k].sort((a, b) => a - b); console.log(k, 'sides: median', v[v.length >> 1].toFixed(2), 'px; all', v.map((x) => x.toFixed(1)).join(' ')); }

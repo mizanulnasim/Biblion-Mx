@@ -931,6 +931,7 @@ function spineQuad(lk, cam, z) {
     return { T0, T: meet(g[0], g[1], e0, e1) };
   });
   const found = at.find((x) => x.T), ends2 = at.map((x) => x.T || (found ? [x.T0[0] + found.T[0] - found.T0[0], x.T0[1] + found.T[1] - found.T0[1]] : x.T0));
+  if (process.env.TRACE) console.log('fold s', s, 'ends face', !!S[0].at, !!S[2].at, 'old', (s === 1 ? [q[1], q[2]] : [q[0], q[3]]).map((p) => p.map((v) => +v.toFixed(1))), 'T0', at.map((x) => x.T0.map((v) => +v.toFixed(1))), 'T', at.map((x) => x.T && x.T.map((v) => +v.toFixed(1))), 'foot', [f[s], f[(s + 1) % 4]].map((p) => p.map((v) => +v.toFixed(1))));
   return s === 1 ? [q[0], ends2[0], ends2[1], q[3]] : [ends2[0], q[1], q[2], ends2[1]];
 }
 // A quadrangle seen at height z, back in millimetres on the board: its width (first side) and height (second).
