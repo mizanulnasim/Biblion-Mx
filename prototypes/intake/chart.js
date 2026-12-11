@@ -229,7 +229,8 @@ function glareIn(rows, cols, px, light) {
   // The first fit is the gaps' median with no slope, which up to half the gaps under a shine cannot move.
   let k = [median(gaps.map((g) => g.ln)), 0, 0];
   for (let turn = 0; turn < 3; turn++) {
-    const over = gaps.map((g) => g.ln - dot(k, g.eq)), scatter = median(over.map(Math.abs));
+    // Shine only adds, so how much the gaps scatter anyway is taken from those below the fit.
+    const over = gaps.map((g) => g.ln - dot(k, g.eq)), scatter = median(over.filter((v) => v <= 0).map((v) => -v));
     gaps.forEach((g, i) => { g.out = g.v >= CLIP || over[i] > Math.max(0.1, 5 * scatter) + 0.006 / Math.exp(dot(k, g.eq)); });
     if (gaps.filter((g) => !g.out).length < 4) break;
     k = leastSquares(gaps.map((g) => g.eq), gaps.map((g) => g.ln), gaps.map((g) => (g.out ? 0 : 1)));
@@ -405,26 +406,41 @@ const MODELS = [
   { name: 'curve+root-polynomial', needs: 10, fit: (read, truth, ws) => { const { f } = curveFit(read, truth, ws), K = mapFit(read.map((x) => rooted(f(x))), truth, ws); return (x) => K.map((k) => dot(k, rooted(f(x)))); } },
 ];
 
-// The correction from colours as read to their true colours: two lists for the same squares. `read` holds [r, g, b]
-// or squares as findChart gives them; a square marked bad, or a reading at the top of the scale, is left out. Null with
-// fewer than three left. looError is the mean relative error on squares left out of the fitting, fitError on squares
-// fitted, `used` how many squares went in. A finer model replaces a coarser only if its looError is at least a tenth
-// lower: a small gain is as likely luck as truth.
-// `plausible` is the last proof that the squares are this chart, laid this way: a real chart's left-out squares are
-// foretold within a few hundredths even by a coarse model, a wrong grid's or a wrong table's by tenths.
-export function fitColour(read, truth) {
-  const keep = read.map((s) => !s.bad && Math.max(...(s.rgb ?? s)) < CLIP), pick = (a) => a.filter((_, i) => keep[i]);
-  const xs = pick(read).map((s) => s.rgb ?? s), ts = pick(truth), n = xs.length, ws = ts.map((t) => 1 / (size(t) + FLOOR));
-  if (n < 3) return null;
-  const mean = (f) => xs.reduce((s, _, i) => s + f(i), 0) / n;
+// The finest model the squares bear: each is tried on every square with that square left out of the fitting, and a
+// finer one replaces a coarser only if its error on the left-out squares is at least a tenth lower (a smaller gain is
+// as likely luck as truth).
+function choose(xs, ts, ws) {
+  const n = xs.length, mean = (f) => xs.reduce((s, _, i) => s + f(i), 0) / n;
   let best = null;
   for (const m of MODELS) {
     if (best && n < m.needs) break;
     const looError = mean((i) => { const rest = (a) => a.filter((_, j) => j !== i); return relErr(m.fit(rest(xs), rest(ts), rest(ws))(xs[i]), ts[i]); });
-    if (!best || looError < 0.9 * best.looError) best = { m, looError };
+    if (!best || looError < 0.9 * best.looError) best = { model: m.name, looError, apply: m.fit(xs, ts, ws) };
   }
-  const apply = best.m.fit(xs, ts, ws);
-  return { model: best.m.name, apply, looError: best.looError, fitError: mean((i) => relErr(apply(xs[i]), ts[i])), used: n, plausible: best.looError < 0.15 };
+  return { ...best, fitError: mean((i) => relErr(best.apply(xs[i]), ts[i])) };
+}
+// The correction from colours as read to their true colours: two lists for the same squares. `read` holds [r, g, b]
+// or squares as findChart gives them; a square marked bad, or a reading at the top of the scale, is left out. Null with
+// fewer than three left. looError is the mean relative error on squares left out of the fitting, fitError on squares
+// fitted, `used` how many squares went in.
+// A faint veil of shine, or a square with a thumb's shadow on it, shows no sign in the picture but does not fit: after
+// a fit, squares that miss by far more than the rest (four times the usual miss, and at least a twentieth) are dropped
+// and the fit made again, up to three times, as long as most squares stay. `dropped` are their places in `read`.
+// `plausible` is the last proof that the squares are this chart, laid this way: a real chart's left-out squares are
+// foretold within a few hundredths even by a coarse model, a wrong grid's or a wrong table's by tenths.
+export function fitColour(read, truth) {
+  const rgb = read.map((s) => s.rgb ?? s), first = rgb.map((x, i) => i).filter((i) => !read[i].bad && Math.max(...rgb[i]) < CLIP), dropped = [];
+  if (first.length < 3) return null;
+  let kept = first, fit;
+  for (let turn = 0; ; turn++) {
+    const xs = kept.map((i) => rgb[i]), ts = kept.map((i) => truth[i]);
+    fit = choose(xs, ts, ts.map((t) => 1 / (size(t) + FLOOR)));
+    const miss = xs.map((x, i) => relErr(fit.apply(x), ts[i])), limit = Math.max(0.05, 4 * median(miss)), stay = kept.filter((_, i) => miss[i] <= limit);
+    if (turn === 3 || stay.length === kept.length || stay.length < Math.max(3, 0.6 * first.length)) break;
+    dropped.push(...kept.filter((_, i) => miss[i] > limit));
+    kept = stay;
+  }
+  return { ...fit, used: kept.length, dropped, plausible: fit.looError < 0.12 };
 }
 
 // ---- Which way round the chart lies. ----
