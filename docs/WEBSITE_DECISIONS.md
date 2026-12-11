@@ -292,3 +292,15 @@ is built (now only drawn in a browser); a fixed Latin font.
 
 Open, to ask the owner one at a time: the Bangla spelling of the shop's name (the samples use two: বিবলিওন and
 বিব্লিয়ন); whether the still should sit on the shop's ground colour; whether a translator is named on the card.
+
+## Share cards: social media sizes; the design is not accepted (owner, 11 Dec 2026)
+
+The owner, on seeing the example cards: "Share cards should be social media sizes. The design is extremely bland. I
+will get back to the design."
+
+- **Sizes (owner's choice):** a card is made in the sizes social media use, not only the one link-preview size.
+  Planned from that: square 1080 x 1080 (feeds), portrait 1080 x 1350 (feeds), story 1080 x 1920, and the wide
+  1200 x 630 kept for link previews in chat apps. Not built yet: the prototype draws only the wide one.
+- **Design: not accepted.** The present look stays a placeholder only; nothing is designed further until the owner
+  comes back with direction. The parts that do not depend on the look stay: the share words, the link, the preview
+  tags, the safe settings.
