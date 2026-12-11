@@ -191,8 +191,7 @@ outline against rectangle, thickness against page count). The model's two good a
 errors are outline errors, which is where to look next. A computer at the light box is still useful for the details
 card and background work; the model question can be reopened on real photos.
 
-Damaged books (owner's question, 11 Dec 2026): the size wanted is the book's as made. Each side is to be fitted as a
-straight line through most of that side, so a bent corner or tear does not move it; how far the outline strays from
-the rectangle is both a guard on the size and a sign of damage. The test books are all undamaged: damaged ones are
-to be added to the simulated test before anything is claimed.
-
+Damaged books (owner's choice, 11 Dec 2026): "No need for recognize damaged books. Just to account for it for
+measurements." So damage is not detected, recorded or shown. The size wanted is the book's as made: each side is to
+be fitted as a straight line through most of that side, so a bent corner or a tear does not move it. The test books
+are all undamaged: damaged ones are to be added to the simulated test before anything is claimed.
