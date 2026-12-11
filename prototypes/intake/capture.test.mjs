@@ -659,3 +659,183 @@ test('with voice and hand signs both off the screen gives the commands, and the 
   c.put(lying('front', 0)); c.clear(300);
   assert.deepEqual(kinds(c.show(1)), ['closed', 'closed'], 'voice off alone: signs work');
 });
+
+// ---- The weight, said or typed beside the box ----
+
+// What is known of a made-up paperback of 212 pages: weight.js foretells 188 to 331 g for it.
+const KNOWN = { W: 140, H: 215, D: 16, pages: 212, binding: 'paper', paper: 'offset' };
+const kept = (grams, source = 'voice', verdict = 'ok') => ({ grams, source, verdict });
+
+test('a weight said while a book is open is told back at once, as understood, in English or Bangla', () => {
+  const b = bench();
+  b.put(lying('front', 0));
+  assert.deepEqual(b.m.weight('two hundred and fifty grams', 700, 'voice'), [
+    { do: 'weight', book: 1, weight: kept(250) }, { do: 'tone', name: 'weight', book: 1 }, { do: 'say', key: 'weight.heard', book: 1, grams: 250 }]);
+  assert.deepEqual(b.m.state().weight, kept(250));
+  assert.equal(b.m.state().kept.length, 1, 'the frames are left alone');
+  assert.deepEqual(b.m.weight('আড়াইশো গ্রাম', 800, 'voice')[0].weight, kept(250));
+  assert.deepEqual(b.m.weight('১ কেজি ২০০', 900, 'voice')[0].weight, kept(1200), 'nothing is known of the book yet, so any weight is taken');
+  for (const name of ['weight', 'weight-again', 'weight-far']) assert.ok(TONES.includes(name), name);
+  for (const key of ['weight.heard', 'weight.again', 'weight.far']) assert.ok(SAYS.includes(key), key);
+});
+
+test('words that are not a weight change nothing and sound nothing', () => {
+  const b = bench();
+  b.put(lying('front', 0));
+  for (const text of ['next', 'go on', 'do over', 'two', 'page 212', 'one kilo two', 'hello there', '', '0', '20000']) {
+    assert.deepEqual(b.m.weight(text, 700, 'voice'), [], text);
+  }
+  assert.equal(b.m.state().weight, null);
+  assert.deepEqual(kinds(b.m.command('next', 800, 'voice')), ['closed', 'closed'], 'and a command is still a command');
+});
+
+test('a weight said before the first photo belongs to the book about to be laid down', () => {
+  const b = bench();
+  assert.deepEqual(kinds(b.m.weight('250', 0, 'voice')), ['weight', 'weight', 'weight.heard']);
+  assert.deepEqual(b.m.state().weight, kept(250));
+  whole(b); b.clear(); b.order('next');
+  assert.deepEqual(b.m.state().books[0].weight, kept(250));
+  assert.deepEqual(b.m.state().books[0].missing, []);
+  assert.equal(b.m.state().weight, null, 'the next book starts without one');
+});
+
+test('a weight said with the board empty, on the way out, still belongs to the book not yet closed', () => {
+  const b = bench();
+  b.put(lying('front', 0));
+  assert.deepEqual(tones(b.clear()), ['end-proposed']);
+  assert.equal(b.m.weight('250 g', 2000, 'voice')[0].book, 1);
+  assert.equal(b.m.state().mode, 'proposed', 'the proposed end stands');
+  b.order('next');
+  assert.deepEqual(b.m.state().books[0].weight, kept(250));
+});
+
+test('a weight that fits what is known of the book is kept; a later one that fits replaces it', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: true, known: KNOWN });
+  assert.deepEqual(kinds(b.m.weight('250', 700, 'voice')), ['weight', 'weight', 'weight.heard']);
+  assert.deepEqual(b.m.weight('two sixty', 800, 'voice').at(-1), { do: 'say', key: 'weight.heard', book: 1, grams: 260 }, 'changed after being accepted');
+  assert.deepEqual(b.m.state().weight, kept(260));
+});
+
+test('a weight somewhat off is asked again and kept only when the same number comes a second time', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: true, known: KNOWN });
+  assert.deepEqual(b.m.weight('500', 700, 'voice'), [
+    { do: 'tone', name: 'weight-again', book: 1 }, { do: 'say', key: 'weight.again', book: 1, grams: 500, reason: 'heavier', low: 188, high: 331 }]);
+  assert.equal(b.m.state().weight, null, 'not kept on the first saying');
+  assert.deepEqual(kinds(b.m.weight('150', 800, 'voice')), ['weight-again', 'weight.again'], 'another number that is off is asked in its turn');
+  assert.deepEqual(kinds(b.m.weight('500', 900, 'voice')), ['weight-again', 'weight.again'], 'and the first is no longer remembered');
+  assert.deepEqual(b.m.weight('five hundred grams', 1000, 'voice'), [
+    { do: 'weight', book: 1, weight: kept(500, 'voice', 'ask-again') }, { do: 'tone', name: 'weight', book: 1 }, { do: 'say', key: 'weight.heard', book: 1, grams: 500 }]);
+  assert.deepEqual(b.m.state().weight, kept(500, 'voice', 'ask-again'), 'kept, with the doubt marked for the card');
+});
+
+test('a weight far off is told at once and not kept; whatever was kept before stays', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: true, known: KNOWN });
+  assert.deepEqual(b.m.weight('25', 700, 'voice'), [
+    { do: 'tone', name: 'weight-far', book: 1 }, { do: 'say', key: 'weight.far', book: 1, grams: 25, reason: 'digit-lost', low: 188, high: 331 }]);
+  assert.deepEqual(kinds(b.m.weight('25', 800, 'voice')), ['weight-far', 'weight.far'], 'said twice it is still not kept');
+  assert.equal(b.m.state().weight, null);
+  b.m.weight('250', 900, 'voice');
+  assert.deepEqual(kinds(b.m.weight('2500', 1000, 'voice')), ['weight-far', 'weight.far']);
+  assert.deepEqual(kinds(b.m.weight('500', 1100, 'voice')), ['weight-again', 'weight.again']);
+  assert.deepEqual(b.m.state().weight, kept(250), 'the weight kept before stands until another is kept');
+});
+
+test('a doubted weight never holds the book up', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.read({ book: 1, sure: true, known: KNOWN });
+  b.m.weight('500', 700, 'voice'); b.m.weight('25', 800, 'voice');
+  assert.deepEqual(kinds(b.order('next')), ['closed', 'closed'], '"next" is not refused');
+  assert.deepEqual([b.m.state().books[0].weight, b.m.state().books[0].missing], [null, ['weight']]);
+  assert.deepEqual(kinds(b.put(lying('front', 1, { same: 0.1 }))), ['keep', 'kept'], 'and the next book is taken');
+});
+
+test('a book whose weight was never said is closed all the same, marked "weight missing"', () => {
+  const b = bench();
+  const a = [...whole(b), ...b.clear(), ...b.order('next')];
+  assert.ok(!a.some((x) => x.do === 'weight' || /weight/.test(x.name ?? x.key ?? '')), 'nothing about the weight is sounded or said');
+  assert.deepEqual(tones(a).slice(-2), ['end-proposed', 'closed']);
+  assert.deepEqual([b.m.state().books[0].weight, b.m.state().books[0].missing], [null, ['weight']]);
+  b.put(lying('front', 0, { same: 0.1 })); b.m.weight('300', 20000, 'voice');
+  assert.deepEqual(kinds(b.order('done')), ['closed', 'ended', 'ended']);
+  assert.deepEqual(b.m.state().books.map((x) => x.missing), [['weight'], []]);
+});
+
+test('a weight taken before anything was known is judged again when the book has been measured', () => {
+  const b = bench();
+  b.m.weight('500', 0, 'voice'); b.put(lying('front', 0));
+  assert.deepEqual(b.read({ book: 1, sure: true, known: KNOWN }), [
+    { do: 'weight', book: 1, weight: null }, { do: 'tone', name: 'weight-again', book: 1 },
+    { do: 'say', key: 'weight.again', book: 1, grams: 500, reason: 'heavier', low: 188, high: 331 }], 'asked again while the book is in hand');
+  assert.deepEqual(b.read({ book: 1, sure: true, known: KNOWN }), [], 'and only once');
+  assert.deepEqual(kinds(b.m.weight('500', 900, 'voice')), ['weight', 'weight', 'weight.heard'], 'the same number once more settles it');
+
+  const c = bench();
+  c.m.weight('25', 0, 'voice'); c.put(lying('front', 0));
+  assert.deepEqual(kinds(c.read({ book: 1, sure: true, known: KNOWN })), ['weight', 'weight-far', 'weight.far']);
+  assert.equal(c.m.state().weight, null, 'far off: not kept');
+
+  const d = bench();
+  d.m.weight('250', 0, 'voice'); d.put(lying('front', 0));
+  assert.deepEqual(d.read({ book: 1, sure: true, known: KNOWN }), [], 'a weight that fits is left in peace');
+  assert.deepEqual(d.read({ book: 1, sure: false, unsure: ['title'], known: { ...KNOWN, pages: 900 } }).map((x) => x.name ?? x.key ?? x.do),
+    ['weight', 'weight-far', 'weight.far', 'unsure', 'unsure.title'], 'told beside whatever else the reading found');
+});
+
+test('on a closed book a weight that no longer fits is kept and marked, and nothing is sounded for it', () => {
+  const b = bench();
+  b.m.weight('500', 0, 'voice'); b.put(lying('front', 0)); b.order('next');
+  assert.deepEqual(b.read({ book: 1, ask: 1, sure: true, known: KNOWN }), [
+    { do: 'weight', book: 1, weight: kept(500, 'voice', 'ask-again') },
+    { do: 'read', book: 1, result: 'sure', unsure: [], late: false }, { do: 'tone', name: 'sure', book: 1 }]);
+  assert.deepEqual(b.m.state().books[0].weight, kept(500, 'voice', 'ask-again'));
+  assert.deepEqual(b.m.state().books[0].missing, []);
+});
+
+test('with voice off a weight is typed: a spoken one is not heard, the tone sounds and the number is there for the screen', () => {
+  const b = bench({ voice: false });
+  b.put(lying('front', 0)); b.read({ book: 1, sure: true, known: KNOWN });
+  assert.deepEqual(b.m.weight('250', 700, 'voice'), [], 'not listening');
+  assert.equal(b.m.state().weight, null);
+  assert.deepEqual(b.m.weight('২৫০', 800, 'screen'), [{ do: 'weight', book: 1, weight: kept(250, 'screen') }, { do: 'tone', name: 'weight', book: 1 }]);
+  assert.deepEqual(b.m.state().told, [{ do: 'say', key: 'weight.heard', book: 1, grams: 250 }]);
+  assert.deepEqual(b.m.weight('500', 900, 'screen'), [{ do: 'tone', name: 'weight-again', book: 1 }]);
+  assert.deepEqual(b.m.state().told.map((x) => [x.key, x.grams, x.low, x.high]), [['weight.again', 500, 188, 331]], 'the doubt can be shown with the foretold range');
+  assert.deepEqual(b.m.weight('abc', 1000, 'screen'), [], 'nonsense typed is not a weight');
+  b.order('next');
+  assert.deepEqual(b.m.state().books[0].weight, kept(250, 'screen'));
+
+  const v = bench();
+  assert.deepEqual(v.m.weight('250', 0, 'screen')[0].weight, kept(250, 'screen'), 'with voice on a weight may be typed too');
+});
+
+test('a weight goes to the book taken up again with "previous entry", and the book set aside keeps its own', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.order('next'); b.clear(300);
+  b.put(lying('front', 0)); b.m.weight('410', 2000, 'voice');
+  b.order('previous');
+  assert.equal(b.m.weight('250', 2100, 'voice')[0].book, 1);
+  assert.deepEqual(kinds(b.order('done')), ['closed', 'closed', 'ended', 'ended']);
+  assert.deepEqual(b.m.state().books.map((x) => x.weight), [kept(250), kept(410)]);
+});
+
+test('during a pause a weight is answered with the pause tone and not taken; after the end it is not heeded', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.order('pause');
+  assert.deepEqual(b.m.weight('250', 700, 'voice'), [{ do: 'tone', name: 'paused', book: 1 }]);
+  assert.deepEqual(b.m.weight('hello', 700, 'voice'), [], 'talk during a pause is passed over');
+  b.order('go-on');
+  assert.equal(b.m.state().weight, null);
+  b.m.weight('250', 800, 'voice'); b.order('done');
+  assert.deepEqual(b.m.weight('300', 900, 'voice'), []);
+  assert.deepEqual(b.m.state().books[0].weight, kept(250));
+});
+
+test('"do over" drops the frames, not the weight: it is the same book', () => {
+  const b = bench();
+  b.put(lying('front', 0)); b.m.weight('250', 700, 'voice');
+  assert.deepEqual(kinds(b.order('do-over')), ['drop', 'do-over']);
+  assert.deepEqual(b.m.state().weight, kept(250));
+});

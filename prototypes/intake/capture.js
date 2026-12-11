@@ -17,7 +17,12 @@
 //   reading(r)     r = { book, sure, unsure: [fields], again: [placings whose measure disagrees with the rest] } or
 //                  { book, timeout: true }; optionally ask, the number the 'closed' action carried, so that an answer
 //                  about a book changed since is passed over. It may come at any time for the book in hand, read
-//                  from the frames kept so far, and once for each closing of a book
+//                  from the frames kept so far, and once for each closing of a book. It may carry known: { W, H, D,
+//                  pages, binding, paper }, what is known of the book so far (as weight.js takes it): the weight
+//                  is foretold from it
+//   weight(text, t, source)    what was said ('voice') or typed ('screen') when it may be the weight read off the
+//                  kitchen scale beside the box. It is for the book now open, at any moment: before its first
+//                  photo, between placings, or with the board empty before the next book is laid down
 // Each returns a list of actions:
 //   { do: 'keep', book, view, face, placing, frame, replaces? }   keep this frame (in place of an earlier one)
 //   { do: 'drop', book, view, face, placing, frame }              a kept frame is no longer wanted
@@ -26,6 +31,7 @@
 //   { do: 'closed', book, ask, changed, frames, missing }         send the book to be read (when changed)
 //   { do: 'reopened', book }
 //   { do: 'read', book, result: 'sure'|'unsure'|'unread', unsure, late }   what to mark on the book's card
+//   { do: 'weight', book, weight: { grams, source, verdict } | null }      the book's weight is now this
 //   { do: 'ended' }
 // missing() tells what the present book still needs; state() tells where things stand.
 //
@@ -47,11 +53,20 @@
 // laid down are refused with the reason; 'next' given again after that closes the book as it is, and 'do over'
 // clears the doubts with the frames. 'Done' is refused once in the same way.
 //
+// The weight (owner's decision): the number is told back at once, as understood. It is checked against the weight
+// foretold from what is known of the book, and with nothing known yet it is taken as it is. A number that fits
+// replaces the one before. One that is somewhat off is asked again and kept only when the same number comes a second
+// time; one that is far off is not kept. Whatever was kept before stays until another number is kept. When more
+// becomes known of the book its weight is judged again: one that no longer fits is asked again while the book is in
+// hand, and only marked on a closed book. Text that is not a weight changes nothing and sounds nothing. The weight
+// never holds a book up: a book closed without one is "weight missing" in state().
+//
 // Voice and hand signs can each be turned off (voice: false, hands: false). With voice off nothing is said (no 'say'
-// actions) and spoken commands are not heeded; with hands off no sign commands anything. The tones stay, and what
+// actions) and spoken commands and weights are not heeded; with hands off no sign commands anything. The tones stay, and what
 // would have been said is in state().told for the screen.
 
 import { signOver } from './hands.js';
+import { parseWeight, expectedWeight, checkWeight } from './weight.js';
 
 export const CONFIG = {
   stillFor: 300,        // ms the book must lie still, alone on the board, before a frame of it may be kept
@@ -88,6 +103,9 @@ export const TONES = [
   'refused',       // the book in hand is unsure and cannot be left yet; the reason is said after it
   'retake', 'do-over', 'previous', 'paused', 'resumed', 'ended',  // the answer to each command
   'nothing',       // the command had nothing to act on
+  'weight',        // a weight was kept; the number as understood is said after it
+  'weight-again',  // the weight heard is somewhat off for this book: say it once more
+  'weight-far',    // the weight heard cannot be this book's: it is not kept
 ];
 // Every text the machine asks to have said, for the wording in English and Bangla. A * stands for a name that
 // comes from outside: the cover as the frames name it, a problem as the frame finder names it, a field of the card.
@@ -101,6 +119,10 @@ export const SAYS = [
   'ask.same-or-next',  // is this the same book? say "go on" or "next"
   'unsure.*',          // this field of the card is unsure or not read ('unsure.title'); carries the book's number
   'again',             // lay it again: this placing's measure disagrees; carries book, view, face and placing
+  'weight.heard',      // the weight as understood; carries book and grams
+  'weight.again',      // is that right? say it once more; carries book, grams, the reason as checkWeight names it,
+                       // and the low and high of the weight foretold
+  'weight.far',        // that cannot be this book's weight; carries the same
 ];
 
 const turned = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
@@ -109,7 +131,7 @@ const near = (p, q, mm, deg) => Math.hypot(p[0] - q[0], p[1] - q[1]) < mm && tur
 // One intake session. config changes any of CONFIG's numbers; `need` is changed one view at a time.
 export function capture(config = {}) {
   const c = { ...CONFIG, ...config, need: { ...CONFIG.need, ...config.need } };
-  const blank = (id) => ({ id, kept: [], count: 0, asks: 0, asked: 0, sent: null, reading: null, unsure: [], warned: false });
+  const blank = (id) => ({ id, kept: [], count: 0, asks: 0, asked: 0, sent: null, reading: null, unsure: [], warned: false, weight: null, asking: null, foretold: null });
   const books = [];        // the books closed so far, in order; one of them may be reopened
   let fresh = blank(1);    // the book not yet closed
   let cur = fresh;         // the book frames go to: the fresh one, or a reopened one while the fresh one is set aside
@@ -135,6 +157,15 @@ export function capture(config = {}) {
   const doubts = (b = cur) => [
     ...b.kept.filter((k) => k.again).map((k) => say('again', { book: b.id, view: k.view, face: k.face, placing: k.placing })),
     ...b.unsure.map((f) => say('unsure.' + f, { book: b.id }))];
+  // Book b's weight becomes w (null: none is kept), for the caller's record.
+  const weigh = (b, w) => { b.weight = w; return { do: 'weight', book: b.id, weight: w && { ...w } }; };
+  // A weight that does not fit book b: the tone and what to say. Somewhat off, the number is remembered as asked
+  // again; far off, it is forgotten.
+  function misfit(b, grams, { verdict, reason }) {
+    const far = verdict === 'far';
+    b.asking = far ? null : grams;
+    return [tone(far ? 'weight-far' : 'weight-again', b.id), say(far ? 'weight.far' : 'weight.again', { book: b.id, grams, reason, low: b.foretold.low, high: b.foretold.high })];
+  }
   // Whether a frame shows the book lying as a kept frame or a remembered lie has it.
   const alike = (k, o) => k.view === o.view && k.face === (o.face ?? null) && near(k.place, o.place, c.moveMin, c.turnMin);
 
@@ -357,6 +388,7 @@ export function capture(config = {}) {
     if (!b || (r.ask != null && r.ask !== b.asks) || !(due || inHand)) return out;
     if (r.timeout) mark(b, 'unread', [], out);
     else {
+      if (r.known) foretell(b, r.known, inHand, out);
       const unsure = r.sure ? [] : r.unsure ?? [], had = doubts(b).length;
       const lay = inHand && !r.sure ? b.kept.filter((k) => r.again?.includes(k.placing)) : [], newly = lay.filter((k) => !k.again);
       const news = due ? [] : unsure.filter((f) => !b.unsure.includes(f)).map((f) => say('unsure.' + f, { book: b.id }));
@@ -371,13 +403,41 @@ export function capture(config = {}) {
     return mode === 'paused' ? (held.push(...out), []) : answer(out);
   }
 
-  // Where things stand: the mode, the present book, its kept frames (`again` set on those asked for again) and its
-  // details not read, what was to be said after the latest tone, and every closed book with its reading (null:
-  // nothing to read, 'waiting', 'sure', 'unsure', 'unread').
+  // What was said or typed, when it is a weight: for the present book, told back at once. During a pause it is
+  // answered with the pause tone and not taken; spoken with voice off, or after the end, it is not heeded.
+  function weight(text, t, source) {
+    const heard = parseWeight(text), out = [];
+    if (!heard || mode === 'ended' || (source === 'voice' && !c.voice)) return out;
+    if (mode === 'paused') return answer([tone('paused')]);
+    clock(t, out);
+    const { grams } = heard, fit = checkWeight(grams, cur.foretold);
+    if (fit.verdict === 'ok' || (fit.verdict === 'ask-again' && cur.asking === grams)) {
+      cur.asking = null;
+      out.push(weigh(cur, { grams, source, verdict: fit.verdict }), tone('weight'), say('weight.heard', { book: cur.id, grams }));
+    } else out.push(...misfit(cur, grams, fit));
+    return answer(out);
+  }
+
+  // More is known of book b: its weight is foretold afresh and a weight already kept is judged again. One that no
+  // longer fits is asked again while the book is in hand; on a closed book it stays, marked with the verdict.
+  function foretell(b, known, inHand, out) {
+    b.foretold = expectedWeight(known);
+    const fit = b.weight && checkWeight(b.weight.grams, b.foretold);
+    if (!fit || fit.verdict === b.weight.verdict) return;
+    if (fit.verdict === 'ok' || !inHand) return out.push(weigh(b, { ...b.weight, verdict: fit.verdict }));
+    const { grams } = b.weight;
+    out.push(weigh(b, null), ...misfit(b, grams, fit));
+  }
+
+  // Where things stand: the mode, the present book, its kept frames (`again` set on those asked for again), its
+  // details not read and its weight, what was to be said after the latest tone, and every closed book with its
+  // reading (null: nothing to read, 'waiting', 'sure', 'unsure', 'unread'), its weight, and what it was saved
+  // without (['weight'] when no weight was kept).
+  const record = (b) => b.weight && { ...b.weight };
   const state = () => ({
-    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })), unsure: cur.unsure, told,
-    books: books.map((b) => ({ id: b.id, reading: b.reading, unsure: b.unsure, frames: b.kept.map((k) => k.frame) })),
+    mode, book: cur.id, reopened: cur !== fresh, kept: cur.kept.map((k) => ({ ...k })), unsure: cur.unsure, weight: record(cur), told,
+    books: books.map((b) => ({ id: b.id, reading: b.reading, unsure: b.unsure, frames: b.kept.map((k) => k.frame), weight: record(b), missing: b.weight ? [] : ['weight'] })),
   });
 
-  return { frame, command, reading, missing, state };
+  return { frame, command, reading, weight, missing, state };
 }

@@ -909,3 +909,69 @@ What it measures is the cover's size (the cover touches the stop), which is what
 
 Not done: the stop in the simulated photos and in the set-up; its use in the measuring; the finder being told that
 a side against the stop borders the stop, not the bare board.
+
+## The intake workflow: recognise first, record only what is new (owner's question, 11 Dec 2026; proposed, not built)
+
+The owner: "Same book that was delivered by publisher don't need all the metadata re-entry. In that case, you
+should be able to recognize instantly and only necessary changes be recorded if required. What's the plan for it?"
+
+**Principle: intake begins by recognising the book, not by measuring it.** Full photographing, measuring and
+reading of details is done once per edition, ever. Everything after that is counting and placing.
+
+### Step 0: the delivery, before any book
+
+The publisher's delivery note (challan or invoice) is photographed and read into a list: titles, numbers, prices,
+bought or on consignment. Books are then ticked off against it as they pass, so short, extra, wrong and damaged
+copies show at once, and the figures go to the publisher's statement and payables the app already keeps. A
+delivery with no note works too: the list is simply built as the books pass.
+
+### Step 1: each title is shown once, and falls into one of three paths
+
+It is recognised by its barcode where it has one, else by its cover against the pictures taken at first intake,
+else by its spine; within a second or two, on the phone, without waiting for the internet.
+
+| Path | When | What the person does | What is recorded |
+| --- | --- | --- | --- |
+| **A. Known edition** | Same book as one in the catalogue | Shows one copy, gives the number of copies, shelves them | Copies, delivery, cost, place. Nothing re-entered, no measuring, no cover photos |
+| **B. Known book, something changed** | Recognised, but the price, printing, cover, binding, thickness or weight is not as recorded | Confirms what changed on one card | A new edition record copied from the old, with only the changed things; new photos only if the look changed |
+| **C. New book** | Not recognised | Full intake as designed (photos, size, weight, details) | Everything, once |
+
+A new edition of a known title (another publisher, another translation) is path C for its body (photos, size,
+weight) but starts with what is shared already filled in (writer, subject, tags, description), to be confirmed.
+
+### How a change is noticed on a known book (path A turning into B)
+
+- **Price and printing:** one photo of the page or cover corner where the price and printing are, once per title
+  per delivery, compared with the record. Prices change most often; this takes a few seconds.
+- **Weight:** one copy on the scale; a weight clearly off the recorded one means other paper or more pages.
+- **Look:** the cover shown is compared with the recorded cover; a new design is seen at once.
+- **The delivery note:** a price on the note that differs from the record raises the same question.
+- Look-alikes (marked at first intake) are never accepted from the cover or spine alone: barcode or title page.
+
+### Step 2: the number of copies
+
+Said, typed, or each copy's barcode scanned. Suggested check: the pile on the scale, its weight divided by one
+copy's weight, catches a miscount without counting twice.
+
+### Step 3: where they go
+
+Copies wanted by customers (pre-orders, "on order") are named at once and set aside as held. Damaged copies go to
+the damaged place with a photo, for return to the publisher. The rest are shelved: the app proposes the shelf
+where the other copies already are; the person scans the shelf label; the place is recorded.
+
+### What can go wrong, and the answer
+
+| Risk | Answer |
+| --- | --- |
+| Wrong book recognised (look-alike editions, volumes) | Look-alikes always need barcode or title page; a weak match is asked, never assumed |
+| No barcode (many books here have none) | Cover and spine pictures from first intake; that is why first intake is done carefully |
+| A silent reprint: same cover, new price or paper | The price-and-printing photo and the weight check, once per title per delivery |
+| The same book entered twice in the catalogue | A new book is compared with all records before it is saved; near matches are shown: "is this the same as ...?" |
+| Copies miscounted | Checked against the delivery note and by the pile's weight |
+| No internet | Recognition and counting work on the phone; the delivery is sent when the connection returns |
+| The delivery note and the books disagree | Listed per title (short, extra, wrong, damaged, price differs) for the publisher, nothing settled silently |
+
+### Open, to ask the owner
+
+What is checked on a known book at each delivery (recognition only; plus the price-and-printing photo; plus the
+weight); how copies are counted; whether a delivery note is always there.
