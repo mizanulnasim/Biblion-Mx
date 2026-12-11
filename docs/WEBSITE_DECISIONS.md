@@ -201,3 +201,13 @@ Quality depends on what intake reads: local titles are judged from the back cove
 The owner has an unused API credit; a paid model after it runs out would break "free services only". Nothing is
 built or decided.
 
+## Idea, not decided: what a monthly API credit could do across intake, website and app (11 Dec 2026)
+
+The owner asked for a realistic model of a 100 dollar monthly credit. An estimate was given in the session
+(assumed volumes and token counts, list prices; nothing measured): a typical month of unsure-field fixes, tags and
+descriptions for new books, search-by-need and a book adviser on the website, bill reading, plain-word questions,
+summaries, translation and reply drafts in the app comes to roughly 40 dollars, leaving room to tag the existing
+stock once. Conditions noted: every feature must still work (plainly) when the credit is used up; a spending cap;
+limits on the public page; the key only on the server; the consent rule for private papers applies to any model;
+a paid service after the credit would need the owner to change "free services only". Not decided, nothing built.
+
