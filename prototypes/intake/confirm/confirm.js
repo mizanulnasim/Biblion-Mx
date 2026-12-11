@@ -3,14 +3,16 @@
 // change nothing. A plain script (no import or export) so the page also opens straight from a folder; the page and the
 // tests both read globalThis.BiblionConfirm.
 //
-//   book    { id, fields, skipped?, notCheckedOnline?, confirmed?, reopened?, fixRecord?, ... }
+//   book    { id, fields, skipped?, notCheckedOnline?, confirmed?, reopened?, remeasure?, fixRecord?, ... }
+//           remeasure: the size is doubted and a person sent the book back to the light-box queue; it is not saved
 //           fixRecord: on a confirmed book, the details whose value in the shop's record is to be corrected
 //   field   sure:     { value, source, confirmed? }           confirmed: a person settled it here
 //           doubted:  { doubt, candidates: [{ value, source }], chosen?: { value, source }, typed?, fixRecord? }
 //           fixRecord: what the person set for "also correct the shop's record"; left out, the default holds
 //   doubt   'disagree' (two sources differ), 'unread', 'photos' (the measures differ), 'single' (one source, nothing
 //           to check it against), 'logo' (a mark, no words), 'reopened' (a person opened a sure field)
-//   state   { books, history }   a book is "to check" while it has a doubted field or was reopened
+//   state   { books, history }   a book is "to check" while it has a doubted field or was reopened, "to measure
+//           again" while it is marked remeasure, and saved otherwise
 globalThis.BiblionConfirm = (() => {
   const FIELDS = ['title', 'writer', 'publisher', 'isbn', 'price', 'pages', 'language', 'binding', 'size'];
   const SOURCES = ['book', 'record', 'internet', 'model', 'person', 'measure'];
@@ -41,7 +43,7 @@ globalThis.BiblionConfirm = (() => {
   const doubted = (book) => FIELDS.filter((f) => book.fields[f].doubt);
   const missing = (book) => doubted(book).filter((f) => !book.fields[f].chosen);
   const isComplete = (book) => missing(book).length === 0;
-  const needsPerson = (book) => !book.confirmed && (doubted(book).length > 0 || book.reopened === true);
+  const needsPerson = (book) => !book.confirmed && !book.remeasure && (doubted(book).length > 0 || book.reopened === true);
 
   // "Also correct the shop's record": null where it is not offered (the book and the record do not disagree, nothing
   // is chosen, or the choice is the record's own value), else whether it is on. On unless the person says otherwise,
@@ -54,7 +56,8 @@ globalThis.BiblionConfirm = (() => {
 
   const startSession = (books) => ({ books, history: [] });
   const toCheck = (state) => state.books.filter(needsPerson);
-  const saved = (state) => state.books.filter((b) => !needsPerson(b));
+  const toRemeasure = (state) => state.books.filter((b) => b.remeasure);
+  const saved = (state) => state.books.filter((b) => !needsPerson(b) && !b.remeasure);
   const ready = (state) => toCheck(state).filter(isComplete).map((b) => b.id);
 
   // One step forward. Steps with the same tag as the one before (typing on in one field) share one place in history.
@@ -118,11 +121,27 @@ globalThis.BiblionConfirm = (() => {
     return step(state, withField(state, id, field, { doubt: 'reopened', candidates: [kept], chosen: kept }));
   }
 
+  // "Measure again": a card whose size is doubted goes back to the light-box queue, as it stands and not saved.
+  function remeasure(state, id) {
+    if (!doubtedField(state, id, 'size')) return state;
+    return step(state, withBook(state, id, (b) => ({ ...b, remeasure: true })));
+  }
+  function cancelRemeasure(state, id) {
+    if (!toRemeasure(state).some((b) => b.id === id)) return state;
+    return step(state, withBook(state, id, ({ remeasure: marked, ...b }) => b));
+  }
+
+  // What the session hands on: the ids of the books saved, still to check, and to be measured again.
+  const report = (state) => {
+    const ids = (books) => books.map((b) => b.id);
+    return { saved: ids(saved(state)), toCheck: ids(toCheck(state)), remeasure: ids(toRemeasure(state)) };
+  };
+
   const canUndo = (state) => state.history.length > 0;
   const undo = (state) => (canUndo(state) ? { books: state.history[state.history.length - 1].books, history: state.history.slice(0, -1) } : state);
 
   return {
-    FIELDS, SOURCES, OPTIONS, parseTyped, doubted, missing, isComplete, recordFix, setRecordFix, startSession, toCheck, saved, ready,
-    choose, typeValue, confirm, confirmAll, reopenBook, reopenField, canUndo, undo,
+    FIELDS, SOURCES, OPTIONS, parseTyped, doubted, missing, isComplete, recordFix, setRecordFix, startSession, toCheck, saved, toRemeasure, ready,
+    choose, typeValue, confirm, confirmAll, reopenBook, reopenField, remeasure, cancelRemeasure, report, canUndo, undo,
   };
 })();

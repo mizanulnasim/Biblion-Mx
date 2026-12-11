@@ -257,3 +257,6 @@ Addresses still end in `.html` until a host is chosen.
 the shop's email and its social media pages are all shown and given to search engines.
 
 "On order" wording (with or without days): the owner will be asked later (11 Dec 2026).
+
+**Each book's search line is made automatically and can be rewritten by a person** (owner's choice, 11 Dec 2026),
+as the page prototype does.

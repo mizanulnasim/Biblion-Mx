@@ -72,9 +72,10 @@
       !small && book.cover.logo && drawing(LOGO, 'cover-logo', LOGO_BOX));
   }
 
-  // One doubted field: why it is doubted, the offered values as large buttons, and a place to type.
+  // One doubted field: why it is doubted, the offered values as large buttons, and a place to type. A doubted size can
+  // also be sent to be measured again.
   function fieldBox(book, field) {
-    const f = book.fields[field], options = C.OPTIONS[field], base = `${book.id}:${field}`, helpId = `help-${book.id}-${field}`;
+    const f = book.fields[field], options = C.OPTIONS[field], base = `${book.id}:${field}`, helpId = `help-${book.id}-${field}`, againId = `again-${book.id}`;
     const offer = (value, source, pick, key) => h('button', { type: 'button', class: 'cand', 'data-key': key, 'data-value': value, 'data-source': source.key, on: { click: pick } },
       h('span', { class: 'cand-value' }, show(field, value)),
       h('span', { class: 'cand-src' }, source.text));
@@ -102,7 +103,11 @@
       !options && h('p', { class: 'help', id: helpId }),
       f.doubt === 'disagree' && h('label', { class: 'fix' },
         h('input', { type: 'checkbox', 'data-key': `${base}:fix`, on: { change: (e) => act(C.setRecordFix(state, book.id, field, e.target.checked)) } }),
-        h('span', {}, t('fixRecord'))));
+        h('span', {}, t('fixRecord'))),
+      field === 'size' && [
+        h('button', { type: 'button', class: 'btn again', 'data-key': `${book.id}:remeasure`, 'aria-describedby': againId, on: { click: () => measureAgain(book.id) } }, t('remeasure')),
+        h('p', { class: 'again-note', id: againId }, t('remeasureHelp')),
+      ]);
   }
 
   // The fields nobody doubts, folded away; each can be opened for changing.
@@ -173,7 +178,7 @@
   function savedRow(book) {
     const key = `${book.id}:saved`;
     return h('li', {}, h('details', { open: opened.has(key), on: { toggle: (e) => (e.target.open ? opened.add(key) : opened.delete(key)) } },
-      h('summary', { 'data-key': key },
+      h('summary', { class: 'book-row', 'data-key': key },
         cover(book, true),
         h('span', { class: 'saved-id' },
           h('strong', {}, book.fields.title.value),
@@ -183,7 +188,16 @@
         h('dt', {}, t(`field.${f}`)),
         h('dd', {}, show(f, book.fields[f].value), h('small', {}, [t(`src.${book.fields[f].source}`), book.fields[f].confirmed && t('confirmedMark'), book.fixRecord?.includes(f) && t('fixMark')].filter(Boolean).join(' · '))),
       ])),
-      h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:back`, on: { click: () => sendBack(book.id) } }, t('sendBack'))));
+      h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:back`, on: { click: () => backToCheck(book.id, C.reopenBook(state, book.id)) } }, t('sendBack'))));
+  }
+
+  function remeasureRow(book) {
+    const writer = valueOf(book, 'writer');
+    return h('li', {},
+      h('div', { class: 'book-row' },
+        cover(book, true),
+        h('span', { class: 'saved-id' }, h('strong', {}, nameOf(book)), writer && h('span', {}, writer))),
+      h('button', { type: 'button', class: 'btn', 'data-key': `${book.id}:here`, on: { click: () => backToCheck(book.id, C.cancelRemeasure(state, book.id)) } }, t('bringBack')));
   }
 
   function syncBar() {
@@ -198,19 +212,24 @@
 
   function render() {
     const key = document.activeElement?.dataset?.key;
-    const toCheck = C.toCheck(state), saved = C.saved(state), total = state.books.length;
+    const toCheck = C.toCheck(state), saved = C.saved(state), again = C.toRemeasure(state), total = state.books.length;
+    const done = again.length ? t('savedSome', { n: saved.length }) : t('allSaved', { total });
     document.documentElement.lang = lang;
     document.title = t('pageTitle');
     $('eyebrow').textContent = t('eyebrow');
     $('lang').setAttribute('aria-label', t('language'));
     for (const b of $('lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     $('summary').classList.toggle('all-saved', !toCheck.length);
-    $('count').textContent = toCheck.length ? t('count', { n: toCheck.length, total }) : t('allSaved', { total });
-    $('count-help').textContent = t(toCheck.length ? 'countHelp' : 'allSavedHelp');
+    $('count').replaceChildren(toCheck.length ? t('count', { n: toCheck.length, total }) : done, ...(again.length ? [h('span', { class: 'also' }, t('countRemeasure', { n: again.length }))] : []));
+    $('count-help').textContent = t(toCheck.length ? 'countHelp' : again.length ? 'savedSomeHelp' : 'allSavedHelp');
     $('saved-link').textContent = t('savedLink', { n: saved.length });
     $('saved-link').hidden = !saved.length;
     $('cards').setAttribute('aria-label', t('cards'));
     $('cards').replaceChildren(...toCheck.map(card));
+    $('remeasure').hidden = !again.length;
+    $('remeasure-title').textContent = t('remeasureTitle', { n: again.length });
+    $('remeasure-help').textContent = t('remeasureListHelp');
+    $('remeasure-list').replaceChildren(...again.map(remeasureRow));
     $('saved').hidden = !saved.length;
     $('saved-title').textContent = t('savedTitle', { n: saved.length });
     $('saved-help').textContent = t('savedHelp');
@@ -250,8 +269,15 @@
       first.scrollIntoView({ block: 'center' });
       return;
     }
-    const place = C.toCheck(state).indexOf(book);
-    act(C.confirm(state, id), ['saved', { title: nameOf(book) }]);
+    leaveCards(id, C.confirm(state, id), 'saved');
+  }
+
+  function measureAgain(id) { leaveCards(id, C.remeasure(state, id), 'remeasure'); }
+
+  // A card leaves the books to check: the person is told where it went, and focus goes to the card that took its place.
+  function leaveCards(id, next, say) {
+    const book = bookById(id), place = C.toCheck(state).indexOf(book);
+    act(next, [say, { title: nameOf(book) }]);
     const left = C.toCheck(state);
     if (!left.length || !focusKey(`${left[Math.min(place, left.length - 1)].id}:head`, true)) $('count').focus();
   }
@@ -263,8 +289,9 @@
     $('count').focus();
   }
 
-  function sendBack(id) {
-    act(C.reopenBook(state, id), ['back', { title: nameOf(bookById(id)) }]);
+  // A saved book, or one that was to be measured again, comes back to the books to check.
+  function backToCheck(id, next) {
+    act(next, ['back', { title: nameOf(bookById(id)) }]);
     focusKey(`${id}:head`);
   }
 

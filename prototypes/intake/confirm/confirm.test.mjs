@@ -236,6 +236,61 @@ test('a card sent back and confirmed again keeps what it reported', () => {
   assert.deepEqual(book(s, 'd').fixRecord, ['pages']);
 });
 
+// "Measure again": a book whose size is doubted goes back to the light-box queue instead of being settled here.
+const sizeDoubt = { doubt: 'photos', candidates: [{ value: '129×198×18', source: 'measure' }, { value: '129×198×31', source: 'measure' }] };
+const withSizeDoubt = () => C.startSession([...books(), { id: 'e', fields: fields({ size: sizeDoubt }) }]);
+
+test('a card whose size is doubted can be marked to measure again; it is then neither to check nor saved', () => {
+  const s0 = withSizeDoubt(), s = C.remeasure(s0, 'e');
+  assert.deepEqual(ids(C.toCheck(s)), ['a', 'c']);
+  assert.deepEqual(ids(C.saved(s)), ['b']);
+  assert.deepEqual(ids(C.toRemeasure(s)), ['e']);
+  assert.equal(book(s, 'e').confirmed, undefined);
+  assert.deepEqual(book(s, 'e').fields, book(s0, 'e').fields);
+  assert.deepEqual(ids(C.toRemeasure(s0)), []);
+});
+
+test('measure again is only for a card to check whose size is doubted', () => {
+  const s = withSizeDoubt();
+  assert.equal(C.remeasure(s, 'a'), s, 'doubts, but not about the size');
+  assert.equal(C.remeasure(s, 'b'), s, 'a saved book');
+  assert.equal(C.remeasure(s, 'nobody'), s);
+  const marked = C.remeasure(s, 'e');
+  assert.equal(C.remeasure(marked, 'e'), marked, 'already marked');
+  const opened = C.reopenField(s, 'c', 'size');
+  assert.deepEqual(ids(C.toRemeasure(C.remeasure(opened, 'c'))), ['c'], 'a size the person opened is doubted too');
+});
+
+test('a book to measure again is not saved by any confirm, and nothing on it can be chosen', () => {
+  const s = C.remeasure(C.choose(withSizeDoubt(), 'e', 'size', 0), 'e');
+  assert.deepEqual(C.ready(s), []);
+  assert.equal(C.confirm(s, 'e'), s);
+  assert.equal(C.confirmAll(s), s);
+  assert.equal(C.choose(s, 'e', 'size', 1), s);
+  assert.equal(C.typeValue(s, 'e', 'size', '129 198 20'), s);
+  assert.equal(C.reopenBook(s, 'e'), s);
+  const rest = C.confirmAll(C.typeValue(s, 'c', 'title', 'Paper Boats'));
+  assert.deepEqual(ids(C.saved(rest)), ['b', 'c']);
+  assert.deepEqual(ids(C.toRemeasure(rest)), ['e']);
+});
+
+test('measure again can be undone, or the book brought back with what was chosen on it', () => {
+  const s1 = C.choose(withSizeDoubt(), 'e', 'size', 0), s2 = C.remeasure(s1, 'e');
+  assert.deepEqual(C.undo(s2).books, s1.books);
+  const back = C.cancelRemeasure(s2, 'e');
+  assert.deepEqual(back.books, s1.books);
+  assert.deepEqual(ids(C.toCheck(back)), ['a', 'c', 'e']);
+  assert.deepEqual(ids(C.toRemeasure(C.undo(back))), ['e']);
+  assert.equal(C.cancelRemeasure(s1, 'e'), s1, 'not marked');
+  assert.equal(C.cancelRemeasure(s2, 'a'), s2);
+});
+
+test('the session reports which books are saved, still to check, and to measure again', () => {
+  const s = withSizeDoubt();
+  assert.deepEqual(C.report(s), { saved: ['b'], toCheck: ['a', 'c', 'e'], remeasure: [] });
+  assert.deepEqual(C.report(C.remeasure(s, 'e')), { saved: ['b'], toCheck: ['a', 'c'], remeasure: ['e'] });
+});
+
 // The sample file: made-up books that show each kind of doubt.
 const isbn13Ok = (s) => [...s].reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10 === 0;
 
@@ -250,6 +305,13 @@ test('the sample has 12 books, 5 of them for a person, with every kind of doubt'
   assert.ok(C.toCheck(s).some((b) => b.skipped));
   assert.ok(C.toCheck(s).some((b) => b.notCheckedOnline));
   assert.ok(C.toCheck(s).some((b) => C.doubted(b).some((f) => b.fields[f].candidates.length === 0)));
+});
+
+test('in the sample one book can be measured again, which leaves 4 of 12 for a person and 1 to measure again', () => {
+  const s0 = C.startSession(SAMPLE), canBe = ids(C.toCheck(s0)).filter((id) => C.remeasure(s0, id) !== s0);
+  assert.deepEqual(canBe, ['b07']);
+  const s = C.remeasure(s0, 'b07');
+  assert.deepEqual([C.toCheck(s).length, s.books.length, C.toRemeasure(s).length, C.saved(s).length], [4, 12, 1, 7]);
 });
 
 test('every sample book has every field, well formed, and an ISBN that could not be a real one', () => {

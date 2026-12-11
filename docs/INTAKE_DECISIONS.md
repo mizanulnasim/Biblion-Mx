@@ -737,7 +737,7 @@ To ask the owner, one at a time: "measure again" on a size doubt; who may change
 a saved book back; whether an agreed book not checked online still comes to a person.
 
 **A size doubt on a card offers three ways** (owner's choice, 11 Dec 2026): choose one of the measures, type the
-size, or "measure again", which sends the book back to the light box. "Measure again" is not built.
+size, or "measure again", which sends the book back to the light box. Built in the prototype, with the shop-record tick box (28 checks pass, run by me).
 
 ## Lying sides: the book's own shadow was taken for the book (found and fixed, 11 Dec 2026)
 

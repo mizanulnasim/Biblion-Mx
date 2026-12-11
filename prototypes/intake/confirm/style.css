@@ -68,6 +68,8 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
 .summary { padding: 14px 0 6px; }
 .summary h1 { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
 :lang(bn) .summary h1 { font-size: 26px; line-height: 1.4; letter-spacing: 0; }
+/* "1 to measure again": its own smaller line on a phone, the same line after a dot on a wide screen. */
+.summary .also { display: block; margin-top: 2px; font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
 .summary p { margin-top: 4px; color: var(--muted); }
 .summary.all-saved { padding: 56px 0 24px; text-align: center; }
 .summary.all-saved h1::before {
@@ -141,10 +143,13 @@ h1:focus-visible, h2:focus-visible { outline-width: 2px; }
   background: var(--surface); color: var(--ink); border: 2px solid var(--edge); border-radius: 12px;
 }
 .type[aria-invalid="true"] { border-color: var(--wrong); }
-.help { margin-top: 4px; font-size: 14px; }
+.help, .again-note { margin-top: 4px; font-size: 14px; }
 .help:empty { display: none; }
 .help.wrong { font-weight: 600; }
 .help.wrong::before { content: "! "; }
+
+/* "Measure again": the third way out of a size doubt, after the offered values and the typing. */
+.again { width: 100%; margin-top: 14px; }
 
 /* "Also correct the shop's record": a whole row to tap, with a tick box large enough to see. */
 .fix { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); border-radius: 12px; }
@@ -180,16 +185,16 @@ summary { cursor: pointer; }
 .saved { margin-top: 28px; border-top: 1px solid var(--line); }
 .saved > summary { min-height: 52px; display: flex; align-items: center; gap: 8px; font-weight: 600; list-style: none; }
 .saved-help { color: var(--muted); font-size: 15px; padding-bottom: 8px; }
-#saved-list { display: grid; gap: 8px; }
-#saved-list > li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
-#saved-list summary { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 0; list-style: none; }
+.book-list { display: grid; gap: 8px; }
+.book-list > li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.book-row { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 0; list-style: none; }
 .saved-id { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .saved-id span { color: var(--muted); font-size: 15px; }
 .saved-id .saved-how { font-size: 13.5px; }
-#saved-list dl { display: grid; grid-template-columns: 96px 1fr; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-#saved-list dt { color: var(--muted); font-size: 14.5px; }
-#saved-list dd { overflow-wrap: anywhere; }
-#saved-list .btn { width: 100%; margin-bottom: 12px; }
+.book-list dl { display: grid; grid-template-columns: 96px 1fr; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.book-list dt { color: var(--muted); font-size: 14.5px; }
+.book-list dd { overflow-wrap: anywhere; }
+.book-list .btn { width: 100%; margin-bottom: 12px; }
 
 /* Undo and "confirm all" stay under the thumb. */
 .bar { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgb(0 0 0 / 10%); padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); }
@@ -202,6 +207,8 @@ summary { cursor: pointer; }
   .top, main, .bar-in { max-width: 1120px; padding-inline: 24px; }
   .cards { grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .card { padding: 18px; }
+  .summary .also { display: inline; font-size: inherit; font-weight: inherit; }
+  .summary .also::before { content: " · "; }
   .saved { max-width: 720px; }
   .bar-in { display: flex; align-items: center; gap: 16px; }
   #said { flex: 1; margin: 0; }

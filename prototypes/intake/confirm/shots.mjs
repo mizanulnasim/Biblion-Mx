@@ -62,8 +62,8 @@ for (const size of Object.keys(SIZES)) for (const lang of ['en', 'bn']) for (con
   await close();
 }
 
-// The states, on the phone: choosing, a card that cannot be confirmed yet, typing, changing a sure field, the saved
-// books, undo, and the end.
+// The states, on the phone: choosing, a card that cannot be confirmed yet, typing, a book sent to be measured again
+// and brought back, changing a sure field, the saved books, undo, and the end.
 for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   const { page, name, close } = await open('phone', lang, scheme, 'reduce');
   const card = (id) => page.locator(`[data-book="${id}"]`);
@@ -91,6 +91,22 @@ for (const [lang, scheme] of [['en', 'light'], ['bn', 'dark']]) {
   expect(await card('b03').locator('[data-key="b03:pages:fix"]').isVisible() === false, 'correcting the record was offered for the record\'s own value');
   await page.locator('#undo').click();
   await page.locator('#undo').click();
+
+  expect(await page.locator('[data-key$=":remeasure"]').count() === 1, 'measure again was not offered on exactly the one card with a size doubt');
+  await card('b07').locator('[data-key="b07:remeasure"]').click();
+  expect(await page.locator('.card').count() === 4, 'the book to measure again stayed in the cards');
+  expect(await page.evaluate(() => document.activeElement.dataset.key) === 'b09:head', 'focus did not go to the next card');
+  await page.locator('#undo').click();
+  expect(await page.locator('.card').count() === 5, 'undo did not bring back the book to measure again');
+  await card('b07').locator('[data-key="b07:remeasure"]').click();
+  await page.locator('#remeasure-title').click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await shot(page, `${name}-measure-again`);
+  await page.locator('#confirm-all').click({ force: true });
+  expect(await page.locator('#remeasure-list > li').count() === 1 && await page.locator('#saved-list > li').count() === 7, 'the book to measure again was saved');
+  await page.locator('[data-key="b07:here"]').click();
+  expect(await card('b07').locator('[data-key="b07:size:0"]').getAttribute('aria-pressed') === 'true', 'the book came back without what was chosen on it');
+  expect(await page.locator('#remeasure').isVisible() === false, 'the list to measure again stayed when it was empty');
 
   await card('b11').locator('[data-key="b11:binding:change"]').click();
   await card('b11').locator('[data-key="b11:binding:1"]').click();
