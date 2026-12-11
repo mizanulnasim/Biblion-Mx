@@ -110,10 +110,11 @@ test('a settled book that cannot be kept is said once, with the reason', () => {
   assert.deepEqual(kinds(b.stay({ ...f, sharp: 0.2 })), ['not-kept', 'problem.soft']);
   assert.deepEqual(b.stay({ ...f, sharp: 0.2 }, 3000), [], 'said once');
   assert.deepEqual(tones(b.stay(f)), ['kept'], 'and kept as soon as it can be');
-  assert.deepEqual(b.stay({ ...f, sharp: 0.2 }, 3000), [], 'going soft after a frame was kept is no complaint');
   assert.deepEqual(kinds(b.put(lying('front', 1, { problems: ['cut', 'on-ruler'] }), 1900)), ['not-kept', 'problem.cut', 'problem.on-ruler']);
   assert.deepEqual(kinds(b.put({ same: 0.9 }, 1900)), ['not-kept', 'problem.view']);
   assert.equal(b.m.state().kept.length, 1);
+  b.put(lying('front', 2));
+  assert.deepEqual(b.stay(lying('front', 2, { sharp: 0.2 }), 3000), [], 'going soft after a frame was kept is no complaint');
 });
 
 test('an empty board for a second proposes the end and says what is missing; a shorter gap does not', () => {
@@ -161,7 +162,7 @@ test('when it cannot be told whether the book is the same, it asks once and wait
   assert.deepEqual(kinds(b.put(lying('front', 1, { same: null }))), ['which-book', 'ask.same-or-next']);
   assert.deepEqual(b.stay(lying('front', 1, { same: 0.45 }), 2000), [], 'asked once, nothing kept meanwhile');
   assert.deepEqual(kinds(b.order('go-on')), ['continued']);
-  assert.deepEqual(kinds(b.stay(lying('front', 1, { same: 0.1 }))), ['keep', 'kept'], 'the worker\'s word stands over the likeness');
+  assert.deepEqual(kinds(b.stay(lying('front', 1, { same: 0.1 }))), ['keep', 'kept'], 'no hand came in since: the worker\'s word stands');
   assert.equal(b.m.state().kept.length, 2);
 
   const d = bench();

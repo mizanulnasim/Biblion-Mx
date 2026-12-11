@@ -571,3 +571,20 @@ already found. `node dbg/P1.mjs`, standing height error on the eight books: −0
 +0.7, −0.3 (at the start of the day: up to 10.7; after the first change: up to 6.0). The 5 mm book (−2.4) is
 the one left. Lying sizes unchanged (W up to +3.9, H up to +2.3, D up to +3.0). A full run with this is under way.
 
+## Free-hand sequencing built as a prototype (11 Dec 2026; hand-written observations only)
+
+`prototypes/intake/capture.js`, `node --test capture.test.mjs`: 34 pass. It takes what other parts will report
+about each frame (board empty, book, hand; still; sharp; which view; where; likeness to the present book) and
+the commands, and decides what to keep and what to sound. No camera, hand finder or likeness measure exists yet.
+- A frame is kept only of a book alone, still for 0.3 s; never with a hand in view. Per placing the best frame is
+  kept (no glare first, then sharper). A placing is new when the book lies 40 mm or 20° from every kept one.
+- Each book needs 3 lying placings per cover, 3 standing, 1 open (proposed; all numbers in one place).
+- A book ends as the owner chose: empty board 1 s proposes it; a different book or "next" closes it; the same
+  book back continues; when it cannot tell, it asks once.
+- Retake, do over, previous entry, pause, go on, done; a reading that comes back unsure is said field by field;
+  none within 8 s marks the book "not yet read"; a late reading is recorded.
+- 17 tones and the list of things said (to be worded in English and Bangla) are in the file.
+Open questions it raised, to be put to the owner one at a time: whether retake drops one placing or the whole
+side; whether an unsure book reopens by itself; a book closed with something missing (own tone, or refused);
+whether a placing kept only with glare counts; how front is told from back; a limit on frames kept.
+

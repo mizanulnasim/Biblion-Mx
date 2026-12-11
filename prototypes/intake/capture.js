@@ -249,7 +249,7 @@ export function capture(config = {}) {
     // Outside a pause: the answer to a proposed end, "it is the same book, go on".
     'go-on'(out) {
       if (mode !== 'proposed') return out.push(tone('nothing'));
-      mode = 'book'; touched = false; emptySince = null;
+      mode = 'book'; emptySince = null;
       out.push(tone('continued'));
     },
   };
