@@ -153,13 +153,18 @@ its tolerances are guesses until real photos exist); a book no pass saw is not c
 identical copies are told apart by position only; packing uses one flat stack; walking order is the order of the
 place codes, not the shop's floor.
 
+## Shelf names: a letter-number code (owner's choice, 11 Dec 2026)
+
+A place is named by room or wall letter, bookcase number and shelf number counted from the top, as in **A-3-2**.
+That code is printed on the shelf's label and kept in the record. As built in `prototypes/stock/places.js`.
+
 ## To ask the owner, one at a time
 
 1. (Answered 11 Dec 2026: a kitchen scale.) (Answered: the scale stands beside the box.)
 2. What the shop's shelves are like and how they should be named.
 3. Which order steps the customer is told about, and by what (SMS, email, a chat app).
 4. Whether stock is held when the order is taken or when it is paid.
-5. Shelf names: room letter, case number, shelf number (A-3-2) is suggested.
+5. (Answered 11 Dec 2026: shelf names are a letter-number code, A-3-2.)
 6. Two passes for every shelf (suggested), or one with a second only where unsure.
 7. Whether a display copy may be sold to fill an order (suggested: yes, marked on the pick list).
 8. Who approves count differences (suggested: staff for moves, the owner for missing and extra).
