@@ -711,3 +711,23 @@ app watches the bare board between books and asks for the chart when its brightn
 small limit. Not built.
 
 Which colour chart (bought 24-patch, grey card or printed): the owner will decide later (11 Dec 2026).
+
+**"Done" on an unsure book is refused once, like "next"** (owner's choice, 11 Dec 2026): the app says why; a second
+"done" ends the session with the book marked unsure.
+
+**Voice can be turned off, both speaking and listening** (owner's choice, 11 Dec 2026): a setting; with it off the
+app neither speaks nor listens, tones and the screen carry everything, and hand signs give the commands. Being
+built into the sequencing prototype.
+
+## Confirm cards: prototype (11 Dec 2026; made-up books)
+
+`prototypes/intake/confirm/` (open `index.html`; `node --test confirm.test.mjs`: 17 pass, run by me; `node
+shots.mjs` remakes the pictures, which are not kept in git). After a session only the unsure books are shown, all
+at once: the doubted details stand out with each offered value as a large choice and where it came from ("read
+from the book", "the shop's record", "a model's guess"), or the person types; sure details are folded away; a card
+with something missing cannot be confirmed and says what; "confirm all complete", undo, and the saved books can be
+opened and sent back. English and Bangla, light and dark; I looked at the phone pictures. Nothing is stored or
+wired to the app. Not tried on a real phone or with a screen reader; the Bangla wording needs a native reader.
+To ask the owner, one at a time: whether a model's guess may be tapped or only shown as a hint; whether picking
+the book's value corrects the shop's record; "measure again" on a size doubt; who may change a sure detail or send
+a saved book back; whether an agreed book not checked online still comes to a person.
