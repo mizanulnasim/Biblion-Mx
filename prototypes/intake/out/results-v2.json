@@ -5,10 +5,10 @@
    "covers": null,
    "spines": null,
    "worstSide": null,
-   "sizeMaxMm": 56.2,
+   "sizeMaxMm": 25.56,
    "retakes": 20,
    "failed": 10,
-   "s": 1130
+   "s": 1336
   }
  ],
  "summary": {
@@ -22,35 +22,33 @@
   "byFinish": {},
   "sizeMm": {
    "W": {
-    "meanAbs": 5.49,
-    "worst": 14.6
+    "meanAbs": 1.18,
+    "worst": 7.48
    },
    "H": {
-    "meanAbs": 12.91,
-    "worst": 32.58
+    "meanAbs": 4.52,
+    "worst": 25.56
    },
    "D": {
-    "meanAbs": 25.07,
-    "worst": 56.2
+    "meanAbs": 0.67,
+    "worst": 2.89
    }
   },
   "worst": [],
   "retakes": 20,
   "slidAlong": [],
-  "glareRemovedByComputation": [
-   "rooftop phone 0: back 0.07%"
-  ],
+  "glareRemovedByComputation": [],
   "stillFailing": [
-   "cat-stars phone 0: the back and the front measure differently; the spine and the covers measure differently",
-   "collected phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; back: the phone has moved since set-up: set up again; spine: the phone has moved since set-up: set up again; the back and the front measure differently; the spine and the covers measure differently",
-   "delta phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
-   "letters phone 0: spine: a bulb shines back from it; slide the book 9 mm to the left; the spine and the covers measure differently",
-   "lighthouse phone 0: back: a bulb shines back from it; slide the book 51 mm to the left; spine: the phone has moved since set-up: set up again; the spine and the covers measure differently",
-   "monsoon-ledger phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "cat-stars phone 0: back: the phone has moved since set-up: set up again; the back and the front measure differently; the spine and the covers measure differently",
+   "collected phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; back: the phone has moved since set-up: set up again; spine: the phone has moved since set-up: set up again; the back and the front measure differently; the spine and the covers measure differently",
+   "delta phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
+   "letters phone 0: the back and the front measure differently; the spine and the covers measure differently",
+   "lighthouse phone 0: spine: the phone has moved since set-up: set up again; the spine and the covers measure differently",
+   "monsoon-ledger phone 0: the spine and the covers measure differently",
    "night-train phone 0: the back and the front measure differently; the spine and the covers measure differently",
    "paper-boat phone 0: the back and the front measure differently; the spine and the covers measure differently",
    "rooftop phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
-   "tea-stall phone 0: the back and the front measure differently; the spine and the covers measure differently"
+   "tea-stall phone 0: the back and the front measure differently"
   ]
  },
  "all": [
@@ -61,16 +59,17 @@
    "tries": 3,
    "ok": false,
    "why": [
+    "back: the phone has moved since set-up: set up again",
     "the back and the front measure differently",
     "the spine and the covers measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 5.44,
-    "H": 5.71,
-    "D": 0.64,
-    "Hs": 8.94
+    "W": 0.81,
+    "H": 5.82,
+    "D": 0.2,
+    "Hs": -33.37
    },
    "front": null,
    "back": null,
@@ -83,7 +82,7 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "back: a bulb shines back from it; slide the book 51 mm to the left",
+    "back: a bulb shines back from it; slide the book 52 mm to the left",
     "back: the phone has moved since set-up: set up again",
     "spine: the phone has moved since set-up: set up again",
     "the back and the front measure differently",
@@ -92,10 +91,10 @@
    "slid": {},
    "removed": [],
    "size": {
-    "W": -0.28,
-    "H": 6.44,
-    "D": 3.24,
-    "Hs": 14.4
+    "W": -0.25,
+    "H": -0.62,
+    "D": 2.51,
+    "Hs": 7.65
    },
    "front": null,
    "back": null,
@@ -108,17 +107,17 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "back: a bulb shines back from it; slide the book 51 mm to the left",
+    "back: a bulb shines back from it; slide the book 52 mm to the left",
     "the back and the front measure differently",
     "the spine and the covers measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": 1.1,
-    "H": 32.58,
-    "D": 0.63,
-    "Hs": 2.82
+    "W": 0.92,
+    "H": 25.56,
+    "D": -0.12,
+    "Hs": -0.37
    },
    "front": null,
    "back": null,
@@ -131,16 +130,16 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "spine: a bulb shines back from it; slide the book 9 mm to the left",
+    "the back and the front measure differently",
     "the spine and the covers measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -14.6,
-    "H": -21.98,
-    "D": 55.65,
-    "Hs": 18.34
+    "W": 0.55,
+    "H": 1.24,
+    "D": -0.02,
+    "Hs": -12.39
    },
    "front": null,
    "back": null,
@@ -153,17 +152,16 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "back: a bulb shines back from it; slide the book 51 mm to the left",
     "spine: the phone has moved since set-up: set up again",
     "the spine and the covers measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -3.38,
-    "H": 3.53,
-    "D": 12.36,
-    "Hs": 16.22
+    "W": 0.24,
+    "H": 0.65,
+    "D": -0.12,
+    "Hs": 8.61
    },
    "front": null,
    "back": null,
@@ -176,16 +174,15 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "the back and the front measure differently",
     "the spine and the covers measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -4.85,
-    "H": -11.32,
-    "D": 32.92,
-    "Hs": 16.44
+    "W": 0,
+    "H": 2.08,
+    "D": -0.22,
+    "Hs": 4.87
    },
    "front": null,
    "back": null,
@@ -204,10 +201,10 @@
    "slid": {},
    "removed": [],
    "size": {
-    "W": -10.63,
-    "H": -18.32,
-    "D": 48.18,
-    "Hs": 20.24
+    "W": 0.98,
+    "H": 4.44,
+    "D": -0.03,
+    "Hs": 9.01
    },
    "front": null,
    "back": null,
@@ -226,10 +223,10 @@
    "slid": {},
    "removed": [],
    "size": {
-    "W": 6.43,
-    "H": 0.84,
-    "D": 3.9,
-    "Hs": 7.49
+    "W": -0.22,
+    "H": 1.01,
+    "D": 2.89,
+    "Hs": 8.14
    },
    "front": null,
    "back": null,
@@ -247,14 +244,12 @@
     "the spine and the covers measure differently"
    ],
    "slid": {},
-   "removed": [
-    "back 0.07%"
-   ],
+   "removed": [],
    "size": {
-    "W": -5.97,
-    "H": -22.07,
-    "D": 56.2,
-    "Hs": 17.23
+    "W": 7.48,
+    "H": 1.44,
+    "D": -0.09,
+    "Hs": -17.21
    },
    "front": null,
    "back": null,
@@ -267,16 +262,15 @@
    "tries": 3,
    "ok": false,
    "why": [
-    "the back and the front measure differently",
-    "the spine and the covers measure differently"
+    "the back and the front measure differently"
    ],
    "slid": {},
    "removed": [],
    "size": {
-    "W": -2.2,
-    "H": -6.34,
-    "D": 36.97,
-    "Hs": 14.84
+    "W": 0.32,
+    "H": 2.3,
+    "D": 0.45,
+    "Hs": 4.06
    },
    "front": null,
    "back": null,
