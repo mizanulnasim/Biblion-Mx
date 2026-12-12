@@ -29,7 +29,8 @@ measured so far was on simulated photos. This trial is on real books, real light
 The owner set the flow: the book is placed directly under the lens, hands may be in the picture; front, then back;
 then the hands show the spine to the camera, then the top (head) of the book, both held in the hand. A booklet has
 no spine or top view. Hands are taken out by joining several stills of one view. Subtle bumps or a slight curve of
-a cover are not to be worried about. For a thinner book the top view is only for the curve's profile.
+a cover are not to be worried about. The top view gives the curve's profile, for every book (owner: "Actually,
+it is for every book").
 
 What the website and the 3D book need from intake (checked against the pictures kept per book: front, back, page
 spreads; and the 3D view's front, open, standing and spine stills): the three outside pictures (front, back,
