@@ -1149,3 +1149,23 @@ The owner's concern: "Real world is full of variables that none of your simulati
 machine that my whole system is depending on." A flatbed scanner was weighed (exact size, fixed light; but glass
 size, spine and foil limits, slower, files not straight into the phone app). The owner: **"Drop scanner."** The
 owner's next idea, being discussed: the person who weighs the book also measures it by hand.
+
+## Measuring without an extra step: ideas under discussion (owner, 12 Dec 2026; nothing built, nothing tested)
+
+The owner does not want measuring to be one more job ("Taking measurements is one more work. Don't want it") and
+wants a machine the shop can depend on. Hand measuring at the scale was weighed and not wanted as a step.
+
+Idea put forward: **the photos already taken do the measuring.** A mat printed with a coded pattern (every square
+different) lies on the scale, with a corner stop; a book's edge is where the pattern stops being visible, which a
+shadow, glare or the bulbs' level cannot change; each photo gives its own scale and lens from the pattern (no
+set-up); the scale's display, in the same photo, is read for the weight. Wear: the app keeps learning the mat from
+the bare parts of each photo, ignores dead spots, and says when to print a new sheet. Shiny books: a mirrored
+pattern is flipped and misplaced, so it does not match; a doubtful edge is asked, not guessed.
+
+**The spine's true curve is wanted for the 3D book (owner's choice, 12 Dec 2026).** Today the 3D view guesses it:
+an even arc 12% of the thickness deep for a hardback, 3% for a paperback (`prototypes/book3d/_c.js`), from no
+measurement. Proposed way to get the true curve with no extra step: a small mirror as the stop's end wall, leaning
+at 45 degrees, shows the book end-on in the cover photo: thickness, the spine's rounding and the covers' overhang.
+
+All of this is reasoning only. First real test proposed: a printed sheet and five real books (one glossy, one
+foil, one thick rounded hardback) with ruler sizes.
