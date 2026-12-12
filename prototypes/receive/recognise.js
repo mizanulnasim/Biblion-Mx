@@ -111,7 +111,7 @@ export function recognise(observation, { catalogue, groups = [] }) {
   if (!barcode && same.length === 1) return known(same[0], 'title-page', BY['title-page']);
   if (!barcode && same.length > 1) return which(same);
   if (!barcode && !read && !like.size) {
-    return { path: 'ask', why: say('Nothing could be told from this. Show the barcode, the cover or the title page.', 'এ থেকে কিছু বোঝা যায়নি। বারকোড, প্রচ্ছদ বা নামপত্র দেখান।'), ask: { kind: 'show-again', candidates: [], words: say('Show the barcode, the cover or the title page.', 'বারকোড, প্রচ্ছদ বা নামপত্র দেখান।') } };
+    return ask('show-again', [], say('Nothing could be told from this. Show the barcode, the cover or the title page.', 'এ থেকে কিছু বোঝা যায়নি। বারকোড, প্রচ্ছদ বা নামপত্র দেখান।'));
   }
 
   // Not in the catalogue. Whatever it is close to is shown before anything is entered.

@@ -998,3 +998,29 @@ The Bangla wording needs a native reader.
 To ask the owner: the weight said on the way in to the box (suggested, so a number always belongs to the open
 book); a bare number after the app asks for the pages is the page count, otherwise a weight (suggested); a doubted
 weight kept and marked instead of dropped (suggested); a small "no weight" button on the card (suggested).
+
+## The glare-and-slide failures: three separate causes found (11 Dec 2026; simulated; found by a helper, not yet re-checked by me, nothing fixed)
+
+Run 10's two failing thick books ("delta" 58 mm, "collected" 30 mm) were replayed exactly. The slide itself is
+done rightly (right way, right amount, book in view). The causes:
+
+1. **It is not glare at all (product).** What is flagged is the white box round the barcode on the back cover: it
+   sits at the same place on the cover in two photos 51 mm apart, where a bulb's reflection would have moved about
+   74 px. It reads brighter than white paper (1.08 to 1.17, limit 1.06) because the set-up's raised-board photos
+   are taken at different bulb levels (the mains wavers between photos) and the app reads that as "less light
+   higher up", so everything on a thick book reads too bright: ×1.03 at 5 mm, ×1.11 at 18 mm, ×1.18 at 30 mm,
+   ×1.28 at 58 mm. With the set-up photos brought to one bulb level every false glint goes and the cover reads
+   1.00 to 1.01 of the truth. This is probably also the general over-brightness of run 10's colours.
+2. **The 11.9 mm in height (product).** A thick book lying low in the view hides both bulbs behind its tail; the
+   band of deep shadow beyond the tail is kept as book, the outline sits 10 to 22 px beyond the tail, and the
+   finder looks only 10 px from it and takes the outermost line. Without the cast shadow the height is +0.2 mm.
+   The colour rule missed it by a hair (0.037 against 0.04).
+3. **"Not all in view" is false both times.** Once from the simulator drawing a soft shadow as five knife-sharp
+   steps (test fault) while the app reads the "touches the frame" flag before thin bits are removed (product);
+   once from the tail's shadow, taken as book, reaching the frame (product, same as cause 2).
+
+Fixes proposed, none applied: (A) bring each set-up photo to one bulb level before the light at height is stored
+(the app has no measure of the bulb level today; the white patch's colour is a candidate), and meanwhile treat a
+"glint" that stays at the same place on the cover in both slid photos as print; (B) keep the tail's shadow out of
+the outline (this is again the lamp-and-shadow prediction); (C) read the frame flag from the kept outline, and
+sample the simulator's diffuser at more points. Not known: whether real photos behave the same.
