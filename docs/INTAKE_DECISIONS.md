@@ -1024,3 +1024,15 @@ Fixes proposed, none applied: (A) bring each set-up photo to one bulb level befo
 "glint" that stays at the same place on the cover in both slid photos as print; (B) keep the tail's shadow out of
 the outline (this is again the lamp-and-shadow prediction); (C) read the frame flag from the kept outline, and
 sample the simulator's diffuser at more points. Not known: whether real photos behave the same.
+
+## Two small mends from the glare findings (12 Dec 2026; being checked by run 11)
+
+In `colour.js`: (1) with two photos of a side, what is brighter than white paper at the same place on the cover in
+both is taken as the cover's own print, not a bulb, so the book is not asked to be slid again; (2) "not all in
+view" is read from the outline that is kept, not from the first piece before its thin bits are taken off.
+
+Not mended, because the app has nothing to measure it by: the set-up photos being taken at different bulb levels,
+which makes thick books read too bright. Ways open (to put to the owner): a small white reference fixed to the box
+itself (not on the board) and seen in every photo, so every photo, set-up and book alike, is brought to one bulb
+level; or raising only a card on the blocks so that bare board at floor level stays in view; or several photos at
+each height. The first is the surest and also guards every book photo against a wavering mains.

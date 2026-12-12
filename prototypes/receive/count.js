@@ -1,17 +1,28 @@
 // How many copies. The number is said, typed, or every copy's barcode is scanned; it is then set against the
 // delivery note's line, and, where the pile is put on the scale, against the pile's weight.
-import { parseWeight } from '../intake/weight.js';
+import { BANGLA_NUMBERS } from '../intake/weight.js';
 import { bangla, plain, say, western } from './text.js';
 
-// The words that go with a number of copies, and the ones that show a weight was said instead.
-const COPIES = /(?:copies|copy|books?|pieces?|pcs|কপি|খানা|বই|টি|টা)\s*$/iu;
-const WEIGHT = /kg|kilo|gram|কেজি|গ্রাম/iu;
+// The words that go with a number of copies.
+const COPIES = /\s*(?:copies|copy|books?|pieces?|pcs|কপি|খানা|বই|টি|টা)$/iu;
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+// Bangla number words as looked up: the nasal sign is often dropped in speech-to-text and ঊ comes as উ.
+const loose = (word) => plain(word).replace(/ঁ/g, '').replace(/ঊ/g, 'উ');
+const BANGLA = BANGLA_NUMBERS.map((names) => names.split('|').map(loose));
 
-// "twelve", "বারো কপি", "১২টি" -> 12. The number words are the ones weight.js already knows.
+// "twelve", "twenty five copies", "বারো কপি", "১২টি" -> the number; figures of any size, words up to 99 (the
+// Bangla ones are those weight.js knows). Anything else, a weight included, -> null.
 const heard = (text) => {
-  const said = String(text).normalize('NFC').trim();
-  const number = WEIGHT.test(said) ? null : parseWeight(said.replace(COPIES, '').trim())?.grams;
-  return Number.isInteger(number) && number >= 1 ? number : null;
+  const said = loose(String(text).normalize('NFC').trim().replace(COPIES, ''));
+  if (/^\d+$/.test(said)) return Number(said) || null;
+  const bn = BANGLA.findIndex((names) => names.includes(said));
+  if (bn >= 0) return bn || null;
+  const [first, second, ...more] = said.split(' ');
+  const tens = TENS.indexOf(first);
+  const ones = ONES.indexOf(tens >= 0 ? second ?? 'zero' : first);
+  if (more.length || ones < 0 || (tens >= 0 ? ones > 9 : second !== undefined)) return null;
+  return (tens >= 0 ? (tens + 2) * 10 : 0) + ones || null;
 };
 
 // { scans: [barcodes] } | { typed: 12 } | { said: 'twelve' } for one edition -> { copies, by } and, for scans,

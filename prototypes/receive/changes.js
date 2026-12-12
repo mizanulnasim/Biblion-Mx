@@ -108,17 +108,19 @@ export function propose(record, differences, id) {
   };
 }
 
-// Twins that share a barcode and a title page (a book kept at two prices): the one the photo fits in every detail
-// it gives. Null when none or several fit, and then the person is asked.
-export function pickByPhoto(records, seen) {
-  const fitting = Object.keys(seen).some((field) => given(seen[field])) ? records.filter((record) => !compare(record, seen).differences.length) : [];
-  return fitting.length === 1 ? fitting[0] : null;
-}
-
 // The newest of some twins: the one none of the others follows. Null when they are not one line of printings.
-export function newest(records) {
+const newest = (records) => {
   const last = records.filter((record) => !records.some((other) => other.follows === record.id));
   return last.length === 1 ? last[0] : null;
+};
+
+// Twins that share a barcode and a title page (a book kept at two prices) -> the one the photo fits in every
+// detail it gives. When it fits none of them the book has changed again, and the newest is the one it is set
+// against. Null when the photo gave nothing or fits several, and then the person is asked.
+export function pickByPhoto(records, seen) {
+  if (!Object.keys(FIELDS).some((field) => given(seen[field]))) return null;
+  const fitting = records.filter((record) => !compare(record, seen).differences.length);
+  return fitting.length === 1 ? fitting[0] : fitting.length ? null : newest(records);
 }
 
 const SHARED = ['work', 'title', 'volume', 'author', 'subject', 'tags', 'description'];

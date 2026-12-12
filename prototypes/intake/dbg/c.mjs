@@ -814,7 +814,7 @@ function findBook(F, E, zone, floorLum) {
     }
     const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);
     globalThis.__rip = rip;
-    Object.assign(out, { mask, hull: hullOf(mask, w, h), rect: rectOf(mask, w, h), others: ps.length - 1, edge: ps[0].edge, shifted: rip.length ? median(rip) : 0 });
+    Object.assign(out, { mask, hull: hullOf(mask, w, h), rect: rectOf(mask, w, h), others: ps.length - 1, edge: (kept || ps[0]).edge, shifted: rip.length ? median(rip) : 0 });
   }
   return out;
 }
@@ -1025,7 +1025,12 @@ export function recoverBook(sides, learned, Wo = 240) {
     const quads = L[s].map((lk, i) => (i ? (s === 'spine' ? spineQuad(lk, cam, z) : findCorners(lk.Q, lk.rect, sidesFor(lk.rect, cam, z, 6))) : q[s]));
     const rhos = L[s].map((lk, i) => colours(lk, quads[i], box, z, phone.floor, s === 'spine' ? Do : Wo, Ho));
     let rho = rhos.length > 1 ? together(rhos[0], rhos[1]) : rhos[0], removed = 0;
-    const g = glint(rho, s === 'spine' ? size.D : size.W);
+    // A bulb's image stays where it is in the box, so on the cover it moves when the book is slid. What is brighter
+    // than white paper at the same place on the cover in both photos is the cover's own (print), not a bulb.
+    const wide = s === 'spine' ? size.D : size.W, each = rhos.length > 1 ? rhos.map((r) => glint(r, wide)) : [];
+    const count = (m) => m.reduce((a, v) => a + (v ? 1 : 0), 0);
+    const same = each.length > 1 && each[0] && each[1] && count(each[0].mask.map((v, i) => v && each[1].mask[i])) > 0.5 * Math.min(count(each[0].mask), count(each[1].mask));
+    const g = same ? null : glint(rho, wide);
     if (g && g.small) { rho = fillIn(rho, g.mask); removed = g.area; }
     else if (g) { slide[s] = g.move; why.push(`${s}: a bulb shines back from it; slide the book ${Math.abs(g.move)} mm to the ${g.move > 0 ? 'right' : 'left'}`); }
     got[s] = rho;
