@@ -92,13 +92,15 @@ Everything is committed and pushed on `v2-foundation`. Checks passing when last 
 weight 36, corner stop 16, stock 90, orders 48, receive 64, share card 20, site pages 39.
 
 Measuring, in order:
-1. Keep a book's own shadow out of its outline and out of the edge search: one root behind four faults (5 mm wide
-   on thin books, 12 mm tall on a thick one, a pale standing book, false "not all in view"). Not started: the
-   helper was stopped before changing anything.
-2. The fixed white reference on the box (owner's choice): in the simulated photos, at set-up, in every photo.
-3. The simulator's shadow drawn from a whole disc, not five points (it caused the false "something else").
-4. The corner stop in the simulated photos and the measuring (`corner.js` is ready).
-5. Then a full run (run 11 was cut short after three books).
+1. Done 12 Dec: the fixed white tab in the simulated photos and read at set-up (bulb level within 0.4%); "something
+   else is on the floor" counted after thin shadow edges go. Run 12 (all ten books) was started to check both.
+2. Keep a book's own shadow out of its outline and out of the edge search: one root behind the remaining faults
+   (5 mm wide on thin books, 12 mm tall on a thick one, a pale standing book). Needs the lamps' places
+   (`shadow.js`); not started.
+3. The book photos' bulb level from the tab too, and a message when the tab is covered.
+4. The simulator's shadow drawn from a whole disc, not five points.
+5. The corner stop in the simulated photos and the measuring (`corner.js` is ready).
+Also proposed 12 Dec, to build: a "by hand" intake mode, a "do later" list, a paper sheet (see INTAKE_DECISIONS).
 Before trusting any of it: real photos from the owner's box. Nothing has been tried on one.
 
 ## Waiting for the owner
