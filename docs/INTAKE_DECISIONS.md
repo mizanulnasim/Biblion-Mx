@@ -1117,3 +1117,23 @@ move on!"
 To add: a **"do later" list** of everything skipped by hand (photos, size, weight), so the catalogue catches up
 and nothing is forgotten; and on each record **how each detail was got** (camera, typed, missing), as the size
 already has, so by-hand entries can be re-checked.
+
+## The fixed white: built in the simulated photos and in the set-up (12 Dec 2026; simulated)
+
+- **Simulated box:** a white tab about 13 mm square fastened to the box 235 mm up (above the highest the board is
+  raised), at the top left corner of the view. It hides that corner of the board.
+- **Set-up (`setUp` in `colour.js`):** the tab is the white whose place in the picture keeps its brightness in every
+  set-up picture (a white on the board moves on when the board is raised). Each set-up picture is brought by it to
+  the bulbs' level of the first, in each colour, before the light at each height is stored. The set-up screen
+  refuses a box where it is not found ("the white reference on the box is not in view").
+- **Checked (one simulated box, true voltages printed):** the bulbs swung by up to 24% between the five set-up
+  pictures; the tab's light followed the true level within 0.4% in each.
+- **Found on the way:** at one board height a white patch on the board passes behind the tab; the tab is in front,
+  so it is recognised by its place, not by its outline. On the real box the tab must sit where it is lit by the
+  bulbs from above and where no hand or book covers it.
+- **Not yet done:** the book photos still take the bulbs' level from bare board around the book, not from the tab;
+  what the app says when the tab is covered during a book photo. Run 12 (all ten books) is being drawn.
+
+Also mended (12 Dec 2026): "something else is on the floor" is now counted after thin shadow edges are removed.
+On the saved failing photos the false message is gone (three of three); a real second thing copied onto bare floor
+is still counted (three of three); all 348 intake checks pass.

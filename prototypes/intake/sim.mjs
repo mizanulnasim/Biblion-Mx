@@ -342,6 +342,7 @@ for (let pi = 0; pi < PHONES; pi++) {
   const set = { empty: capture(ph, box, { book: null, floorZ: 0, rulers: box.rulers }, r), raised: box.ups.map((u) => capture(ph, box, { book: null, floorZ: u.h, rulers: u.rulers }, r)), heights: process.argv.includes('books') ? null : box.ups.map((u) => Math.round(u.h)) };
   const firsts = [...books].sort(() => r() - 0.5).slice(0, 8).map((b) => ({ back: take(b, 'back').cap, front: take(b, 'front').cap, spine: take(b, 'spine').cap }));
   const learned = C.learn(set, firsts);
+  if (!learned.box.fixed) throw new Error('the white reference on the box is not in view');
   console.log(JSON.stringify({ phone: pi, f: [+ph.f.toFixed(1), +learned.cam.f.toFixed(1)], lens: [+box.Hc.toFixed(1), +(learned.cam.dist + 2).toFixed(1)], heights: [box.ups.map((u) => +u.h.toFixed(1)), learned.box.zs.slice(1).map((v) => +v.toFixed(1))], rulerMiss: +learned.box.rulerMiss.toFixed(3), learnedFrom: learned.learnedFrom }));
   const res = [];
   for (const b of books) {
