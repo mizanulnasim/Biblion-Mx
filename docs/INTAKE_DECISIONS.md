@@ -1175,3 +1175,11 @@ foil, one thick rounded hardback) with ruler sizes.
 Asked between the mat with a mirror and the mat with several angles, the owner chose: **"printed mat with the
 sweep"**. The design of the trial is in `docs/INTAKE_SWEEP_TRIAL.md` (waiting for the owner's approval). The light
 box work is set aside until the trial is judged; nothing is deleted.
+
+## Still pictures only, and the phone does not move (owner's choices, 12 Dec 2026)
+
+The owner, on the sweep: **"It has to be still pictures. Not a video"** (the cover's sharpness) and **"Moving phone
+is another complexity"**. The sweep and the turning plate are out. The trial design (`docs/INTAKE_SWEEP_TRIAL.md`)
+is rewritten: phone fixed above the printed mat, full-size stills taken by the app itself, the book lying to one
+side of the lens so that the same stills give the thickness and the head end's curve; inner pages held open with
+the thumbs and flattened by the app. Still waiting for the owner's approval; nothing built.
