@@ -61,6 +61,43 @@ is needed only for the curve and the thickness.
   choose the moment; what is kept is a full-size still.
 - **Weight:** the scale's display, if in view, read from a lying still; else said or typed, as built.
 
+## For the person doing it (owner: "Think from the users point of view", 12 Dec 2026; proposed)
+
+The phone looks down, so its screen cannot be seen: everything is told by sound, and nothing is tapped.
+
+- **The person only handles the book:** lay it down, turn it over, show the spine, show the top, open it. The app
+  knows by itself which view it is looking at, so the order does not matter and there are no modes.
+- **One tone for each view caught**, each a note higher; the last completes a short tune, so "done" is heard. A soft
+  double tone and two or three spoken words (Bangla or English) when something is wrong, while the book is still
+  in the hand: "hold still", "lower", "tilt a little", "fingers on the spine".
+- **No posing for the hands' sake.** The app takes stills on its own while the book is handled, and uses the
+  moments when the hands are away or elsewhere. One way of holding is taught once: from underneath, like a tray,
+  so the fingers are behind the book. Another still is asked for only when a part stays covered.
+- **To redo a view, show it again:** the latest one is kept.
+- **No waiting.** The working-out goes on behind; the person takes the next book. Laying down the next book
+  accepts the last one. Doubts are said at once; the rest of the cards are looked through at the end.
+- **A known book is recognised from its front** the moment it is laid down: a different tone, nothing more to
+  show, only the count.
+- **Booklets:** the app sees it from the lying stills and does not ask for the views it does not need.
+- **Pages:** the imprint page at intake; sample spreads can go to the "do later" list on a busy day.
+- **Rhythm:** books to do on one side, done on the other, one hand or two, left or right. Aim: about 15 to 20
+  seconds for a new book, 3 for a known one.
+- A second screen (a tablet or an old phone beside the mat) may show the last picture with its outline, for a
+  glance; the work never depends on it.
+
+## Inner pages
+
+Wanted for: the title and imprint pages (price, edition, publisher, year, ISBN, page count), and a few sample
+spreads for the website and the 3D book. Not the whole book.
+
+- The book is held open on the mat with the thumbs on the outer margins. The pages curve towards the middle.
+- The app works out each page's curve from its top and bottom edges (pages bend only one way, like a rolled
+  sheet), and flattens the page so lines of text come out straight and the picture is the page's true size.
+- Thumbs are taken out as hands are elsewhere; the app asks again if they cover text.
+- The fold is found as the darkest straight line between the pages; each page is saved by itself.
+- Not known: how well flattening works on a thick book that will not open wide. Fallback: the title and imprint
+  pages read for their text only.
+
 ## What can go wrong, and the answer
 
 | What | Answer |
