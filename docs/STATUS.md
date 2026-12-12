@@ -86,21 +86,20 @@ pass on hand-written data: orders and courier (`prototypes/orders/`, 48), places
 picking (`prototypes/stock/`, 90), weight (`prototypes/intake/weight.js`, 36). Nothing recognises a real shelf photo
 yet; nothing is wired to the app, a courier or a network.
 
-## Where the session of 11 Dec 2026 stopped (read this first when resuming)
+## Where work stands (12 Dec 2026; read this first when resuming)
 
-Everything is committed and pushed on `v2-foundation`. Four helper tasks were still running when the session
-ended; whatever they had written is in the last commit as work in progress and **has not been checked**:
+Everything is committed and pushed on `v2-foundation`. Checks passing when last run by me: capture 65, confirm 40,
+weight 36, corner stop 16, stock 90, orders 48, receive 64, share card 20, site pages 39.
 
-1. Root cause of the glare-and-slide failures ("delta" 11.9 mm tall, "collected") — investigation only; its scratch
-   files are in the git-ignored `prototypes/intake/dbg/out/delta/` and are lost with the session. Redo.
-2. Root cause of "letters" seen as two things when standing — same, in `dbg/out/letters/`. Redo.
-3. (Finished and checked after this note was first written: capture 65, confirm 40 checks pass.)
-4. The receiving workflow in `prototypes/receive/` (recognise first; delivery note; three paths) — may be
-   incomplete: run `node --test` there first.
-
-Checked and passing at the end: weight 36, corner stop 16, stock 90, orders 48, share card 20, site pages 39.
-Simulated run 10: 7 of 10 books pass. Next in measuring: the two root causes above, then the corner stop in the
-simulated photos and the measuring, then the lamp-and-shadow prediction in finding sides.
+Measuring, in order:
+1. Keep a book's own shadow out of its outline and out of the edge search: one root behind four faults (5 mm wide
+   on thin books, 12 mm tall on a thick one, a pale standing book, false "not all in view"). Not started: the
+   helper was stopped before changing anything.
+2. The fixed white reference on the box (owner's choice): in the simulated photos, at set-up, in every photo.
+3. The simulator's shadow drawn from a whole disc, not five points (it caused the false "something else").
+4. The corner stop in the simulated photos and the measuring (`corner.js` is ready).
+5. Then a full run (run 11 was cut short after three books).
+Before trusting any of it: real photos from the owner's box. Nothing has been tried on one.
 
 ## Waiting for the owner
 

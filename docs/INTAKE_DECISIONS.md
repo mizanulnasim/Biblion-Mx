@@ -1078,3 +1078,19 @@ book is four actions (show, price photo, count, shelf label); the person is neve
 Settled in building, to confirm with the owner: a change of price alone makes a new edition record (so old copies
 at the old price stay distinguishable); a detail the record lacked (edition number, year, barcode) is filled in,
 not treated as a change; giving the count accepts the card, with one step to undo.
+
+## A fixed white reference on the box (owner's choice, 12 Dec 2026)
+
+The bulbs' level may waver between photos (in the simulated photos it does; whether the real bulbs do is not
+known). Asked what to do, the owner first chose to test on the real box, then, asked again, chose: **a small white
+patch fixed to the box itself, not on the board, always in the camera's view.** Every photo, set-up and book
+alike, is brought to one bulb level from it. This holds whether or not the real bulbs waver.
+
+To settle in building it: where it sits (in view at every board height, never under a book or a hand, not in a
+shadow that changes: so on the box's wall or rim at the picture's edge); that it is matt and kept clean (the app
+already refuses white patches that differ); what the app says when it is covered or missing.
+
+Not built: the patch in the simulated photos, finding it at set-up, and bringing each photo to its level.
+
+Also noted: the helper working on keeping a book's shadow out of its outline was stopped from the owner's side
+before it changed anything; that work is still to do.
