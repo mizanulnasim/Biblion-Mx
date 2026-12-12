@@ -650,7 +650,7 @@ function patchesIn(F, L, test) {
     const r = rectOf(filled(p.px, w, h), w, h), a = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), b = Math.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1]);
     if (Math.max(a, b) <= 3 * Math.min(a, b) && p.px.length >= 0.6 * a * b) out.push(p);
   }
-  return out.sort((a, b) => b.px.length - a.px.length).slice(0, 2).map((p) => {
+  return out.sort((a, b) => b.px.length - a.px.length).map((p) => {
     let x = 0, y = 0;
     for (const i of p.px) { x += (i % w) + 0.5; y += ((i / w) | 0) + 0.5; }
     return { core: shrink(filled(p.px, w, h), w, h, 3), at: [x / p.px.length, y / p.px.length] };
@@ -678,21 +678,30 @@ function unhaze(F, hz) {
 // heights themselves follow once the lens's height is known (learn).
 export function setUp(empty, raised, T) {
   const pics = [empty, ...raised].map((cap) => {
-    const F = linear(cap, T).F, m = meanOf(F), traps = patchesIn(F, smoothLight(F, null), (r) => r < 0.25);
+    const F = linear(cap, T).F, m = meanOf(F), L = smoothLight(F, null), traps = patchesIn(F, L, (r) => r < 0.25).slice(0, 2);
     for (const t of traps) { t.z = medianIn(F, t.core); t.share = t.z.map((v, c) => v / m[c]); }
-    return { F, m, traps };
+    return { F, m, traps, L };
   });
+  // A white fastened to the box itself, not to the board, stays where it is in the picture when the board is raised
+  // (whatever on the board passes behind it), and only the bulbs change its light: by it each set-up picture is brought
+  // to the bulbs' level of the first. It is the white whose place keeps its brightness (within what bulbs may waver) in
+  // every picture: a white on the board has moved on by the first raising and left darker board behind.
+  const stays = (b, p) => { const z = lumOf(medianIn(pics[0].F, b.core)); let on = 0, all = 0; b.core.forEach((v, i) => { if (v) { all++; const l = lum(p.F.d, i * 3) / z; if (l > 0.6 && l < 1.6) on++; } }); return on > 0.9 * all; };
+  const tab = patchesIn(pics[0].F, pics[0].L, (q) => q > 1.4).find((b) => pics.slice(1).every((p) => stays(b, p))), tabby = tab && grow(tab.core, pics[0].F.w, pics[0].F.h, 9);
+  let lit = null;
   if (pics[0].traps.length < 2) throw new Error('a light trap is not in view');
   const shares = pics[0].traps.map((t) => t.share);
   if (!shares.every((v) => lumOf(v) <= 0.05)) throw new Error('a light trap is not dark: line it with black felt');
   const one = (p) => {
     unhaze(p.F, p.traps.length ? p.traps : [{ at: [0, 0], z: p.m.map((v, c) => ((shares[0][c] + shares[1][c]) / 2) * v) }]);
+    if (tab) { const v = medianIn(p.F, tab.core); lit = lit || v; for (let i = 0; i < p.F.d.length; i++) p.F.d[i] *= lit[i % 3] / v[i % 3]; }
     const r = rulersIn(p.F);
     if (!r) throw new Error('the rulers are not clear in a set-up picture');
     const skip = Uint8Array.from(r.zone);
+    if (tab) for (let i = 0; i < skip.length; i++) skip[i] |= tabby[i];
     for (const t of p.traps) { const g = grow(t.core, p.F.w, p.F.h, 9); for (let i = 0; i < skip.length; i++) skip[i] |= g[i]; }
     const L = smoothLight(p.F, skip);
-    return { F: p.F, H: r.H, zone: r.zone, miss: r.miss, L, whites: patchesIn(p.F, L, (q) => q > 1.4).map((t) => medianIn(p.F, t.core, L)) };
+    return { F: p.F, H: r.H, zone: r.zone, miss: r.miss, L, whites: patchesIn(p.F, L, (q) => q > 1.4).filter((t) => !tab || !t.core.some((v, i) => v && tabby[i])).slice(0, 2).map((t) => medianIn(p.F, t.core, L)) };
   };
   const base = one(pics[0]), ups = pics.slice(1).map(one), bw = base.whites;
   if (bw.length < 2) throw new Error('a white patch is not in view');
@@ -710,7 +719,7 @@ export function setUp(empty, raised, T) {
   for (let i = 0; i < n; i++) edge[i] = dif[i] > t || base.zone[i] ? 1 : 0;
   const sharp = grow(edge, w, h, 2);
   for (let i = 0; i < ref.d.length; i++) ref.d[i] = sharp[(i / 3) | 0] ? base.F.d[i] : sm.d[i];
-  return { E0: base.F, ref, zone: base.zone, traps: pics[0].traps, shares, white, floorLum: median(lums), H: [base, ...ups].map((u) => u.H), lg: [base, ...ups].map((u) => Float32Array.from(u.L.d, Math.log)), rulerMiss: Math.max(...[base, ...ups].map((u) => u.miss)) };
+  return { E0: base.F, ref, zone: base.zone, fixed: tab ? tab.at : null, traps: pics[0].traps, shares, white, floorLum: median(lums), H: [base, ...ups].map((u) => u.H), lg: [base, ...ups].map((u) => Float32Array.from(u.L.d, Math.log)), rulerMiss: Math.max(...[base, ...ups].map((u) => u.miss)) };
 }
 // The light at height z over each pixel's spot: along each pixel's line of sight, a smooth curve (in log) through the
 // light at the set-up heights.
@@ -806,6 +815,9 @@ function findBook(F, E, zone, floorLum) {
     for (const i of ps[0].px) piece[i] = 1;
     for (const hole of pieces(whole.map((v, i) => (v && !piece[i] ? 1 : 0)), w, h)) if (median(hole.px.map((i) => Ls[i])) < -0.01) for (const i of hole.px) whole[i] = 0;
     const kept = pieces(grow(shrink(whole, w, h, thin), w, h, thin), w, h).sort((a, b) => b.px.length - a.px.length)[0];
+    // Something else on the floor is counted only if it too is more than such a thin line: a stretch of a shadow's
+    // edge, cut off from the book, is not a thing.
+    const others = ps.slice(1).filter((p) => { const m = new Uint8Array(n); for (const i of p.px) m[i] = 1; return shrink(m, w, h, thin).some((v) => v); }).length;
     const mask = filled(kept ? kept.px : ps[0].px, w, h), q5 = boxMean(q, 2), away = grow(mask, w, h, 6), S = 24, tiles = new Map();
     for (let i = 0; i < n; i++) if (zone[i] && !away[i]) {
       const t = Math.floor(i / w / S) * 65536 + Math.floor((i % w) / S);
@@ -814,7 +826,7 @@ function findBook(F, E, zone, floorLum) {
     }
     const rip = [...tiles.values()].filter((v) => v.length >= 40).map((v) => v.sort((a, b) => a - b)[Math.floor(0.9 * v.length)]);
     globalThis.__rip = rip;
-    Object.assign(out, { mask, hull: hullOf(mask, w, h), rect: rectOf(mask, w, h), others: ps.length - 1, edge: (kept || ps[0]).edge, shifted: rip.length ? median(rip) : 0 });
+    Object.assign(out, { mask, hull: hullOf(mask, w, h), rect: rectOf(mask, w, h), others, edge: (kept || ps[0]).edge, shifted: rip.length ? median(rip) : 0 });
   }
   return out;
 }

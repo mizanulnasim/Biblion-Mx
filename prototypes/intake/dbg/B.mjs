@@ -106,6 +106,12 @@ function makeBox(r) {
   return { Hc: r.in(440, 520), tilt: [r.in(-0.017, 0.017), r.in(-0.017, 0.017)], yaw: r.in(-0.05, 0.05), bulbs: [bulb(-1), bulb(1)], radius: 40, floor: [g * r.in(0.98, 1.04), g, g * r.in(0.94, 1)],
     amb: r.in(0.03, 0.08), leak: { level: r.in(0, 0.01), col: unit(kelvin(r.in(2700, 6500))) }, rulers, ups };
 }
+// A white tab fastened to the box itself, above the highest the board is ever raised, at a corner of the view: the bulbs
+// light it the same whatever lies on the board and however high the board is.
+function fixTab(ph, box) {
+  const cam = camera(box), z = 235, d = [0, 1, 2].map((k) => cam.fw[k] * ph.f + cam.rt[k] * (30 - ph.w / 2) + cam.dn[k] * (30 - ph.h / 2)), t = (z - cam.o[2]) / d[2];
+  box.tab = { at: [cam.o[0] + d[0] * t, cam.o[1] + d[1] * t], z, half: (18 * (box.Hc - z)) / ph.f };
+}
 function camera(box) {
   const fw = norm([box.tilt[0], box.tilt[1], -1]), r0 = norm(cross(fw, [0, 1, 0])), d0 = cross(fw, r0), c = Math.cos(box.yaw), s = Math.sin(box.yaw);
   return { o: [0, 0, box.Hc], fw, rt: r0.map((v, k) => c * v + s * d0[k]), dn: d0.map((v, k) => -s * r0[k] + c * v) };
@@ -148,7 +154,8 @@ function frame(ph, box, scene, shot, r) {
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const sx = px + 0.5 - cx, sy = py + 0.5 - cy, d = norm([0, 1, 2].map((k) => cam.fw[k] * ph.f + cam.rt[k] * sx + cam.dn[k] * sy)), along = (t) => add(cam.o, mul(d, t));
     let P, N, cover = false, side = 1, near = Infinity;
-    let hb = bk && hitBox(bk, cam.o, d), top = hb && bk.kind === 'lying' && hb.ax === 2;
+    const tb = box.tab, Pt = along((tb.z - cam.o[2]) / d[2]), onTab = Math.abs(Pt[0] - tb.at[0]) <= tb.half && Math.abs(Pt[1] - tb.at[1]) <= tb.half;
+    let hb = !onTab && bk && hitBox(bk, cam.o, d), top = hb && bk.kind === 'lying' && hb.ax === 2;
     if (hb && bk.kind === 'lying' && !top) {
       // The book's sides rise only as far as the curled cover does there: a ray meeting a side above that goes on to
       // the cover, or past the book.
@@ -160,7 +167,8 @@ function frame(ph, box, scene, shot, r) {
         if (a >= 0 && a <= bk.W && b >= 0 && b <= bk.H) top = true; else hb = null;
       }
     }
-    if (hb && top) {
+    if (onTab) { P = Pt; N = [0, 0, 1]; al.splice(0, 3, 0.86, 0.86, 0.85); }
+    else if (hb && top) {
       // The cover, curled up towards its fore-edge: found by a few steps onto the curved top.
       let t = hb.t, s = 0;
       for (let it = 0; it < 4; it++) { const a = hb.O[0] + hb.Dd[0] * t; s = Math.min(Math.max(bk.flip ? 1 - a / bk.W : a / bk.W, 0), 1); t = (bk.D + bk.curl * s * s - hb.O[2]) / hb.Dd[2]; }
@@ -252,6 +260,7 @@ function sampleTo(p, x, y, out) {
 // a fraction of a pixel when the shutter is taken.
 function capture(ph, box, scene, r) {
   const volt = Math.min(Math.max(1 + 0.03 * r.n(), 0.92), 1.08), leak = r.in(0.5, 1.5), still = { volt, leak, flick: 1, dx: 0, dy: 0 };
+  if (process.env.VOLTS) console.log('volt', volt.toFixed(4), 'board at', scene.floorZ.toFixed(0), scene.book ? 'book' : 'empty');
   const L = frame({ ...ph, w: 150, h: 200, f: ph.f / 4 }, box, scene, { ...still, gain: 1, raw: true }, r);
   const ys = []; for (let i = 0; i < L.d.length; i += 3) ys.push(Math.max(L.d[i], L.d[i + 1], L.d[i + 2]));
   ys.sort((a, b) => a - b);
@@ -334,6 +343,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const all = [], perPhone = [], GRID = { back: [12, 16], front: [12, 16], spine: [3, 16] };
 for (let pi = 0; pi < PHONES; pi++) {
   const r = rng(SEED * 1000 + pi), ph = makePhone(r), box = makeBox(r), t0 = Date.now();
+  fixTab(ph, box);
   // The paper of each book: its white a little warm or cool. The app reports colours against the white patch (taken as
   // its nominal white; its own slight tint is one of the errors).
   const tint = Object.fromEntries(books.map((b) => [b.id, [1 + r.in(-0.015, 0.015), 1, 1 + r.in(-0.03, 0.015)]]));

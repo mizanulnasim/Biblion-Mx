@@ -1094,3 +1094,26 @@ Not built: the patch in the simulated photos, finding it at set-up, and bringing
 
 Also noted: the helper working on keeping a book's shadow out of its outline was stopped from the owner's side
 before it changed anything; that work is still to do.
+
+## When the camera or the scanning fails: the shop moves on (owner's question, 12 Dec 2026; proposed, partly built)
+
+The owner: "What if the camera or the scanning system fails? What will be plan then? As a shop, everything must
+move on!"
+
+**Rule proposed: every step has a by-hand way; a sale or a delivery never waits for the camera.**
+
+| What fails | By hand instead | State |
+| --- | --- | --- |
+| Barcode will not scan | Type the number, or search by title or writer | Typing built; search waits for the Mx app |
+| Cover or spine not recognised | Pick the book from a search list | Receiving prototype: weak matches asked, never blocked |
+| Camera cannot measure | Type the size from a ruler | Built (typed size, one of the three ways) |
+| Scale or voice fails | Type the weight, or "weigh later" (weighed before a courier is booked) | Built |
+| Price photo unreadable | Type the price and edition | Built (any detail on the card can be changed) |
+| Whole camera or light box down | "By hand" intake: title, count, price, shelf; photos and size marked "to do later"; the book can be sold meanwhile | Not built as one mode |
+| Phone or app down | A printed paper sheet (title, count, price, shelf), entered when the app is back | Not built |
+| No internet | Recognising and counting work on the phone; sent when the connection returns | Designed; prototype for known books |
+| Shelf label will not scan | Type the shelf code | Built |
+
+To add: a **"do later" list** of everything skipped by hand (photos, size, weight), so the catalogue catches up
+and nothing is forgotten; and on each record **how each detail was got** (camera, typed, missing), as the size
+already has, so by-hand entries can be re-checked.
