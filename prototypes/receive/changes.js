@@ -124,7 +124,8 @@ export function pickByPhoto(records, seen) {
 }
 
 const SHARED = ['work', 'title', 'volume', 'author', 'subject', 'tags', 'description'];
-const BODY = ['photos', 'size', 'weight', 'details'];
+// What a new book still needs once: its full intake.
+export const NEEDS = Object.freeze(['photos', 'size', 'weight', 'details']);
 
 // A known title in a new edition from another publisher or translator: a new book for its body, but what the two
 // editions share is filled in from the known one, each such detail marked "to confirm". What the title page gave
@@ -135,9 +136,9 @@ export function newEditionOf(known, read, id) {
   return {
     record: { ...Object.fromEntries(shared.map((field) => [field, known[field]])), ...own, id },
     toConfirm: shared,
-    needs: BODY,
+    needs: NEEDS,
     card: say(
-      `A new edition of ${naming(known).en}. Filled in from it, to confirm: ${shared.join(', ')}. Still needed: ${BODY.join(', ')}.`,
+      `A new edition of ${naming(known).en}. Filled in from it, to confirm: ${shared.join(', ')}. Still needed: ${NEEDS.join(', ')}.`,
       `${naming(known).bn}-এর নতুন সংস্করণ। সেখান থেকে বসানো হয়েছে, নিশ্চিত করুন: ${shared.join(', ')}। এখনও লাগবে: ছবি, মাপ, ওজন, বিবরণ।`,
     ),
   };

@@ -1036,3 +1036,25 @@ which makes thick books read too bright. Ways open (to put to the owner): a smal
 itself (not on the board) and seen in every photo, so every photo, set-up and book alike, is brought to one bulb
 level; or raising only a card on the blocks so that bare board at floor level stays in view; or several photos at
 each height. The first is the surest and also guards every book photo against a wavering mains.
+
+## "Something else is on the floor", and a 5 mm width error: causes found (12 Dec 2026; simulated; found by a helper by exact replay, not re-checked by me)
+
+- **The message is the simulator's fault.** It draws a bulb's soft shadow from five points of the diffuser, so the
+  shadow of a standing book is a staircase of knife-sharp steps where a real one is a smooth ramp. A stretch of
+  such a step, cut off from the book (for instance where it crosses a ruler), of 300 px or more, is counted as a
+  second thing. With the diffuser drawn as a whole disc the stray bits are 20 to 60 px and every pose passes. It is
+  not the book's colours: another book put at the same three places fails the same way; "letters" drew three
+  unlucky places in a row. The app's own weakness beside it: other things are counted before the shadow is cleaned
+  away, from the sharp-edge test alone.
+- **The width error is the app's fault, and real.** A thin lying book's shadow is a hard band 5 to 8 px wide (hard
+  in reality too); its rim passes the sharp-edge test, the band is joined to the book, and the outline is 8 to
+  10 px too wide on that side. On the side facing the lens the search reaches only 6 px back, short of the true
+  edge at about 9; on the side facing away the outermost line is taken, which is the shadow's rim where a white
+  cover lies over a white ruler. This is "letters" +5.4 mm in run 9 and very probably "rooftop" +4.8 mm in run 10.
+
+With the tail-shadow height error and the pale cover beside its own shadow, this is the fourth fault with one
+root: **the book's own shadow is taken into the outline.** The cure is one piece of work, not four rules: know
+from the lamps where each book's shadow falls (`shadow.js`) and keep it out of the outline and out of the search.
+
+To do: draw the simulator's diffuser as a disc (each photo then takes about four times as long to draw); count
+"other things" after the shadow is cleaned away; then the shadow prediction.
