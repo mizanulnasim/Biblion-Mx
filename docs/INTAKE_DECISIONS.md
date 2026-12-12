@@ -1137,3 +1137,15 @@ already has, so by-hand entries can be re-checked.
 Also mended (12 Dec 2026): "something else is on the floor" is now counted after thin shadow edges are removed.
 On the saved failing photos the false message is gone (three of three); a real second thing copied onto bare floor
 is still counted (three of three); all 348 intake checks pass.
+
+## Run 12 (12 Dec 2026; simulated, `out/run-v12-quick.txt`)
+
+With the fixed white tab and the later count of other things: **9 of 10 books pass** (run 10: 7). "delta" and
+"letters" now pass; "collected" still fails. Simulated photos only.
+
+## A scanner instead of the light box: considered and dropped (owner's choice, 12 Dec 2026)
+
+The owner's concern: "Real world is full of variables that none of your simulation can predict. I need a reliable
+machine that my whole system is depending on." A flatbed scanner was weighed (exact size, fixed light; but glass
+size, spine and foil limits, slower, files not straight into the phone app). The owner: **"Drop scanner."** The
+owner's next idea, being discussed: the person who weighs the book also measures it by hand.
