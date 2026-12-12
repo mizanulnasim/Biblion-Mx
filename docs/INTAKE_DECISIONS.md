@@ -1183,3 +1183,12 @@ is another complexity"**. The sweep and the turning plate are out. The trial des
 is rewritten: phone fixed above the printed mat, full-size stills taken by the app itself, the book lying to one
 side of the lens so that the same stills give the thickness and the head end's curve; inner pages held open with
 the thumbs and flattened by the app. Still waiting for the owner's approval; nothing built.
+
+## The owner's flow for the stills (owner's choice, 12 Dec 2026)
+
+The owner: the book directly under the lens, hands may be there; front, then back; then the hand or hands show the
+spine to the camera, then the top view, both holding the book by hand; only a booklet has no spine and top view;
+hands are composited out from several shots of one view; subtle bumps or a slight curve of the cover are nothing
+to worry about; for a less thick book only the curve profile is needed from the top view. The website's own
+pictures set which views are needed. `docs/INTAKE_SWEEP_TRIAL.md` is rewritten to this flow (the off-centre lying
+and standing poses are out). Waiting for approval; nothing built.
