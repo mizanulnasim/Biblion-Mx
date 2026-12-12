@@ -1,0 +1,2 @@
+window.__t={SH,useSet,showBook,showSet,browse,view,setOpen,step,putBack,unzoom,zoomBy,go,readSpot,BOOKS,STOPS,get takeOut(){return takeOut},get texk(){return texk},pickAt,order,pace,draw,tick,cur,tgt,get lay(){return lay},geometry,camera,sheetPoints,get book(){return book},parts,faceBy,paint,lin,PAPER,TEXK,cv,LIGHT,WT,WB,BOUNCE,bounceStep,env,creamRoom,RIG};
+window.__setSun=(v)=>{SUNK=v;lens.key="";redraw();};

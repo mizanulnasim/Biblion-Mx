@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Confirm books · Biblion Mx intake (prototype)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <p class="eyebrow" id="eyebrow"></p>
+    <div class="lang" role="group" id="lang">
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="bn" lang="bn">বাংলা</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary" id="summary">
+      <h1 id="count" tabindex="-1"></h1>
+      <p id="count-help"></p>
+      <p id="no-weight"></p>
+      <a class="quiet" id="saved-link" href="#saved"></a>
+    </section>
+
+    <section id="cards" class="cards"></section>
+
+    <details id="remeasure" class="saved">
+      <summary id="remeasure-title"></summary>
+      <p class="saved-help" id="remeasure-help"></p>
+      <ul id="remeasure-list" class="book-list"></ul>
+    </details>
+
+    <details id="saved" class="saved">
+      <summary id="saved-title"></summary>
+      <p class="saved-help" id="saved-help"></p>
+      <ul id="saved-list" class="book-list"></ul>
+    </details>
+  </main>
+
+  <div class="bar">
+    <div class="bar-in">
+      <p id="said" role="status"></p>
+      <div class="bar-btns">
+        <button type="button" class="btn" id="undo"></button>
+        <button type="button" class="btn primary" id="confirm-all"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../weight.plain.js"></script>
+  <script src="confirm.js"></script>
+  <script src="data.js"></script>
+  <script src="strings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

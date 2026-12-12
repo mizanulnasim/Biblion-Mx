@@ -1,0 +1,4 @@
+{"phone":0,"f":[655.4,655.4],"lens":[457.2,457.3],"heights":[[38.1,99.4,163.8,218],[38.1,99.3,163.6,217.9]],"rulerMiss":0.091,"learnedFrom":{"frames":87,"books":8}}
+{"id":"cat-stars","ok":true,"ask":["the spine and the covers differ: confirm the size"],"tries":1,"size":{"W":1.21,"H":2.41,"D":-0.2,"Hs":-1.54},"dE":[4.39,4.13,4.48],"why":[]}
+{"id":"collected","ok":false,"ask":["the spine and the covers differ: confirm the size"],"tries":3,"size":{"W":1.8,"H":1.72,"D":-1.48,"Hs":4.67},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 53 mm to the left","back: the book is not all in view, or a hand is in the box","the back and the front measure differently"]}
+{"id":"delta","ok":true,"ask":[],"tries":2,"size":{"W":0.29,"H":0.39,"D":0.37,"Hs":-0.37},"dE":[7.57,7.21,4.15],"why":[]}

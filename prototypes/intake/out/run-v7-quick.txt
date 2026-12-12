@@ -1,0 +1,54 @@
+{"phone":0,"f":[655.4,655.4],"lens":[457.2,457.3],"heights":[[38.1,99.4,163.8,218],[38.1,99.3,163.6,217.9]],"rulerMiss":0.091,"learnedFrom":{"frames":87,"books":8}}
+{"id":"cat-stars","ok":false,"tries":3,"size":{"W":0.81,"H":5.82,"D":0.2,"Hs":-33.37},"dE":[null,null,null],"why":["the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"collected","ok":false,"tries":3,"size":{"W":-0.25,"H":-0.62,"D":2.51,"Hs":7.65},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 52 mm to the left","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"delta","ok":false,"tries":3,"size":{"W":0.52,"H":0.56,"D":0.01,"Hs":-0.21},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 50 mm to the left"]}
+{"id":"letters","ok":false,"tries":3,"size":{"W":5.38,"H":1.91,"D":-0.11,"Hs":-19.71},"dE":[null,null,null],"why":["spine: something else is on the floor","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"lighthouse","ok":false,"tries":3,"size":{"W":0.59,"H":2.65,"D":-0.56,"Hs":4.69},"dE":[null,null,null],"why":["the back and the front measure differently"]}
+{"id":"monsoon-ledger","ok":false,"tries":3,"size":{"W":0.79,"H":1.47,"D":-0.07,"Hs":3.64},"dE":[null,null,null],"why":["the spine and the covers measure differently"]}
+{"id":"night-train","ok":false,"tries":3,"size":{"W":0.83,"H":2.11,"D":-0.07,"Hs":-0.5},"dE":[null,null,null],"why":["the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"paper-boat","ok":false,"tries":3,"size":{"W":0.17,"H":2.67,"D":1.15,"Hs":-0.52},"dE":[null,null,null],"why":["the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"rooftop","ok":false,"tries":3,"size":{"W":8.39,"H":0.72,"D":-0.07,"Hs":-21.18},"dE":[null,null,null],"why":["spine: something else is on the floor","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"tea-stall","ok":false,"tries":3,"size":{"W":0.22,"H":4.77,"D":0.17,"Hs":9.96},"dE":[null,null,null],"why":["back: something else is on the floor","the back and the front measure differently","the spine and the covers measure differently"]}
+{"phone":0,"covers":null,"spines":null,"worstSide":null,"sizeMaxMm":8.39,"retakes":20,"failed":10,"s":1256}
+{
+ "faces": 0,
+ "coversDE": null,
+ "spinesDE": null,
+ "worstFaceMean": null,
+ "p95OfPatches": null,
+ "worstPatch": null,
+ "meanDL": null,
+ "byFinish": {},
+ "sizeMm": {
+  "W": {
+   "meanAbs": 1.79,
+   "worst": 8.39
+  },
+  "H": {
+   "meanAbs": 2.33,
+   "worst": 5.82
+  },
+  "D": {
+   "meanAbs": 0.49,
+   "worst": 2.51
+  }
+ },
+ "worst": [],
+ "retakes": 20,
+ "slidAlong": [
+  "delta phone 0: {\"back\":-51}"
+ ],
+ "glareRemovedByComputation": [],
+ "stillFailing": [
+  "cat-stars phone 0: the back and the front measure differently; the spine and the covers measure differently",
+  "collected phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
+  "delta phone 0: back: a bulb shines back from it; slide the book 50 mm to the left",
+  "letters phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
+  "lighthouse phone 0: the back and the front measure differently",
+  "monsoon-ledger phone 0: the spine and the covers measure differently",
+  "night-train phone 0: the back and the front measure differently; the spine and the covers measure differently",
+  "paper-boat phone 0: the back and the front measure differently; the spine and the covers measure differently",
+  "rooftop phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
+  "tea-stall phone 0: back: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently"
+ ]
+}

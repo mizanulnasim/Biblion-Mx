@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Book stills</title>
+<style>html,body{margin:0;background:#222}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+// A book's still, path traced: the book, flat on a cream paper sweep, seen straight from above under a big soft window
+// light from the left, a white card bouncing light back from the right and the room's light all round. Its pictures
+// are the intake's flat scans (in/<id>/), at their measured size. Exposure is set as a light meter would: a white sheet
+// lying where the book's top is reads exactly white, so the printed colours come out as printed.
+// trace.html?id=tea-stall&view=front|back|s0|s1&spp=128&w=1000&h=1250
+const Q = new URLSearchParams(location.search);
+const ID = Q.get('id'), VIEW = Q.get('view') || 'front', SPP = +(Q.get('spp') || 128);
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+gl.getExtension('EXT_color_buffer_float');
+
+// The film: every colour a cover can be printed in comes out exactly as printed; only light brighter than white paper
+// (a highlight on foil) is eased in, keeping its hue, so it never clips.
+const TONE = `vec3 tone(vec3 c){
+  float peak = max(c.r, max(c.g, c.b));
+  if (peak <= .9) return c;
+  return c*(.9 + .1*(1. - exp(-(peak - .9)/.1)))/peak;
+}
+vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }`;
+
+const VS = `#version 300 es
+layout(location=0) in vec2 aP; out vec2 vUV;
+void main(){ vUV = aP*.5 + .5; gl_Position = vec4(aP, 0., 1.); }`;
+
+const FS_TRACE = `#version 300 es
+precision highp float; precision highp int;
+in vec2 vUV; out vec4 oC;
+uniform sampler2D uAcc, uTexA, uTexB, uClothC, uClothN, uTexS;
+uniform vec2 uRes; uniform int uFrame;
+// The frame: its centre on the floor (x, z), its size (mm), the camera's height and the height it is focused at.
+uniform vec4 uFrameR; uniform vec3 uView; uniform float uTopY, uHmax, uLod;
+uniform vec4 uBB;
+// The grid over uBB: in each cell of uCell mm, the highest the shape rises there (pass 1 fills it).
+uniform sampler2D uTop; uniform float uCell; uniform int uPass;
+// uKind 0: the book closed, lying on its back (front) or face down (back); 1: open at a spread.
+uniform int uKind, uFinish; uniform float uHard, uSpine;
+uniform vec3 uBook;
+// The spread: page width and height, the page block's base, the boards' (or cover's) thickness; and for each side the
+// pages' thickness, how quickly they rise out of the gutter, how much the top page bows, and where the top page ends.
+uniform vec4 uSp, uSL, uSR;
+uniform vec3 uEdge, uPaper, uGround;
+// The lights: rectangles (centre, half sides, radiance) and how often each is picked to be sampled.
+const int NL = 4;
+uniform vec3 uLP[NL], uLU[NL], uLV[NL], uLL[NL]; uniform float uLW[NL];
+uniform vec3 uDome; uniform vec2 uKH;
+
+const float PI = 3.14159265;
+float sq(float x){ return x*x; }
+uvec3 pcg3(uvec3 v){ v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; return v; }
+uint gS;
+float rnd(){ gS = gS*747796405u + 2891336453u; uint w = ((gS >> ((gS >> 28u) + 4u)) ^ gS)*277803737u; return float((w >> 22u) ^ w)*(1./4294967296.); }
+vec2 rnd2(){ return vec2(rnd(), rnd()); }
+float h21(vec2 p){ uvec3 v = pcg3(uvec3(ivec3(floor(p), 17))); return float(v.x)*(1./4294967296.); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3. - 2.*f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), u.x), u.y); }
+float fbm(vec2 p){ return .5*vnoise(p) + .3*vnoise(p*2.03 + 7.1) + .2*vnoise(p*4.11 + 3.7); }
+
+// ---- The shape: everything is a height over the floor (mm). ----
+// The book's making: spine flat (1) or round (0), dust jacket, stapled booklet, deckle edges, ribbon (and how far its
+// tail reaches past the foot: as far as the frame allows, up to 46 mm). Corners are always square (owner's choice).
+uniform float uFlat, uJacket, uStitch, uDeckle, uRibbonOn, uBandOn, uTail;
+float roll(float e, float r){ return e < r ? r - sqrt(max(r*r - sq(r - e), 0.)) : 0.; }
+// The ribbon: a satin strip 6.5 mm wide, coming out at the foot and lying on the table in a lazy S, its end cut in a V.
+// Closed, it leaves the book between the pages; open, it lies down the fold first.
+float ribbon(vec2 p, float base, out float on){
+  on = 0.;
+  if (uRibbonOn < .5) return 0.;
+  float foot = uKind == 0 ? uBook.y*.5 : uSp.y*.5 + (uHard > .5 ? 3. : 0.), x0 = uKind == 0 ? (uSpine < 0. ? -1. : 1.)*(uBook.x*.08) : 1.4;
+  float z = p.y - foot, xc = x0 + (z > 0. ? 3.*sin(z/11.) : 0.), ax = abs(p.x - xc);
+  if (ax > 3.25) return 0.;
+  if (z > uTail - 3.*(1. - ax/3.25)) return 0.;
+  if (uKind == 0 && z < 0.) return 0.;
+  if (z < -uSp.y + 8.) return 0.;
+  on = 1.;
+  if (z < 0.) return base + .25;
+  return mix(base, 0., smoothstep(0., 8., z)) + .25;
+}
+float Hclosed(vec2 p){
+  vec2 hb = uBook.xy*.5;
+  vec2 q = abs(p) - hb; float e = -max(q.x, q.y);
+  float d = uBook.z, on;
+  if (e <= 0.) return ribbon(p, d*.5, on);
+  float s = uSpine < 0. ? p.x + hb.x : hb.x - p.x, H = d;
+  if (uHard > .5){
+    // A rounded spine falls away beyond the joint, whose groove runs a few mm in from it (softened under a dust
+    // jacket); a flat spine meets the boards at a rounded corner. The boards' cut edges are rounded by the cloth or
+    // paper wrapped over them.
+    float sw = clamp(d*.14, 2.5, 9.);
+    if (uFlat > .5) H -= roll(s, 1.6);
+    else if (s < sw){ float k = (sw - s)/sw; H = d*.5 + d*.5*sqrt(max(1. - k*k, 0.)); }
+    H -= (uJacket > .5 ? .3 : .75)*exp(-sq((s - sw - 4.5)/(uJacket > .5 ? 2.2 : 1.3)));
+    float eb = min(hb.y - abs(p.y), uBook.x - s);
+    H -= roll(min(eb, e + 1.1), 1.1);
+  } else if (uStitch > .5){
+    // A stapled booklet: folded at the spine, so the spine is a half round as thick as the booklet.
+    float r = d*.5;
+    if (s < r) H = r + sqrt(max(r*r - sq(r - s), 0.));
+    H += .15*sin(PI*clamp(s/uBook.x, 0., 1.));
+    H -= roll(min(e, hb.y - abs(p.y) + (s < r ? 9. : 0.)), .3);
+  } else {
+    // A paperback's cover bows a little, is scored along the hinge, and rounds over the block's edges.
+    H += .3*sin(PI*clamp(s/uBook.x, 0., 1.))*sin(PI*clamp((p.y + hb.y)/uBook.y, 0., 1.)) - .12*exp(-sq((s - 6.)/.4));
+    H -= roll(e, .55);
+  }
+  return H;
+}
+// The top page across the side (no curl): rising out of the gutter as the side thickens, arching up a little more near
+// the fold, and easing down towards the fore-edge.
+uniform float uGa, uA1;
+float prof(float u, vec4 S){ float k = clamp(u/uSp.x, 0., 1.); return S.x*(1. - exp(-u/S.y)) + uA1*(1. - exp(-u/8.)) + S.z*(1. - exp(-u/uGa))*(1. - k*k); }
+// Where the leaves end at height z along the book: straight, or ragged with deckle edges.
+float pwAt(float z){ return uDeckle < .5 ? uSp.x : uSp.x - (.3 + 1.1*vnoise(vec2(z*.7, 3.)) + .5*vnoise(vec2(z*3.1, 7.))); }
+float Hpage(float u, float z, vec4 S, float pw){
+  float c = uSp.z, hb = uSp.y*.5, sw = S.w - (uSp.x - pw);
+  // Paper is never quite flat: a slow, faint swell across the leaf.
+  float H = c + prof(u, S) + .45*(vnoise(vec2(u, z)*.02 + S.x) - .5)*min(u/25., 1.);
+  // Past the top page's end, the leaves below it show as a slope of page edges.
+  if (u > sw) H = mix(c + prof(sw, S), c, (u - sw)/max(pw - sw, 1e-3));
+  // Near the fold the leaves' foot and head curl up a little, the foot more.
+  float e = hb - abs(z);
+  H += (z > 0. ? 1.1 : .5)*S.z*.6*exp(-e/5.)*exp(-u/30.);
+  return H;
+}
+// The headbands: a silk-wound bead at each end of the spine, standing a little proud of the leaves at the fold.
+float headband(vec2 p){
+  if (uBandOn < .5) return 0.;
+  float r = .85, L = clamp((uBook.z - 2.*uSp.w)*.12 + 1.5, 2., 6.), dz = abs(abs(p.y) - uSp.y*.5 - .15), ax = abs(p.x);
+  if (dz > r || ax > L) return 0.;
+  float q = max(ax - L + r, 0.);
+  return uSp.z + .2 + sqrt(max(r*r - dz*dz - q*q, 0.));
+}
+float Hspread(vec2 p){
+  float u = abs(p.x), hb = uSp.y*.5, ov = uHard > .5 ? 3. : 0., H = 0., pw = pwAt(p.y), on;
+  float eb = min(uSp.x + ov - u, hb + ov - abs(p.y));
+  if (eb > 0.) H = uSp.w - roll(eb, uHard > .5 ? 1. : .2);
+  if (u < pw && abs(p.y) < hb) H = max(H, Hpage(u, p.y, p.x < 0. ? uSL : uSR, pw));
+  return max(max(H, headband(p)), ribbon(p, H, on));
+}
+float H(vec2 p){ return uKind == 0 ? Hclosed(p) : Hspread(p); }
+vec3 normalAt(vec2 p){
+  const float e = .03;
+  return normalize(vec3(H(p - vec2(e, 0)) - H(p + vec2(e, 0)), 2.*e, H(p - vec2(0, e)) - H(p + vec2(0, e))));
+}
+// The first place along o + t d where the ray meets the shape (book or floor); false if it leaves to the sky. A shadow
+// ray (exact false) only needs to know whether anything is in the way, not exactly where.
+bool trace(vec3 o, vec3 d, bool exact, out float tH){
+  float t0 = 1e-3, t1 = 1e7;
+  if (abs(d.y) > 1e-7){ float ta = -o.y/d.y, tb = (uHmax - o.y)/d.y; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); }
+  else if (o.y > uHmax) t1 = -1.;
+  for (int a = 0; a < 2; a++){
+    float oa = a == 0 ? o.x : o.z, da = a == 0 ? d.x : d.z, lo = a == 0 ? uBB.x : uBB.y, hi = a == 0 ? uBB.z : uBB.w;
+    if (abs(da) < 1e-9){ if (oa < lo || oa > hi) t1 = -1.; }
+    else { float ta = (lo - oa)/da, tb = (hi - oa)/da; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); }
+  }
+  if (t0 < t1){
+    // Cell by cell along the ray: where it passes above a cell's top it moves straight on; where it is lower, it looks
+    // every .45 mm and, on going under the surface, closes in on where it went under.
+    vec3 q = o + d*t0;
+    if (q.y - H(q.xz) <= 0.){ tH = t0; return true; }
+    ivec2 gn = textureSize(uTop, 0), c = clamp(ivec2(floor((q.xz - uBB.xy)/uCell)), ivec2(0), gn - 1);
+    vec2 dg = d.xz, st = sign(dg), inv = vec2(abs(dg.x) > 1e-9 ? 1./dg.x : 1e9, abs(dg.y) > 1e-9 ? 1./dg.y : 1e9);
+    vec2 tn = vec2(st.x == 0. ? 1e9 : (uBB.x + (float(c.x) + max(st.x, 0.))*uCell - o.x)*inv.x,
+                   st.y == 0. ? 1e9 : (uBB.y + (float(c.y) + max(st.y, 0.))*uCell - o.z)*inv.y), td = abs(uCell*inv);
+    float tin = t0, ta = t0;
+    for (int k = 0; k < 1000; k++){
+      float tout = min(min(tn.x, tn.y), t1), top = texelFetch(uTop, c, 0).r, a = tin, b = tout;
+      if (d.y < 0.) a = max(a, (top - o.y)/d.y); else if (d.y > 0.) b = min(b, (top - o.y)/d.y); else if (o.y > top) b = a;
+      if (a < b){
+        int n = int(ceil((b - a)/.45)); float dt = (b - a)/float(n); ta = a;
+        for (int i = 1; i <= n; i++){
+          float tb = a + dt*float(i); q = o + d*tb;
+          if (q.y - H(q.xz) <= 0.){
+            if (exact) for (int j = 0; j < 14; j++){ float tm = .5*(ta + tb); q = o + d*tm; if (q.y - H(q.xz) > 0.) ta = tm; else tb = tm; }
+            tH = tb; return true;
+          }
+          ta = tb;
+        }
+      }
+      if (tout >= t1) break;
+      if (tn.x < tn.y){ c.x += int(st.x); tin = tn.x; tn.x += td.x; } else { c.y += int(st.y); tin = tn.y; tn.y += td.y; }
+      if (c.x < 0 || c.y < 0 || c.x >= gn.x || c.y >= gn.y) break;
+    }
+  }
+  if (d.y < 0.){ tH = -o.y/d.y; return tH > 1e-3; }
+  return false;
+}
+
+// ---- What it is made of. ----
+// a: colour underneath; coat: how much clear shine lies on it; metal: 1 where the surface is itself metal (foil, gilt,
+// staples), whose shine takes the colour f0 and has nothing underneath.
+// pol: 1 where the camera's polariser takes the shine away (print, laminate, paper, cloth), 0 where the shine is the
+// point (foil, gilt, spot varnish, satin). shine: how much of the shine reaches the camera.
+struct Mat { vec3 a; vec3 n; float coat, rough, metal; vec3 f0; float pol, shine; };
+// The cover's extras, drawn in the front cover's own place: foil (r), spot varnish (g), raised or pressed shapes (b).
+uniform sampler2D uFx; uniform float uFxOn, uEmboss, uPol; uniform vec3 uFoil;
+// Sprayed or gilt page edges (kind 1, 2), the ribbon, the headbands' two silks.
+uniform int uEdgeK; uniform vec3 uEdgeC, uRibbonC, uBand1, uBand2;
+vec3 tilt(vec3 n, vec2 s){ return normalize(n + vec3(s.x, 0., s.y)); }
+vec2 grad(vec2 p, float f){ float e = .35/f; return vec2(fbm(p*f + vec2(e*f, 0)) - fbm(p*f - vec2(e*f, 0)), fbm(p*f + vec2(0, e*f)) - fbm(p*f - vec2(0, e*f)))/(2.*e); }
+vec3 lin(vec3 c){ return mix(c/12.92, pow((c + .055)/1.055, vec3(2.4)), step(.04045, c)); }
+Mat mat(vec3 a, vec3 n, float coat, float rough){ Mat M; M.a = a; M.n = n; M.coat = coat; M.rough = rough; M.metal = 0.; M.f0 = vec3(.04); M.pol = 1.; M.shine = 1.; return M; }
+Mat metal(vec3 f0, vec3 n, float rough){ Mat M = mat(vec3(0), n, 1., rough); M.metal = 1.; M.f0 = f0; M.pol = 0.; return M; }
+Mat paper(vec3 p, vec3 n, vec3 tint, float lod){
+  // The fibres: a faint mottle in colour and a fine tooth that catches the light.
+  float m = fbm(p.xz*.9) - .5, f = fbm(p.xz*7.);
+  return mat(tint*(1. + .035*m + .02*(f - .5)), tilt(n, grad(p.xz, 5.)*.035), .02, .6);
+}
+Mat cloth(vec3 base, vec2 mm, vec3 n){
+  vec2 cu = mm/300.;
+  vec3 c = texture(uClothC, cu).rgb, avg = textureLod(uClothC, cu, 20.).rgb;
+  vec3 t = texture(uClothN, cu).rgb*2. - 1.;
+  return mat(base*mix(vec3(1), c/max(avg, vec3(.02)), .5), normalize(n + vec3(t.x, 0., -t.y)*.45), 0., .85);
+}
+// The page edges seen together: plain paper, sprayed colour (a little of the paper's grain through it), or gilt.
+Mat edges(vec3 p, vec3 n, float leaf, float lod){
+  float v = .97 + .03*h21(vec2(leaf, 5.)) - .03*h21(vec2(floor(leaf/16.), 9.)) - uDeckle*.05*h21(vec2(leaf, 7.));
+  if (uEdgeK == 2) return metal(vec3(1., .71, .29)*(.96 + .04*v), tilt(n, grad(p.xz, 2.)*.006), .13);
+  Mat M = paper(p, n, (uEdgeK == 1 ? uEdgeC : uPaper)*v, lod);
+  if (uEdgeK == 1){ M.coat = .08; M.rough = .5; }
+  return M;
+}
+// A printed surface with its finish: laminate (matte, gloss), soft-touch film, or bare uncoated board.
+Mat printed(vec3 p, vec3 n, vec3 a, vec2 mm){
+  if (uFinish == 2) return cloth(a, mm, n);
+  if (uFinish == 1) return mat(a, tilt(n, grad(p.xz, .025)*.012 + grad(p.xz, 3.)*.004), 1., .07);
+  if (uFinish == 3) return mat(a, tilt(n, grad(p.xz, 6.)*.006), .5, .62);
+  if (uFinish == 4){ Mat M = paper(p, n, a, 0.); M.rough = .7; return M; }
+  return mat(a, tilt(n, grad(p.xz, 4.)*.01), 1., .42);
+}
+Mat material(vec3 p, vec3 n, float lod){
+  float h = H(p.xz), on;
+  if (p.y < .015 && h < .015){
+    // A plain seamless backdrop: only the faintest tooth.
+    return mat(uGround*(1. + .006*(fbm(p.xz*.6) - .5)), tilt(n, grad(p.xz, 4.)*.008), .015, .8);
+  }
+  ribbon(p.xz, 0., on);
+  if (on > .5){
+    // Satin: a soft sheen along its length, the weave's fine ribs across it.
+    float x = p.x*9.;
+    Mat M = mat(uRibbonC*(.92 + .08*sin(x*PI)), tilt(n, vec2(.06*cos(x*PI), 0.)), .7, .28); M.pol = 0.; return M;
+  }
+  if (uKind == 0){
+    vec2 hb = uBook.xy*.5;
+    float s = uSpine < 0. ? p.x + hb.x : hb.x - p.x, d = uBook.z;
+    float sw = uHard > .5 ? (uFlat > .5 ? 1.6 : clamp(d*.14, 2.5, 9.)) : uStitch > .5 ? d*.5 : .05;
+    bool spine = s < sw + .05 && p.y > .02;
+    if (spine && uStitch > .5 && abs(p.y - d*.5) < .38 && abs(abs(p.z) - hb.y*.5) < 6.) return metal(vec3(.9, .9, .88), n, .18);
+    if (spine || (n.y > .25 && p.y > d*.6)){
+      // The cover; round the spine, the spine's own print, wrapping from the front board down to the back one.
+      vec2 uv = vec2((p.x + hb.x)/uBook.x, (p.z + hb.y)/uBook.y);
+      // Under a dust jacket, the board's cloth shows in a thin strip at the head and foot.
+      if (!spine && uJacket > .5 && hb.y - abs(p.z) < .75) return cloth(uEdge*.55, p.xz, n);
+      vec3 a = spine ? textureLod(uTexS, vec2(uSpine < 0. ? p.y/d : 1. - p.y/d, uv.y), lod).rgb : textureLod(uTexA, uv, lod).rgb;
+      Mat M = printed(p, n, a, uv*uBook.xy);
+      if (uFxOn > .5 && !spine){
+        vec3 fx = textureLod(uFx, uv, lod).rgb;
+        // Raised or pressed shapes: the board's surface follows the shape's softened outline.
+        if (uEmboss != 0.){
+          vec2 e = vec2(.45/uBook.x, .45/uBook.y);
+          float gx = textureLod(uFx, uv + vec2(e.x, 0), 2.).b - textureLod(uFx, uv - vec2(e.x, 0), 2.).b;
+          float gz = textureLod(uFx, uv + vec2(0, e.y), 2.).b - textureLod(uFx, uv - vec2(0, e.y), 2.).b;
+          M.n = normalize(M.n - vec3(gx, 0., gz)*uEmboss/.9);
+        }
+        // Foil is pressed in, so its outline is a fine step; on it, metal with the stamp's faint grain.
+        if (rnd() < fx.r){
+          vec2 g = vec2(textureLod(uFx, uv + vec2(.3/uBook.x, 0), 1.).r - textureLod(uFx, uv - vec2(.3/uBook.x, 0), 1.).r,
+                        textureLod(uFx, uv + vec2(0, .3/uBook.y), 1.).r - textureLod(uFx, uv - vec2(0, .3/uBook.y), 1.).r);
+          return metal(uFoil*(.95 + .05*fbm(p.xz*3.)), tilt(normalize(M.n + vec3(g.x, 0., g.y)*.08), grad(p.xz, 1.5)*.015), .2);
+        }
+        // Spot varnish: a thick clear gloss over the print, deepening its colour a little.
+        if (fx.g > .02){ M.a = mix(M.a, pow(M.a, vec3(1.1)), fx.g); M.coat = mix(M.coat, 1., fx.g); M.rough = mix(M.rough, .045, fx.g); M.pol = 1. - fx.g; }
+      }
+      return M;
+    }
+    // The sides: the cover's cut edge at the top and bottom, the pages' edges between.
+    float band = uHard > .5 ? 2.6 : uStitch > .5 ? .2 : .35;
+    if (p.y > d - band || p.y < band) return mat(uEdge, n, .3, .5);
+    Mat M = edges(p, n, floor(p.y/.09), lod);
+    if (uEdgeK == 0) M.a *= (uHard > .5 ? .8 : 1.)*(.93 + .07*h21(vec2(floor(p.y/.09), 3.)));
+    return M;
+  }
+  float u = abs(p.x), pw = pwAt(p.z); vec4 S = p.x < 0. ? uSL : uSR;
+  float hb = uSp.y*.5, bh = headband(p.xz);
+  if (bh > 0. && p.y > bh - .9){
+    // The headband: silk wound round a core, stripes of its two colours.
+    vec3 c = fract(p.x/.9) < .5 ? uBand1 : uBand2;
+    Mat M = mat(c*(.85 + .15*sin(fract(p.x/.45)*PI)), tilt(n, vec2(.25*cos(fract(p.x/.45)*2.*PI), 0.)), .6, .35); M.pol = 0.; return M;
+  }
+  bool inBlock = u < pw && abs(p.z) < hb && p.y > uSp.w + .02;
+  if (inBlock){
+    if (u < S.w - (uSp.x - pw) && n.y > .2){
+      // The top page: its picture laid along the page's curve from the gutter, so print bends into the fold.
+      float c = 0., du = u/24.;
+      for (int i = 0; i < 24; i++){ float v = (float(i) + .5)*du, dh = (prof(v + .05, S) - prof(v - .05, S))*10.; c += sqrt(1. + dh*dh)*du; }
+      float sx = c/uSp.x;
+      vec2 uv = vec2(p.x < 0. ? 1. - sx : sx, (p.z + hb)/uSp.y);
+      vec3 a = p.x < 0. ? textureLod(uTexA, uv, lod).rgb : textureLod(uTexB, uv, lod).rgb;
+      Mat M = paper(p, n, vec3(1), lod); M.a *= a; return M;
+    }
+    // The pages' edges, leaf on leaf, in faint bands where the sewn sections meet.
+    return edges(p, n, floor((p.y - uSp.z)/.09), lod);
+  }
+  // The boards (or cover) showing round the pages.
+  if (uFinish == 2) return cloth(uEdge, p.xz, n);
+  return mat(uEdge, n, .5, .45);
+}
+
+// ---- Light. ----
+float fres(float c){ return .04 + .96*pow(1. - c, 5.); }
+vec3 fresM(Mat M, float c){ return M.metal > .5 ? M.f0 + (1. - M.f0)*pow(1. - c, 5.) : vec3(fres(c)); }
+float ggxD(float nh, float a){ float a2 = a*a, d = nh*nh*(a2 - 1.) + 1.; return a2/(PI*d*d); }
+float ggxG(float c, float a){ float k = a*a*.5; return c/(c*(1. - k) + k); }
+// How often to follow the shine rather than the colour underneath: more where the surface is seen edge-on and shines
+// most; almost always on metal.
+float specW(Mat M, vec3 wo){
+  if (M.metal > .5) return .97;
+  return M.coat <= 0. ? 0. : clamp(M.coat*(M.rough < .2 ? .45 : .2) + 1.6*fres(max(dot(M.n, wo), 0.)), 0., .9);
+}
+vec3 bsdf(Mat M, vec3 wo, vec3 wi, out float pdf){
+  vec3 n = M.n; float ni = dot(n, wi), no = max(dot(n, wo), 1e-4);
+  if (ni <= 0.){ pdf = 0.; return vec3(0); }
+  vec3 h = normalize(wi + wo); float nh = max(dot(n, h), 0.), a = max(M.rough*M.rough, .002);
+  float D = ggxD(nh, a); vec3 F = fresM(M, max(dot(wo, h), 0.)), Fo = fresM(M, no);
+  // The scan already shows the print through its coat, as seen face-on; the coat only takes more away seen edge-on.
+  vec3 f = M.a/PI*(1. - M.coat*Fo)/(1. - M.coat*.04) + M.shine*M.coat*D*ggxG(ni, a)*ggxG(no, a)*F/(4.*ni*no);
+  float ps = specW(M, wo);
+  pdf = (1. - ps)*ni/PI + ps*D*nh/(4.*max(dot(wo, h), 1e-4));
+  return f;
+}
+vec3 sampleB(Mat M, vec3 wo, vec2 r){
+  vec3 n = M.n, t = normalize(abs(n.y) < .9 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), b = cross(n, t);
+  float ps = specW(M, wo);
+  if (r.x < ps){
+    r.x /= ps; float a = max(M.rough*M.rough, .002), ph = 2.*PI*r.y, ct = sqrt((1. - r.x)/(1. + (a*a - 1.)*r.x)), st = sqrt(1. - ct*ct);
+    vec3 h = t*cos(ph)*st + b*sin(ph)*st + n*ct; return reflect(-wo, h);
+  }
+  r.x = (r.x - ps)/(1. - ps);
+  float ph = 2.*PI*r.y, st = sqrt(r.x);
+  return t*cos(ph)*st + b*sin(ph)*st + n*sqrt(1. - r.x);
+}
+vec3 dome(vec3 d){
+  // The room: brighter on the window's side, a little lighter overhead.
+  vec2 hz = d.xz/max(length(d.xz), 1e-4);
+  return uDome*(.65 + .35*max(d.y, 0.))*(1. + .45*dot(hz, uKH)*(1. - max(d.y, 0.)*.5));
+}
+// A ray against a rectangular light (centre P, half sides U, V): distance, or -1.
+float hitRect(vec3 o, vec3 d, vec3 P, vec3 U, vec3 V){
+  vec3 N = normalize(cross(U, V)); float dn = dot(d, N);
+  if (abs(dn) < 1e-6) return -1.;
+  float t = dot(P - o, N)/dn; if (t <= 0.) return -1.;
+  vec3 q = o + d*t - P;
+  return abs(dot(q, U)) <= dot(U, U) && abs(dot(q, V)) <= dot(V, V) ? t : -1.;
+}
+float pdfRect(vec3 o, vec3 d, float t, vec3 U, vec3 V){
+  vec3 N = normalize(cross(U, V)); return t*t/(4.*length(U)*length(V)*abs(dot(d, N)));
+}
+
+void main(){
+  if (uPass == 1){
+    // The grid: the highest the shape rises in this cell and half a millimetre round it, sampled every .375 mm (cell of
+    // 2 mm), raised a little for what falls between samples: more where the surface is steep, as at a page's edge.
+    vec2 c0 = uBB.xy + floor(gl_FragCoord.xy)*uCell - .5; float s = (uCell + 1.)/8., m = 0., jump = 0., col[9];
+    for (int j = 0; j < 9; j++){
+      float left = 0.;
+      for (int i = 0; i < 9; i++){
+        float h = H(c0 + vec2(i, j)*s); m = max(m, h);
+        if (i > 0) jump = max(jump, abs(h - left));
+        if (j > 0) jump = max(jump, abs(h - col[i]));
+        left = h; col[i] = h;
+      }
+    }
+    oC = vec4(m > 0. ? m + .3 + .5*min(jump, 4.) : 0., 0, 0, 1); return;
+  }
+  gS = pcg3(uvec3(uvec2(gl_FragCoord.xy), uint(uFrame)*7919u + 1u)).x;
+  vec2 px = gl_FragCoord.xy + rnd2() - .5;
+  vec2 f = vec2(px.x/uRes.x - .5, .5 - px.y/uRes.y);
+  vec3 tgt = vec3(uFrameR.x + f.x*uFrameR.z, uTopY, uFrameR.y + f.y*uFrameR.w);
+  vec3 d = normalize(uView), o = tgt - d*((uTopY - uHmax - 20.)/d.y);
+  vec3 L = vec3(0), thr = vec3(1);
+  float lastPdf = 0.;
+  for (int bounce = 0; bounce < 4; bounce++){
+    float t;
+    if (!trace(o, d, true, t)){
+      // The room glows only where no lamp hides it; lamps add up where they overlap, as the light meter counts them.
+      vec3 e = vec3(0); bool lamp = false;
+      for (int i = 0; i < NL; i++){
+        float tl = hitRect(o, d, uLP[i], uLU[i], uLV[i]);
+        if (tl > 0.){ lamp = true; float pl = uLW[i]*pdfRect(o, d, tl, uLU[i], uLV[i]); if (bounce > 0) e += uLL[i]*sq(lastPdf)/(sq(lastPdf) + sq(pl)); }
+      }
+      L += thr*(lamp ? e : dome(d)); break;
+    }
+    vec3 p = o + d*t, ng = normalAt(p.xz);
+    if (p.y < .015 && H(p.xz) < .015) ng = vec3(0, 1, 0);
+    Mat M = material(p, ng, bounce == 0 ? uLod : uLod + 3.);
+    // The photo is taken cross-polarised, as for artwork: the camera sees print and paper without the room's reflection
+    // in them, so inks keep their true depth; foil and varnish keep their shine (their own exposure, laid in).
+    if (bounce == 0) M.shine = 1. - uPol*M.pol;
+    vec3 wo = -d;
+    if (dot(M.n, wo) < .02) M.n = normalize(M.n + ng*(.02 - dot(M.n, wo) + .05));
+    vec3 po = p + ng*.02;
+    // The lights, sampled directly: one picked at random, the window most often.
+    {
+      float pick = rnd(); int k = NL - 1;
+      for (int i = 0; i < NL; i++){ if (pick < uLW[i]){ k = i; break; } pick -= uLW[i]; }
+      vec2 r = rnd2();
+      vec3 P = uLP[k], U = uLU[k], V = uLV[k], Le = uLL[k];
+      vec3 q = P + U*(2.*r.x - 1.) + V*(2.*r.y - 1.), wi = q - po; float dist = length(wi); wi /= dist;
+      float pl = uLW[k]*pdfRect(po, wi, dist, U, V), pb;
+      vec3 fv = bsdf(M, wo, wi, pb);
+      if (pb > 0. && dot(ng, wi) > 0.){
+        float ts; if (!trace(po, wi, false, ts)) L += thr*fv*dot(M.n, wi)*Le/pl*sq(pl)/(sq(pl) + sq(pb));
+      }
+    }
+    vec3 wi = sampleB(M, wo, rnd2()); float pb;
+    vec3 fv = bsdf(M, wo, wi, pb);
+    if (pb <= 0. || dot(ng, wi) <= 0.) break;
+    thr *= fv*dot(M.n, wi)/pb; lastPdf = pb;
+    o = po; d = wi;
+  }
+  vec4 prev = uFrame == 0 ? vec4(0) : texelFetch(uAcc, ivec2(gl_FragCoord.xy), 0);
+  oC = prev + vec4(min(L, vec3(20.)), 1.);
+}`;
+
+const FS_SHOW = `#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 oC;
+uniform sampler2D uAcc; uniform float uExpo; uniform vec3 uProf;
+${TONE}
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+void main(){
+  vec4 a = texelFetch(uAcc, ivec2(gl_FragCoord.xy), 0);
+  vec3 c = a.rgb/max(a.a, 1.)*uExpo*uProf;
+  // A lens's own gentle fall-off towards the corners.
+  vec2 q = vUV - .5; c *= 1. - .09*dot(q, q)*2.;
+  c = srgb(tone(c));
+  oC = vec4(c + (h(gl_FragCoord.xy) - .5)/255., 1.);
+}`;
+
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+function prog(fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+const img = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no ' + src)); i.src = src; });
+function tex(im, srgb) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  return t;
+}
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+// The cover's own colour, as its border shows it: for the boards' edges and the cloth round the pages.
+function edgeColour(im) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 96);
+  const d = x.getImageData(0, 0, 64, 96).data, s = [0, 0, 0]; let n = 0;
+  for (let j = 0; j < 96; j++) for (let i = 0; i < 64; i++) if (i < 3 || i > 60 || j < 3 || j > 92) { const k = (j * 64 + i) * 4; for (let m = 0; m < 3; m++) s[m] += lin(d[k + m] / 255); n++; }
+  return s.map((v) => v / n);
+}
+// OKLab (Björn Ottosson's), for choosing the backdrop's colour from the cover's.
+const toLab = ([r, g, b]) => {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const fromLab = ([L, a, b]) => {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+};
+const enc = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+// The backdrop: plain, pale and soft, at one lightness and softness for every book; its hue chosen by colour theory from
+// the cover's main hue (measured in OKLab, weighted by how colourful each part is). Complementary by default: a pale
+// opposite makes the cover look more vivid (simultaneous contrast), so the book stays the star. Analogous (a step
+// along the wheel), split-complementary and triadic can be asked for. A grey cover gets a cool grey. Every still of a
+// book shares its backdrop, and the shop's tile round the photo can use it too.
+const BACK_L = 0.915, BACK_C = 0.022, HARMONY = { complementary: 180, analogous: 30, split: 150, triadic: 120 };
+function backdrop(im, harmony) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 96);
+  const d = x.getImageData(0, 0, 64, 96).data; let sa = 0, sb = 0, sw = 0;
+  for (let k = 0; k < d.length; k += 4) { const [, a, b] = toLab([lin(d[k] / 255), lin(d[k + 1] / 255), lin(d[k + 2] / 255)]), C = Math.hypot(a, b); sa += a * C; sb += b * C; sw += C; }
+  const grey = sw / (d.length / 4) < 0.025;
+  const h = grey ? (255 * Math.PI) / 180 : Math.atan2(sb, sa) + ((HARMONY[harmony] ?? 180) * Math.PI) / 180, C = grey ? 0.012 : BACK_C;
+  return fromLab([BACK_L, C * Math.cos(h), C * Math.sin(h)]).map((v) => Math.min(Math.max(enc(v), 0), 1));
+}
+// The picture's own last steps (FS_SHOW), to find the paper that shows as the chosen colour.
+// The virtual camera's profile: what is left, channel by channel, after the light meter, measured once on a made-up
+// chart of the shop's cover inks laid where a cover lies (10 Dec 2026); the same for every book, as the light never changes.
+const PROFILE = [1.004, 1.022, 1.027];
+function shown(c) {
+  c = c.map((v, i) => v * PROFILE[i]);
+  const peak = Math.max(...c);
+  if (peak > 0.9) c = c.map((v) => (v * (0.9 + 0.1 * (1 - Math.exp(-(peak - 0.9) / 0.1)))) / peak);
+  return c.map((v) => enc(Math.max(v, 0)));
+}
+function paperFor(target, light) {
+  let a = target.map(lin);
+  for (let i = 0; i < 40; i++) { const o = shown(a.map((v, j) => v * light[j])); a = a.map((v, j) => Math.min(v * lin(target[j]) / Math.max(lin(o[j]), 1e-4), 1)); }
+  return a;
+}
+const V3 = { add: (a, b) => a.map((v, i) => v + b[i]), mul: (a, k) => a.map((v) => v * k), cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); }, dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
+// A rectangular light at the given direction (azimuth from +x towards +z, elevation), distance and size, facing the book.
+function rect(az, el, dist, w, h) {
+  const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, dir = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)];
+  const P = V3.mul(dir, dist), U = V3.mul(V3.norm(V3.cross([0, 1, 0], dir)), w / 2), V = V3.mul(V3.norm(V3.cross(dir, U)), h / 2);
+  return { P, U, V };
+}
+// The light falling on a flat white sheet at height y, from a light and from the room (no shadows): what a meter reads.
+function meter(lights, dome, kh, y, x = 0, z = 0) {
+  const E = [0, 0, 0], n = 4000;
+  for (const l of lights) {
+    const A = 4 * Math.hypot(...l.U) * Math.hypot(...l.V), N = V3.norm(V3.cross(l.U, l.V));
+    for (let i = 0; i < n; i++) {
+      const u = ((i * 0.7548776662) % 1) * 2 - 1, v = ((i * 0.5698402910) % 1) * 2 - 1;
+      const q = V3.add(l.P, V3.add(V3.mul(l.U, u), V3.mul(l.V, v))), w = [q[0] - x, q[1] - y, q[2] - z], r2 = V3.dot(w, w), r = Math.sqrt(r2);
+      const g = Math.max(w[1] / r, 0) * Math.abs(V3.dot(w, N) / r) / r2 * A / n;
+      for (let m = 0; m < 3; m++) E[m] += l.L[m] * g;
+    }
+  }
+  // The room, only where no lamp hides it (as the tracer sees it).
+  const o = [x, y, z], behind = (d) => lights.some((l) => {
+    const N = V3.norm(V3.cross(l.U, l.V)), dn = V3.dot(d, N); if (Math.abs(dn) < 1e-9) return false;
+    const t = V3.dot(V3.add(l.P, V3.mul(o, -1)), N) / dn; if (t <= 0) return false;
+    const q = V3.add(V3.add(o, V3.mul(d, t)), V3.mul(l.P, -1));
+    return Math.abs(V3.dot(q, l.U)) <= V3.dot(l.U, l.U) && Math.abs(V3.dot(q, l.V)) <= V3.dot(l.V, l.V);
+  });
+  for (let i = 0; i < n; i++) {
+    const r1 = (i + 0.5) / n, ph = 2 * Math.PI * ((i * 0.618034) % 1), st = Math.sqrt(r1), ct = Math.sqrt(1 - r1);
+    const d = [st * Math.cos(ph), ct, st * Math.sin(ph)], hz = [d[0] / Math.max(st, 1e-4), d[2] / Math.max(st, 1e-4)];
+    if (behind(d)) continue;
+    const k = (0.65 + 0.35 * d[1]) * (1 + 0.45 * (hz[0] * kh[0] + hz[1] * kh[1]) * (1 - d[1] * 0.5));
+    for (let m = 0; m < 3; m++) E[m] += (dome[m] * k * Math.PI) / n;
+  }
+  return E;
+}
+
+async function main() {
+  const base = `in/${ID}/`, B = await (await fetch(base + 'book.json')).json();
+  // Views: front, back (the book closed); s0, s1 (a whole spread); p00, p01, p10, p11 (one page of a spread).
+  const closed = VIEW === 'front' || VIEW === 'back', page = /^p\d\d$/.test(VIEW), sp = closed ? 0 : +VIEW[1];
+  const pw = B.hard ? B.w - 4 : B.w, ph = B.hard ? B.h - 6 : B.h;
+  const front = await img(base + 'front.png'), spine = await img(base + 'spine.png');
+  const A = closed ? await img(base + VIEW + '.png') : await img(base + `p${sp}0.png`);
+  const Bp = closed ? A : await img(base + `p${sp}1.png`);
+  const [cc, cn] = await Promise.all([img('../tex/book_pattern__col1.jpg'), img('../tex/book_pattern__nor_gl.jpg')]);
+  // The front cover's extras, one mask each, packed into one picture: foil, spot varnish, raised or pressed shapes.
+  const fxOn = VIEW === 'front' && (B.foil || B.uv || B.emboss), fx = document.createElement('canvas');
+  fx.width = fxOn ? front.width : 1; fx.height = fxOn ? front.height : 1;
+  if (fxOn) {
+    const x = fx.getContext('2d'), out = x.createImageData(fx.width, fx.height);
+    for (const [part, ch] of [['foil', 0], ['uv', 1], ['emboss', 2]]) {
+      if (!B[part]) continue;
+      x.drawImage(await img(base + `fx-${part}.png`), 0, 0, fx.width, fx.height);
+      const d = x.getImageData(0, 0, fx.width, fx.height).data;
+      for (let i = 0; i < d.length; i += 4) out.data[i + ch] = d[i];
+    }
+    for (let i = 3; i < out.data.length; i += 4) out.data[i] = 255;
+    x.putImageData(out, 0, 0);
+  }
+
+  // The frame: 4:5 round a closed book, the cover at its centre, with room round it for its shadow (the shop's tile is
+  // this photo); a page of the book in exactly the same frame and scale, its fold at the frame's edge; 3:2 round a
+  // whole spread, at its centre. A ribbon's tail reaches no further than the frame's edge allows.
+  let FW, FH, W, H, topY, cx = 0, bb, hmax;
+  const board = B.hard ? 2.5 : 0.3;
+  const FW1 = Math.max(B.w / 0.66, B.h / 1.0), FH1 = FW1 * 1.25;
+  if (closed) {
+    FW = FW1; FH = FH1; W = +(Q.get('w') || 1000); H = Math.round(W * 1.25);
+    topY = B.d; hmax = B.d + 0.5;
+  } else if (page) {
+    FW = FW1; FH = FH1; W = +(Q.get('w') || 1000); H = Math.round(W * 1.25);
+    // The page sits exactly where the cover sits in the cover's own photo: a paperback's page fills the cover's
+    // outline, a hardback's lies 3 mm inside its boards.
+    cx = (VIEW[2] === '0' ? -1 : 1) * (pw - (B.w / 2 - (B.hard ? 3 : 0)));
+  } else {
+    const half = pw + (B.hard ? 3 : 0);
+    FW = Math.max(2 * half * 1.16, (ph + 6) * 1.22 * 1.5); FH = FW / 1.5; W = +(Q.get('w') || 1500); H = Math.round(W / 1.5);
+  }
+  const foot = closed ? B.h / 2 : ph / 2 + (B.hard ? 3 : 0), tail = Math.min(46, FH / 2 - foot - 6);
+  if (closed) bb = [-B.w / 2 - 1, -B.h / 2 - 1, B.w / 2 + 1, B.h / 2 + (B.ribbon ? tail + 6 : 1)];
+  else { const half = pw + (B.hard ? 3 : 0); bb = [-half - 1, -ph / 2 - 4, half + 1, ph / 2 + (B.ribbon ? tail + 9 : 4)]; }
+  cv.width = W; cv.height = H;
+  // The camera: far off, with a long lens, so near and far parts of the book are drawn at one scale and every edge keeps
+  // its true, square shape (owner's choice, 10 Dec 2026); looking down a little from the spine's side (as from 0.9 of
+  // the book's width aside at 900 mm up), so the spine shows as a sliver as wide as the book is thick.
+  const camOff = closed || page ? (VIEW === 'back' ? 1 : -1) * 0.9 * B.w : 0;
+
+  // The spread's two sides: how thick each is where the book is open, and the top page's curve.
+  const block = B.d - 2 * board, frac = Math.min(Math.max(B.spreadAt[sp] / B.pages, 0.01), 0.99);
+  const c0 = board + 0.15, ga = B.hard ? 18 : 24, a1 = B.hard ? 2.6 : 4, side = (T) => {
+    const g = B.hard ? 8 + 0.5 * T : 12 + 0.8 * T, Aa = B.hard ? 1.2 + 0.05 * T : 1.8 + 0.08 * T;
+    const prof = (u) => { const k = Math.min(Math.max(u / pw, 0), 1); return T * (1 - Math.exp(-u / g)) + a1 * (1 - Math.exp(-u / 8)) + Aa * (1 - Math.exp(-u / ga)) * (1 - k * k); };
+    let s = 0, u = 0; const du = 0.01;
+    while (s < pw && u < pw) { const dh = (prof(u + du) - prof(u)) / du; s += Math.sqrt(1 + dh * dh) * du; u += du; }
+    return [T, g, Aa, Math.min(u, pw - 0.05)];
+  };
+  const SL = side(Math.max(block * frac, 0.12)), SR = side(Math.max(block * (1 - frac), 0.12));
+  if (!closed) { const top = a1 + Math.max(SL[0] + SL[2], SR[0] + SR[2]); topY = c0 + top * 0.8; hmax = c0 + top + Math.max(SL[2], SR[2]) * 0.7 + 0.5; }
+
+  // The light, all of it soft so that nothing on a cover glares: a very large window beyond the book's head, a little to
+  // the left; a broad, dim white scrim overhead (what foil and varnish catch); large white cards low on either side; and
+  // a bright room all round to open the shadows.
+  const key = { ...rect(258, 46, 1500, 2300, 2300), L: [0.3, 0.2925, 0.282], w: 0.5 };
+  const scrim = { ...rect(270, 89.5, 1300, 1900, 1900), L: [0.2, 0.2, 0.2], w: 0.3 };
+  const cardR = { ...rect(78, 22, 1000, 1700, 1200), L: [0.075, 0.0713, 0.0647], w: 0.1 };
+  const cardL = { ...rect(185, 20, 1000, 1700, 1200), L: [0.075, 0.0713, 0.0647], w: 0.1 };
+  const lights = [key, scrim, cardR, cardL];
+  const kh = V3.norm([key.P[0], key.P[2]]), domeL = [0.075, 0.079, 0.084];
+  const E = meter(lights, domeL, kh, topY), k = E.map((e) => Math.PI / e);
+  const sc = (c) => c.map((v, i) => v * k[i]);
+
+  const pT = prog(FS_TRACE), pS = prog(FS_SHOW);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const T = [tex(A, true), tex(Bp, true), tex(cc, true), tex(cn, false), tex(spine, true), tex(fx, false)];
+  const acc = [0, 1].map(() => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, W, H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, f };
+  });
+  gl.useProgram(pT);
+  const U = (n) => gl.getUniformLocation(pT, n);
+  ['uAcc', 'uTexA', 'uTexB', 'uClothC', 'uClothN', 'uTexS', 'uFx', 'uTop'].forEach((n, i) => gl.uniform1i(U(n), i));
+  gl.uniform2f(U('uRes'), W, H);
+  gl.uniform4f(U('uFrameR'), cx, 0, FW, FH); gl.uniform3f(U('uView'), -camOff, -900, 0); gl.uniform1f(U('uTopY'), topY); gl.uniform1f(U('uHmax'), hmax);
+  gl.uniform1f(U('uLod'), Math.log2(Math.max((10 * FW) / W, 1)));
+  gl.uniform4f(U('uBB'), ...bb);
+  gl.uniform1i(U('uKind'), closed ? 0 : 1); gl.uniform1i(U('uFinish'), { matte: 0, gloss: 1, cloth: 2, soft: 3, uncoated: 4 }[B.finish]);
+  gl.uniform1f(U('uHard'), B.hard ? 1 : 0); gl.uniform1f(U('uSpine'), VIEW === 'back' ? 1 : -1);
+  gl.uniform3f(U('uBook'), B.w, B.h, B.d);
+  gl.uniform4f(U('uSp'), pw, ph, c0, board); gl.uniform4f(U('uSL'), ...SL); gl.uniform1f(U('uGa'), ga); gl.uniform1f(U('uA1'), a1); gl.uniform4f(U('uSR'), ...SR);
+  const hex = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const FOIL = { gold: [1.0, 0.71, 0.29], silver: [0.92, 0.92, 0.9], copper: [0.93, 0.6, 0.47] };
+  gl.uniform1f(U('uFlat'), B.spine === 'flat' ? 1 : 0); gl.uniform1f(U('uJacket'), B.jacket ? 1 : 0);
+  gl.uniform1f(U('uStitch'), B.binding === 'stitched' ? 1 : 0); gl.uniform1f(U('uTail'), tail);
+  gl.uniform1f(U('uDeckle'), B.deckle ? 1 : 0); gl.uniform1f(U('uRibbonOn'), B.ribbon ? 1 : 0); gl.uniform1f(U('uBandOn'), B.headbands ? 1 : 0);
+  gl.uniform3f(U('uRibbonC'), ...(B.ribbon ? hex(B.ribbon) : [0, 0, 0]));
+  gl.uniform3f(U('uBand1'), ...(B.headbands ? hex(B.headbands[0]) : [0, 0, 0])); gl.uniform3f(U('uBand2'), ...(B.headbands ? hex(B.headbands[1]) : [0, 0, 0]));
+  gl.uniform1i(U('uEdgeK'), !B.edges ? 0 : B.edges === 'gilt' ? 2 : 1); gl.uniform3f(U('uEdgeC'), ...(B.edges && B.edges !== 'gilt' ? hex(B.edges) : [0, 0, 0]));
+  gl.uniform1f(U('uPol'), 0.92); gl.uniform1f(U('uFxOn'), fxOn ? 1 : 0); gl.uniform1f(U('uEmboss'), fxOn ? B.emboss || 0 : 0); gl.uniform3f(U('uFoil'), ...(FOIL[B.foil] || FOIL.gold));
+  gl.uniform3f(U('uEdge'), ...edgeColour(front)); gl.uniform3f(U('uPaper'), lin(0.95), lin(0.935), lin(0.9));
+  // The light on the backdrop away from the book's shadow (up and left of it), with the lens's fall-off there.
+  const gx = cx - FW * 0.3, gz = -FH * 0.3, Eg = meter(lights, domeL, kh, 0, gx, gz), vig = 1 - 0.09 * 2 * 0.18;
+  const back = backdrop(front, Q.get('harmony') || 'complementary'), ground = paperFor(back, Eg.map((e, i) => (e * k[i] * vig) / Math.PI));
+  gl.uniform3f(U('uGround'), ...ground);
+  for (const [f, n] of [['P', 'P'], ['U', 'U'], ['V', 'V']]) gl.uniform3fv(U(`uL${n}[0]`), lights.flatMap((l) => l[f]));
+  gl.uniform3fv(U('uLL[0]'), lights.flatMap((l) => sc(l.L))); gl.uniform1fv(U('uLW[0]'), lights.map((l) => l.w));
+  gl.uniform3f(U('uDome'), ...sc(domeL)); gl.uniform2f(U('uKH'), ...kh);
+  T.forEach((t, i) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+  // The grid of the shape's highest points, made once by the tracer itself (pass 1), so rays skip the empty space.
+  const CELL = 2, gw = Math.ceil((bb[2] - bb[0]) / CELL), gh = Math.ceil((bb[3] - bb[1]) / CELL), top = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, top); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, gw, gh);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  const topF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, topF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, top, 0);
+  gl.uniform1f(U('uCell'), CELL); gl.uniform1i(U('uPass'), 1); gl.viewport(0, 0, gw, gh);
+  gl.bindTexture(gl.TEXTURE_2D, null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, top); gl.uniform1i(U('uPass'), 0);
+  gl.viewport(0, 0, W, H);
+  const t0 = performance.now();
+  let cur = 0;
+  for (let f = 0; f < SPP; f++) {
+    gl.useProgram(pT); gl.uniform1i(U('uFrame'), f);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, acc[cur].t);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, acc[1 - cur].f); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    cur = 1 - cur;
+    if (f % 4 === 3) { gl.finish(); await new Promise((r) => setTimeout(r, 0)); window.progress = f + 1; }
+  }
+  gl.useProgram(pS); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.uniform1i(gl.getUniformLocation(pS, 'uAcc'), 0); gl.uniform1f(gl.getUniformLocation(pS, 'uExpo'), +(Q.get('expo') || 1)); gl.uniform3f(gl.getUniformLocation(pS, 'uProf'), ...PROFILE);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, acc[cur].t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
+  window.done = { ms: Math.round(performance.now() - t0), W, H, err: gl.getError(), backdrop: '#' + back.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('') };
+}
+main().catch((e) => { window.done = { error: String(e.message || e) }; });
+</script></body></html>

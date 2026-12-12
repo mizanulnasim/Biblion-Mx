@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import v8 from 'node:v8';
+import * as C from './c.mjs';
+globalThis.DBG = {};
+const { set, firsts } = v8.deserialize(fs.readFileSync(new URL('./out/L-cache.bin', import.meta.url)));
+const T = C.fitResponse([set.empty, ...set.raised, ...firsts.flatMap((b) => [b.back, b.front, b.spine])].flatMap((c) => C.lineUp(c).pairs));
+const bx = C.setUp(set.empty, set.raised, T), { w, h } = bx.E0;
+C.look(firsts[0].back, bx, T); const d = DBG.look;
+const F = C.linear(firsts[0].back, T).F;
+const stat = (P, x0, x1, y0, y1, label) => {
+  const v = [[], [], []]; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let c = 0; c < 3; c++) v[c].push(Math.log(Math.max(P.d[(y * w + x) * 3 + c], 1e-9)));
+  const m = v.map((a) => a.reduce((s, x) => s + x, 0) / a.length), sd = v.map((a, c) => Math.sqrt(a.reduce((s, x) => s + (x - m[c]) ** 2, 0) / a.length));
+  const cor = (a, b) => v[a].reduce((s, x, i) => s + (x - m[a]) * (v[b][i] - m[b]), 0) / v[a].length / sd[a] / sd[b];
+  console.log(label, 'mean', m.map((x) => Math.exp(x).toFixed(4)).join('/'), 'sd', sd.map((x) => x.toFixed(4)).join('/'), 'corr rg gb', cor(0, 1).toFixed(2), cor(1, 2).toFixed(2));
+};
+stat(F, 340, 560, 640, 760, 'F  ');
+stat(bx.E0, 340, 560, 640, 760, 'E0 ');
+stat(bx.ref, 340, 560, 640, 760, 'ref');
+stat(d.q, 340, 560, 640, 760, 'q  ');
+stat(d.qs, 340, 560, 640, 760, 'qs ');
+const o3 = firsts[0].back.on[2]; stat(o3, 340, 560, 640, 760, 'raw');

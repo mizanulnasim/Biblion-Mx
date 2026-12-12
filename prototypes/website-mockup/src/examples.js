@@ -1,0 +1,88 @@
+// ---------- Examples for the owner to choose from: sets of books in one picture ----------
+const X = __EXAMPLES__, PLACES = __PLACES__;
+// Two books to a set while the page is being worked out (owner, 11 Dec 2026), so each try is quick to make and check.
+const SETS = [
+  { id: 'rain', en: 'Rain and rivers', bn: 'বৃষ্টি আর নদী', pic: 'rain-pair', bg: '#e4c8ba', books: ['paper-boat', 'lighthouse'],
+    den: 'Two books with water in them: a paper boat and a lighthouse keeper’s year.', dbn: 'দুটি বই, দুটিতেই জল: কাগজের নৌকা আর বাতিঘরের এক বছর।' },
+  { id: 'city', en: 'City nights', bn: 'শহরের রাত', pic: 'city-pair', bg: '#cfdbe4', books: ['night-train', 'last-bus'],
+    den: 'Two books for reading late: a night train and the last bus to Gabtoli.', dbn: 'রাত জেগে পড়ার দুটি বই: রাতের ট্রেন আর গাবতলীর শেষ বাস।' },
+  { id: 'bed', en: 'Bedtime stories', bn: 'ঘুমের আগের গল্প', pic: 'bed-pair', bg: '#d9d1ea', books: ['moon-rickshaw', 'cat-stars'],
+    den: 'Two picture books to read aloud before the lights go out.', dbn: 'বাতি নেভানোর আগে জোরে পড়ে শোনানোর দুটি ছবির বই।' },
+  { id: 'pair', en: 'Tea and letters', bn: 'চা আর চিঠি', pic: 'tea-pair', bg: '#c5d3bf', books: ['tea-stall', 'letters'],
+    den: 'Two short books for one slow afternoon: a tea stall at the end of a lane, and the letters nobody posted.',
+    dbn: 'এক অলস বিকেলের জন্য দুটি ছোট বই: গলির শেষের চায়ের দোকান আর না-পাঠানো চিঠি।' },
+  { id: 'shelf', en: 'A first shelf', bn: 'প্রথম তাক', pic: 'shelf-pair', bg: '#c4d6d4', books: ['delta', 'collected'],
+    den: 'Two books to start a shelf with: a family chronicle and a volume of collected stories.', dbn: 'তাক শুরু করার দুটি বই: এক পরিবারের উপাখ্যান আর গল্পসমগ্রের এক খণ্ড।' },
+];
+const oneByOne = (st) => st.books.reduce((a, id) => a + book(id).price, 0);
+// A set costs a tenth less than its books one by one (a made-up rule for the examples).
+SETS.forEach((st) => { st.price = Math.round(oneByOne(st) * 0.09) * 10; });
+const XBAR = [['sets', 'The sets', 'সেটের তালিকা'], ['set', 'One set', 'একটি সেট']];
+const xnote = (en, bn) => { const here = location.hash.replace(/^#\/x\//, ''); return `<nav class="cats x-tabs" aria-label="${t('Examples', 'নমুনা')}">${XBAR.map(([k, a, b]) => `<a class="chip${here === k || (k === 'set' && /^set(\?|$)/.test(here)) ? ' on' : ''}" href="#/x/${k}">${t(a, b)}</a>`).join('')}</nav><p class="x-note">${t('Example', 'নমুনা')} · ${t(en, bn)}</p>`; };
+const setPic = (st) => `<picture>${st.phone ? `<source media="(max-width: 599px)" srcset="${X[st.phone]}">` : ''}<img src="${X[st.pic]}" alt="${esc(t(st.en, st.bn))}: ${st.books.map((id) => esc(s(book(id).title))).join(', ')}"></picture>`;
+// A set's own page, with whatever else the address should carry (an open book).
+const setAt = (st, more) => { const q = [st === SETS[0] ? '' : 's=' + st.id, ...Object.entries(more || {}).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`)].filter(Boolean).join('&'); return '#/x/set' + (q ? '?' + q : ''); };
+const setSave = (st) => { const all = oneByOne(st); return `<p class="was"><s>${tk(all)}</s> ${t('one by one', 'আলাদা কিনলে')}<b class="save">${t(`Save ${tk(all - st.price)}`, `${tk(all - st.price)} কম`)}</b></p>`; };
+
+// A set's picture with each book a place to tap (where each lies comes from the stills maker). With one book open,
+// the others are veiled so the eye stays on it.
+const tapPic = (st, pic, open, cls) => { const P = PLACES[pic]; return `<figure class="set-pic ${cls}" style="background:${st.bg};aspect-ratio:${P.size[0]} / ${P.size[1]};--ar:${(P.size[0] / P.size[1]).toFixed(3)}"><img src="${X[pic]}" alt="${esc(t(st.en, st.bn))}">
+<svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t('The books in this set', 'এই সেটের বই')}">${P.books.map((k) => `<a href="${setAt(st, { b: k.id })}" data-act="xopen" data-id="${k.id}" class="${open ? (open === k.id ? 'on' : 'off') : ''}" style="--veil:${st.bg}" aria-label="${esc(s(book(k.id).title))}"><polygon points="${k.shape.map((q) => q.join(',')).join(' ')}"/></a>`).join('')}</svg></figure>`; };
+let sheetAt = 0;
+// The book's own panel over the set's page: its pictures to turn through, what it is, and both ways to buy.
+const sheet = (st, id) => {
+  const b = book(id), i = st.books.indexOf(id), V = Object.keys(STILL[id].v), at = Math.min(sheetAt, V.length - 1), sv = STILL[id], [sc, sx] = stockOf(b);
+  const go = (d, label, ch) => { const j = i + d; return j < 0 || j >= st.books.length ? `<span class="sheet-go off">${ch}</span>` : `<a class="sheet-go" href="${setAt(st, { b: st.books[j] })}" data-act="xopen" data-id="${st.books[j]}" aria-label="${label}: ${esc(s(book(st.books[j]).title))}">${ch}</a>`; };
+  return `<a class="sheet-veil" href="${setAt(st)}" data-act="xclose" aria-label="${t('Back to the set', 'সেটে ফিরে যান')}"></a>
+<aside class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s(b.title))}">
+<div class="sheet-top"><a class="sheet-back" href="${setAt(st)}" data-act="xclose">← ${t(st.en, st.bn)}</a><span class="sheet-n">${go(-1, t('Previous book', 'আগের বই'), '‹')}${n(i + 1)} / ${n(st.books.length)}${go(1, t('Next book', 'পরের বই'), '›')}</span><a class="sheet-x" href="${setAt(st)}" data-act="xclose" aria-label="${t('Close', 'বন্ধ করুন')}">×</a></div>
+<div class="sheet-body"><div class="turn"><div class="turn-main" style="background:${sv.bg}">${picBox(id, V[at], at)}</div>
+<p class="turn-cap"><span>${viewName(V[at])}</span><span>${n(at + 1)} / ${n(V.length)}</span></p>
+<div class="turn-row">${V.map((v, k) => `<button type="button" class="turn-t${k === at ? ' on' : ''}" style="background:${sv.bg}" data-act="xsheet" data-i="${k}" aria-label="${viewName(v)}"><img src="${sv.v[v]}" alt=""></button>`).join('')}</div></div>
+<h2 class="d">${esc(s(b.title))}</h2><p class="by">${esc(s(b.author))}</p><p class="stock ${sc}"><i></i>${sx}</p>
+<p class="sheet-desc">${s(b.desc)}</p>
+<dl class="specs"><dt>${t('Publisher', 'প্রকাশক')}</dt><dd>${s(b.pub)}</dd><dt>${t('Language', 'ভাষা')}</dt><dd>${b.lang === 'bn' ? t('Bangla', 'বাংলা') : t('English', 'ইংরেজি')}</dd><dt>${t('Pages', 'পৃষ্ঠা')}</dt><dd>${n(b.pages)}</dd></dl>
+<a class="sheet-more" href="#/book/${b.id}">${t('Open this book’s own page', 'বইটির নিজের পেজ খুলুন')}</a></div>
+<div class="sheet-buy"><div class="sheet-one"><b class="price">${tk(b.price)}</b><button class="btn quiet" type="button" data-act="add" data-id="${b.id}">${t('Add this book', 'এই বইটি যোগ করুন')}</button></div>
+<button class="btn" type="button" data-act="xset">${t(`All ${st.books.length} for ${tk(st.price)}`, `${n(st.books.length)}টি একসাথে ${tk(st.price)}`)}</button></div></aside>`;
+};
+// A set's page. The slim buy bar is always at the bottom (owner's choice, 10 Dec 2026).
+const pXSet = (r) => {
+  const st = SETS.find((x) => x.id === r.q.s) || SETS[0], bs = st.books.map(book), open = st.books.includes(r.q.b) ? r.q.b : '';
+  return `<div class="wrap">${xnote('A page for a set of books. Tap any book.', 'একটি সেটের পেজ। যেকোনো বইয়ে চাপ দিন।')}
+<a class="back" href="#/x/sets">← ${t('Sets', 'সেট')}</a>
+<div class="setpage">${st.phone ? tapPic(st, st.pic, open, 'wide-only') + tapPic(st, st.phone, open, 'phone-only') : tapPic(st, st.pic, open, '')}
+<div class="set-side"><p class="kicker">${t(`A set of ${bs.length} books`, `${n(bs.length)}টি বইয়ের সেট`)}</p><h1 class="d">${t(st.en, st.bn)}</h1><p class="lede">${t(st.den, st.dbn)}</p>
+<div class="buy" id="setbuy"><p class="bigprice">${tk(st.price)}</p>${setSave(st)}
+<div class="buy-row"><button class="btn grow" type="button" data-act="xset">${t('Add the set to cart', 'সেটটি কার্টে যোগ করুন')}</button></div>
+<p class="fine">${t('Collect at Biblion free, or delivery in Dhaka', 'বিবলিওন থেকে নিলে ফ্রি, অথবা ঢাকায় ডেলিভারি')} ${tk(SHOP.delivery)}. ${t('A gift? Write a note at checkout and we put it inside.', 'উপহার? চেকআউটে কয়েক লাইন লিখে দিন, আমরা ভেতরে রেখে দেব।')}</p></div>
+<h2 class="set-h">${t('In this set', 'এই সেটে যা আছে')}</h2>
+<ol class="set-list">${bs.map((b) => `<li class="${open === b.id ? 'on' : ''}"><a href="${setAt(st, { b: b.id })}" data-act="xopen" data-id="${b.id}"><b>${esc(s(b.title))}</b><span>${esc(s(b.author))}</span></a><em>${tk(b.price)}</em><button class="add" type="button" data-act="add" data-id="${b.id}" aria-label="${t('Add only this book', 'শুধু এই বইটি যোগ করুন')}">${I.plus}</button></li>`).join('')}</ol>
+<p class="fine">${t('Tap a book, here or in the picture, to look inside. The ＋ adds only that book.', 'ভেতরে দেখতে এখানে বা ছবিতে যেকোনো বইয়ে চাপ দিন। ＋ চাপলে শুধু সেই বইটি যোগ হবে।')}</p></div></div>
+<div class="setbar"><div><b>${t(st.en, st.bn)}</b><span>${tk(st.price)} · ${t(`save ${tk(oneByOne(st) - st.price)}`, `${tk(oneByOne(st) - st.price)} কম`)}</span></div><button class="btn" type="button" data-act="xset">${t('Add the set', 'সেটটি যোগ করুন')}</button></div>
+${open ? sheet(st, open) : ''}</div>`;
+};
+
+// A set in the list: its whole picture at the picture's own shape, never cut.
+const setCard = (st) => `<article class="setcard"><a class="setcard-pic" href="${setAt(st)}" style="background:${st.bg}">${setPic(st)}</a>
+<div class="setcard-tx"><p class="kicker">${t(`${st.books.length} books`, `${n(st.books.length)}টি বই`)}</p><h2 class="d">${t(st.en, st.bn)}</h2>
+<div class="setcard-row"><b class="price">${tk(st.price)}</b>${setSave(st)}</div><a class="btn quiet" href="${setAt(st)}">${t('See the set', 'সেটটি দেখুন')}</a></div></article>`;
+const pXSets = () => `<div class="wrap">${xnote('The list of sets', 'সেটের তালিকা')}
+<section class="intro"><h1 class="d">${t('Sets', 'সেট')}</h1><p>${t('Books that belong together, for a little less than buying them one by one. Good as gifts.', 'যে বইগুলো একসাথে মানায়, আলাদা কেনার চেয়ে একটু কম দামে। উপহার হিসেবেও ভালো।')}</p></section>
+<div class="sets">${SETS.map(setCard).join('')}</div></div>`;
+if (!location.hash) history.replaceState(null, '', '#/x/sets');
+Object.assign(PAGES, { x: [(r) => ({ set: pXSet, sets: pXSets }[r.id] || pMissing)(r), ['Examples', 'নমুনা']] });
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act^="x"]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'xopen' || a === 'xclose') {
+    // Opening and closing a book's panel keeps the page where it is, and the browser's Back closes the panel.
+    e.preventDefault(); const q = route().q, to = setAt(SETS.find((x) => x.id === q.s) || SETS[0], { b: a === 'xopen' ? el.dataset.id : '' });
+    if (a === 'xopen' && !route().q.b) history.pushState(null, '', to); else history.replaceState(null, '', to);
+    sheetAt = 0; lastKey = location.hash; render(true);
+  } else if (a === 'xsheet') { sheetAt = +el.dataset.i; render(true); }
+  else if (el.dataset.act === 'xset') toast(t('Example only: in the real shop this puts the whole set in your cart at the set price.', 'শুধু নমুনা: আসল দোকানে এতে পুরো সেটটি সেটের দামে কার্টে যাবে।'));
+});
+// Back from a book's panel returns to the set where the reader was.
+window.addEventListener('popstate', () => { if (route().page === 'x' && route().id === 'set' && /^#\/x\/set(\?|$)/.test(lastKey || '')) lastKey = location.hash; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !full && document.querySelector('.sheet')) document.querySelector('.sheet-x').click(); });

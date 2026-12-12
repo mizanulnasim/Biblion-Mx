@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.preview/
+.clasp.json
+.claude/
+preview-pages/
+biblion-screens.zip
+prototypes/website-mockup/shots/
+prototypes/intake/dbg/out/
+prototypes/site-pages/out/
+prototypes/intake/confirm/shots/
+prototypes/share-card/shots/

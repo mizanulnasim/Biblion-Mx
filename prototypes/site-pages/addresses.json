@@ -1,0 +1,138 @@
+{
+ "book/b1001": {
+  "bn": "golir-shesher-chayer-dokan-b1001",
+  "en": "the-tea-stall-at-the-end-of-the-lane-b1001"
+ },
+ "writer/w01": {
+  "bn": "tanvir-ashraf-mridha-w01",
+  "en": "tanvir-ashraf-mridha-w01"
+ },
+ "publisher/p1": {
+  "bn": "kakchokkho-press-p1",
+  "en": "kakchokkho-press-p1"
+ },
+ "book/b1002": {
+  "bn": "sondhya-bolar-sotero-upay-b1002",
+  "en": "seventeen-ways-to-say-evening-b1002"
+ },
+ "writer/w02": {
+  "bn": "rudro-anwar-w02",
+  "en": "rudro-anwar-w02"
+ },
+ "publisher/p2": {
+  "bn": "dui-molat-books-p2",
+  "en": "dui-molat-books-p2"
+ },
+ "book/b1003": {
+  "bn": "rater-trainer-note-b1003",
+  "en": "notes-from-a-night-train-b1003"
+ },
+ "writer/w03": {
+  "bn": "sabbir-mahtab-joy-w03",
+  "en": "sabbir-mahtab-joy-w03"
+ },
+ "publisher/p3": {
+  "bn": "chilekotha-house-p3",
+  "en": "chilekotha-house-p3"
+ },
+ "book/b1004": {
+  "bn": "je-biral-tara-gunto-b1004",
+  "en": "the-cat-who-counted-stars-b1004"
+ },
+ "writer/w04": {
+  "bn": "rumana-haque-bithi-w04",
+  "en": "rumana-haque-bithi-w04"
+ },
+ "publisher/p4": {
+  "bn": "ghuri-kids-p4",
+  "en": "ghuri-kids-p4"
+ },
+ "book/b1005": {
+  "bn": "batighorer-dinponji-b1005",
+  "en": "the-lighthouse-keepers-almanac-b1005"
+ },
+ "writer/w05": {
+  "bn": "elin-marovar-w05",
+  "en": "elin-marovar-w05"
+ },
+ "writer/w06": {
+  "bn": "shafkat-reza-pavel-w06",
+  "en": "shafkat-reza-pavel-w06"
+ },
+ "book/b1006": {
+  "bn": "noy-janalar-bari-b1006",
+  "en": "a-house-with-nine-windows-b1006"
+ },
+ "writer/w07": {
+  "bn": "shaila-parvin-dipa-w07",
+  "en": "shaila-parvin-dipa-w07"
+ },
+ "book/b1007": {
+  "bn": "gabtolir-shesh-bus-b1007",
+  "en": "the-last-bus-to-gabtoli-b1007"
+ },
+ "writer/w08": {
+  "bn": "imran-kabir-sohag-w08",
+  "en": "imran-kabir-sohag-w08"
+ },
+ "book/b1008": {
+  "bn": "borshar-hisabkhata-b1008",
+  "en": "monsoon-ledger-b1008"
+ },
+ "writer/w09": {
+  "bn": "nusaiba-rahman-toma-w09",
+  "en": "nusaiba-rahman-toma-w09"
+ },
+ "book/b1009": {
+  "bn": "na-pathano-chithi-b1009",
+  "en": "letters-not-sent-b1009"
+ },
+ "writer/w10": {
+  "bn": "mehnaz-sultana-oishi-w10",
+  "en": "mehnaz-sultana-oishi-w10"
+ },
+ "book/b1010": {
+  "bn": "dhaka-jebhabe-opekkha-korte-shikhlo-b1010",
+  "en": "how-dhaka-learned-to-wait-b1010"
+ },
+ "writer/w11": {
+  "bn": "zubair-hasnat-ripon-w11",
+  "en": "zubair-hasnat-ripon-w11"
+ },
+ "book/b1011": {
+  "bn": "pipli-ar-kagojer-nouka-b1011",
+  "en": "pipli-and-the-paper-boat-b1011"
+ },
+ "writer/w12": {
+  "bn": "ashik-mostafa-rana-w12",
+  "en": "ashik-mostafa-rana-w12"
+ },
+ "book/b1012": {
+  "bn": "chand-keno-amader-rikshar-pichu-ney-b1012",
+  "en": "why-the-moon-follows-our-rickshaw-b1012"
+ },
+ "writer/w13": {
+  "bn": "laboni-sarker-mou-w13",
+  "en": "laboni-sarker-mou-w13"
+ },
+ "event/story-november": {
+  "bn": "brishtir-sokaler-golp-story-november",
+  "en": "stories-for-a-rainy-morning-story-november"
+ },
+ "event/film": {
+  "bn": "shiter-rate-sinema-film",
+  "en": "winter-film-night-film"
+ },
+ "event/poetry": {
+  "bn": "shiter-sondhyay-notun-kobider-kobita-poetry",
+  "en": "new-poets-on-a-winter-evening-poetry"
+ },
+ "event/launch": {
+  "bn": "chayer-dokane-ek-sondhya-launch",
+  "en": "an-evening-at-the-tea-stall-launch"
+ },
+ "event/story": {
+  "bn": "chhotder-golper-asor-story",
+  "en": "stories-for-small-listeners-story"
+ }
+}

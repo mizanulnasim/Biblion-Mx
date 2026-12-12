@@ -1,0 +1,102 @@
+{
+ "rain-pair": {
+  "margin": 46,
+  "bg": "#e4c8ba",
+  "items": [
+   [
+    "paper-boat",
+    "front",
+    -84,
+    6,
+    -4
+   ],
+   [
+    "lighthouse",
+    "front",
+    84,
+    -6,
+    3
+   ]
+  ]
+ },
+ "city-pair": {
+  "margin": 46,
+  "bg": "#cfdbe4",
+  "items": [
+   [
+    "night-train",
+    "front",
+    62,
+    -78,
+    5
+   ],
+   [
+    "last-bus",
+    "front",
+    -74,
+    84,
+    -4
+   ]
+  ]
+ },
+ "bed-pair": {
+  "margin": 46,
+  "bg": "#d9d1ea",
+  "items": [
+   [
+    "moon-rickshaw",
+    "front",
+    -80,
+    -4,
+    -8
+   ],
+   [
+    "cat-stars",
+    "front",
+    82,
+    10,
+    7
+   ]
+  ]
+ },
+ "tea-pair": {
+  "margin": 46,
+  "bg": "#c5d3bf",
+  "items": [
+   [
+    "tea-stall",
+    "front",
+    -62,
+    -78,
+    -6
+   ],
+   [
+    "letters",
+    "front",
+    76,
+    84,
+    5
+   ]
+  ]
+ },
+ "shelf-pair": {
+  "margin": 46,
+  "bg": "#c4d6d4",
+  "items": [
+   [
+    "delta",
+    "front",
+    -56,
+    -12,
+    -10
+   ],
+   [
+    "collected",
+    "front",
+    64,
+    12,
+    8
+   ]
+  ]
+ }
+}

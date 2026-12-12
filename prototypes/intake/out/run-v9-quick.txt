@@ -1,0 +1,62 @@
+{"phone":0,"f":[655.4,655.4],"lens":[457.2,457.3],"heights":[[38.1,99.4,163.8,218],[38.1,99.3,163.6,217.9]],"rulerMiss":0.091,"learnedFrom":{"frames":87,"books":8}}
+{"id":"cat-stars","ok":false,"tries":3,"size":{"W":0.59,"H":2.13,"D":0.15,"Hs":-0.31},"dE":[null,null,null],"why":["the back and the front measure differently"]}
+{"id":"collected","ok":false,"tries":3,"size":{"W":-0.26,"H":-0.67,"D":2.6,"Hs":3.48},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 52 mm to the left","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"delta","ok":false,"tries":3,"size":{"W":0.52,"H":0.56,"D":0.01,"Hs":-0.87},"dE":[null,null,null],"why":["back: a bulb shines back from it; slide the book 50 mm to the left"]}
+{"id":"letters","ok":false,"tries":3,"size":{"W":5.38,"H":1.91,"D":-0.11,"Hs":-3.21},"dE":[null,null,null],"why":["spine: something else is on the floor","the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"lighthouse","ok":false,"tries":3,"size":{"W":0.6,"H":2.66,"D":-0.59,"Hs":-0.08},"dE":[null,null,null],"why":["the back and the front measure differently","the spine and the covers measure differently"]}
+{"id":"monsoon-ledger","ok":true,"tries":3,"size":{"W":0.66,"H":1.26,"D":0.45,"Hs":-0.62},"dE":[2.45,2.42,4.46],"why":[]}
+{"id":"night-train","ok":true,"tries":1,"size":{"W":-0.66,"H":-2.26,"D":3.12,"Hs":-0.23},"dE":[2.81,6.7,5.65],"why":[]}
+{"id":"paper-boat","ok":false,"tries":3,"size":{"W":1.41,"H":1.9,"D":-1.32,"Hs":-0.86},"dE":[null,null,null],"why":["the spine and the covers measure differently"]}
+{"id":"rooftop","ok":false,"tries":3,"size":{"W":-0.51,"H":0.11,"D":-0.03,"Hs":0.47},"dE":[null,null,null],"why":["the back and the front measure differently"]}
+{"id":"tea-stall","ok":true,"tries":1,"size":{"W":0.75,"H":0.57,"D":0.46,"Hs":-0.14},"dE":[4.01,4.52,4.39],"why":[]}
+{"phone":0,"covers":3.82,"spines":4.83,"worstSide":6.7,"sizeMaxMm":5.38,"retakes":16,"failed":7,"s":966}
+{
+ "faces": 9,
+ "coversDE": 3.82,
+ "spinesDE": 4.83,
+ "worstFaceMean": 6.7,
+ "p95OfPatches": 8.55,
+ "worstPatch": 23.14,
+ "meanDL": 4.08,
+ "byFinish": {
+  "uncoated": 3.11,
+  "gloss": 5.05,
+  "matte": 4.31
+ },
+ "sizeMm": {
+  "W": {
+   "meanAbs": 1.13,
+   "worst": 5.38
+  },
+  "H": {
+   "meanAbs": 1.4,
+   "worst": 2.66
+  },
+  "D": {
+   "meanAbs": 0.88,
+   "worst": 3.12
+  }
+ },
+ "worst": [
+  "night-train front phone 0: 6.70 (dL 8.23)",
+  "night-train spine phone 0: 5.65 (dL 3.06)",
+  "tea-stall front phone 0: 4.52 (dL 4.21)",
+  "monsoon-ledger spine phone 0: 4.46 (dL 5.31)",
+  "tea-stall spine phone 0: 4.39 (dL 3.13)",
+  "tea-stall back phone 0: 4.01 (dL 3.49)"
+ ],
+ "retakes": 16,
+ "slidAlong": [
+  "delta phone 0: {\"back\":-51}"
+ ],
+ "glareRemovedByComputation": [],
+ "stillFailing": [
+  "cat-stars phone 0: the back and the front measure differently",
+  "collected phone 0: back: a bulb shines back from it; slide the book 52 mm to the left; the back and the front measure differently; the spine and the covers measure differently",
+  "delta phone 0: back: a bulb shines back from it; slide the book 50 mm to the left",
+  "letters phone 0: spine: something else is on the floor; the back and the front measure differently; the spine and the covers measure differently",
+  "lighthouse phone 0: the back and the front measure differently; the spine and the covers measure differently",
+  "paper-boat phone 0: the spine and the covers measure differently",
+  "rooftop phone 0: the back and the front measure differently"
+ ]
+}
