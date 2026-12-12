@@ -1058,3 +1058,23 @@ from the lamps where each book's shadow falls (`shadow.js`) and keep it out of t
 
 To do: draw the simulator's diffuser as a disc (each photo then takes about four times as long to draw); count
 "other things" after the shadow is cleaned away; then the shadow prediction.
+
+## Run 11 was cut short (12 Dec 2026)
+
+The run with the two small mends stopped after three books when the session's usage ran out (`out/run-v11-quick.txt`
+holds only those). In them: "delta" now passes, on its second try, with sizes within 0.4 mm (it was 11.9 mm tall and
+failing), though its colours are 7.6 off, the over-brightness of thick books; "collected" still fails as before.
+A full run waits for the shadow work now under way, so that one run checks both.
+
+## Receiving a delivery: prototype (12 Dec 2026; hand-written observations, no pictures or speech)
+
+`prototypes/receive/` (64 checks pass, run 12 Dec 2026): the delivery note set against the catalogue; a shown copy
+recognised (barcode, then cover, then spine; weak matches and look-alikes asked); the price photo compared with
+the record (price, printing, edition number where printed) and a changed record proposed with only what changed;
+copies said, typed or scanned, checked against the note and by the pile's weight; held copies for waiting
+customers, damaged ones, the shelf proposed and confirmed; the closing summary and the publisher's totals. A known
+book is four actions (show, price photo, count, shelf label); the person is never blocked.
+
+Settled in building, to confirm with the owner: a change of price alone makes a new edition record (so old copies
+at the old price stay distinguishable); a detail the record lacked (edition number, year, barcode) is filled in,
+not treated as a change; giving the count accepts the card, with one step to undo.

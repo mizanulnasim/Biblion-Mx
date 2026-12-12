@@ -20,7 +20,7 @@ import { change, comparePlaces, parsePlace, readLabel, stockAt } from '../stock/
 import { compare, NEEDS, newEditionOf, pickByPhoto, propose, readPricePhoto } from './changes.js';
 import { againstNote, pileCheck, readCount } from './count.js';
 import { answerLine, asks, builtLine, expectedList, lineCost, NEAR, TERMS } from './note.js';
-import { decide, joined, recognise } from './recognise.js';
+import { decide, joined, recognise, titlePage } from './recognise.js';
 import { bangla, naming, say, similarity, taka } from './text.js';
 
 const join = (...parts) => {
@@ -63,8 +63,6 @@ const nextId = (state, record) => {
   return `${first.id}.${state.catalogue.filter((other) => root(other) === first).length + 1}`;
 };
 
-const wordsOf = (observation) => (observation.words && typeof observation.words === 'object' ? observation.words : {});
-
 // The note's line a book belongs to: for a known edition its own line (or its earlier printing's, or a near match
 // that showed it, which the book has then answered); for a new book an unmatched line with a title like its own.
 const lineFor = (state, { record, title }) => {
@@ -82,7 +80,7 @@ const understood = (state, current) => {
   const { recognition, observation, seen = {} } = current;
   if (recognition.path === 'ask') return { ...current, path: 'ask', card: recognition.ask.words };
   if (recognition.path === 'new') {
-    const read = wordsOf(observation);
+    const read = titlePage(observation) ?? {};
     const id = `NEW-${state.entries.filter((entry) => entry.path === 'new').length + 1}`;
     const draft = recognition.shares
       ? newEditionOf(byId(state, recognition.shares), read, id)
@@ -97,7 +95,8 @@ const understood = (state, current) => {
   }
   const record = byId(state, recognition.edition);
   const line = lineFor(state, { record });
-  const check = compare(record, { ...seen, barcode: observation.barcode }, line?.unitPrice);
+  // A photo the person called misread is not used at all: the record stands.
+  const check = compare(record, current.overruled ? {} : { ...seen, barcode: observation.barcode }, line?.unitPrice);
   const differences = current.overruled ? [] : check.differences;
   const proposal = differences.length ? propose(record, differences, nextId(state, record)) : null;
   const price = check.note?.differs
@@ -161,7 +160,7 @@ const putDown = (state, place) => {
   }
   const { record, proposal, draft, plan, check } = current;
   const base = proposal?.record ?? record ?? draft.record;
-  const filled = { ...base, ...(record && !current.overruled ? Object.fromEntries(check.fills.map(({ field, seen }) => [field, seen])) : {}) };
+  const filled = { ...base, ...Object.fromEntries((check?.fills ?? []).map(({ field, seen }) => [field, seen])) };
   const bad = spoiled(current);
   const queue = [];
   let { catalogue, groups, stock, list } = state;
@@ -171,7 +170,7 @@ const putDown = (state, place) => {
     groups = joined(groups, record.id, filled.id);
     queue.push({ type: 'new-edition', record: filled, follows: record.id, changed: proposal.changed, toConfirm: proposal.toConfirm });
   } else if (record) {
-    if (check.fills.length && !current.overruled) {
+    if (check.fills.length) {
       catalogue = catalogue.map((other) => (other === record ? filled : other));
       queue.push({ type: 'details-filled', edition: record.id, fields: check.fills.map(({ field }) => field) });
     }

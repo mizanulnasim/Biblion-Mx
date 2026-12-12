@@ -51,7 +51,9 @@ const which = (records) => ask('which', records, say(
 ));
 
 // The title page's words against some editions: the ones with that name, that house and that translator.
-const titled = (records, words) => records.filter((record) => names(record).some((name) => plain(name) === plain([words.title, words.volume].filter(Boolean).join(' '))));
+// A volume is compared by its number alone ("Volume 2", "খণ্ড ২" and "2" are one).
+const numbered = (volume) => plain(volume).replace(/\b(?:volume|vol|part)\b|খণ্ড|পর্ব/g, '').trim();
+const titled = (records, words) => records.filter((record) => names(record).some((name) => plain(name) === plain([words.title, numbered(words.volume)].filter(Boolean).join(' '))));
 const housed = (records, words) => records.filter((record) => (!words.publisher || sameName(words.publisher, record.publisher))
   && (!words.translator || !record.translator || sameName(words.translator, record.translator)));
 
@@ -65,9 +67,12 @@ const judge = (candidates, catalogue, groups) => {
   return { strong, ids: strong ? [best.id] : seen.filter(({ score }) => score >= WEAK).slice(0, SHOWN).map(({ id }) => id) };
 };
 
+// The title page's words, whichever way they were given.
+export const titlePage = (observation) => (typeof observation.words === 'string' ? readImprint(observation.words) : observation.words ?? null);
+
 export function recognise(observation, { catalogue, groups = [] }) {
   const byId = (id) => catalogue.find((record) => record.id === id);
-  const words = typeof observation.words === 'string' ? readImprint(observation.words) : observation.words ?? null;
+  const words = titlePage(observation);
   const read = words && plain(words.title) ? words : null;
   const barcode = String(observation.barcode ?? '').replace(/\D/g, '');
 
@@ -110,7 +115,7 @@ export function recognise(observation, { catalogue, groups = [] }) {
   const same = read ? housed(sameTitle, read) : [];
   if (!barcode && same.length === 1) return known(same[0], 'title-page', BY['title-page']);
   if (!barcode && same.length > 1) return which(same);
-  if (!barcode && !read && !like.size) {
+  if (!barcode && !read && !observation.cover?.length && !observation.spine?.length) {
     return ask('show-again', [], say('Nothing could be told from this. Show the barcode, the cover or the title page.', 'এ থেকে কিছু বোঝা যায়নি। বারকোড, প্রচ্ছদ বা নামপত্র দেখান।'));
   }
 
