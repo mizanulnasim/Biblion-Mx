@@ -1169,3 +1169,9 @@ at 45 degrees, shows the book end-on in the cover photo: thickness, the spine's 
 
 All of this is reasoning only. First real test proposed: a printed sheet and five real books (one glossy, one
 foil, one thick rounded hardback) with ruler sizes.
+
+## Printed mat with the sweep chosen for a first real trial (owner's choice, 12 Dec 2026)
+
+Asked between the mat with a mirror and the mat with several angles, the owner chose: **"printed mat with the
+sweep"**. The design of the trial is in `docs/INTAKE_SWEEP_TRIAL.md` (waiting for the owner's approval). The light
+box work is set aside until the trial is judged; nothing is deleted.
